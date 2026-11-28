@@ -51651,3 +51651,15 @@ msgstr "Aún no hay grupos. Crea uno y da a tus jugadores su código de acceso: 
 #. JSON import: a character of another game system than the instance plays (#487)
 msgid "This character plays another game system (%(system)s) than this site (%(here)s)."
 msgstr "Este personaje es de otro sistema de juego (%(system)s) que este sitio (%(here)s)."
+
+#. Whiteboard top bar: which panels the board shows
+msgid "Show"
+msgstr "Mostrar"
+
+#. Whiteboard top bar: the zoom and undo controls
+msgid "Zoom"
+msgstr "Zoom"
+
+#. Whiteboard top bar: show or hide the Tokens and Library buttons
+msgid "Tokens and Library"
+msgstr "Fichas y biblioteca"

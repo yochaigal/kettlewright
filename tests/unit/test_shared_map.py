@@ -316,7 +316,7 @@ def test_every_panel_and_control_can_be_hidden_from_the_top_bar(shared):
     warden = clients[1].get('/party/1/shared-map').get_data(as_text=True)
     toggles = warden[warden.index('map-panel-toggles'):]
     toggles = toggles[:toggles.index('</div>')]
-    for control in ('data-canvas-ui="drawing"', 'data-canvas-ui="zoom"', 'id="board-tools-toggle"', 'id="board-dice-toggle"'):
+    for control in ('data-canvas-ui="drawing"', 'data-canvas-ui="zoom"', 'data-canvas-ui="palettes"', 'id="board-tools-toggle"', 'id="board-dice-toggle"'):
         assert control in toggles, control
     assert 'id="board-tools-hide"' in warden and 'id="board-roll-hide"' in warden
     assert 'src/css/canvas_ui.css' in warden
