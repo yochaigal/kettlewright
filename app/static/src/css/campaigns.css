@@ -630,7 +630,6 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .marketplace-dialog {width:min(52em,calc(100vw - 2em));max-height:calc(100vh - 2em);}
 .marketplace-header {display:flex;align-items:center;justify-content:space-between;gap:1em;}
 .marketplace-header h2 {display:flex;align-items:center;gap:.5em;margin:0;}
-.marketplace-close {font-size:1.3em;}
 .marketplace-cards {display:grid;gap:.75em;margin:1em 0;padding:0;list-style:none;}
 .marketplace-card {display:grid;grid-template-columns:6.5em 1fr auto;gap:1em;align-items:start;padding:.75em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:10px;}
 .marketplace-cover {display:block;width:6.5em;height:8.5em;overflow:hidden;border-radius:6px;background:color-mix(in srgb,var(--fg) 6%,var(--bg));}

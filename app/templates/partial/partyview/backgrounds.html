@@ -33,6 +33,7 @@
     <p class="import-hint" data-barebones-fallback {% if not backgrounds.barebones_fallback %}hidden{% endif %}>{{ _("The campaign's modules have no backgrounds, so the official table is still offered.") }}</p>
   </div>
   <div class="create-dialog-actions"><button type="button" onclick="this.closest('dialog').close()">{{ _('Close') }}</button></div>
+  {{ modal_close() }}
 </dialog>
 <script>
   // Official backgrounds on or off: saved in place, and the list players choose from updates.

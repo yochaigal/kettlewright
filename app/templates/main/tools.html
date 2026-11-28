@@ -61,6 +61,7 @@
       <div class="tools-attach-actions"><button type="button" data-close-attach>{{_('Cancel')}}</button><button type="submit">{{_('Attach to party')}}</button></div>
     </form>
     {% else %}<p>{{_('Create a party first to manage monsters as its Warden.')}}</p><div class="tools-attach-actions"><button type="button" data-close-attach>{{_('Close')}}</button></div>{% endif %}
+    {{ modal_close() }}
   </dialog>
   {% include 'partial/partyview/warden_dice.html' %}
   {% endif %}

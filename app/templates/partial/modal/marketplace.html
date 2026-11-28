@@ -104,6 +104,7 @@
               or 'Weapons' in market.categories %} checked {% endif %} onchange="KW_toggle_market_category()" /> {{_('Weapons')}}
           </label>
         </div>
+        {{ modal_close() }}
       </header>
       <div class="modal-card-body justify-left" id="party-item-transfer-modal-content">
         <table>
@@ -146,7 +147,7 @@
             onclick="KW_clear_cart()">
             {{_('Clear')}}
           </button>
-          <button class="button marketplace-modal-cancel-button" type="button"
+          <button class="button marketplace-modal-cancel-button" type="button" data-modal-cancel
             hx-get="/marketplace/{{username}}/{{url_name}}/cancel" hx-target="#inventory-container">
             {{_('Cancel')}}
           </button>

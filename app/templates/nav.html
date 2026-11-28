@@ -10,11 +10,15 @@
             color: "var(--fg)",
             buttonsStyling: false,
             animation: true,
+            showCloseButton: true,
+            closeButtonHtml: "×",
+            closeButtonAriaLabel: {{ _('Close')|tojson }},
             customClass: {
                 popup: "modal-alert",
                 title: "modal-alert-card-title",
                 htmlContainer: "modal-alert-content",
                 actions: "modal-alert-actions",
+                closeButton: "modal-card-close",
             },
         }).then((result) => {
             if (result.isConfirmed) {

@@ -132,8 +132,10 @@ body.warden-board .excalidraw .layer-ui__wrapper__footer-left { margin-left: 64p
 .sheet-item.is-fatigue .sheet-item-name { font-style: italic; }
 .sheet-counter { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .sheet-item button { padding: 4px 10px; }
-.tokens-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.tokens-heading h2 { margin: 0; font-size: 20px; }
+/* Every board dialog: its title, and the same close × in the top-right corner as the app's modals (modals.scss). */
+:is(#party-tokens, #character-sheet, #party-panel) > h2 { margin: 0; font-size: 20px; }
+dialog > h2 { padding-right: 40px; }
+dialog > .modal-card-close { top: 6px; right: 6px; }
 #party-tokens p { font-size: 14px; line-height: 1.5; }
 #tokens-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
 #tokens-grid .party-token { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; overflow-wrap: anywhere; }

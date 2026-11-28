@@ -351,15 +351,9 @@
 .character-party-slot { display: contents; }
 .character-party-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
 .character-party-dialog {
-  // Centred over the page like the export dialog (the site's reset leaves <dialog> unpositioned).
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0;
-  width: 26em; max-width: calc(100vw - 2em); max-height: calc(100dvh - 2em); overflow: auto;
-  box-sizing: border-box; padding: 1.5em;
-  border: 1px solid var(--fg); border-radius: 6px; background: var(--bg); color: var(--fg);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
-  &::backdrop { background: rgba(0, 0, 0, .45); }
+  // The shared dialog frame, title and actions (create-dialog, modals.scss); its own width and fields.
+  width: 26em;
   form { margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; width: auto; }
-  h3 { margin: 0 0 .6em; }
   label { display: block; margin-bottom: .35em; font-weight: 600; }
   input[type=text] { width: 100%; box-sizing: border-box; }
   .character-party-name { margin: 0; font-size: 1.15em; overflow-wrap: anywhere; }
@@ -367,18 +361,7 @@
   .character-party-error { margin: .75em 0 0; }
   .character-party-error:empty { display: none; }
   // Leave on the left, away from the main action; Cancel and the main action on the right.
-  .character-party-actions {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6em; margin-top: 1.5em;
-    > * { margin: 0; box-sizing: border-box; min-height: 2.6em; }
-    [data-party-leave] { margin-right: auto; }
-    [data-party-leave].is-danger { border-color: #b33a3a; color: #b33a3a; }
-  }
-  .character-party-go, .character-party-actions button[type=submit]:not([data-party-leave]) {
-    display: inline-flex; align-items: center; gap: .4em; padding: 10px 14px;
-    border: 1.5px solid var(--fg); border-radius: 2px; background: var(--fg); color: var(--bg);
-    font-weight: 600; text-decoration: none;
-    &:hover { opacity: .85; }
-  }
+  .character-party-actions [data-party-leave] { margin-right: auto; }
 }
 @media (max-width: 480px) {
   .character-party-dialog .character-party-actions > * { flex: 1 1 auto; justify-content: center; }
@@ -408,44 +391,10 @@
 // Export or print: one button on the sheet, every format in a dialog.
 .character-export [x-cloak] { display: none !important; }
 .character-export-dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  box-sizing: border-box;
+  // The shared dialog frame, title and actions (create-dialog, modals.scss); its own width.
   width: 40em;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  padding: 1.5rem;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--fg);
-  border-radius: 5px;
-  &::backdrop { background: rgba(0, 0, 0, .45); }
 
   .character-pdf-attributes { display: flex; align-items: center; gap: .5em; margin: 0 0 .5rem; }
-}
-.character-export-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  h3 { margin: 0; }
-}
-.character-export-close {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  margin: 0 !important;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: 1.4em;
-  cursor: pointer;
 }
 .character-export-group {
   margin: 0 0 1.25rem;
@@ -467,7 +416,8 @@
   grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
   gap: .6rem;
 }
-.character-export-option {
+// Inside the dialog, so it outranks the shared dialog labels (.create-dialog label, modals.scss).
+.character-export-dialog .character-export-option {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -487,30 +437,7 @@
   &:has(input:checked) { border-color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); background: color-mix(in srgb, var(--fg) 8%, var(--bg)); }
   &:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
 }
-.character-export-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: .75rem;
-  margin-top: 1rem;
-  button, .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    margin: 0 !important;
-    padding: .5em 1.25em;
-    border: 1.5px solid var(--fg);
-    border-radius: 2px;
-    background: transparent;
-    color: var(--fg);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .primary { background: var(--fg); color: var(--bg); }
-}
 @media (max-width: 480px) {
-  .character-export-dialog { padding: 1rem; }
   .character-export-options { grid-template-columns: 1fr; }
   .character-export-actions > * { flex: 1 1 auto; }
 }

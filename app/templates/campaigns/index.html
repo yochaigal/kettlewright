@@ -27,6 +27,7 @@
         <button type="submit" class="primary">{{ _('Add to campaign') }}</button>
       </div>
     </form>
+    {{ modal_close() }}
   </dialog>
   {% endif %}
   {% if card.roster %}
@@ -75,6 +76,7 @@
 </select></label>
 <div class="create-dialog-actions"><button type="button" @click="$refs.partyDialog.close()">{{ _('Cancel') }}</button><button type="submit" class="primary">{{ _('Create party') }}</button></div>
 </form>
+  {{ modal_close() }}
 </dialog>
 {% endif %}
 {# A campaign starts with its party; modules (maps, backgrounds, articles) are added inside it. #}
@@ -88,6 +90,7 @@
 <p class="import-hint">{{ _('The campaign starts with an empty party, named after it (add more for a West Marches game). Uncheck Create a party to add one you already have instead. Add modules to it: from the Modules Marketplace, your own files, or new ones you write or generate.') }}</p>
 <div class="create-dialog-actions"><button type="button" @click="$refs.createDialog.close()">{{ _('Cancel') }}</button><button type="submit" class="primary">{{ _('Create') }}</button></div>
 </form>
+  {{ modal_close() }}
 </dialog>
 </div>
 

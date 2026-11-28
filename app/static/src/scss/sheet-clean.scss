@@ -106,11 +106,12 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
 
   // Export / Delete: quiet outlined buttons; Delete in red only.
   .character-sheet-actions { gap: .8rem; }
-  .character-sheet-actions .button, .character-sheet-actions button {
+  // The bar's own buttons, not those of the Export dialog it holds (that one looks like every dialog).
+  .character-sheet-actions :is(.button, button):not(dialog *) {
     min-height: 3.6rem; padding: .4rem 1.2rem; border: 1px solid $hairline; border-radius: 999px;
     background: transparent; color: var(--fg); font-size: 1.35rem; font-weight: 700; box-shadow: none;
   }
-  .character-sheet-actions .button:hover, .character-sheet-actions button:hover { border-color: var(--fg); }
+  .character-sheet-actions :is(.button, button):not(dialog *):hover { border-color: var(--fg); }
   #delete-character-button { color: #a33b3b; border-color: color-mix(in srgb, #a33b3b 45%, transparent); }
   #delete-character-button:hover { background: #a33b3b; border-color: #a33b3b; color: #fff; }
 }

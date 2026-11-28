@@ -231,6 +231,10 @@ def create_app():
     from app.lib.data import portrait_groups
     app.add_template_global(portrait_groups)
 
+    # Every modal's close button: × in its top-right corner.
+    from app.lib.modals import modal_close
+    app.add_template_global(modal_close)
+
     # URL decode
     @app.template_filter("urldec")
     def urldec_filter(text: str) -> str:
