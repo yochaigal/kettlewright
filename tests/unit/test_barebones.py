@@ -251,7 +251,7 @@ def test_one_new_character_button_and_edition_tabs_on_both_creators(client):
     second = client.get('/new_character/').get_data(True)
     bare = client.get('/new_character/barebones/').get_data(True)
     for html_page in (second, bare):
-        assert 'class="edition-tabs"' in html_page
+        assert 'class="edition-tabs kw-tabs"' in html_page
         assert 'href="/new_character/"' in html_page and 'href="/new_character/barebones/"' in html_page
     assert re.search(r'href="/new_character/"\s+aria-current="page"', second)
     assert re.search(r'href="/new_character/barebones/"\s+aria-current="page"', bare)

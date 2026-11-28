@@ -1,3 +1,4 @@
+@import 'tokens';
 // One look for every card (#476): rounded, a soft border and shadow, a small lift on hover for the cards
 // that open something, and round buttons. The tokens are shared with campaigns.css (campaign and wiki cards).
 // Set on body, where dark mode sets --fg and --bg, so they follow the theme.
@@ -78,18 +79,12 @@ body.dark-mode {
   display: flex; flex-wrap: wrap; justify-content: center; gap: .4em;
   width: calc(100% + 2.5em); margin: auto -1.25em 0; padding: .65em 1em .75em;
   border-top: 1px solid var(--card-border);
-  button {
-    display: inline-flex; align-items: center; gap: .4em; width: auto; min-height: 2em; margin: 0; padding: .2em .85em;
-    border: 1px solid color-mix(in srgb, var(--fg) 30%, var(--bg)); border-radius: 999px;
-    background: transparent; color: inherit; font-size: .82em; cursor: pointer;
-    transition: background-color .15s, color .15s, border-color .15s;
-    &:hover, &:focus-visible { border-color: var(--fg); background: var(--fg); color: var(--bg); }
-  }
-  .card-delete-character-button { border-color: color-mix(in srgb, #a33b3b 55%, var(--bg)); color: #a33b3b; }
-  .card-delete-character-button:hover, .card-delete-character-button:focus-visible { border-color: #a33b3b; background: #a33b3b; color: #fff; }
+  // A card's buttons are chips (_tokens.scss); Delete in red.
+  button { @include kw-chip; }
+  .card-delete-character-button { color: $kw-danger; }
+  .card-delete-character-button:hover:not(:disabled) { border-color: $kw-danger; background: $kw-danger; color: #fff; }
 }
-body.dark-mode .character-card-footer .card-delete-character-button { color: #e08080; }
-@media (pointer: coarse) { .character-card-footer button { min-height: 2.6em; } }
+body.dark-mode .character-card-footer .card-delete-character-button { color: $kw-danger-dark; }
 
 // A party member's stats (party page): soft tiles like a character's card; a number the viewer may change
 // reads as a number, with a dashed underline, not as a form field.

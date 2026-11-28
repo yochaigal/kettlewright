@@ -28,6 +28,7 @@
   <p class="wiki-empty">{{ _('This campaign\'s parties have no storage or characters to send it to yet.') }}</p>
   <div class="create-dialog-actions"><button type="button" onclick="this.closest('dialog').close()">{{ _('Close') }}</button></div>
   {% endif %}
+  {{ modal_close() }}
 </dialog>
 <script>
   document.addEventListener('click', event => {

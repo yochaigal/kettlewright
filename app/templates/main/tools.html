@@ -61,13 +61,14 @@
       <div class="tools-attach-actions"><button type="button" data-close-attach>{{_('Cancel')}}</button><button type="submit">{{_('Attach to party')}}</button></div>
     </form>
     {% else %}<p>{{_('Create a party first to manage monsters as its Warden.')}}</p><div class="tools-attach-actions"><button type="button" data-close-attach>{{_('Close')}}</button></div>{% endif %}
+    {{ modal_close() }}
   </dialog>
   {% include 'partial/partyview/warden_dice.html' %}
   {% endif %}
   {# Like the campaign pages: no page title, the tabs, then islands: the tools and, beside them, the results. #}
   <div class="tools-tabs tools-sheet">
     <div class="tools-topbar">
-      <div class="tools-nav" role="tablist" aria-label="{{_('Tools')}}">
+      <div class="tools-nav kw-tabs" role="tablist" aria-label="{{_('Tools')}}">
         {% for key, label, icon in [('setting', _('Setting'), 'fa-earth-americas'), ('seeds', _('Dungeons & Forests'), 'fa-dungeon'), ('bestiary', _('Bestiary'), 'fa-dragon'), ('spellbooks', _('Spellbooks & Relics'), 'fa-book'), ('characters', _('Characters'), 'fa-user')] %}
         <button type="button" id="{{key}}-tab" data-tool="{{key}}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="tab-content1"{% if not loop.first %} tabindex="-1"{% endif %}><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{label}}</button>
         {% endfor %}

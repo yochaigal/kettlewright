@@ -32,12 +32,9 @@
     {{_('Export or print')}} <i class="fa-solid fa-download icon-in-button" aria-hidden="true"></i>
   </button>
 
-  <dialog id="character-export-dialog" class="character-export-dialog" x-ref="dialog" aria-labelledby="character-export-title"
+  <dialog id="character-export-dialog" class="create-dialog character-export-dialog" x-ref="dialog" aria-labelledby="character-export-title"
           @click="if ($event.target === $refs.dialog) close()">
-    <div class="character-export-header">
-      <h3 id="character-export-title">{{_('Export or print')}}</h3>
-      <button type="button" class="character-export-close" @click="close()" aria-label="{{_('Close')}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-    </div>
+    <h2 id="character-export-title">{{_('Export or print')}}</h2>
 
     {% for heading, choices in [(_('Print'), print_choices), (_('Export'), export_choices)] if choices %}
     <fieldset class="character-export-group">
@@ -59,7 +56,7 @@
       <input type="checkbox" x-model="attributes"> {{_('Include Current Attributes')}}
     </label>
 
-    <div class="character-export-actions">
+    <div class="create-dialog-actions character-export-actions">
       <button type="button" @click="close()">{{_('Cancel')}}</button>
       {# Files download in place; the PDF opens in a new tab and the print page replaces this one, as before. #}
       <a class="button primary" id="character-export-go" :href="href" @click="close()"
@@ -70,5 +67,6 @@
         <span x-show="isFile" x-cloak>{{_('Download')}} <i class="fa-solid fa-download icon-in-button" aria-hidden="true"></i></span>
       </a>
     </div>
+    {{ modal_close(alpine='close()') }}
   </dialog>
 </div>

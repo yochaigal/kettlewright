@@ -10,6 +10,7 @@
         <input id="shared-market-filter" type="search" name="filter" value="{{search}}"
           hx-get="/marketplace/party/{{party.id}}/{{container.id}}" hx-target="#inventory-container"
           hx-trigger="input changed delay:300ms, search" />
+        {{ modal_close() }}
       </header>
       <div class="modal-card-body">
         {% if message %}<p role="status">{{message}}</p>{% endif %}
@@ -31,7 +32,7 @@
         </table>
       </div>
       <footer class="modal-card-foot">
-        <button class="button" type="button" hx-get="/party/inventory/{{party.id}}/{{container.id}}"
+        <button class="button" type="button" data-modal-cancel hx-get="/party/inventory/{{party.id}}/{{container.id}}"
           hx-target="#inventory-container">{{_('Done')}}</button>
       </footer>
     </div>

@@ -134,11 +134,11 @@
     <template id="board-die-icons">{% for sides in [4, 6, 8, 10, 12, 20, 100] %}{{ die_icon(sides, '%' if sides == 100 else none) }}{% endfor %}</template>
   </section>
   <dialog id="party-tokens" aria-labelledby="tokens-title">
-    <div class="tokens-heading"><h2 id="tokens-title">{{ _('Tokens') }}</h2>
-      <button type="button" id="close-tokens">{{ _('Close') }}</button></div>
+    <h2 id="tokens-title">{{ _('Tokens') }}</h2>
     <p>{{ _('Click a portrait to add a token to the center of your view, or drag it onto the board.') }}</p>
     <div id="tokens-grid"></div>
     <p id="tokens-status" role="status" aria-live="polite"></p>
+    {{ modal_close(id='close-tokens', onclick=None) }}
   </dialog>
   {% if can_load_maps %}
   <dialog id="map-import" aria-labelledby="import-title">
@@ -153,20 +153,22 @@
       <button type="button" id="cancel-import">{{ _('Cancel') }}</button>
       <button type="button" id="confirm-import" disabled>{{ _('Replace whiteboard') }}</button>
     </div>
+    {{ modal_close(onclick="document.getElementById('cancel-import').click()") }}
   </dialog>
   {% endif %}
   {% if activity_token and has_character %}
   <dialog id="character-sheet" aria-labelledby="sheet-title">
-    <div class="tokens-heading"><h2 id="sheet-title">{{ _('Character sheet') }}</h2>
-      <button type="button" id="close-sheet">{{ _('Close') }}</button></div>
+    <h2 id="sheet-title">{{ _('Character sheet') }}</h2>
     <select id="sheet-character" aria-label="{{ _('Character') }}" hidden></select>
     <div id="sheet-body"></div>
     <p id="sheet-status" role="status" aria-live="polite"></p>
+    {{ modal_close(id='close-sheet', onclick=None) }}
   </dialog>
   {% endif %}
   <dialog id="party-panel" aria-labelledby="party-panel-title">
-    <div class="tokens-heading"><h2 id="party-panel-title">{{ _('Party') }} · {{ party.name }}</h2><button type="button" id="close-party">{{ _('Close') }}</button></div>
+    <h2 id="party-panel-title">{{ _('Party') }} · {{ party.name }}</h2>
     <iframe id="party-frame" title="{{ _('Party') }}"></iframe>
+    {{ modal_close(id='close-party', onclick=None) }}
   </dialog>
   {% if warden %}
   <dialog id="reveal-stats-confirm" aria-labelledby="reveal-stats-title">
@@ -177,6 +179,7 @@
       <button type="button" id="cancel-reveal-stats" autofocus>{{ _('Cancel') }}</button>
       <button type="button" id="confirm-reveal-stats">{{ _('Show stats to players') }}</button>
     </div>
+    {{ modal_close(onclick="document.getElementById('cancel-reveal-stats').click()") }}
   </dialog>
   {% endif %}
   {% if warden %}{% with board_roller=true %}{% include 'partial/partyview/warden_dice.html' %}{% endwith %}

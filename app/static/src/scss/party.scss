@@ -462,34 +462,8 @@ pointer-events: none;
   }
 }
 
-.party-tab-list {
-  display: flex;
-  gap: 0;
-  overflow-x: auto;
-  scrollbar-width: none;  // It scrolls sideways; the fade (phones) says there is more.
-  overflow-y: hidden;
-  margin: 1.5rem 0 0;
-  border-bottom: 1px solid color-mix(in lab, transparent 75%, var(--fg));
-  button {
-    flex-shrink: 0;
-    margin: 0 0 -1px;
-    padding: .8rem 1.2rem;
-    border: 1px solid transparent;
-    border-radius: 4px 4px 0 0;
-    background: transparent;
-    color: var(--fg);
-    font-weight: normal;
-    text-decoration: none;
-    &:hover { background: color-mix(in lab, transparent 94%, var(--fg)); }
-    &:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
-    &[aria-selected="true"] {
-      font-weight: bold;
-      border-color: color-mix(in lab, transparent 75%, var(--fg));
-      border-bottom-color: var(--form-bg);
-      background: var(--form-bg);
-    }
-  }
-}
+// Party sections: the shared tabs (.kw-tabs, components.scss).
+.party-tab-list { margin: 1.5rem 0 0; }
 .party-tab-panel { min-width: 0; text-align: left; }
 .party-tab-panel[hidden] { display: none; }
 #party-form .party-monster-panel { width: 100%; max-width: none; padding: 0; }
@@ -631,22 +605,8 @@ pointer-events: none;
   }
   form > * { flex-shrink: 0; }
   button { min-width: 0; max-width: none; margin: 0; }
-  .monster-add-modes {
-    display: flex;
-    gap: 0 .4rem;
-    margin: 0 2rem;
-    border-bottom: 1px solid color-mix(in lab, transparent 80%, var(--fg));
-    button {
-      padding: .8rem 1.2rem;
-      border: 0;
-      border-bottom: 3px solid transparent;
-      margin-bottom: -1px;
-      font-weight: 600;
-      color: color-mix(in srgb, var(--fg) 65%, transparent);
-      &[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
-      i { margin-right: .4rem; font-size: .85em; }
-    }
-  }
+  // Bestiary or Import Markdown: the shared tabs (.kw-tabs, components.scss).
+  .monster-add-modes { margin: 0 2rem; }
   .monster-add-intro { margin: 1.2rem 2rem 0; font-size: 1.5rem; opacity: .75; }
   .monster-add-error { margin: 1.2rem 2rem 0; padding: .8rem 1.2rem; border: 2px solid currentColor; font-weight: 600; }
   form {
@@ -898,14 +858,6 @@ button.companion-delete {
   border: 1px solid color-mix(in srgb, var(--fg) 15%, var(--bg));
 }
 
-// Phones: tab rows scroll sideways in one line; the right edge fades to say there is more.
-@media (max-width: 600px) {
-  .party-tab-list {
-    mask-image: linear-gradient(to right, #000 85%, transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-    button { padding: .7rem .9rem; }
-  }
-}
 
 // In the whiteboard's party panel (#534) the dialog fills the frame, as on a phone, and its filters take one line each
 // so the bestiary gets the room.

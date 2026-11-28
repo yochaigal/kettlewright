@@ -8,5 +8,6 @@
 <button type="button" autofocus onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
 <button type="button" class="danger" data-confirm-ok data-default="{{ _('Confirm') }}">{{ _('Confirm') }}</button>
 </div>
+  {{ modal_close() }}
 </dialog>
 <script type="module" src="{{ url_for('static', filename='src/js/confirm-dialog.js') }}"></script>

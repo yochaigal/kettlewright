@@ -40,29 +40,8 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
   &:empty { display: none; }
 }
 
-// Area tabs: plain text with an underline, so wrapping on a phone stays tidy.
-.tools-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 .4rem;
-  margin-top: 1.6rem;
-  border-bottom: 1px solid $tools-line;
-
-  button {
-    padding: 1rem 1.2rem;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 2px 2px 0 0;
-    margin-bottom: -1px;
-    font-weight: 600;
-    white-space: nowrap;
-    color: color-mix(in srgb, var(--fg) 65%, transparent);
-
-    &:hover { color: var(--fg); background: $tools-tint; }
-    &[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
-    i { margin-right: .4rem; font-size: .85em; }
-  }
-}
+// Area tabs: the shared tabs (.kw-tabs, components.scss).
+.tools-nav { margin-top: 1.6rem; }
 // Quick rolls: rolled mid-session from any tab.
 .tools-quick-rolls {
   display: flex;
@@ -73,15 +52,17 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
   &:empty { display: none; }
 }
 .tools-quick-label { margin-right: .4rem; }
+// Quick rolls are chips (_tokens.scss): 32px, a hairline, 13px bold.
 .tools-sheet .tools-quick-roll {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  padding: .4rem 1rem;
+  min-height: 32px;
+  padding: .25rem .9rem;
   border: 1px solid $tools-line;
   border-radius: 999px;
-  font-size: 1.45rem;
-  font-weight: 600;
+  font-size: 1.3rem;
+  font-weight: 700;
   &:disabled { opacity: .4; cursor: default; }
   i { font-size: .85em; }
 }
@@ -187,15 +168,17 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
   align-items: center;
   justify-content: center;
   gap: .6rem;
+  min-height: 36px;  // Compact action buttons (_tokens.scss).
   border: 1.5px solid var(--fg);
   border-radius: 2px;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 600;
   transition: background-color .12s, color .12s;
   &:disabled { opacity: .4; cursor: default; }
 }
 .tools-sheet .tools-roll {
   flex: 1 0 auto;
-  padding: .8rem 1.6rem;
+  padding: .3rem 1.6rem;
   background: var(--fg);
   color: var(--bg);
   &:active:not(:disabled) { background: transparent; color: var(--fg); }
@@ -395,12 +378,6 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
   // One row: the area tabs scroll sideways (the right edge fades), the dice button beside them.
   .tools-topbar { flex-direction: row; align-items: center; gap: .5rem; }
   .tools-topbar .dice-button { margin: 0; }
-  .tools-nav {
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0;
-    mask-image: linear-gradient(to right, #000 85%, transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-  }
   .tools-group-choices { grid-template-columns: minmax(0, 1fr); }
-  .tools-nav button { flex: none; padding: .8rem .9rem; }
   .tools-picker-fields { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
 }

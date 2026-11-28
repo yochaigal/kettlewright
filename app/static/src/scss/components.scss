@@ -1,0 +1,177 @@
+@import '_variables.scss';
+@import 'tokens';
+
+/* =====================================================================
+   Shared components: one look for the same kind of control everywhere. Their values are in _tokens.scss.
+
+   .kw-tabs     Tabs that switch a page's sections (Tools, a party, Add monsters, the creation editions).
+                Plain text (with an optional icon) on a ruled line; the current one is inked and underlined.
+                Buttons with role="tab" (aria-selected) or links (aria-current="page").
+   .kw-switch   A switch between two or three views or kinds (Campaigns or Parties, Drawing or Image).
+                A pill of outlined segments; the chosen one is filled.
+                Links (aria-current="page"), or radio labels: <label><input type="radio"><span>…</span></label>.
+   .kw-button   An action: square and ink-outlined; .is-primary solid (the page's main action), .is-danger red,
+                .is-compact inside panels and toolbars.
+   .kw-chip     A button on a card (Read, Export, Copy link), or a quick roll: a small pill.
+   .kw-label    A small uppercase label above a section (PARTIES 2, MEMBERS, INVENTORY).
+   The app's older classes for the same roles take these looks below ("Roles").
+   ===================================================================== */
+
+
+// The class is repeated (.kw-tabs.kw-tabs) so a page's own form rules (.campaign-workspace label, fieldset…)
+// can't reshape a shared control. Its outer margin stays the page's: each place sets the space around it.
+
+.kw-tabs.kw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .4rem;
+  min-width: 0;
+  padding: 0;
+  border-bottom: 1px solid $kw-hairline;
+  text-align: left;
+
+  > button,
+  > a {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: .8rem 1.2rem;
+    border: 0;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--fg) 65%, transparent);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+
+    i { font-size: .85em; }
+    &:hover { color: var(--fg); background: $kw-tint; }
+    &:focus-visible { outline: 2px solid var(--fg); outline-offset: -4px; }
+
+    // The current tab: inked and underlined (an inset line, so a scrolling row never clips it).
+    &[aria-selected="true"],
+    &[aria-current="page"] {
+      color: var(--fg);
+      box-shadow: inset 0 -3px 0 var(--fg);
+    }
+  }
+}
+
+// Phones: one row that scrolls sideways; the right edge fades to say there is more.
+@media (max-width: 600px) {
+  .kw-tabs.kw-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+
+    &::-webkit-scrollbar { display: none; }
+    > button, > a { padding: .7rem .9rem; }
+  }
+}
+
+.kw-switch.kw-switch {
+  display: inline-flex;
+  width: fit-content;  // As wide as its choices (magick.css stretches a form's fieldset).
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 1.5px solid var(--fg);
+  border-radius: 999px;
+  overflow: hidden;
+
+  > a,
+  > label > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4em;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 1.1em;
+    color: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  > a + a,
+  > label + label > span { border-left: 1.5px solid var(--fg); }
+
+  > label {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    margin: 0;
+
+    > span { flex: 1; }
+    // The radio stays a real, focusable control under its label.
+    > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  }
+
+  > a:hover:not([aria-current]),
+  > label > input:not(:checked):hover + span { background: $kw-tint; }
+
+  > a[aria-current="page"],
+  > label > input:checked + span { background: var(--fg); color: var(--bg); }
+
+  > a:focus-visible,
+  > label > input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: -4px; }
+}
+
+.kw-button { @include kw-button; }
+.kw-button.is-compact { @include kw-button(compact); }
+.kw-button.is-primary { @include kw-button-primary; }
+.kw-button.is-danger { @include kw-button-danger; }
+.kw-chip { @include kw-chip; }
+.kw-label { @include kw-label; }
+
+/* ----- Roles: the app's existing classes, drawn with the shared looks ----- */
+
+// Section labels on the campaign pages (the sheet and party page include the mixin in sheet-clean.scss).
+:is(.campaigns-island, .starred-island) .island-head h2,
+.wiki-maps h2,
+.wiki-articles-title,
+.map-pins h2,
+.campaign-wiki .wiki-audience h2,
+.module-panel .module-section-head h2 { @include kw-label; }
+
+// Page and section actions: regular action buttons; the section's main one solid.
+.campaign-lobby .section-button,
+.wiki-edit,
+.characters-page-header > a > button:not(.is-new) { @include kw-button; }
+.campaign-lobby .section-primary { @include kw-button-primary; }
+// The character creators' actions: Roll All, Roll Remaining, Reset, Use code; Save Character is the main one.
+:is(#roll-all, #roll-remaining, #reset-button, .create-party-row .button):is(button, input),
+input[type="button"]#submit-button { @include kw-button; }
+input[type="button"]#submit-button { @include kw-button-primary; }
+
+// Compact actions inside panels: a party's storage (on its page and its edit page) and a map's Save.
+.inventory-footer-buttons .button { @include kw-button(compact); }
+// A page header's main action (Save map, Create…): a regular solid button; compact in the quieter soft headers.
+.campaign-page-actions > button.primary { @include kw-button; @include kw-button-primary; }
+.campaign-workspace .soft-header .campaign-page-actions > button.primary { @include kw-button(compact); @include kw-button-primary; }
+
+// A card's buttons are chips (campaign, module, wiki, item and Marketplace cards).
+.campaign-workspace :is(.campaign-module-card, .campaign-card, .wiki-card, .wiki-item-card, .pw-card, .marketplace-card, .campaign-party-card) .kw-action,
+:is(.pw-card-actions, .campaign-card-actions) .kw-action.kw-action,
+.campaign-workspace .kw-action.unassigned-add { @include kw-chip; }
+
+// Removing or deleting from an edit page: red, as an action button (a whole party) or a card's chip (a member).
+// (.is-danger paints a solid red with !important elsewhere; here red is the outline and text.)
+#delete-party-button.button { @include kw-button; @include kw-button-danger; background-color: transparent !important; }
+#character-remove-button.button { @include kw-chip; color: $kw-danger; background-color: transparent !important; }
+#character-remove-button.button:hover:not(:disabled) { border-color: $kw-danger; background-color: $kw-danger !important; color: #fff; }
+#delete-party-button.button:hover:not(:disabled) { background-color: $kw-danger !important; }
+// Leaving a party from the character's edit page: a compact action.
+#character-party-container .button { @include kw-button(compact); }

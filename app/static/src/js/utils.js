@@ -129,11 +129,16 @@ export const styledAlert = (title, message) => {
     color: 'var(--fg)',
     buttonsStyling: false,
     animation: true,
+    // The same close × as every other modal (modals.scss .modal-card-close).
+    showCloseButton: true,
+    closeButtonHtml: '×',
+    closeButtonAriaLabel: interfaceText('Close'),
     customClass: {
       popup: 'modal-alert',
       title: 'modal-alert-card-title',
       htmlContainer: 'modal-alert-content',
-      actions: 'modal-alert-actions'
+      actions: 'modal-alert-actions',
+      closeButton: 'modal-card-close'
     }
   });
 }
@@ -154,11 +159,16 @@ export const styledConfirm = (title, message, confirmButton, cancelButton) => {
     color: 'var(--fg)',
     buttonsStyling: false,
     animation: true,
+    // The same close × as every other modal (modals.scss .modal-card-close).
+    showCloseButton: true,
+    closeButtonHtml: '×',
+    closeButtonAriaLabel: interfaceText('Close'),
     customClass: {
       popup: 'modal-alert',
       title: 'modal-alert-card-title',
       htmlContainer: 'modal-alert-content',
-      actions: 'modal-alert-actions'
+      actions: 'modal-alert-actions',
+      closeButton: 'modal-card-close'
     }
   });
 }

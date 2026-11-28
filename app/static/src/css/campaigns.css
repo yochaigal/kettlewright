@@ -208,7 +208,7 @@ section.body-container > .sheet.campaign-workspace {background:transparent;box-s
 
 .campaign-workspace .tree-empty {padding:.5em .35em .5em 12px;}
 .campaign-workspace .tree-empty-title {color:color-mix(in srgb,var(--fg) 65%,var(--bg));}
-.campaign-workspace .campaign-page-actions button.primary {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;margin:0;padding:.6rem 1rem;border:1.5px solid var(--fg);border-radius:2px;background:var(--fg);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;}
+.campaign-workspace .campaign-page-actions button.primary {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;margin:0;padding:.4em 1.1em;border:1.5px solid var(--fg);border-radius:2px;background:var(--fg);color:var(--bg);font:inherit;font-size:1.7rem;font-weight:600;cursor:pointer;}
 .campaign-workspace .campaign-page-actions button.primary:hover {opacity:.85;}
 .campaign-workspace .campaign-page-actions button.primary:focus-visible,
 .create-dialog :is(button,input):focus-visible {outline:2px solid var(--fg);outline-offset:3px;}
@@ -349,7 +349,7 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .wiki-crumbs a {color:inherit;}
 .wiki-header {display:flex;align-items:flex-start;justify-content:space-between;gap:1em;margin-bottom:1.25em;padding-bottom:1em;border-bottom:1px solid var(--wiki-line);}
 .wiki-header h1 {margin:0 0 .35em;overflow-wrap:anywhere;}
-.wiki-edit {display:inline-flex;align-items:center;gap:.4em;flex:none;min-height:44px;margin:0;padding:.5em 1em;border:1.5px solid var(--fg);border-radius:2px;color:inherit;text-decoration:none;font-weight:600;}
+/* .wiki-edit (Edit, Reveal to party): a regular action button, components.scss. */
 .wiki-badges {display:inline-flex;flex-wrap:wrap;gap:.4em;}
 .wiki-badge {display:inline-block;padding:.1em .55em;border:1px solid var(--wiki-line);border-radius:999px;font-size:.8em;color:var(--wiki-muted);white-space:nowrap;}
 .wiki-badge-heart {border-color:currentColor;color:var(--fg);font-weight:600;}
@@ -475,8 +475,6 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .create-dialog button.primary:disabled {opacity:.6;cursor:progress;}
 @media (max-width:480px) {.create-dialog .create-random-options, .create-dialog .create-random-percent {grid-template-columns:1fr;}}
 .wiki-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5em;flex:none;}
-button.wiki-edit {background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer;width:auto;max-width:none;}
-button.wiki-edit:hover {background:var(--fg);color:var(--bg);}
 @media (max-width:760px) {.wiki-actions {justify-content:flex-start;}}
 
 /* Reveal to party: one party, then the original or a party version (popup on the article and edit pages). */
@@ -510,7 +508,7 @@ button.wiki-edit:hover {background:var(--fg);color:var(--bg);}
 /* .campaign-wiki prefix: .campaign-workspace section (margin, padding 0) would otherwise win. */
 .campaign-wiki .wiki-audience {margin:1.25em 0 2.5em;padding:1em 1.25em .35em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:10px;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.06);}
 .campaign-wiki .wiki-audience-head {display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .75em;margin:0 0 .35em;}
-.campaign-wiki .wiki-audience h2 {display:flex;align-items:center;gap:.45em;margin:0;font-size:.82em;letter-spacing:.07em;color:color-mix(in srgb,var(--fg) 75%,var(--bg));}
+.campaign-wiki .wiki-audience h2 {margin:0;} /* The section label: components.scss. */
 .campaign-wiki .wiki-audience h2 i {font-size:.95em;opacity:.8;}
 .campaign-wiki .wiki-audience-hint {margin:0;font-size:.85em;color:color-mix(in srgb,var(--fg) 60%,var(--bg));}
 .campaign-wiki .wiki-audience ul {margin:0;padding:0;list-style:none;}
@@ -564,9 +562,8 @@ body.dark-mode .kw-action-danger:hover {background:#a33b3b;color:#fff;}
 /* Buttons never shrink under their label; if they do not fit side by side they wrap. */
 .pw-card-actions {position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:.4em;margin-top:auto;padding:.5em .75em .7em;}
 .pw-card-actions > *, .pw-card-actions form > * {flex:none;}
-.pw-card-actions .kw-action, .campaign-card-actions .kw-action {min-width:max-content;min-height:2em;padding:.15em .65em;font-size:.78em;}
+/* A card's .kw-action buttons are chips: components.scss. */
 @media (max-width:480px) {.pw-cards {grid-template-columns:repeat(2,minmax(0,1fr));} .pw-card {width:auto;}}
-@media (pointer:coarse) {.pw-card-actions .kw-action, .campaign-card-actions .kw-action {min-height:2.6em;}}
 /* Party wiki, Warden only: Edit / Hide / Delete in the article header and on article cards. */
 .campaign-wiki .wiki-actions form {display:inline-flex;margin:0;padding:0;border:0;background:none;width:auto;}
 .wiki-edit.wiki-danger {border-color:#a33b3b;color:#a33b3b;}
@@ -630,7 +627,6 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .marketplace-dialog {width:min(52em,calc(100vw - 2em));max-height:calc(100vh - 2em);}
 .marketplace-header {display:flex;align-items:center;justify-content:space-between;gap:1em;}
 .marketplace-header h2 {display:flex;align-items:center;gap:.5em;margin:0;}
-.marketplace-close {font-size:1.3em;}
 .marketplace-cards {display:grid;gap:.75em;margin:1em 0;padding:0;list-style:none;}
 .marketplace-card {display:grid;grid-template-columns:6.5em 1fr auto;gap:1em;align-items:start;padding:.75em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:10px;}
 .marketplace-cover {display:block;width:6.5em;height:8.5em;overflow:hidden;border-radius:6px;background:color-mix(in srgb,var(--fg) 6%,var(--bg));}
@@ -692,7 +688,7 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .module-header .import-hint {margin:.5em 0 0;}
 .module-header .campaign-rename {font-size:.45em;vertical-align:middle;margin-left:.4em;opacity:.65;border:0;background:none;cursor:pointer;color:inherit;}
 .module-panel {padding:1em 1.25em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:10px;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.06);}
-.module-panel .module-section-head h2 {display:flex;align-items:center;gap:.45em;font-size:.82em;letter-spacing:.07em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 75%,var(--bg));}
+/* .module-section-head h2: the section label, components.scss. */
 .module-panel > form {background:transparent;}
 .module-panel .material-bulk-actions > button {min-height:32px;padding:.3em .9em;border:1px solid color-mix(in srgb,var(--fg) 30%,var(--bg));border-radius:999px;background:transparent;font-size:.9em;font-weight:600;}
 .module-panel .material-bulk-actions > button:hover {background:var(--fg);color:var(--bg);border-color:var(--fg);}
@@ -710,12 +706,10 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .campaign-workspace .soft-header .campaign-page-actions > button:not(.primary),
 .campaign-workspace .danger-zone .campaign-modal-trigger,
 .module-panel .material-bulk-actions > button,
-.module-upload button {min-height:36px;padding:.4em .9em;border:1.5px solid var(--fg);border-radius:2px;font-size:.9em;}
+.module-upload button {min-height:36px;padding:.3em .9em;border:1.5px solid var(--fg);border-radius:2px;font-size:1.5rem;} /* Compact action buttons (_tokens.scss). */
 .campaign-workspace .soft-header .campaign-page-actions > button.primary {border-radius:2px;}
 .campaign-workspace .kw-action-danger, .campaign-workspace .kw-action.wiki-danger,
 .campaign-workspace .danger-zone .campaign-modal-trigger {border-color:#a33b3b;color:#a33b3b;}
-.campaign-workspace :is(.campaign-module-card, .campaign-card, .wiki-card, .wiki-item-card, .pw-card, .marketplace-card, .campaign-party-card) .kw-action {
-  min-height:32px;padding:.25em .75em;border:1px solid color-mix(in srgb,var(--fg) 35%,var(--bg));border-radius:999px;font-size:.85em;}
 /* Module cards carry their picture, like campaign cards. */
 .campaign-wiki .wiki-audience .campaign-module-cards > li {padding:0 0 .9em;overflow:hidden;}
 .campaign-wiki .wiki-audience .campaign-module-cards > li > :not(.campaign-module-cover) {margin-left:1em;margin-right:1em;}
@@ -737,9 +731,7 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 /* Lobby sections: the title, then one main action (solid) and at most one more (outlined). */
 .campaign-lobby .wiki-audience-head {align-items:center;margin-bottom:.5em;}
 .campaign-lobby .section-actions {display:inline-flex;flex-wrap:wrap;gap:.5em;margin-left:auto;}
-.campaign-lobby .section-button {display:inline-flex;align-items:center;gap:.45em;min-height:38px;margin:0;padding:.4em 1em;border:1.5px solid var(--fg);border-radius:2px;background:transparent;color:var(--fg);font:inherit;font-size:.92em;font-weight:600;cursor:pointer;white-space:nowrap;}
-.campaign-lobby .section-button:hover {opacity:.85;background:var(--fg);color:var(--bg);}
-.campaign-lobby .section-primary {background:var(--fg);color:var(--bg);}
+/* .section-button: a regular action button; .section-primary solid (components.scss). */
 .campaign-lobby .section-links {display:flex;flex-wrap:wrap;gap:.25em 1.5em;margin:0 0 1em;font-size:.92em;}
 .campaign-lobby .section-links a, .campaign-lobby .section-links .link-button {display:inline-flex;align-items:center;gap:.4em;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
 .campaign-lobby .section-links i {opacity:.75;}
@@ -819,7 +811,7 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .party-background-modules span, .party-background-offered {color:color-mix(in srgb,var(--fg) 75%,var(--bg));font-size:.92em;}
 
 /* Wiki: maps in their own section, apart from the articles. */
-.wiki-maps h2, .wiki-articles-title {margin:1em 0 .35em;font-size:.8em;letter-spacing:.07em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 70%,var(--bg));}
+.wiki-maps h2, .wiki-articles-title {margin:1em 0 .35em;} /* The section label: components.scss. */
 .wiki-maps ul {margin:0;padding:0;list-style:none;}
 .wiki-maps li a {display:block;padding:.3em .45em;border-radius:3px;color:inherit;text-decoration:none;font-size:.95em;line-height:1.35;overflow-wrap:anywhere;}
 .wiki-maps li a:hover {background:var(--wiki-soft);}
@@ -852,7 +844,7 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .campaign-workspace .campaigns-page-header button.is-new {margin:0;}
 @media (max-width:700px) {.campaign-workspace .campaigns-page-header, .campaign-workspace .campaigns-page-header + .campaign-gallery-page {width:100%;}}
 .map-pin-list {margin:0;padding:0;list-style:none;}
-.map-pins h2 {display:flex;align-items:center;gap:.4em;margin:1em 0 .5em;font-size:1.1em;}
+.map-pins h2 {margin:1em 0 .5em;} /* The section label: components.scss. */
 .map-pin-actions {margin:.5em 0;}
 /* Campaign lobby: the name centred, no badges or divider; parties and modules as islands. */
 .campaign-lobby .lobby-header {justify-content:center;text-align:center;border-bottom:0;padding-bottom:0;margin-bottom:1em;}
@@ -1008,10 +1000,9 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .campaign-workspace .campaigns-island {margin:1.75em 0;padding:1em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:14px;
   background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.06);}  /* Like the Starred island. */
 :is(.campaigns-island, .starred-island) .island-head {display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em 1em;margin:0 0 .85em;padding:0 .25em;}
-:is(.campaigns-island, .starred-island) .island-head h2 {display:flex;align-items:center;gap:.45em;margin:0;font-family:inherit;font-size:.82em;font-weight:700;
-  letter-spacing:.07em;text-transform:uppercase;color:color-mix(in srgb,var(--fg) 75%,var(--bg));}
+:is(.campaigns-island, .starred-island) .island-head h2 {margin:0;} /* The section label: components.scss. */
 :is(.campaigns-island, .starred-island) .island-head h2::before {content:none;}
-.campaign-workspace .party-overview .unassigned-add {align-self:flex-start;margin-top:.45em;min-height:32px;padding:.25em .75em;font-size:.85em;}
+.campaign-workspace .party-overview .unassigned-add {align-self:flex-start;margin-top:.45em;} /* A chip: components.scss. */
 .create-dialog label select {display:block;width:100%;box-sizing:border-box;margin:.4em 0 0;padding:.5em .6em;border:1px solid var(--fg);
   border-radius:2px;background:var(--bg);color:var(--fg);font:inherit;}
 /* No campaigns yet: a quiet line under the islands (New campaign is the button at the top). */
@@ -1028,26 +1019,13 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .rich-content table .is-rolled, .rich-content table tr.is-rolled > * {background:color-mix(in srgb,var(--fg) 14%,var(--bg));}
 .rich-content table tr.is-rolled > :first-child, .rich-content table td.is-rolled, .rich-content table th.is-rolled {box-shadow:inset 3px 0 0 var(--fg);}
 /* Image maps (#506): New map's Drawing / Image choice, the picture button, and a frame of the picture's shape. */
-.map-kind-choice {display:flex;max-width:24rem;margin:0 0 1em;padding:0;border:0;min-width:0;}
-.map-kind-choice label {position:relative;flex:1 1 0;margin:0;}
-.map-kind-choice input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;}
-.map-kind-choice span {display:flex;align-items:center;justify-content:center;gap:.45em;min-height:44px;border:1.5px solid var(--fg);font-weight:600;}
-.map-kind-choice label:first-of-type span {border-radius:2px 0 0 2px;}
-.map-kind-choice label:last-of-type span {border-radius:0 2px 2px 0;margin-left:-1.5px;}
-.map-kind-choice input:checked + span {background:var(--fg);color:var(--bg);}
-.map-kind-choice input:focus-visible + span {outline:2px solid var(--fg);outline-offset:3px;}
+.campaign-workspace .map-kind-choice, .map-kind-choice {margin:0 0 1em;}
 :is(.map-kind-choice, .map-image-pick) .sr-only, .map-kind-choice legend {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .map-image-pick[aria-disabled="true"] {opacity:.6;cursor:progress;}
 .pointcrawl-canvas.is-image-map {height:auto;min-height:0;max-height:calc(100vh - 160px);background:transparent;}
 .pointcrawl-canvas.is-image-map:fullscreen {max-height:none;height:100vh;aspect-ratio:auto!important;background:#000;}
 /* Campaigns or Parties (Discord feedback): a two-way switch beside New campaign, and the Parties view's cards. */
 .campaign-workspace .campaigns-page-header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75em;}
-.campaigns-view-switch {display:inline-flex;border:1.5px solid var(--fg);border-radius:999px;overflow:hidden;}
-.campaigns-view-switch a {display:inline-flex;align-items:center;gap:.4em;min-height:40px;padding:0 1em;color:inherit;font-weight:600;text-decoration:none;}
-.campaigns-view-switch a + a {border-left:1.5px solid var(--fg);}
-.campaigns-view-switch a[aria-current="page"] {background:var(--fg);color:var(--bg);}
-.campaigns-view-switch a:not([aria-current]):hover {background:color-mix(in srgb,var(--fg) 8%,var(--bg));}
-.campaigns-view-switch a:focus-visible {outline:2px solid var(--fg);outline-offset:-4px;}
 /* Parties view: one party per row (the cards were a ragged grid, a party with players three times as tall as one
    without). Its name and campaign on the left, its characters as cards that wrap on the right. */
 .party-overviews {display:flex;flex-direction:column;gap:.75em;margin:0;padding:0;list-style:none;}
@@ -1083,7 +1061,7 @@ body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
 .map-bar-spacer {flex:1 1 0;min-width:0;}
 .map-bar > strong {display:inline-flex;align-items:center;gap:.4em;margin-right:.25em;}
 .map-bar .map-bar-button {display:inline-flex;align-items:center;justify-content:center;gap:.4em;box-sizing:border-box;flex:none;min-width:36px;max-width:none;
-  height:36px;margin:0;padding:0 .75em;border:1px solid color-mix(in srgb,var(--fg) 30%,var(--bg));border-radius:6px;background:var(--bg);
+  height:36px;margin:0;padding:0 .75em;border:1px solid color-mix(in srgb,var(--fg) 30%,var(--bg));border-radius:2px;background:var(--bg);
   color:var(--fg);font:inherit;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;}
 .map-bar .map-bar-button:has(> i:only-child) {padding:0;width:36px;}
 .map-bar .map-bar-button:hover:not(:disabled) {border-color:var(--fg);}

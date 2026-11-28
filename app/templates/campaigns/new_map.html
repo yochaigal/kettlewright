@@ -9,7 +9,7 @@
 {% call page_header(_('New World Map') if becomes_world else _('New map')) %}<button type="submit" class="primary" :disabled="!canvasReady || generating || kind === 'image' && !hasImage">{{ _('Save map') }}</button>{% endcall %}
 {% if not generator %}
 {# A drawing, or an image map (#506): a picture the party sees alone, with pins and fog over it. #}
-<fieldset class="segmented map-kind-choice">
+<fieldset class="kw-switch map-kind-choice">
 <legend class="sr-only">{{ _('Kind of map') }}</legend>
 <label><input type="radio" name="map_choice" value="freeform" x-model="kind"><span><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> {{ _('Drawing') }}</span></label>
 <label><input type="radio" name="map_choice" value="image" x-model="kind"><span><i class="fa-solid fa-image" aria-hidden="true"></i> {{ _('Image') }}</span></label>

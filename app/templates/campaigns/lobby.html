@@ -40,6 +40,7 @@
             data-confirm-unchecked="{{ _('Delete %(campaign)s? Its modules, articles, drawings, backgrounds, what was revealed to parties, and its parties are permanently deleted. Characters are kept and leave their party. This cannot be undone.', campaign=campaign.name) }}"> {{ _('Keep its parties') }}</label></template>{% endif %}
           <button type="submit" class="kw-action kw-action-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ _('Delete campaign…') }}</button>
         </form>
+        {{ modal_close() }}
       </dialog>
       {# The campaign's parties: one, or several at once for a West Marches game. They share its modules. #}
       <section class="wiki-audience campaign-parties" aria-labelledby="campaign-parties-title">
@@ -90,6 +91,7 @@
             <button type="submit" class="primary">{{ _('Add to campaign') }}</button>
           </div>
         </form>
+        {{ modal_close() }}
       </dialog>
       {% endif %}
       <dialog class="create-dialog" id="new-party-dialog" aria-labelledby="new-party-title">
@@ -104,6 +106,7 @@
             <button type="submit" class="primary">{{ _('Create party') }}</button>
           </div>
         </form>
+        {{ modal_close() }}
       </dialog>
 
       {# The Adventure Library (#484): the campaign's modules (articles, notes, maps, backgrounds and items),
@@ -174,12 +177,12 @@
             <button type="submit" class="primary" :disabled="generating"><span x-show="!generating">{{ _('Create adventure') }}</span><span x-show="generating" x-cloak>{{ _('Generating…') }}</span></button>
           </div>
         </form>
+        {{ modal_close() }}
       </dialog>
 
       <dialog class="create-dialog marketplace-dialog" id="marketplace-dialog" aria-labelledby="marketplace-title">
         <header class="marketplace-header">
           <h2 id="marketplace-title"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Modules Marketplace') }}</h2>
-          <button type="button" class="link-button marketplace-close" onclick="this.closest('dialog').close()" aria-label="{{ _('Close') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </header>
         <p class="import-hint">{{ _('Free modules: adventures with their articles, maps and backgrounds. Adding one copies it into %(campaign)s, privately; edit it as you like.', campaign=campaign.name) }}</p>
         <ul class="marketplace-cards">
@@ -224,6 +227,7 @@
             </div>
           </form>
         </section>
+        {{ modal_close() }}
       </dialog>
 </div>
 {% endblock %}

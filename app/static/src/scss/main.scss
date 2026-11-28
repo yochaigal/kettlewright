@@ -1,4 +1,5 @@
 @import '_variables.scss';
+@import 'tokens';
 
 .is-danger {
   background-color: $red !important;
@@ -1093,6 +1094,10 @@ button.is-new {
 .is-new:hover {
   opacity: .85;
 }
+
+// The page's main action ("+ New campaign", "+ New Character", "+ New party"): a regular action button (_tokens.scss).
+.is-new,
+button.is-new { @include kw-button; @include kw-button-primary; }
 
 // One picture of its own (#476): the Image field of articles, campaigns and parties.
 .image-field {

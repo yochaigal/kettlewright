@@ -161,6 +161,9 @@ body.dark-mode .modal-background {
 // Leave room for the close button.
 .modal-card:has(.modal-card-close) .modal-card-head { padding-right: 60px; }
 
+// Native <dialog>s put their × last (so opening one focuses its first field), at the same corner.
+:is(.create-dialog, .tools-attach-dialog) > .modal-card-close { top: 8px; right: 8px; }
+
 // Campaign dialogs use <h2>; keep every dialog title in the same case and size.
 .modal-card-title,
 .tools-attach-dialog > h3,
@@ -308,7 +311,15 @@ body.dark-mode .modal-background {
 
   &::backdrop { background: rgba(15, 15, 15, 0.45); }
 
-  > h2, > h3 { margin: 0 0 12px; font-size: 1.5em; line-height: 1.25; }
+  // The title, directly in the dialog, in its form or in its header; it leaves room for the close ×.
+  > h2, > h3, > form > h2, > form > h3, > header > h2 {
+    margin: 0 0 12px;
+    padding-right: 40px;
+    font-size: 1.5em;
+    line-height: 1.25;
+    text-transform: none;
+    letter-spacing: normal;
+  }
   label { display: block; margin: 12px 0 6px; }
   p { margin: 0 0 12px; }
   p:empty { display: none; }
@@ -334,9 +345,9 @@ body.dark-mode :is(.tools-attach-dialog, .create-dialog)::backdrop { background:
   padding: 12px $modal-pad-x 0;
   border-top: $modal-rule;
 
-  button { @include modal-action-button; }
-  button[type="submit"]:not(.danger),
-  button.primary { @include modal-action-primary; }
+  button, a.button { @include modal-action-button; }
+  button[type="submit"]:not(.danger, .secondary),
+  :is(button, a.button).primary { @include modal-action-primary; }
   button.danger { @include modal-action-danger; }
 
   @media (max-width: 600px) {
@@ -813,10 +824,28 @@ body.dark-mode .swal2-container.swal2-backdrop-show { background: rgba(0, 0, 0, 
   text-align: left;
 }
 
+// SweetAlert's own close button, in the same corner and look as .modal-card-close.
+.swal2-popup.modal-alert { position: relative; }
+.swal2-popup.modal-alert .swal2-close.modal-card-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  justify-self: auto;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 30px;
+  box-shadow: none;
+  &:hover { color: var(--fg); background: transparent; }
+  &:focus-visible { box-shadow: none; }
+}
+
 .swal2-title.modal-alert-card-title {
   display: block;
   margin: 0;
-  padding: 16px $modal-pad-x 6px;
+  padding: 16px 60px 6px $modal-pad-x;
   color: var(--fg);
   font-size: 1.5em;
   line-height: 1.25;

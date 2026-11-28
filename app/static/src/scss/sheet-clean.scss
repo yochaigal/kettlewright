@@ -3,17 +3,14 @@
 // Loaded last; everything is scoped to the character page (.view-character-sheet) or the party page
 // (.party-view-sheet), so the Tools preview, companions and print keep their own look.
 
+@import 'tokens';
+
 $muted: color-mix(in srgb, var(--fg) 62%, transparent);
 $hairline: color-mix(in srgb, var(--fg) 16%, transparent);
 $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
 
-// Section headings: a small uppercase label, no ornament.
-@mixin section-label {
-  display: flex; align-items: center; gap: .5em;
-  margin: 0 0 .8rem; font-size: 1.25rem; font-weight: 700; font-style: normal;
-  letter-spacing: .09em; text-transform: uppercase; color: $muted;
-  &::before { display: none; }
-}
+// Section headings: the shared section label (_tokens.scss), like the campaign pages'.
+@mixin section-label { @include kw-label; }
 
 // ----- Character sheet -----
 
@@ -84,15 +81,12 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
       font-size: 1.25rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--fg);
     }
     .character-condition:has(:checked), .character-condition.is-selected { border-color: var(--fg); background: $soft-fill; font-weight: 700; }
-    .character-stat-rest .button { border-color: $hairline; border-radius: 999px; padding: .45rem 1.1rem; min-height: 3.2rem; }
+    .character-stat-rest .button { @include kw-button(compact); }
   }
 
   .character-inventory-heading h3 { margin: 0 auto 0 0; }
-  .character-inventory-heading .button, .inventory-footer-buttons .button {
-    min-height: 3.2rem; padding: .3rem 1rem; border: 1px solid $hairline; border-radius: 999px; box-shadow: none;
-    background: transparent; font-size: 1.3rem; font-weight: 700;
-  }
-  .character-inventory-heading .button:hover:not(:disabled), .inventory-footer-buttons .button:hover:not(:disabled) { border-color: var(--fg); }
+  // Marketplace, + Item, + Container…: compact action buttons (_tokens.scss).
+  .character-inventory-heading .button, .inventory-footer-buttons .button { @include kw-button(compact); }
 
   // Inventory: the slot's tools appear with the pointer (always there on touch screens).
   @media (hover: hover) and (pointer: fine) {
@@ -101,18 +95,14 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
     .slot-item:hover .slot-item-actions, .slot-item:focus-within .slot-item-actions { opacity: 1; }
   }
 
-  // Pets: "Add pet" is a small action, not a full button row.
-  #character-pets > .button { min-height: 0; padding: .35rem .9rem; font-size: 1.3rem; border-radius: 999px; }
+  // Pets: "Add pet" is a compact action, not a full button row.
+  #character-pets > .button { @include kw-button(compact); }
 
-  // Export / Delete: quiet outlined buttons; Delete in red only.
+  // Export / Delete: compact action buttons; Delete in red. The bar's own buttons, not those of the Export dialog
+  // it holds (that one looks like every dialog).
   .character-sheet-actions { gap: .8rem; }
-  .character-sheet-actions .button, .character-sheet-actions button {
-    min-height: 3.6rem; padding: .4rem 1.2rem; border: 1px solid $hairline; border-radius: 999px;
-    background: transparent; color: var(--fg); font-size: 1.35rem; font-weight: 700; box-shadow: none;
-  }
-  .character-sheet-actions .button:hover, .character-sheet-actions button:hover { border-color: var(--fg); }
-  #delete-character-button { color: #a33b3b; border-color: color-mix(in srgb, #a33b3b 45%, transparent); }
-  #delete-character-button:hover { background: #a33b3b; border-color: #a33b3b; color: #fff; }
+  .character-sheet-actions :is(.button, button):not(dialog *) { @include kw-button(compact); }
+  #delete-character-button { @include kw-button-danger; }
 }
 
 // ----- Party page -----
@@ -122,31 +112,21 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
   .party-section { margin-top: 2.4rem; }
   .party-section-heading-row { align-items: center; min-height: 3.6rem; margin-bottom: .8rem; }
 
-  // Header actions: light outlined buttons (icons only on phones, as before).
-  .party-header-actions .button, &#party-form .party-header-actions a.button {
-    min-height: 3.6rem; border: 1px solid $hairline; border-radius: 8px; box-shadow: none; background: transparent;
-    font-size: 1.4rem; font-weight: 700;
-  }
-  // Keep the text's colour: the site's .button:hover inverts it, unreadable on this light fill (#531).
-  .party-header-actions .button:hover, &#party-form .party-header-actions a.button:hover { border-color: var(--fg); background: $soft-fill; color: var(--fg); }
+  // Header actions: compact action buttons, like a campaign's (icons only on phones, as before).
+  .party-header-actions .button, &#party-form .party-header-actions a.button { @include kw-button(compact); }
 
   // Compact / Cards / Connected only: a light segmented control.
   .party-view-controls { border-color: $hairline; border-radius: 999px; overflow: hidden; }
   .party-view-controls button { padding: .3rem 1.1rem; font-size: 1.3rem; }
   .party-view-controls button[data-connected-only] { border-left-color: $hairline; }
-  // Storage's Marketplace / Item / Container: small pills.
-  .inventory-footer-buttons .button {
-    min-height: 3.2rem; padding: .3rem 1rem; border: 1px solid $hairline; border-radius: 999px; box-shadow: none;
-    background: transparent; font-size: 1.3rem; font-weight: 700;
-  }
-  .inventory-footer-buttons .button:hover:not(:disabled) { border-color: var(--fg); }
+  // Storage's Marketplace / Item / Container: compact action buttons, as on the sheet.
+  .inventory-footer-buttons .button { @include kw-button(compact); }
   // Storage starts right under its label, aligned with the other sections.
   #inventory-container.party-section-content { padding: .4rem 0 0; }
 
   // Members' Backgrounds and Hirelings' Add hireling sit on their heading's row.
-  #party-backgrounds-button, #party-hirelings .party-section-action {
-    min-height: 3.2rem; padding: .3rem 1rem; border-radius: 999px; font-size: 1.3rem;
-  }
+  #party-backgrounds-button, #party-hirelings .party-section-action { @include kw-button(compact); }
+  #party-hirelings .party-section-action.kw-add { @include kw-button-primary; }
   #party-hirelings { position: relative; }
   #party-hirelings > h3 { min-height: 3.6rem; margin-bottom: .8rem; }
   #party-hirelings .party-section-tools { position: absolute; top: 0; right: 0; margin: 0; }
