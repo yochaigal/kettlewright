@@ -1,5 +1,5 @@
 {# Switch between the Second Edition and Barebones creators (#292). #}
-<nav class="edition-tabs" aria-label="{{_('Rules edition')}}">
+<nav class="edition-tabs kw-tabs" aria-label="{{_('Rules edition')}}">
     {# Joining a party carries over between editions. #}
     {% set party_args = {'party': party.join_code} if party is defined and party else {} %}
     <a href="{{ url_for('main.new_character', **party_args) }}" {% if edition != 'barebones' %}aria-current="page"{% endif %}>{{_('Second Edition')}}</a>

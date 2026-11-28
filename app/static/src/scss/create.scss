@@ -318,38 +318,8 @@ html:has(#barebones-form) {
   }
 }
 
-// Edition tabs above both character creators (#292).
-.edition-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-bottom: 1em;
-  border-bottom: 1px solid var(--fg);
-
-  a {
-    margin-bottom: -1px;
-    padding: 0.6em 1.2em;
-    border: 1px solid color-mix(in lab, transparent 75%, var(--fg));
-    border-bottom-color: var(--fg);
-    border-radius: 4px 4px 0 0;
-    color: var(--fg);
-    text-decoration: none;
-
-    &:hover { background: color-mix(in lab, transparent 88%, var(--fg)); }
-
-    &[aria-current="page"] {
-      font-weight: bold;
-      background: var(--fg);
-      color: var(--bg);
-      border-color: var(--fg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--fg);
-      outline-offset: 2px;
-    }
-  }
-}
+// Edition tabs above both character creators (#292): the shared tabs (.kw-tabs, components.scss).
+.edition-tabs { width: 100%; margin-bottom: 1em; }
 
 // Creating a character for a party: its join code (campaign backgrounds, joins on save). As wide as the sheet below
 // it, and short: the code on one line, the hint under it (#530).
