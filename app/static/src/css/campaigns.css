@@ -1068,6 +1068,8 @@ body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
 .map-bar .map-bar-button[aria-pressed="true"] {border-color:var(--fg);background:color-mix(in srgb,var(--fg) 14%,var(--bg));}
 .map-bar .map-bar-button[aria-pressed="false"] > i {opacity:.45;}
 .map-bar .map-bar-button.is-primary {border-color:var(--fg);background:var(--fg);color:var(--bg);}
+/* The site's dark mode paints .is-primary blue (main.scss); the map's main action stays ink, as in light mode. */
+body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !important;color:var(--bg);}
 .map-bar .map-bar-button.is-primary > i {opacity:1;}
 .map-bar .map-bar-button:disabled, .map-bar .map-bar-button[aria-disabled="true"] {opacity:.45;cursor:default;}
 .map-bar .map-bar-button:focus-visible, .map-bar .map-bar-button:focus-within {outline:2px solid var(--fg);outline-offset:2px;}
@@ -1078,3 +1080,14 @@ body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
 .map-frame:fullscreen .map-bar {border-left:0;border-right:0;border-top:0;}
 .map-frame:fullscreen .pointcrawl-canvas {flex:1 1 auto;height:auto !important;min-height:0;max-height:none !important;aspect-ratio:auto !important;border:0;}
 @media (max-width:600px) {.map-bar .map-bar-label {display:none;} .map-bar .map-image-pick {padding:0;width:36px;}}
+/* What the map shows, like the whiteboard's Show group: one segmented group, the shown panels inked; labelled where
+   there is room. Full screen, an action, sits after it. */
+.map-bar .map-bar-show {display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid color-mix(in srgb,var(--fg) 25%,var(--bg));border-radius:2px;}
+.map-bar .map-bar-show[style*="display: none"] {display:none;}
+.map-bar .map-bar-show .map-bar-button {height:32px;border-color:transparent;background:none;}
+.map-bar .map-bar-show .map-bar-button:has(> .map-bar-label) {width:auto;padding:0 .7em;}
+.map-bar .map-bar-show .map-bar-button[aria-pressed="true"] {background:color-mix(in srgb,var(--fg) 14%,var(--bg));border-color:transparent;}
+.map-bar .map-bar-show .map-bar-button[aria-pressed="false"] {opacity:.65;}
+.map-bar-show-label {padding:0 .5em 0 .6em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.55;}
+.map-bar-divider {align-self:stretch;width:1px;margin:4px 2px;background:color-mix(in srgb,var(--fg) 18%,var(--bg));}
+@media (max-width:900px) {.map-bar-show-label {display:none;} .map-bar .map-bar-show .map-bar-label {display:none;} .map-bar .map-bar-show .map-bar-button:has(> .map-bar-label) {width:36px;padding:0;}}
