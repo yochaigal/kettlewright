@@ -280,3 +280,92 @@ body.dark-mode .board-roll-osd-item { background: #e8e2d3f0; color: #141414; }
   .board-roll-osd { bottom: 200px; }
   .board-roll-osd:has(~ .board-rolls.is-user-hidden) { bottom: 24px; }
 }
+
+/* ===== Presentation (UX pass): the same tools, laid out so each says what it is. =====
+   Top bar: where you are | what the board shows (labelled) | the map's actions and its save status.
+   Warden tools: labelled when there is room. Dice: a compact tray whose tools stay top-right. */
+
+/* --- Top bar --- */
+.map-header { flex-wrap: nowrap; gap: 12px; min-height: 52px; padding: 8px 12px; box-sizing: border-box; }
+.board-bar-start, .board-bar-end { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 0; }
+.board-bar-end { justify-content: flex-end; }
+.map-header :is(button, #back-to-party) { box-sizing: border-box; height: 34px; display: inline-flex; align-items: center; gap: 6px; }
+.board-title { min-width: 0; margin: 0 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
+/* What the board shows: one segmented group, the shown panels filled. */
+.map-panel-toggles { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--board-panel);
+  box-shadow: inset 0 0 0 1px var(--board-border); }
+.map-header .map-panel-toggles button { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--board-text); opacity: .6; }
+.map-header .map-panel-toggles button[aria-pressed="true"] { background: var(--board-active); opacity: 1; }
+.map-header .map-panel-toggles button:hover { opacity: 1; }
+.board-bar-label { padding: 0 6px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .55; }
+.board-label { white-space: nowrap; }
+/* The save status: a quiet pill at the end of the bar. */
+#map-status { display: inline-flex; align-items: center; gap: 6px; max-width: 22em; margin-left: 4px; padding: 4px 10px;
+  border-radius: 999px; background: var(--board-panel); box-shadow: inset 0 0 0 1px var(--board-border);
+  font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#map-status::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .45; }
+#map-status:empty { display: none; }
+@media (max-width: 1279px) { .board-label, .board-bar-label { display: none; } }
+/* Tokens has its own button in the board's corner; the bar's copy is for phones (above). */
+.map-header #mobile-party-tokens { display: none; }
+@media (max-width: 768px) {
+  .map-header #mobile-party-tokens { display: inline-flex; }
+  /* Excalidraw's phone layout puts its corner (our Tokens) at the end of its tool row: the bar's Tokens is the one. */
+  body .excalidraw .party-tokens-button { display: none; }
+}
+/* The map lock says its state: an open padlock while the map can be moved, closed once it is locked. */
+#lock-map .lock-is-closed, #lock-map[aria-pressed="true"] .lock-is-open { display: none; }
+#lock-map[aria-pressed="true"] .lock-is-closed { display: inline; }
+#lock-map.map-unlocked .map-lock-icon::after { content: none; }
+
+/* --- Warden tools: the main tools carry their names when there is room --- */
+.tool-label { display: none; }
+@media (min-width: 1400px) {
+  .board-island .tool-icon:has(.tool-label) { width: auto; padding: 0 9px; }
+  .board-island .tool-label { display: inline; }
+}
+
+/* --- Tokens beside Library, drawn like it (Excalidraw's own button) --- */
+.excalidraw .party-tokens-button { height: 36px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: var(--color-surface-low, #ececf4); color: var(--color-on-surface, var(--board-text));
+  box-shadow: 0 0 0 1px var(--island-bg-color, #fff); font: inherit; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px; }
+.excalidraw .party-tokens-button i { font-size: 13px; opacity: .8; }
+.excalidraw .party-tokens-button:hover:not(:disabled) { background: var(--color-surface-high, #e0dfff); }
+
+/* --- Dice tray: compact; its 3D and × stay top-right, the token's stats wrap beside the name --- */
+.board-rolls { max-width: min(920px, calc(100vw - 24px)); padding: 8px 10px 10px; }
+.board-roll-heading { flex-wrap: nowrap; align-items: flex-start; gap: 8px 10px; }
+#board-roll-name { flex: none; line-height: 26px; }
+.board-roll-heading .board-roll-public { min-height: 26px; }
+.board-rolls .board-roll-heading .board-panel-hide { margin-left: 0; }
+.board-roll-token { flex: 1 1 auto; min-width: 0; }
+#board-roll-result { flex: 0 1 auto; line-height: 26px; }
+#board-roll-3d { margin-left: auto; }
+.board-roll-actions button.board-roll-die { min-height: 40px; }
+.board-roll-die .die-icon { width: 30px; height: 30px; }
+.board-roll-actions[data-mode="quick"] { justify-content: flex-start; }
+
+/* --- Phones: one scrolling top bar, a short dice tray --- */
+@media (max-width: 600px) {
+  .map-header { gap: 6px; padding: 6px 8px; min-height: 0; overflow-x: auto; scrollbar-width: none; }
+  .map-header::-webkit-scrollbar { display: none; }
+  .board-bar-start, .board-bar-end { flex: none; }
+  .board-title { display: none; }  /* The party's name is the page's title and on its Party button. */
+  #map-status { width: auto; max-width: 9em; }
+  .board-island { gap: 4px 8px; padding: 4px 6px; }
+  .board-island .tool-group-label { font-size: 0; gap: 0; }
+  .board-island .tool-group-label i { font-size: 13px; }
+  .board-rolls { padding: 6px 8px 8px; }
+  /* The name with 3D and × on the first line; the token's stats on a full line under it. */
+  .board-roll-heading { flex-wrap: wrap; }
+  .board-roll-token { order: 5; flex-basis: 100%; }
+  #board-roll-result { order: 6; }
+  .board-roll-actions[data-mode="warden"], .board-roll-actions[data-mode="player"] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .board-roll-actions[data-mode="warden"] button:nth-last-child(-n+2) { grid-column: auto; }
+  .board-roll-actions button { padding: 4px 2px; font-size: 10.5px; line-height: 1.15; }
+  .board-roll-actions button.board-roll-die { min-height: 36px; }
+  .board-roll-die .die-icon { width: 24px; height: 24px; }
+  .board-roll-die .die-icon + .die-icon { margin-left: -9px; }
+  .board-roll-osd { bottom: 150px; }
+}

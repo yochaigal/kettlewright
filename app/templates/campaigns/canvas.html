@@ -22,10 +22,14 @@
 {% endif %}
 <button type="button" class="map-bar-button" @click="loadCanvas()" x-show="!canvasReady" x-cloak>{{ _('Reload drawing editor') }}</button>
 <span class="map-bar-spacer"></span>
+{# What the map shows, like the whiteboard's Show group (labelled where there is room); Full screen is an action after it. #}
+<span class="map-bar-show" role="group" aria-label="{{ _('Show') }}"{% if not editing %} x-show="kind !== 'image'"{% endif %}>
+<span class="map-bar-show-label" aria-hidden="true">{{ _('Show') }}</span>
 {% if editing %}<button type="button" class="map-bar-button" x-show="kind !== 'image'" :aria-pressed="String(canvasUI.drawing)" @click="toggleCanvasUI('drawing')"
-  title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i></button>{% endif %}
+  title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span class="map-bar-label">{{ _('Drawing') }}</span></button>{% endif %}
 <button type="button" class="map-bar-button"{% if not editing %} x-show="kind !== 'image'"{% endif %} :aria-pressed="String(canvasUI.zoom)" @click="toggleCanvasUI('zoom')"
-  title="{{ _('Zoom and undo') if editing else _('Map controls') }}" aria-label="{{ _('Zoom and undo') if editing else _('Map controls') }}"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+  title="{{ _('Zoom and undo') if editing else _('Map controls') }}" aria-label="{{ _('Zoom and undo') if editing else _('Map controls') }}"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i><span class="map-bar-label">{{ _('Zoom') }}</span></button>
+</span>
 <button type="button" class="map-bar-button" @click="fullscreen()" :disabled="!canvasReady"
   :title="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"
   :aria-label="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"><i class="fa-solid" :class="isFullscreen ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i></button>

@@ -34,31 +34,40 @@
   <script src="{{ url_for('activity.static', filename='src/js/maps/board_theme.js') if activity_token else url_for('static', filename='src/js/maps/board_theme.js') }}"></script>
   {# The game system for the board's scripts (kettlewright.web); a data block, so allowed in the Activity too. #}
   {{ kettlewright_manifest() }}
+  {# The top bar, in three parts: where you are (back, the party, its name), what the board shows (the panels over it,
+     labelled on wide screens) and the map's own actions with the save status. On phones it is one row that scrolls. #}
   <header class="map-header">
-    {# Inside Discord the party page cannot sign in, so the board offers neither link to it. #}
-    <a id="back-to-party"{% if activity_token %} hidden{% endif %} href="{{ url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) }}" title="{{ _('Back to party') }}" aria-label="{{ _('Back to party') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
-    <button type="button" id="board-party"{% if activity_token %} hidden{% endif %} title="{{ party.name }}" aria-controls="party-panel" aria-expanded="false"><i class="fa-solid fa-users" aria-hidden="true"></i> {{ _('Party') }}</button>
-    {% if activity_token and has_character %}
-    {# Inside Discord there is no full sheet to open, so the board has a compact one (#423). #}
-    <button type="button" id="board-sheet" aria-controls="character-sheet" aria-expanded="false"><i class="fa-solid fa-id-card" aria-hidden="true"></i> {{ _('Character sheet') }}</button>
-    {% endif %}
-    <div class="map-view-controls">
-      <button type="button" id="board-theme" title="{{ _('Light / dark') }}" aria-label="{{ _('Light / dark') }}"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></button>
-      <button type="button" id="fit-map" title="{{ _('Fit map') }}" aria-label="{{ _('Fit map') }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
-      {% if can_load_maps %}<button type="button" id="load-map" title="{{ _('Load map') }}" aria-label="{{ _('Load map') }}"><i class="fa-solid fa-map" aria-hidden="true"></i></button>{% endif %}
+    <div class="board-bar-start">
+      <a id="back-to-party"{% if activity_token %} hidden{% endif %} href="{{ url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) }}" title="{{ _('Back to party') }}" aria-label="{{ _('Back to party') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
+      <button type="button" id="board-party"{% if activity_token %} hidden{% endif %} title="{{ party.name }}" aria-controls="party-panel" aria-expanded="false"><i class="fa-solid fa-users" aria-hidden="true"></i> {{ _('Party') }}</button>
+      {% if activity_token and has_character %}
+        {# Inside Discord there is no full sheet to open, so the board has a compact one (#423). #}
+        <button type="button" id="board-sheet" aria-controls="character-sheet" aria-expanded="false"><i class="fa-solid fa-id-card" aria-hidden="true"></i> {{ _('Character sheet') }}</button>
+      {% endif %}
+      <strong class="board-title" title="{{ party.name }}">{{ party.name }}</strong>
     </div>
     {# The board's floating panels, shown or hidden (Discord feedback): pressed while shown. #}
-    <div class="map-view-controls map-panel-toggles" role="group" aria-label="{{ _('View') }}">
-      <button type="button" data-canvas-ui="drawing" aria-pressed="true" title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i></button>
-      <button type="button" data-canvas-ui="zoom" aria-pressed="true" title="{{ _('Zoom and undo') }}" aria-label="{{ _('Zoom and undo') }}"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
-      {% if warden %}<button type="button" id="board-tools-toggle" aria-pressed="true" title="{{ _('Warden tools') }}" aria-label="{{ _('Warden tools') }}"><i class="fa-solid fa-dungeon" aria-hidden="true"></i></button>{% endif %}
-      <button type="button" id="board-dice-toggle" aria-pressed="true" title="{{ _('Dice roller') }}" aria-label="{{ _('Dice roller') }}"><i class="fa-solid fa-dice" aria-hidden="true"></i></button>
+    <div class="map-view-controls map-panel-toggles" role="group" aria-label="{{ _('Show') }}">
+      <span class="board-bar-label" aria-hidden="true">{{ _('Show') }}</span>
+      {% if warden %}<button type="button" id="board-tools-toggle" aria-pressed="true" title="{{ _('Warden tools') }}" aria-label="{{ _('Warden tools') }}"><i class="fa-solid fa-dungeon" aria-hidden="true"></i><span class="board-label">{{ _('Warden tools') }}</span></button>{% endif %}
+      <button type="button" data-canvas-ui="palettes" aria-pressed="true" title="{{ _('Tokens and Library') }}" aria-label="{{ _('Tokens and Library') }}"><i class="fa-solid fa-chess-pawn" aria-hidden="true"></i><span class="board-label">{{ _('Tokens') }}</span></button>
+      <button type="button" data-canvas-ui="drawing" aria-pressed="true" title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span class="board-label">{{ _('Drawing') }}</span></button>
+      <button type="button" id="board-dice-toggle" aria-pressed="true" title="{{ _('Dice roller') }}" aria-label="{{ _('Dice roller') }}"><i class="fa-solid fa-dice" aria-hidden="true"></i><span class="board-label">{{ _('Dice') }}</span></button>
+      <button type="button" data-canvas-ui="zoom" aria-pressed="true" title="{{ _('Zoom and undo') }}" aria-label="{{ _('Zoom and undo') }}"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i><span class="board-label">{{ _('Zoom') }}</span></button>
     </div>
-    <button type="button" id="mobile-party-tokens">{{ _('Tokens') }}</button>
-    {% if warden %}
-    <button type="button" id="lock-map" title="{{ _('Lock map') }}" aria-label="{{ _('Lock map') }}" aria-pressed="false"><span class="map-lock-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span></button>
-    {% endif %}
-    <span id="map-status" role="status" aria-live="polite">{{ _('Loading…') }}</span>
+    <div class="board-bar-end">
+      {% if can_load_maps %}<button type="button" id="load-map" title="{{ _('Load map') }}" aria-label="{{ _('Load map') }}"><i class="fa-solid fa-map" aria-hidden="true"></i><span class="board-label">{{ _('Load map') }}</span></button>{% endif %}
+      {% if warden %}
+      <button type="button" id="lock-map" title="{{ _('Lock map') }}" aria-label="{{ _('Lock map') }}" aria-pressed="false"><span class="map-lock-icon"><i class="fa-solid fa-lock-open lock-is-open" aria-hidden="true"></i><i class="fa-solid fa-lock lock-is-closed" aria-hidden="true"></i></span></button>
+      {% endif %}
+      {# Phones only: Excalidraw's corner with Tokens is not shown there. #}
+      <button type="button" id="mobile-party-tokens"><i class="fa-solid fa-chess-pawn" aria-hidden="true"></i> {{ _('Tokens') }}</button>
+      <div class="map-view-controls">
+        <button type="button" id="fit-map" title="{{ _('Fit map') }}" aria-label="{{ _('Fit map') }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+        <button type="button" id="board-theme" title="{{ _('Light / dark') }}" aria-label="{{ _('Light / dark') }}"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></button>
+      </div>
+      <span id="map-status" role="status" aria-live="polite">{{ _('Loading…') }}</span>
+    </div>
   </header>
   <div id="board-notices" aria-live="polite"></div>
   <div class="board-stage">
@@ -69,9 +78,9 @@
     <div class="tool-group" role="group" aria-label="{{ _('Dungeon') }}">
       <span class="tool-group-label"><i class="fa-solid fa-dungeon" aria-hidden="true"></i> {{ _('Dungeon') }}</span>
       <span class="tool-segment">
-        <button type="button" class="tool-icon" data-dungeon-tool="floor" aria-pressed="false" aria-label="{{ _('Draw') }}" title="{{ _('Draw') }}: {{ _('Drag over the grid to draw floor; walls follow. Hold Alt to erase.') }} {{ _('Hold Shift for a rectangle.') }}"><i class="fa-solid fa-paintbrush" aria-hidden="true"></i></button>
-        <button type="button" class="tool-icon" data-dungeon-tool="erase" aria-pressed="false" aria-label="{{ _('Erase') }}" title="{{ _('Erase') }}: {{ _('Drag to erase floor.') }} {{ _('Hold Shift for a rectangle.') }}"><i class="fa-solid fa-eraser" aria-hidden="true"></i></button>
-        <button type="button" class="tool-icon" data-dungeon-tool="door" aria-pressed="false" aria-label="{{ _('Doors') }}" title="{{ _('Doors') }}: {{ _('Click a wall to make it a door, then an opening. Click between two floor squares to add a wall.') }}"><i class="fa-solid fa-door-open" aria-hidden="true"></i></button>
+        <button type="button" class="tool-icon" data-dungeon-tool="floor" aria-pressed="false" aria-label="{{ _('Draw') }}" title="{{ _('Draw') }}: {{ _('Drag over the grid to draw floor; walls follow. Hold Alt to erase.') }} {{ _('Hold Shift for a rectangle.') }}"><i class="fa-solid fa-paintbrush" aria-hidden="true"></i><span class="tool-label">{{ _('Draw') }}</span></button>
+        <button type="button" class="tool-icon" data-dungeon-tool="erase" aria-pressed="false" aria-label="{{ _('Erase') }}" title="{{ _('Erase') }}: {{ _('Drag to erase floor.') }} {{ _('Hold Shift for a rectangle.') }}"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span class="tool-label">{{ _('Erase') }}</span></button>
+        <button type="button" class="tool-icon" data-dungeon-tool="door" aria-pressed="false" aria-label="{{ _('Doors') }}" title="{{ _('Doors') }}: {{ _('Click a wall to make it a door, then an opening. Click between two floor squares to add a wall.') }}"><i class="fa-solid fa-door-open" aria-hidden="true"></i><span class="tool-label">{{ _('Doors') }}</span></button>
       </span>
       {# Floor colors (#453); shared_map.js fills the menu from whiteboard_dungeon.js FLOOR_COLORS. #}
       <details class="tool-more" id="dungeon-color-menu">
@@ -88,11 +97,11 @@
     <div class="tool-group" role="group" aria-label="{{ _('Fog of War') }}">
       <button type="button" id="fog-enabled" class="tool-switch" aria-pressed="false" title="{{ _('Turn Fog of War on or off for everyone') }}"><i class="fa-solid fa-smog" aria-hidden="true"></i> {{ _('Fog') }}</button>
       <span class="tool-segment">
-        <button type="button" class="tool-icon" data-fog-tool="reveal" aria-pressed="false" disabled aria-label="{{ _('Reveal') }}" title="{{ _('Reveal') }}: {{ _('Drag to reveal part of the map') }}"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-        <button type="button" class="tool-icon" data-fog-tool="cover" aria-pressed="false" disabled aria-label="{{ _('Cover') }}" title="{{ _('Cover') }}: {{ _('Drag to cover part of the map') }}"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></button>
+        <button type="button" class="tool-icon" data-fog-tool="reveal" aria-pressed="false" disabled aria-label="{{ _('Reveal') }}" title="{{ _('Reveal') }}: {{ _('Drag to reveal part of the map') }}"><i class="fa-solid fa-eye" aria-hidden="true"></i><span class="tool-label">{{ _('Reveal') }}</span></button>
+        <button type="button" class="tool-icon" data-fog-tool="cover" aria-pressed="false" disabled aria-label="{{ _('Cover') }}" title="{{ _('Cover') }}: {{ _('Drag to cover part of the map') }}"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i><span class="tool-label">{{ _('Cover') }}</span></button>
       </span>
       <input id="fog-radius" type="range" min="10" max="300" value="60" step="5" aria-label="{{ _('Brush size') }}" title="{{ _('Brush size') }}">
-      <button type="button" class="tool-icon" id="player-preview" aria-pressed="false" aria-label="{{ _('Player view') }}" title="{{ _('Player view') }}: {{ _('See the board as your players do') }}"><i class="fa-solid fa-user" aria-hidden="true"></i></button>
+      <button type="button" class="tool-icon" id="player-preview" aria-pressed="false" aria-label="{{ _('Player view') }}" title="{{ _('Player view') }}: {{ _('See the board as your players do') }}"><i class="fa-solid fa-user" aria-hidden="true"></i><span class="tool-label">{{ _('Player view') }}</span></button>
       <details class="tool-more">
         <summary class="tool-icon" aria-label="{{ _('More fog actions') }}" title="{{ _('More fog actions') }}"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary>
         <div class="tool-menu">

@@ -2,8 +2,16 @@
    Used by the whiteboard (shared_map.html) and the map frame (maps/editor.html); canvas_ui.js sets the classes. */
 /* Drawing tools: the top menu, the tool rail and Library (and Tokens on the whiteboard); on phones the top tool row
    and the buttons down the side. */
-body.hide-drawing-tools .excalidraw .App-menu_top, body.hide-drawing-tools .excalidraw .HintViewer,
-body.hide-drawing-tools .excalidraw .App-toolbar--mobile, body.hide-drawing-tools .excalidraw .mobile-misc-tools-container { display: none !important; }
+body.hide-drawing-tools:not(.separate-palettes) .excalidraw .App-menu_top, body.hide-drawing-tools .excalidraw .HintViewer,
+body.hide-drawing-tools .excalidraw .App-toolbar--mobile,
+body.hide-drawing-tools:not(.separate-palettes) .excalidraw .mobile-misc-tools-container { display: none !important; }
+/* With Tokens and Library on a toggle of their own (the whiteboard): the drawing tools hide without them. */
+body.hide-drawing-tools.separate-palettes .excalidraw .App-menu_top > :not(.layer-ui__wrapper__top-right),
+body.hide-drawing-tools.separate-palettes .excalidraw .mobile-misc-tools-container > :not(:has(.default-sidebar-trigger)) { display: none !important; }
+/* Tokens and Library: the top-right corner (on phones, Library in the side rail and the bar's Tokens). */
+body.hide-palettes .excalidraw .layer-ui__wrapper__top-right,
+body.hide-palettes .excalidraw .mobile-misc-tools-container > :has(.default-sidebar-trigger),
+body.hide-palettes #mobile-party-tokens, body.hide-palettes .excalidraw .party-tokens-button { display: none !important; }
 /* Zoom and undo: the controls at the bottom; on phones the bottom bar (its menu and undo). */
 body.hide-zoom .excalidraw .layer-ui__wrapper__footer,
 body.hide-zoom .excalidraw .App-bottom-bar .App-toolbar:not(.App-toolbar--mobile) { display: none !important; }

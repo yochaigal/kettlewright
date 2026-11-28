@@ -128,8 +128,10 @@ function showStatus() {
 function renderEditor() {
   if (!props || stopped) return;
   root.render(h(Excalidraw, {...props, langCode: editorLocale(document.documentElement.lang),
+    // Tokens beside Library: a pawn, as Library has its book.
     renderTopRightUI: () => h('button', {type: 'button', className: 'party-tokens-button',
-      disabled: !config.editing || playerPreview || importing, onClick: tokens.open}, config.messages.tokens),
+      disabled: !config.editing || playerPreview || importing, onClick: tokens.open},
+      h('i', {className: 'fa-solid fa-chess-pawn', 'aria-hidden': 'true'}), ' ', config.messages.tokens),
     viewModeEnabled: !config.editing || playerPreview || importing,
     // Reset the canvas and Open (which replaces the board with a file) are the Warden's (#437).
     UIOptions: {tools: {image: config.editing}, canvasActions: {
