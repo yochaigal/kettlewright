@@ -1,0 +1,32 @@
+{# Scars (#553): Add scar opens the table; the scar picked is taken at once, its effect rolled and applied, and the
+   sheet says what was done (like a save roll). Each scar taken is listed here with what it did, newest first. #}
+{% set effects = scar_effects(character)|selectattr('applied')|list|reverse|list %}
+{% if effects %}
+<ul class="scar-effects" aria-label="{{ _('Scar effects') }}">
+  {% for effect in effects %}
+  <li class="scar-effect">
+    <strong>{{ effect.scar|tr }}</strong>
+    <ul class="scar-effect-summary">{% for line in scar_summary(effect) %}<li>{{ line }}</li>{% endfor %}</ul>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if can_edit_sheet %}
+<button type="button" class="button scar-add-button" aria-haspopup="dialog"
+  onclick="document.getElementById('scar-picker').showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Add scar') }}</button>
+<dialog class="create-dialog scar-picker" id="scar-picker" aria-labelledby="scar-picker-title">
+  <h2 id="scar-picker-title">{{ _('Add scar') }}</h2>
+  <p class="scar-picker-hint">{{ _('Damage that takes you to exactly 0 HP leaves a scar: pick the one for the damage taken. Its effect is rolled and applied at once.') }}</p>
+  <ul class="scar-picker-list">
+    {% for name, scar in scar_table().items() %}
+    <li><button type="button" class="scar-choice"
+      hx-post="{{ url_for('character_edit.scar_take', username=username, url_name=url_name) }}" hx-target="#character-scars-container"
+      hx-vals='{{ {"csrf_token": csrf_token(), "scar": name} | tojson }}' onclick="this.closest('dialog').close()">
+      <strong>{{ name|tr }}</strong>
+      <span>{{ scar.description|tr|replace('\n\n', ' ') }}</span>
+    </button></li>
+    {% endfor %}
+  </ul>
+  {{ modal_close() }}
+</dialog>
+{% endif %}

@@ -21,14 +21,6 @@
     {% if section == 'omens' %}
       <button type="button" class="button smaller-font" hx-post="/charedit/omen-roll/{{username}}/{{url_name}}"
               hx-target="#omens-field">{{_('Roll omens')}}</button>
-    {% elif section == 'scars' %}
-      <div class="row8">
-        <select name="scars-select" aria-label="{{_('Scars')}}">
-          {% for scar in scarlist %}<option value="{{scar}}">{{scar | tr}}</option>{% endfor %}
-        </select>
-        <button type="button" class="button smaller-font"
-          hx-post="/charedit/inplace-scars/{{username}}/{{url_name}}/add" hx-target="#scars-field">{{_('Add scar')}}</button>
-      </div>
     {% endif %}
   {% endif %}
   <p class="inline-edit-error red-text" role="alert"></p>
@@ -79,5 +71,6 @@
   <div {{ edit_attrs(section, labels[section]) }}>
     <div id="character-{{section}}-view" class="rich-content character-text-field{% if not character[section] %} is-empty{% endif %}">{% if character[section] %}{{character[section]|markdown}}{% else %}{{empty[section]}}{% endif %}</div>
   </div>
+  {% if section == 'scars' %}{% include "partial/charview/scar_effects.html" %}{% endif %}
 {% endif %}
 {% if section == 'party' and party_button_oob %}{% with oob=True %}{% include "partial/charview/party_button.html" %}{% endwith %}{% endif %}

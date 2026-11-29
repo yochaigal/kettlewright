@@ -22,11 +22,6 @@ htmx.on("omen-roll", function (evt) {
   resizeText(element);
 });
 
-htmx.on("scar-roll", function (evt) {
-  const element = document.getElementById("scars-field");
-  resizeText(element);
-});
-
 window.onscroll = function () {
   let actionPad = document.getElementById("action-pad");
   if (

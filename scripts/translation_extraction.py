@@ -8,6 +8,9 @@ import runpy
 TABLES = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'app/lib/translation_contexts.py'))
 CONTEXTS = TABLES['_EVENTS_TRANSLATION_CONTEXTS']
 IGNORED_KEYS = {'image', 'source', '_source', 'license', 'copyright'}
+# A scar's effect (scars.json, #553) is data the app resolves: only its table's label and entries are shown, and a
+# table of attributes holds their keys (translated by the game system's labels instead).
+EFFECT_DATA_KEYS = {'stat', 'rule', 'save', 'save_fails'}
 
 
 def extract_json(fileobj, keywords, comment_tags, options):
@@ -19,6 +22,9 @@ def extract_json(fileobj, keywords, comment_tags, options):
         if isinstance(node, dict):
             for key, value in node.items():
                 if key in IGNORED_KEYS:
+                    continue
+                if 'effect' in path + (key,) and (key in EFFECT_DATA_KEYS and key != 'effect'
+                                                    or key == 'entries' and node.get('stat') is True):
                     continue
                 # These dictionary keys, unlike schema fields, are visible names.
                 if (filename.name in {'marketplace.json', 'traits.json'} and len(path) <= 1
@@ -33,6 +39,10 @@ def extract_json(fileobj, keywords, comment_tags, options):
         elif (isinstance(node, str) and node and not node.isdecimal()
               and not node.startswith(('https://', 'http://'))
               and not node.endswith(('.webp', '.png', '.jpg'))):
+            if path[-3:] == ('effect', 'table', 'entries'):  # A scar's body area (#553), apart from chests and skulls.
+                yield 1, '_', node, []
+                yield 1, 'pgettext', ('scar area', node), []
+                return
             if filename.name == 'traits.json' and path:
                 yield 1, '_', node, []
                 yield 1, 'pgettext', ('character trait: ' + path[0], node), []

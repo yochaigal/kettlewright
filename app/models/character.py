@@ -60,6 +60,9 @@ class Character(SystemStats, db.Model):
     custom_image = db.Column(db.Boolean)
     image_url = db.Column(db.String(512))
     armor = db.Column(db.String(16))
+    # The scars picked from the table (#553), as JSON: each pending until the player applies its effect, then the
+    # summary of what was rolled and changed (app/lib/scars.py).
+    scar_effects = db.Column(db.Text, nullable=False, default='[]', server_default='[]')
     # Stats of the game system that have no column of their own (#487; see game_stats.py).
     system_stats = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
     party_code = db.Column(db.String(64))
@@ -114,7 +117,7 @@ class Character(SystemStats, db.Model):
 
     # The exported sheet as a dictionary; JSON and Markdown exports both use it.
     def export_data(self):
-        excluded = {'id', 'party_id', 'party_code', 'created_at', 'url_name', 'owner_username', 'owner'}
+        excluded = {'id', 'party_id', 'party_code', 'created_at', 'url_name', 'owner_username', 'owner', 'scar_effects'}
         data = {column.name: getattr(self, column.name) for column in self.__table__.columns
                 if column.name not in excluded}
         # A game system's stats without a column (#487) are listed like the others: {'luck': 7, 'luck_max': 9}.
