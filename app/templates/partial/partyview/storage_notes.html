@@ -7,6 +7,11 @@
 {% if not (selected['items']|rejectattr('is_empty')|list) %}
 <div class="storage-empty">
   <p class="storage-empty-title">{{ _('Nothing stored here yet.') }}</p>
+  {# Where items come from: the Marketplace and Supply are the game system's (kettlewright: Cairn's). #}
+  {% if game_system.has('marketplace') and game_system.has('wilderness') %}
   <p>{{ _('Storage holds gear the whole party shares. Items arrive from a character sheet, from the Marketplace, or as Rations from Supply.') }}</p>
+  {% else %}
+  <p>{{ _('Storage holds gear the whole party shares. Items arrive from a character sheet, or add them here.') }}</p>
+  {% endif %}
 </div>
 {% endif %}

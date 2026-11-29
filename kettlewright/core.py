@@ -31,7 +31,17 @@ def N_(text):
 WORDING = {
     'rest_blocked': N_('No HP recovered: %(names)s.'),       # Rest, for characters a condition keeps from recovering.
     'camp_blocked': N_('Fatigue kept: %(names)s.'),          # Make Camp, for the same characters.
+    'save': N_('%(stat)s save'),                             # A save's name on the sheet and in the roll history.
+    'roll_save': N_('Roll a %(stat)s save'),                 # Its button's title.
 }
+
+# The app's features a system may have (GameSystem.features). Without one, its pages and buttons are hidden.
+MARKETPLACE = 'marketplace'      # Buying gear from the system's price list (its 'marketplace' table).
+MAKE_CAMP = 'make_camp'          # A party's Make Camp procedure: rest, rations, Fatigue.
+DUNGEON_TURNS = 'dungeon_turns'  # A party's dungeon procedure: turns, torches, encounter checks.
+WILDERNESS = 'wilderness'        # A party's wilderness procedure: watches, travel, encounter checks.
+BAREBONES = 'barebones'          # A second way to create a character, from gear packages (Cairn's Barebones).
+FEATURES = (MARKETPLACE, MAKE_CAMP, DUNGEON_TURNS, WILDERNESS, BAREBONES)
 
 
 @dataclass(frozen=True)
@@ -40,12 +50,17 @@ class Stat:
 
     key is the sheet's field (and key + '_max' its maximum); abbr is its short label (e.g. 'STR'); save is
     whether it can be rolled against as a save; roll is the dice for a new character, (count, faces).
+    minimum and maximum bound its value (Mörk Borg's abilities run from -3 to +3); has_max is whether it has a
+    maximum of its own on the sheet (HP and Cairn's attributes do; a modifier doesn't).
     """
     key: str
     abbr: str
     name: str
     save: bool = False
     roll: tuple | None = None
+    minimum: int = 0
+    maximum: int = 99
+    has_max: bool = True
 
     @property
     def dice(self):
@@ -74,6 +89,10 @@ class Inventory:
     gold_slot_from: int | None = None
     # Whether a full main inventory makes HP count as 0.
     full_means_zero_hp: bool = False
+    # A capacity that depends on a stat, (stat, plus): ('strength', 8) is Strength + 8 slots (None: main_slots).
+    capacity_from: tuple | None = None
+    # Over capacity, tests of these stats are harder: ((stat, more), ...), e.g. (('strength', 2), ('agility', 2)).
+    overload_penalty: tuple = ()
 
     @property
     def free_tags(self):
@@ -95,8 +114,12 @@ class Inventory:
         return (1 if self.coins_take_a_slot(gold) else 0) + sum(
             self.item_size(item) for item in items if item.get('location') == 0)
 
-    def main_capacity(self, containers):
-        """The main inventory's size: its container's slots, or the system's default."""
+    def main_capacity(self, containers, stats=None):
+        """The main inventory's size: from a stat (capacity_from, with the record's stats as {key: value}), else its
+        container's slots, else the system's default."""
+        if self.capacity_from and stats is not None:
+            stat, plus = self.capacity_from
+            return max(0, (stats.get(stat) or 0) + plus)
         for container in containers:
             if container['id'] == 0:
                 return int(container['slots'])
@@ -117,6 +140,7 @@ class Armor:
     maximum: int | None = None
     needs_activating: tuple = ()   # Item names: ('Sloth-Tarp',) in Cairn.
     bonus_tag: str | None = None   # A tag that marks an item's armor as a bonus, shown '+1 Armor' ('bonus defense').
+    shown: tuple = ()              # How a total is shown, when not as a number: ((1, '-d2'), (2, '-d4'), ...).
 
     @property
     def tag_names(self):
@@ -125,6 +149,10 @@ class Armor:
     def is_active(self, item):
         """Whether an item's armor counts: switched on, or not one that needs activating."""
         return item.get('armor_active', item.get('name') not in self.needs_activating)
+
+    def label(self, value):
+        """An armor total as the sheet shows it: '-d4' for a system that says so (shown), else the number."""
+        return next((text for total, text in self.shown if total == value), str(value))
 
     def item_armor(self, item):
         if not self.is_active(item) or item.get('location') != 0:
@@ -166,6 +194,14 @@ class GameSystem:
     armor: Armor = field(default_factory=Armor)
     save_die: int = 20
     save_under: bool = True    # A save succeeds rolling at most the stat (False: at least the stat).
+    # A test against a difficulty: the die plus the stat must reach it (Mörk Borg: d20 + ability >= DR 12).
+    # None: the stat is the target (save_under). save_targets: the difficulties the sheet offers to choose from.
+    save_target: int | None = None
+    save_targets: tuple = ()
+    # Money: its name on the sheet (an English msgid); kept in the record's gold.
+    currency: str = N_('Gold')
+    # The app's features this system has (FEATURES): Cairn's procedures, the Marketplace...
+    features: frozenset = frozenset()
     weak_die: int | None = None  # The die attacks roll under WEAK_ATTACKS (4 in Cairn).
     # The item vocabulary: groups of tags of which an item has at most one ('bulky' or 'petty'...), then the rest.
     item_tag_groups: tuple = ()
@@ -285,6 +321,54 @@ class GameSystem:
         """The die an attack rolls instead of the weapon's under these conditions, or None for the weapon's."""
         return self.weak_die if self.weak_die and self.has_effect(conditions, WEAK_ATTACKS) else None
 
+    def has_section(self, field):
+        """Whether the sheet has this text section (sheet_sections): 'omens', 'bonds', 'scars'..."""
+        return any(key == field for key, _label in self.sheet_sections)
+
+    def has(self, feature):
+        """Whether the system has this feature of the app (FEATURES)."""
+        return feature in self.features
+
+    def stat_bounds(self, key, maximum=None):
+        """The values a stat may take: (lowest, highest). The current value of a stat with a maximum of its own
+        stays within it (maximum: the record's)."""
+        stat = self.stat(key)
+        highest = stat.maximum if not stat.has_max or maximum is None else min(stat.maximum, maximum)
+        return stat.minimum, highest
+
+    def capacity(self, containers, stats=None):
+        """The main inventory's size for a record with these containers and stats ({key: value})."""
+        return self.inventory.main_capacity(containers, stats)
+
+    def test_target(self, key, overloaded=False, target=None):
+        """What a save or test of this stat must reach: the chosen difficulty (or the system's), made harder for
+        an overloaded character (Inventory.overload_penalty). None for a system whose target is the stat."""
+        if self.save_target is None:
+            return None
+        target = self.save_target if target is None else target
+        return target + (dict(self.inventory.overload_penalty).get(key, 0) if overloaded else 0)
+
+    def test_succeeds(self, roll, score, target=None):
+        """A save or test: against a difficulty (save_target: die + stat >= target), else save_succeeds."""
+        if self.save_target is not None:
+            return roll + score >= (self.save_target if target is None else target)
+        return self.save_succeeds(roll, score)
+
+    def armor_label(self, value):
+        return self.armor.label(value)
+
+    def new_character(self, rng=random):
+        """A new character's stats, {key: value} with key + '_max' for a stat with a maximum: each stat's creation
+        dice (a stat without them starts at its minimum, or 1 for HP). A system whose creation reads one stat from
+        another (Mörk Borg: HP = Toughness + d8) overrides this."""
+        values = {}
+        for stat in self.stats:
+            value = self.roll_stat(stat.key, rng) if stat.roll else max(stat.minimum, 1 if stat is self.hit_points else 0)
+            values[stat.key] = value
+            if stat.has_max:
+                values[stat.key + '_max'] = value
+        return values
+
     def words(self, key):
         """The message ID for a rule's outcome: the system's own, or the app's (WORDING)."""
         return self.wording.get(key, WORDING[key])
@@ -301,17 +385,24 @@ class GameSystem:
         stat = lambda s, **extra: dict(key=s.key, abbr=s.abbr, **extra)
         return dict(
             key=self.key, name=self.name,
-            hp=stat(self.hit_points),
-            attributes=[stat(s, save=s.save) for s in self.attributes],
+            hp=stat(self.hit_points, minimum=self.hit_points.minimum, maximum=self.hit_points.maximum,
+                    has_max=self.hit_points.has_max),
+            attributes=[stat(s, save=s.save, minimum=s.minimum, maximum=s.maximum, has_max=s.has_max)
+                        for s in self.attributes],
             conditions=[dict(key=c.key, label=c.label, effects=sorted(c.effects)) for c in self.conditions],
             inventory=dict(main_slots=self.inventory.main_slots, sizes=[list(s) for s in self.inventory.sizes],
                            gold_slot_from=self.inventory.gold_slot_from,
-                           full_means_zero_hp=self.inventory.full_means_zero_hp),
+                           full_means_zero_hp=self.inventory.full_means_zero_hp,
+                           capacity_from=list(self.inventory.capacity_from) if self.inventory.capacity_from else None,
+                           overload_penalty=[list(p) for p in self.inventory.overload_penalty]),
             armor=dict(tags=[list(t) for t in self.armor.tags], maximum=self.armor.maximum,
-                       needs_activating=list(self.armor.needs_activating)),
-            save=dict(die=self.save_die, under=self.save_under),
+                       needs_activating=list(self.armor.needs_activating), shown=[list(s) for s in self.armor.shown]),
+            save=dict(die=self.save_die, under=self.save_under, target=self.save_target,
+                      targets=list(self.save_targets)),
+            features=sorted(self.features),
             weak_die=self.weak_die,
             item_tag_groups=[list(group) for group in self.item_tag_groups],
             item_tags=list(self.item_tags),
             fatigue=self.fatigue,
+            warden_rolls=[dict(key=r.key, label=r.label, notation=r.notation) for r in self.warden_rolls],
         )

@@ -26,12 +26,12 @@
     <div class="dice-modal-group">
       <p class="dice-modal-group-label" id="warden-special-label">{{ _('Warden rolls') }}</p>
       <div class="dice-modal-buttons-container warden-special-rolls" role="group" aria-labelledby="warden-special-label">
-        <button type="button" class="dice-modal-special" data-warden-roll="reaction">
-          <i class="fa-solid fa-handshake-simple" aria-hidden="true"></i><span>{{ _('Reaction Roll') }}</span><small>{{ _('2d6') }}</small>
+        {# The game system's Warden rolls (kettlewright): Cairn's Reaction Roll and Die of Fate. #}
+        {% for roll in game_system.warden_rolls %}
+        <button type="button" class="dice-modal-special" data-warden-roll="{{ roll.key }}">
+          <i class="fa-solid {{ 'fa-handshake-simple' if roll.key == 'reaction' else 'fa-dice-d6' }}" aria-hidden="true"></i><span>{{ _(roll.label) }}</span><small>{{ roll.notation }}</small>
         </button>
-        <button type="button" class="dice-modal-special" data-warden-roll="fate">
-          <i class="fa-solid fa-dice-d6" aria-hidden="true"></i><span>{{ _('Die of Fate') }}</span><small>{{ _('d6') }}</small>
-        </button>
+        {% endfor %}
       </div>
     </div>
   </form>

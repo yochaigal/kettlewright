@@ -14,10 +14,12 @@ The browser half is static/kettlewright.js.
     rules.save_succeeds(7, 12)  # True
 """
 from kettlewright.content import Content
-from kettlewright.core import (EFFECTS, NO_RECOVERY, OUT_OF_PLAY, WEAK_ATTACKS, ZERO_HP, Armor, Condition, GameSystem,
-                               Inventory, Stat, WardenRoll)
+from kettlewright.core import (BAREBONES, DUNGEON_TURNS, EFFECTS, FEATURES, MAKE_CAMP, MARKETPLACE, NO_RECOVERY,
+                               OUT_OF_PLAY, WEAK_ATTACKS, WILDERNESS, ZERO_HP, Armor, Condition, GameSystem, Inventory,
+                               Stat, WardenRoll)
 from kettlewright.registry import UnknownGameSystem, available, configured_key, load, register, system, use_system
 
 __all__ = ['Armor', 'Condition', 'Content', 'GameSystem', 'Inventory', 'Stat', 'WardenRoll',
            'EFFECTS', 'NO_RECOVERY', 'OUT_OF_PLAY', 'WEAK_ATTACKS', 'ZERO_HP',
+           'FEATURES', 'BAREBONES', 'DUNGEON_TURNS', 'MAKE_CAMP', 'MARKETPLACE', 'WILDERNESS',
            'UnknownGameSystem', 'available', 'configured_key', 'load', 'register', 'system', 'use_system']

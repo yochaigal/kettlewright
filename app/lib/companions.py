@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 STATS = system().stat_keys  # HP and the attributes (kettlewright)
 def catalog(kind):
-    return system().content.load('hirelings' if kind == 'hireling' else 'pets')
+    return system().content.load('hirelings' if kind == 'hireling' else 'pets', [] if kind == 'hireling' else {})
 
 
 def party_member(party):
@@ -122,9 +122,9 @@ def new_hireling(party, role):
     a random name, traits and portrait."""
     from app.lib.data import load_images, load_traits
     from kettlewright.web import plugin
-    # A name from the system's tables (kettlewright); a system without web parts names its hirelings by their role.
-    web = plugin()
-    random_name = web.random_name if web is not None else (lambda background: role if role != 'Custom' else _('Hireling'))
+    # A name from the system's tables (kettlewright); a system without names of its own names its hirelings by role.
+    by_role = role if role != 'Custom' else _('Hireling')
+    random_name = lambda background: plugin().random_name(background) or by_role
     template = next((r for r in catalog('hireling') if r['name'] == role), None)
     if role != 'Custom' and template is None:
         raise ValueError('Unknown hireling role')

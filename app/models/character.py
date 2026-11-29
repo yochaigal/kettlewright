@@ -98,9 +98,19 @@ class Character(SystemStats, db.Model):
     def hpValue(self):
         return [system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions()), self.hp_max]
 
+    # The main inventory's size: its container's slots, or from a stat (kettlewright: Mörk Borg's Strength + 8).
+    def mainCapacity(self):
+        rules = system()
+        stats = {stat.key: self.get_stat(stat.key) for stat in rules.stats} if rules.inventory.capacity_from else None
+        return rules.capacity(json.loads(self.containers or '[]'), stats)
+
     # Returns True if the main inventory is full.
     def overburdened(self):
-        return self.occupiedMainSlots() >= system().inventory.main_capacity(json.loads(self.containers))
+        return self.occupiedMainSlots() >= self.mainCapacity()
+
+    # Carrying more than it can (Mörk Borg: tests of Strength and Agility are harder).
+    def overloaded(self):
+        return self.occupiedMainSlots() > self.mainCapacity()
 
     # Armor from the items carried, up to the system's maximum.
     def armorValue(self):
@@ -112,8 +122,7 @@ class Character(SystemStats, db.Model):
 
     # Free slots in the main inventory; extra containers have their own capacity.
     def freeMainSlots(self):
-        capacity = system().inventory.main_capacity(json.loads(self.containers or '[]'))
-        return max(0, capacity - self.occupiedMainSlots())
+        return max(0, self.mainCapacity() - self.occupiedMainSlots())
 
     # The exported sheet as a dictionary; JSON and Markdown exports both use it.
     def export_data(self):

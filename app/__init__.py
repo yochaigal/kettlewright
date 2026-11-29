@@ -157,7 +157,8 @@ def create_app():
     # The game-system engine and its systems (kettlewright.web): their files, templates, and each page's system.
     from flask_babel import gettext
     from kettlewright.web import init_app as init_kettlewright
-    init_kettlewright(app, translate=gettext)
+    # A system without web parts of its own (creation, PDF sheets) gets the app's plain ones.
+    init_kettlewright(app, translate=gettext, fallback='app.lib.plain_web')
 
     app.register_blueprint(auth_blueprint)
 

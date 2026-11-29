@@ -30,10 +30,7 @@ htmx = HTMX(main)
 base_url = os.environ.get('BASE_URL')
 print('base_url:', base_url, file=sys.stderr)
 
-# The system's tables (kettlewright).
 from kettlewright import system as _system
-omens_data = _system().content.load('omens')
-scars_data = _system().content.load('scars')
 
 
 
@@ -140,7 +137,8 @@ def import_system_stats(character, form):
     for stat in rules.stats:
         for field in (stat.key, stat.key + '_max'):
             if field in extra and not character.has_column(field):
-                if type(extra[field]) is not int or not 0 <= extra[field] <= 9999:
+                # Within the stat's bounds: Mörk Borg's abilities go down to -3.
+                if type(extra[field]) is not int or not min(0, stat.minimum) <= extra[field] <= 9999:
                     return invalid
                 character.set_stat(field, extra[field])
     for key in rules.condition_keys:
@@ -285,6 +283,8 @@ def new_character():
 @login_required
 def new_barebones_character():
     from kettlewright.web import plugin
+    if not _system().has('barebones'):  # A second way to create a character: Cairn's (kettlewright).
+        abort(404)
     return plugin().creation_page('barebones')
 
 
@@ -352,6 +352,8 @@ def _print_character_pdf(username, url_name, orientation):
     paper = 'barebones-a4' if character.is_barebones else f'{orientation}-a4'
     # The game system draws the sheet (kettlewright): Cairn's PDF sheets.
     sheet = plugin().character_sheet(character, party, orientation, export_attributes=export_attributes)
+    if sheet is None:  # A system without a PDF sheet of its own (kettlewright).
+        abort(404)
     response = send_file(sheet.draw(), mimetype='application/pdf',
                          download_name=f'{character.url_name}-{paper}.pdf', as_attachment=False)
     response.headers['Cache-Control'] = 'private, no-store'
@@ -447,7 +449,7 @@ def translate_events_data(node, path=()):
 
 @ main.route('/tools/', methods=['GET'])
 def tools():
-    events_data = translate_events_data(_system().content.load('events'))
+    events_data = translate_events_data(_system().content.load('events', {}))
     backgrounds = load_backgrounds()
     from kettlewright.web import plugin
     gear_packages = plugin().gear_packages  # The system's (kettlewright): Cairn's Barebones packages.

@@ -32,7 +32,7 @@
   {% endfor %}
 </ul>
 {% endif %}
-{% if can_edit_sheet %}
+{% if can_edit_sheet and scar_table() %}{# A system with a scars table (kettlewright). #}
 <button type="button" class="button scar-add-button" aria-haspopup="dialog"
   onclick="document.getElementById('scar-picker').showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Add scar') }}</button>
 <dialog class="create-dialog scar-picker" id="scar-picker" aria-labelledby="scar-picker-title">

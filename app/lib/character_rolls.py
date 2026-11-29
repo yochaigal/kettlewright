@@ -31,17 +31,20 @@ def character_party(character):
 SAVES = {stat.key: stat.abbr for stat in system().attributes if stat.save}
 
 
-def save_outcome(roll, score):
-    """Saves: roll a d20; Cairn's saves fail when the die is higher than the attribute's current value."""
-    return system().save_succeeds(roll, score)
+def save_outcome(roll, score, target=None):
+    """Saves: roll a d20; Cairn's saves fail when the die is higher than the attribute's current value. A system
+    with a difficulty (Mörk Borg's DR) succeeds when the die plus the stat reaches it (kettlewright)."""
+    return system().test_succeeds(roll, score, target)
 
 
-def describe_save(result, save, score, roll):
-    """'7 (d20)' becomes '7 (d20) · STR 12 · Success'."""
+def describe_save(result, save, score, roll, target=None):
+    """'7 (d20)' becomes '7 (d20) · STR 12 · Success', or with a difficulty '14 (d20) · STR +2 · DR 12 · Success'."""
     from flask_babel import gettext
     rules = system()
-    outcome = gettext('Success') if save_outcome(roll, score) else gettext('Failure')
-    return f'{result} · {rules.abbr(save)} {score} · {outcome}'
+    outcome = gettext('Success') if save_outcome(roll, score, target) else gettext('Failure')
+    if target is None:
+        return f'{result} · {rules.abbr(save)} {score} · {outcome}'
+    return f"{result} · {rules.abbr(save)} {score:+d} · {gettext('DR')} {target} · {outcome}"
 
 
 def roll_label(value):
@@ -51,7 +54,22 @@ def roll_label(value):
     return ' '.join(value.split())[:60] or None
 
 
-def roll_character(user_id, character, expression, expected_party=None, save=None, label=None):
+def save_target(character, save, chosen=None):
+    """What this character's save must reach (kettlewright): None in a system whose target is the stat; else the
+    chosen difficulty if the system offers it (or its default), harder when the character is overloaded."""
+    rules = system()
+    if rules.save_target is None:
+        return None
+    try:
+        chosen = int(chosen) if chosen not in (None, '') else None
+    except (TypeError, ValueError):
+        chosen = None
+    if chosen not in rules.save_targets:
+        chosen = None
+    return rules.test_target(save, character.overloaded(), chosen)
+
+
+def roll_character(user_id, character, expression, expected_party=None, save=None, label=None, target=None):
     if character is None or character.owner != user_id:
         raise PermissionError('You can only roll for your own characters.')
     party = character_party(character)
@@ -63,8 +81,8 @@ def roll_character(user_id, character, expression, expected_party=None, save=Non
         if save not in rules.save_keys or character.get_stat(save) is None:
             raise ValueError('Choose STR, DEX or WIL to roll a save.')
         expression = f'd{rules.save_die}'
-    return roll_for_party(character.name, expression, party,
-                          save=(save, character.get_stat(save)) if save else None, label=label), party
+    save_with = (save, character.get_stat(save), save_target(character, save, target)) if save else None
+    return roll_for_party(character.name, expression, party, save=save_with, label=label), party
 
 
 def roll_companion(companion, expression, expected_party=None):
@@ -89,10 +107,13 @@ def roll_for_party(name, expression, party, save=None, label=None):
         result = f'{result} · {label}'  # e.g. '7 (d8) · Sword': the history says what was rolled for.
     if save is not None:
         rules = system()
-        result = describe_save(result, save[0], save[1], values[0])
+        stat, score, target = (*save, None)[:3]
+        result = describe_save(result, stat, score, values[0], target)
         # For the sheet's notification: which save, against what, and whether it passed.
-        outcome = {'stat': save[0], 'label': rules.abbr(save[0]), 'score': save[1],
-                   'success': save_outcome(values[0], save[1])}
+        outcome = {'stat': stat, 'label': rules.abbr(stat), 'score': score,
+                   'success': save_outcome(values[0], score, target)}
+        if target is not None:  # A test against a difficulty (Mörk Borg's DR).
+            outcome['target'] = target
     if party:
         db.session.add(PartyRoll(party_id=party.id, character_name=name, result=result))
     rolled = {'result': result, 'values': values, 'sides': dice}

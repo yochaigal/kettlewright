@@ -95,12 +95,7 @@ class PasswordUpdateForm(FlaskForm):
 
 
 from kettlewright import system as _system
-json_file_path = _system().content_path('backgrounds')  # The system's backgrounds (kettlewright).
-
-
-def load_data_from_json(file_path):
-    with open(file_path, 'r') as file:
-        backgrounds_data = json.load(file)
+def load_background_choices(backgrounds_data):
 
     names_choices = [('', _l('Name (d10)...'))]
     background_choices = [('', _l('Background (d20)...'))]
@@ -118,7 +113,8 @@ def load_data_from_json(file_path):
     return names_choices, background_choices
 
 
-name_choices, background_choices = load_data_from_json(json_file_path)
+# The system's backgrounds (kettlewright); a system without them offers Custom only.
+name_choices, background_choices = load_background_choices(_system().content.load('backgrounds', {}))
 
 
 class CharacterForm(FlaskForm):

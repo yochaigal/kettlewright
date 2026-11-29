@@ -491,7 +491,8 @@ def character_roll(username, url_name):
         abort(400)
     try:
         result, party = roll_character(current_user.id, character, request.form.get('dice'),
-                                       save=request.form.get('save') or None, label=request.form.get('label'))
+                                       save=request.form.get('save') or None, label=request.form.get('label'),
+                                       target=request.form.get('target'))
     except ValueError as error:
         response = jsonify(error=str(error))
         response.status_code = 400

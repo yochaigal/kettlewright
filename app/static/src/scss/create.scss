@@ -1,3 +1,4 @@
+@import 'tokens';
 .create-header {
     display: flex;
     justify-content: space-between;
@@ -340,4 +341,20 @@ html:has(#barebones-form) {
   .create-party-row .button { margin: 0; }
   .help { margin: .25em 0 0; font-size: .85em; opacity: .75; }
   .help.is-danger { opacity: 1; }
+}
+
+// A new character for a game system without creation pages of its own (kettlewright, #487): app/templates/plain.
+.plain-create {
+  max-width: 40em;
+  .plain-create-hint, .plain-create-party { color: $kw-muted; }
+  .plain-create-form { display: flex; flex-direction: column; gap: 1rem; }
+  .plain-create-form > label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; }
+  .plain-create-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: .8rem; margin: 0; padding: 1rem; }
+  .plain-create-stat { display: flex; align-items: center; gap: .4rem; }
+  .plain-create-stat-name { min-width: 3.2em; font-weight: 700; letter-spacing: .06em; }
+  .plain-create-stat input { width: 4.5em; padding: .3rem .5rem; border: 1px solid $kw-hairline; border-radius: 3px; background: var(--form-bg); }
+  .plain-create-form > label input { padding: .5rem .7rem; border: 1px solid $kw-hairline; border-radius: 3px; background: var(--form-bg); font-weight: 400; }
+  .plain-create-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; }
+  .plain-create-actions .button { @include kw-button; }
+  .plain-create-actions .button.is-primary { @include kw-button-primary; }
 }

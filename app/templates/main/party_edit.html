@@ -72,21 +72,21 @@
                 {% for stat in game_system.attributes %}
                 <div class="card-attribute-container">
                   <p class="character-card-attribute subtitle">
-                    {{_(stat.abbr)}} {{character[stat.key]}}/{{character[stat.key + '_max']}}
+                    {{_(stat.abbr)}} {{ stat_text(character, stat.key) }}
                   </p>
                 </div>
                 {% endfor %}
               </div>
               <div>
                 <div class="card-attribute-container">
-                  <p class="character-card-attribute subtitle">{{_('Armor')}} {{character.armorValue()}}</p>
+                  <p class="character-card-attribute subtitle">{{_('Armor')}} {{ game_system.armor_label(character.armorValue()) }}</p>
                 </div>
                 <div class="card-attribute-container">
                   <p class="character-card-attribute subtitle hp-text">{{_('HP')}} {{character.hp}}/{{character.hp_max}}
                   </p>
                 </div>
                 <div class="card-attribute-container">
-                  <p class="character-card-attribute subtitle">{{_('Gold')}} {{character.gold}}</p>
+                  <p class="character-card-attribute subtitle">{{_(game_system.currency)}} {{character.gold}}</p>
                 </div>
               </div>
             </div>

@@ -79,9 +79,9 @@
 
 <div class="panel-block inventory-footer">
     <div class="inventory-footer-buttons">
-        <button class="button smaller-font" type="button"
+        {% if game_system.has('marketplace') %}<button class="button smaller-font" type="button"
             hx-get="/marketplace/party/{{party.id}}/{{inventory.selected_container.id}}"
-            hx-target="#inventory-container"><i class="fa-solid fa-store" aria-hidden="true"></i> {{_('Marketplace')}}</button>
+            hx-target="#inventory-container"><i class="fa-solid fa-store" aria-hidden="true"></i> {{_('Marketplace')}}</button>{% endif %}
         <button class="button smaller-font" type="button"
             hx-get="/party/inventory/{{party.id}}/item-edit/None?mode=create" hx-target="#modal-anchor" {% if
             inventory.selected_container['encumbered'] %} disabled {% endif %}>

@@ -86,7 +86,7 @@
      data-container-full="{{_('There is not enough room in that container.')}}" hx-vals='{{ {"csrf_token": csrf, "inventory_context": "sheet"} | tojson }}'>
   <div class="character-inventory-heading">
     <h3>{{_('Inventory')}}</h3>
-    {% if editable and not companion_sheet %}<button type="button" class="button smaller-font"
+    {% if editable and not companion_sheet and game_system.has('marketplace') %}<button type="button" class="button smaller-font"
       hx-get="/marketplace/{{username}}/{{url_name}}/{{container.id}}" hx-target="#modal-anchor">{{_('Marketplace')}}</button>{% endif %}
   </div>
   <div class="inventory-header slot-container-tabs">

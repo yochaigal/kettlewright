@@ -10,16 +10,19 @@
 
 const PLAIN = {
   key: '', name: '',
-  hp: {key: 'hp', abbr: 'HP', label: 'HP'},
+  hp: {key: 'hp', abbr: 'HP', label: 'HP', minimum: 0, maximum: 99, has_max: true},
   attributes: [],
   conditions: [],
-  inventory: {main_slots: 10, sizes: [], gold_slot_from: null, full_means_zero_hp: false},
-  armor: {tags: [], maximum: null, needs_activating: []},
-  save: {die: 20, under: true},
+  inventory: {main_slots: 10, sizes: [], gold_slot_from: null, full_means_zero_hp: false, capacity_from: null,
+              overload_penalty: []},
+  armor: {tags: [], maximum: null, needs_activating: [], shown: []},
+  save: {die: 20, under: true, target: null, targets: []},
+  features: [],
   weak_die: null,
   item_tag_groups: [],
   item_tags: [],
   fatigue: null,
+  warden_rolls: [],
 };
 
 // What an active condition does (kettlewright/core.py EFFECTS).
@@ -100,10 +103,24 @@ export function hasEffect(conditions, effect) {
   return conditionsWith(effect).some(key => active.includes(key));
 }
 
+// The Warden's rolls from the rules (Cairn's Reaction Roll...): [{key, label, notation}].
+export function wardenRolls() {
+  return gameSystem().warden_rolls || [];
+}
+
 // The inventory.
 
 export function mainSlots() {
   return gameSystem().inventory.main_slots;
+}
+
+// The main inventory's size: from a stat (capacity_from, e.g. Strength + 8) given the stats ({key: value}), else its
+// container's slots, else the system's default (Inventory.main_capacity).
+export function mainCapacity(containers, stats = null) {
+  const from = gameSystem().inventory.capacity_from;
+  if (from && stats) return Math.max(0, (Number(stats[from[0]]) || 0) + from[1]);
+  const main = (containers || []).find(container => container.id === 0);
+  return main ? Number(main.slots) : mainSlots();
 }
 
 export function defaultContainers() {
@@ -181,7 +198,40 @@ export function armorValue(items, base = 0) {
   return maximum == null ? total : Math.min(maximum, total);
 }
 
+// An armor total as the sheet shows it: '-d4' for a system that says so, else the number (Armor.label).
+export function armorLabel(value) {
+  const shown = (gameSystem().armor.shown || []).find(([total]) => total === value);
+  return shown ? shown[1] : String(value);
+}
+
 // Rules.
+
+// Whether the system has a feature of the app (GameSystem.features): 'marketplace', 'make_camp'...
+export function hasFeature(feature) {
+  return (gameSystem().features || []).includes(feature);
+}
+
+// A stat's bounds (GameSystem.stat_bounds): [lowest, highest], within its maximum when it has one.
+export function statBounds(key, maximum = null) {
+  const stat = stats().find(item => item.key === key) || {};
+  const highest = stat.maximum ?? 99;
+  return [stat.minimum ?? 0, stat.has_max === false || maximum == null ? highest : Math.min(highest, maximum)];
+}
+
+// What a test of this stat must reach (GameSystem.test_target), or null when the stat is the target.
+export function testTarget(key, overloaded = false, target = null) {
+  const {save, inventory} = gameSystem();
+  if (save.target == null) return null;
+  const penalty = overloaded ? ((inventory.overload_penalty || []).find(([stat]) => stat === key) || [, 0])[1] : 0;
+  return (target ?? save.target) + penalty;
+}
+
+// A save or a test (GameSystem.test_succeeds): against a difficulty, else saveSucceeds.
+export function testSucceeds(roll, score, target = null) {
+  const {save} = gameSystem();
+  if (save.target != null) return roll + score >= (target ?? save.target);
+  return saveSucceeds(roll, score);
+}
 
 export function saveDie() {
   return gameSystem().save.die;

@@ -7,7 +7,7 @@ import {
   armorTags, armorValue, attackDie, canRecover, coinsTakeASlot, conditionKeys, conditionsWith, defaultContainers,
   effectiveHp, fatigueItem, gameSystem, hasEffect, isFatigue, itemArmor, itemSize, itemTagGroups, mainSlots,
   occupiedMainSlots, registerRules, saveDie, saveKeys, saveSucceeds, sizeTags, slotsUsed, statAbbr, statKeys, stats,
-  useSystem, ZERO_HP,
+  useSystem, ZERO_HP, armorLabel, hasFeature, mainCapacity, statBounds, testSucceeds, testTarget, wardenRolls,
 } from '#kettlewright';
 
 const item = (tags = [], extra = {}) => ({tags, location: 0, ...extra});
@@ -104,4 +104,38 @@ test("a system's own rule in JavaScript, for what its data can't say", () => {
     assert.equal(occupiedMainSlots([item(['heavy']), item()]), 4);
   });
   assert.equal(itemSize(item(['heavy'])), 1);  // Only that system's.
+});
+
+// A fork's system that is only data (test_kettlewright_forks.py's Grim, shaped like Mörk Borg): modifiers, a DR,
+// a capacity from Strength, armor as a die.
+const GRIM = {
+  ...CAIRN, key: 'grim',
+  attributes: [{key: 'strength', abbr: 'STR', label: 'STR', save: true, minimum: -3, maximum: 3, has_max: false},
+               {key: 'agility', abbr: 'AGI', label: 'AGI', save: true, minimum: -3, maximum: 3, has_max: false}],
+  inventory: {...CAIRN.inventory, capacity_from: ['strength', 8], overload_penalty: [['strength', 2], ['agility', 2]]},
+  armor: {tags: [['heavy armor', 3]], maximum: 3, needs_activating: [], shown: [[1, '-d2'], [3, '-d6']]},
+  save: {die: 20, under: true, target: 12, targets: [8, 10, 12, 14]},
+  features: [], warden_rolls: [{key: 'reaction', label: 'Reaction', notation: '2d6'}],
+};
+
+test("a fork's system: modifiers, tests against a DR, capacity from a stat, armor as a die", () => {
+  withSystem(GRIM, () => {
+    assert.deepEqual(statBounds('agility', 1), [-3, 3]);
+    assert.deepEqual(statBounds('hp', 5), [0, 5]);
+    assert.equal(testTarget('strength'), 12);
+    assert.equal(testTarget('strength', true), 14);
+    assert.equal(testTarget('strength', false, 8), 8);
+    assert.ok(testSucceeds(10, 2) && !testSucceeds(9, 2) && testSucceeds(9, 2, 10));
+    assert.equal(mainCapacity([{id: 0, slots: 10}], {strength: -1}), 7);
+    assert.equal(armorLabel(armorValue([item(['heavy armor'])])), '-d6');
+    assert.equal(hasFeature('marketplace'), false);
+    assert.deepEqual(wardenRolls().map(roll => roll.key), ['reaction']);
+  });
+  // Cairn: saves roll under the stat, the container's slots, armor as a number, every feature.
+  assert.equal(testTarget('strength'), null);
+  assert.ok(testSucceeds(7, 12) && !testSucceeds(13, 12));
+  assert.equal(mainCapacity([{id: 0, slots: 10}], {strength: 3}), 10);
+  assert.equal(armorLabel(2), '2');
+  assert.ok(hasFeature('marketplace') && hasFeature('make_camp'));
+  assert.deepEqual(wardenRolls().map(roll => roll.key), ['reaction', 'fate']);
 });

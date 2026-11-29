@@ -4,6 +4,9 @@
   "hp": {
     "key": "hp",
     "abbr": "HP",
+    "minimum": 0,
+    "maximum": 99,
+    "has_max": true,
     "label": "HP"
   },
   "attributes": [
@@ -11,18 +14,27 @@
       "key": "strength",
       "abbr": "STR",
       "save": true,
+      "minimum": 0,
+      "maximum": 99,
+      "has_max": true,
       "label": "STR"
     },
     {
       "key": "dexterity",
       "abbr": "DEX",
       "save": true,
+      "minimum": 0,
+      "maximum": 99,
+      "has_max": true,
       "label": "DEX"
     },
     {
       "key": "willpower",
       "abbr": "WIL",
       "save": true,
+      "minimum": 0,
+      "maximum": 99,
+      "has_max": true,
       "label": "WIL"
     }
   ],
@@ -63,7 +75,9 @@
       ]
     ],
     "gold_slot_from": 100,
-    "full_means_zero_hp": true
+    "full_means_zero_hp": true,
+    "capacity_from": null,
+    "overload_penalty": []
   },
   "armor": {
     "tags": [
@@ -83,12 +97,22 @@
     "maximum": 3,
     "needs_activating": [
       "Sloth-Tarp"
-    ]
+    ],
+    "shown": []
   },
   "save": {
     "die": 20,
-    "under": true
+    "under": true,
+    "target": null,
+    "targets": []
   },
+  "features": [
+    "barebones",
+    "dungeon_turns",
+    "make_camp",
+    "marketplace",
+    "wilderness"
+  ],
   "weak_die": 4,
   "item_tag_groups": [
     [
@@ -128,5 +152,17 @@
     "2 Armor",
     "3 Armor"
   ],
-  "fatigue": "Fatigue"
+  "fatigue": "Fatigue",
+  "warden_rolls": [
+    {
+      "key": "reaction",
+      "label": "Reaction Roll",
+      "notation": "2d6"
+    },
+    {
+      "key": "fate",
+      "label": "Die of Fate",
+      "notation": "d6"
+    }
+  ]
 }

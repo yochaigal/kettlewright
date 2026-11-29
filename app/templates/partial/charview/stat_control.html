@@ -4,7 +4,7 @@
   <label for="character-quick-{{ control }}">{{ caption }}</label>
   <div class="stat-stepper">
     {% if control != 'gold' %}<button type="button" data-step="-1" aria-label="{{_('Decrease')}}: {{ label }} — {{ caption }}">−</button>{% endif %}
-    <input id="character-quick-{{ control }}" name="value" type="number" inputmode="numeric" min="0" max="{{ limit }}" value="{{ character[control] if character[control] is not none else ('' if stat_nullable|default(false) else 0) }}" {% if not stat_nullable|default(false) %}required{% endif %} aria-label="{{ label }} — {{ caption }}">
+    <input id="character-quick-{{ control }}" name="value" type="number" inputmode="numeric" min="{{ floor|default(0) }}" max="{{ limit }}" value="{{ character[control] if character[control] is not none else ('' if stat_nullable|default(false) else 0) }}" {% if not stat_nullable|default(false) %}required{% endif %} aria-label="{{ label }} — {{ caption }}">
     {% if control != 'gold' %}<button type="button" data-step="1" aria-label="{{_('Increase')}}: {{ label }} — {{ caption }}">+</button>{% endif %}
   </div>
 </form>

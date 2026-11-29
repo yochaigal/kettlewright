@@ -2,7 +2,9 @@
    Each choice is a radio card; the primary action follows the selection. #}
 {% set export_url = url_for('character_edit.charedit_export', username=username, url_name=url_name) %}
 {% set print_choices = [('print', 'fa-print', _('Print'), _('Printer-friendly page. Opens your browser’s print dialog.'), url_for('main.print_character', username=username, url_name=url_name))] %}
-{% if character.is_barebones %}
+{# PDF sheets are the game system's (kettlewright): a system without its own offers the printer-friendly page. #}
+{% if not system_web_has('character_sheet') %}
+{% elif character.is_barebones %}
   {# One Barebones sheet (A4); the portrait route serves it. #}
   {% set print_choices = print_choices + [('pdf-barebones', 'fa-file-pdf', _('Print PDF'), _('Character sheet as a PDF, ready to print or share.'), url_for('main.print_character_portrait', username=username, url_name=url_name))] %}
 {% else %}

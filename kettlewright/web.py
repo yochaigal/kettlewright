@@ -50,10 +50,21 @@ def system_template(name):
     return [f'{system().key}/{name}', f'kettlewright/{name}']
 
 
+_fallback = {'module': None}
+
+
 def plugin():
-    """The system's web parts (the module its GameSystem names in web), or None."""
-    rules = system()
-    return importlib.import_module(rules.web) if rules.web else None
+    """The system's web parts: the module its GameSystem names in web, or the app's plain ones (init_app's
+    fallback) for a system without its own, so every page works from a system's data alone."""
+    name = system().web or _fallback['module']
+    return importlib.import_module(name) if name else None
+
+
+def plugin_has(name):
+    """Whether the web parts offer this: a PDF sheet ('character_sheet'), Barebones packages... A plain system's
+    parts answer None or nothing for what they don't have."""
+    web = plugin()
+    return web is not None and getattr(web, 'HAS', {}).get(name, True)
 
 
 def browser_manifest(rules, translate=lambda text: text):
@@ -62,14 +73,31 @@ def browser_manifest(rules, translate=lambda text: text):
     data['hp'] = dict(data['hp'], label=translate(rules.hit_points.abbr))
     data['attributes'] = [dict(attribute, label=translate(attribute['abbr'])) for attribute in data['attributes']]
     data['conditions'] = [dict(condition, label=translate(condition['label'])) for condition in data['conditions']]
+    data['warden_rolls'] = [dict(roll, label=translate(roll['label'])) for roll in data['warden_rolls']]
     if rules.home and (Path(rules.home) / 'static' / 'rules.js').is_file():
         data['script'] = url_for(f'system_{rules.key}.static', filename='rules.js')
     return data
 
 
-def init_app(app, translate=lambda text: text):
-    """Plug the engine and the instance's system into the app. translate: the app's gettext, for labels."""
+def stat_text(record, key, value=None):
+    """A record's stat as the sheet writes it: '5/7' for a stat with a maximum, '+2' for a modifier (a stat that can go
+    below 0 and has no maximum, like Mörk Borg's abilities), else the number. value: the one to show, if not the
+    record's (the HP that counts)."""
+    stat = system().stat(key)
+    value = record.get_stat(key) if value is None else value
+    value = 0 if value is None else value
+    if stat is not None and stat.has_max:
+        return f"{value}/{record.get_stat(key + '_max') or 0}"
+    if stat is not None and stat.minimum < 0:
+        return f'{value:+d}' if value else '0'
+    return str(value)
+
+
+def init_app(app, translate=lambda text: text, fallback=None):
+    """Plug the engine and the instance's system into the app. translate: the app's gettext, for labels; fallback:
+    the module of the app's plain web parts, for a system that names none of its own."""
     rules = load()
+    _fallback['module'] = fallback
     app.register_blueprint(Blueprint('kettlewright', __name__, static_folder='static', template_folder='templates',
                                      static_url_path='/kettlewright/static'))
     if rules.home:
@@ -79,8 +107,8 @@ def init_app(app, translate=lambda text: text):
             static_folder='static' if (home / 'static').is_dir() else None,
             static_url_path=f'/system/{rules.key}/static',
             template_folder='templates' if (home / 'templates').is_dir() else None))
-    if rules.web:
-        importlib.import_module(rules.web).init_app(app)
+    if plugin() is not None:
+        plugin().init_app(app)
 
     def kettlewright_manifest():
         data = json.dumps(browser_manifest(system(), translate)).replace('<', '\\u003c')
@@ -92,7 +120,7 @@ def init_app(app, translate=lambda text: text):
 
     app.jinja_env.filters['translate_label'] = lambda label: translate(label)
     app.jinja_env.globals.update(
-        system_template=system_template, kettlewright_manifest=kettlewright_manifest,
+        system_template=system_template, kettlewright_manifest=kettlewright_manifest, system_web_has=plugin_has, stat_text=stat_text,
         kettlewright_importmap=kettlewright_importmap, kettlewright_imports=imports)
 
     @app.context_processor

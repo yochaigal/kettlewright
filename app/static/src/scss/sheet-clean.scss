@@ -54,9 +54,9 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
     // Current is the number you play with: large, with − / +. Max is small and quiet (click to edit).
     .stat-card-values { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .2rem; }
     .stat-value-divider { line-height: 1; align-self: center; font-size: 1.6rem; opacity: .3; }
-    .stat-card-values .sheet-stat-form:last-child .stat-stepper button { display: none; }
+    .stat-card-values:not(.is-single) .sheet-stat-form:last-child .stat-stepper button { display: none; }
     // A site-wide rule sizes every input with !important; these numbers need theirs.
-    .stat-card-values .sheet-stat-form:last-child input[type="number"] { width: 3.6rem; height: 3rem; font-size: 1.7rem !important; font-weight: 400; color: $muted; }
+    .stat-card-values:not(.is-single) .sheet-stat-form:last-child input[type="number"] { width: 3.6rem; height: 3rem; font-size: 1.7rem !important; font-weight: 400; color: $muted; }
     .stat-stepper { gap: .1rem; }
     .stat-stepper input[type="number"] { height: 4.4rem; font-size: 3rem !important; border-color: transparent; background: transparent; border-radius: 6px; }
     .stat-stepper input[type="number"]:hover, .stat-stepper input[type="number"]:focus { border-color: $hairline; background: var(--form-bg); }
@@ -160,6 +160,13 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
       grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(10rem, .8fr);
       grid-template-areas: "str dex wil hp armor" "str dex wil hp gld" "bar bar bar bar bar";
     }
+    // Another system's stats (kettlewright): an even grid, Armor and money after them, the toolbar underneath.
+    .character-stat-dashboard.is-flow {
+      grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); grid-template-areas: none;
+      > * { grid-area: auto; }
+      > .character-stat-toolbar { grid-column: 1 / -1; }
+    }
+    .stat-card-values.is-single { grid-template-columns: minmax(0, 1fr); }
     .character-stat-toolbar {
       grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem;
     }

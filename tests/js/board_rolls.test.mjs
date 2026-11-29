@@ -53,7 +53,7 @@ async function setup(warden = true, {storage = {}, osd = null, system = null} = 
     }});
   vm.runInContext(source + '\nthis.create = createBoardRolls;', context);
   const controller = context.create({config: {warden, partyId: 1, rollActorsUrl: '/actors', rollUrl: '/roll', wardenRollUrl: '/warden',
-    csrfToken: 'csrf', messages: {warden: 'Warden', rollDice: 'Roll Dice', damage: 'DMG', reaction: 'Reaction', fate: 'Fate', rollFailed: 'Failed'}},
+    csrfToken: 'csrf', messages: {warden: 'Warden', rollDice: 'Roll Dice', damage: 'DMG', rollFailed: 'Failed'}},
     getApi: () => ({getAppState: () => ({selectedElementIds: selected}),
       getSceneElements: () => Object.keys(selected).map(id => ({id}))}), updates: {subscribe(key, callback) {
         const update = () => callback(structuredClone(roster));
@@ -82,11 +82,11 @@ test('Warden always has the full roller, with explicit public opt-in and special
     assert.equal(s.requests[0].body.has('public_roll'), false);
     assert.equal(s.requests[0].body.get('csrf_token'), 'csrf');
     s.node('board-roll-public').checked = true;
-    s.button('Reaction').events.click(); await tick();
+    s.button('Reaction Roll').events.click(); await tick();
     assert.equal(s.requests[1].body.get('kind'), 'reaction');
     assert.equal(s.requests[1].body.get('public_roll'), 'on');
     assert.equal(s.node('board-roll-result').textContent, 'A result');
-    s.button('Fate').events.click(); await tick();
+    s.button('Die of Fate').events.click(); await tick();
     assert.equal(s.requests[2].body.get('kind'), 'fate');
   } finally {s.controller.destroy();}
 });
@@ -130,7 +130,7 @@ test('selecting a monster offers damage, saves and its own modal, then returns t
     assert.ok(s.specials.every(button => button.hidden));
     s.select({});
     assert.equal(s.node('board-roll-name').textContent, 'Warden');
-    assert.ok(s.button('Reaction'));
+    assert.ok(s.button('Reaction Roll'));
   } finally {s.controller.destroy();}
 });
 
