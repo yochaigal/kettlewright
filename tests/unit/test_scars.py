@@ -1,11 +1,11 @@
-"""#553: the player picks the scar the damage gave, in the Scars card's dialog; its effect is rolled and applied at once
-and the sheet says what was done, like a save roll."""
+"""#553: the player picks the scar the damage gave, in the Scars card's dialog; it waits until the player applies its
+effect (when the scar says so: after a rest...), then its rolls change the stats and the sheet says what was done."""
 import json
 import random
 
 import pytest
 
-from app.lib.scars import scar_effects, scar_summary, scar_table, take_scar
+from app.lib.scars import apply_scar, scar_effects, scar_summary, scar_table, take_scar
 from app.models import Character, Party, PartyRoll, User, db
 from tests.unit.test_character_inline_edit import sheet  # noqa: F401  (the fixture: user 1's Hero, logged in)
 
@@ -26,6 +26,12 @@ def hero(app):
     return db.session.get(Character, 1)
 
 
+def resolve(character, name, rng):
+    """Take the scar, then apply its effect."""
+    take_scar(character, name)
+    return apply_scar(character, scar_effects(character)[-1]['id'], rng)
+
+
 def test_every_scar_has_an_effect_the_app_can_resolve(sheet):
     app, _ = sheet
     with app.test_request_context():
@@ -33,7 +39,7 @@ def test_every_scar_has_an_effect_the_app_can_resolve(sheet):
         assert len(table) == 12 and all(scar.get('effect', {}).get('roll') for scar in table.values())
         for name in table:  # Each resolves with any dice: no scar is left without a result.
             character = hero(app)
-            summary = take_scar(character, name, random.Random(553))
+            summary = resolve(character, name, random.Random(553))
             assert summary and scar_summary(scar_effects(character)[-1]) == summary
             db.session.rollback()
 
@@ -62,7 +68,7 @@ def test_each_rule_rolls_changes_and_says_what_it_did(sheet, scar, dice, stat, e
     app, _ = sheet
     with app.test_request_context():
         character = hero(app)
-        summary = take_scar(character, scar, Dice(*dice))
+        summary = resolve(character, scar, Dice(*dice))
         assert character.get_stat(stat) == expected
         text = ' '.join(summary)
         for word in words:
@@ -73,14 +79,14 @@ def test_hp_stays_within_its_max_and_an_attribute_gains_what_its_max_gained(shee
     app, _ = sheet
     with app.test_request_context():
         character = hero(app)  # HP 3/5, DEX 8/8.
-        take_scar(character, '11 HP - Mortal Wound', Dice(1, 1))
+        resolve(character, '11 HP - Mortal Wound', Dice(1, 1))
         assert (character.hp, character.hp_max) == (2, 2)
         character.dexterity = 6  # Hurt: 6/8.
-        take_scar(character, '7 HP - Hamstrung', Dice(5, 5, 5))
+        resolve(character, '7 HP - Hamstrung', Dice(5, 5, 5))
         assert (character.dexterity, character.dexterity_max) == (13, 15)
 
 
-def test_taking_a_scar_from_the_dialog_applies_it_at_once(sheet):
+def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
     app, client = sheet
     with app.app_context():
         db.session.add(Party(id=1, name='Table', owner=2, owner_username='other', party_url='table', members='[1]'))
@@ -92,26 +98,50 @@ def test_taking_a_scar_from_the_dialog_applies_it_at_once(sheet):
     assert 'id="scar-picker"' in page and page.count('class="scar-choice"') == 12 and 'scars/take' in page
     editor = client.get('/charedit/owner/hero/section/scars').get_data(as_text=True)
     assert 'scars-select' not in editor and 'Add scar' not in editor
+    # Taking it rolls nothing: its text joins the Scars text and it waits, with Apply effect.
     taken = client.post('/charedit/owner/hero/scars/take', data={'scar': '7 HP - Hamstrung'})
-    assert taken.status_code == 200
     trigger = json.loads(taken.headers['HX-Trigger'])
-    lines = trigger['scar-applied']['lines']
-    assert trigger['refresh-stats'] and trigger['scar-applied']['title'] == '7 HP - Hamstrung' and lines[0].startswith('Rolled 3d6:')
+    assert trigger['scar-applied']['lines'] == ['Added to your scars. Apply its effect when the scar says so.']
     card = taken.get_data(as_text=True)
-    assert 'Hamstrung' in card and lines[0] in card  # The card lists it with what it did.
+    assert 'Not applied yet' in card and 'Apply effect' in card and 'Not needed' in card
     with app.app_context():
         character = db.session.get(Character, 1)
-        # Its text joins the Scars text, after what was there.
         assert character.scars.startswith('An old burn.\n\n7 HP - Hamstrung: You can barely move')
+        assert character.dexterity_max == 8 and PartyRoll.query.count() == 0
         effect = scar_effects(character)[0]
-        assert effect['scar'] == '7 HP - Hamstrung' and scar_summary(effect) == lines
-        assert character.dexterity_max >= 8
-        roll = PartyRoll.query.one()
-        assert roll.character_name == 'Hero' and roll.result.startswith('7 HP - Hamstrung: Rolled 3d6')
-    # Each scar taken is its own: a second one adds to the list, newest first.
-    client.post('/charedit/owner/hero/scars/take', data={'scar': '3 HP - Walloped'})
-    card = client.get('/charedit/owner/hero/section/scars?view=1').get_data(as_text=True)
-    assert card.index('3 HP - Walloped') < card.index('7 HP - Hamstrung', card.index('scar-effects'))
+        assert effect['scar'] == '7 HP - Hamstrung' and effect['applied'] is None
+    # Later, Apply effect rolls and changes the stat; the sheet and the party's history say what was done.
+    applied = client.post(f"/charedit/owner/hero/scars/{effect['id']}/apply")
+    trigger = json.loads(applied.headers['HX-Trigger'])
+    lines = trigger['scar-applied']['lines']
+    assert trigger['refresh-stats'] and trigger['scar-applied']['title'] == '7 HP - Hamstrung' and lines[0].startswith('Rolled 3d6:')
+    assert lines[0] in applied.get_data(as_text=True) and 'Not applied yet' not in applied.get_data(as_text=True)
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        assert scar_summary(scar_effects(character)[0]) == lines
+        assert PartyRoll.query.one().result.startswith('7 HP - Hamstrung: Rolled 3d6')
+    assert client.post(f"/charedit/owner/hero/scars/{effect['id']}/apply").status_code == 404  # Once.
+
+
+def test_a_scar_s_immediate_condition_is_set_when_taken(sheet):
+    app, client = sheet
+    taken = client.post('/charedit/owner/hero/scars/take', data={'scar': '3 HP - Walloped'})
+    assert 'You are now Deprived.' in json.loads(taken.headers['HX-Trigger'])['scar-applied']['lines']
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        assert character.deprived and character.hp_max == 5  # Deprived now; the d6 waits for the rest.
+
+
+def test_not_needed_drops_a_pending_scar_but_keeps_its_text(sheet):
+    app, client = sheet
+    client.post('/charedit/owner/hero/scars/take', data={'scar': '5 HP - Diseased'})
+    with app.app_context():
+        effect_id = scar_effects(db.session.get(Character, 1))[0]['id']
+    assert client.post(f'/charedit/owner/hero/scars/{effect_id}/dismiss').status_code == 200
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        assert scar_effects(character) == [] and 'Diseased' in character.scars
+    assert client.post(f'/charedit/owner/hero/scars/{effect_id}/dismiss').status_code == 404
 
 
 def test_only_a_table_scar_and_only_by_who_edits_the_sheet(sheet):
@@ -120,6 +150,8 @@ def test_only_a_table_scar_and_only_by_who_edits_the_sheet(sheet):
     with client.session_transaction() as session:
         session['_user_id'] = '2'  # Not the owner, not their Warden.
     assert client.post('/charedit/owner/hero/scars/take', data={'scar': '5 HP - Diseased'}).status_code == 403
+    assert client.post('/charedit/owner/hero/scars/abc/apply').status_code == 403
+    assert client.post('/charedit/owner/hero/scars/abc/dismiss').status_code == 403
     page = client.get('/users/owner/characters/hero/').get_data(as_text=True)
     assert 'id="scar-picker"' not in page
     with app.app_context():
@@ -138,7 +170,7 @@ def test_the_steps_are_kept_as_data_and_read_in_each_reader_s_language(sheet):
     app, _ = sheet
     with app.test_request_context():
         character = hero(app)
-        english = take_scar(character, '1 HP - Lasting Scar', Dice(4, 6))
+        english = resolve(character, '1 HP - Lasting Scar', Dice(4, 6))
         assert english[0] == 'Area: Chest (rolled 4 on d6).'
         steps = scar_effects(character)[0]['applied']['steps']
         assert steps[0] == {'step': 'table', 'label': 'Area', 'entry': 'Chest', 'is_stat': False, 'roll': 4, 'die': 6}

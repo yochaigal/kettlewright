@@ -39,7 +39,7 @@
     {
       "name": "3 HP - Walloped",
       "description": "You're sent flying and land flat on your face, winded. You are deprived until you rest for a few hours.\n\nThen, roll 1d6.\n\nAdd that amount to your max HP.",
-      "effect": {
+      "effect": { "condition": "deprived",
         "roll": [
           1,
           6
@@ -161,7 +161,7 @@
     {
       "name": "11 HP - Mortal Wound",
       "description": "You are deprived and out of action. You die in one hour unless healed.\n\nUpon recovery, roll 2d6.\n\nTake the new result as your max HP.",
-      "effect": {
+      "effect": { "condition": "deprived",
         "roll": [
           2,
           6

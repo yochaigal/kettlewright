@@ -1,8 +1,9 @@
-"""Scars (#553): the player picks the scar the damage gave and its effect is resolved at once.
+"""Scars (#553): the player picks the scar the damage gave, and applies its effect when the scar says so.
 
-take_scar adds the scar to the character's Scars text (as picking it always did), rolls what it says, makes any save,
-changes the stat and keeps each step in the character's scar_effects, which the sheet's Scars card lists and the
-party's roll history records.
+take_scar adds the scar to the character's Scars text (as picking it always did) and keeps it, pending, in the
+character's scar_effects; a condition the scar gives right away (Deprived for Walloped) is set then. The rest waits
+for the player: "Then, roll 1d6" may come after a rest much later. apply_scar rolls what it says, makes any save,
+changes the stat and keeps each step, which the sheet's Scars card lists and the party's roll history records.
 
 A scar's effect is data in the game system's scars table (system/cairn/content/scars.json):
     table       a sub-table rolled first: {label, die, entries}; with stat: true its entries are the stat it changes
@@ -10,6 +11,7 @@ A scar's effect is data in the game system's scars table (system/cairn/content/s
     roll        the dice, [count, faces]
     stat        the stat whose maximum changes ('hp', 'dexterity'...)
     rule        'higher' (take the roll if higher), 'add' (add the roll) or 'set' (take the roll)
+    condition   a condition the scar gives as soon as it is taken ('deprived')
 """
 import json
 import random
@@ -26,7 +28,7 @@ def scar_table():
 
 
 def scar_effects(character):
-    """The character's scars and what each did: [{'id', 'scar', 'applied': {'steps': [...]}}]."""
+    """The character's scars and what each did: [{'id', 'scar', 'applied': None (pending) or {'steps': [...]}}]."""
     try:
         effects = json.loads(character.scar_effects or '[]')
     except ValueError:
@@ -52,17 +54,44 @@ def _stat_name(key):
     return 'HP' if key == rules.hit_points.key else rules.abbr(key)
 
 
-def take_scar(character, name, rng=random):
-    """The character takes this scar: its text joins the Scars text and its effect is resolved now. Returns what was
-    done (sentences in the reader's language), or None for a scar the table doesn't have."""
+def take_scar(character, name):
+    """The character takes this scar: its text joins the Scars text, its effect waits for the player, and a condition
+    it gives right away is set. Returns what was done (sentences in the reader's language), or None for a scar the
+    table doesn't have."""
     scar = scar_table().get(name)
     if not scar or not scar.get('effect'):
         return None
     line = f"{_(name)}: {_(scar['description'])}"
     character.scars = f'{character.scars.rstrip()}\n\n{line}' if (character.scars or '').strip() else line
     effects = scar_effects(character)
-    effect = {'id': uuid.uuid4().hex[:12], 'scar': name, 'applied': None}
-    effects.append(effect)
+    effects.append({'id': uuid.uuid4().hex[:12], 'scar': name, 'applied': None})
+    save_effects(character, effects)
+    done = [_('Added to your scars. Apply its effect when the scar says so.')]
+    condition = system().condition(scar['effect'].get('condition') or '')
+    if condition is not None and not getattr(character, condition.key, False):
+        setattr(character, condition.key, True)
+        done.append(_('You are now %(condition)s.', condition=_(condition.label)))
+    return done
+
+
+def dismiss_scar(character, effect_id):
+    """Drop a pending scar's effect (its text stays in the Scars text). False if there is no such pending scar."""
+    effects = scar_effects(character)
+    kept = [e for e in effects if not (e['id'] == effect_id and not e.get('applied'))]
+    if len(kept) == len(effects):
+        return False
+    save_effects(character, kept)
+    return True
+
+
+def apply_scar(character, effect_id, rng=random):
+    """Resolve a pending scar: returns its summary (sentences in the reader's language), or None if there is no such
+    pending scar. The steps are kept as data, so each reader sees them in their own language."""
+    effects = scar_effects(character)
+    effect = next((e for e in effects if e['id'] == effect_id and not e.get('applied')), None)
+    scar = scar_table().get(effect['scar']) if effect else None
+    if not scar or not scar.get('effect'):
+        return None
     rules = scar['effect']
     steps = []
     stat = rules.get('stat')

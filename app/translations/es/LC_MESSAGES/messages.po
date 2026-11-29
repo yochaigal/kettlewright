@@ -51790,6 +51790,31 @@ msgctxt "scar area"
 msgid "Skull"
 msgstr "Cráneo"
 
-#. Character sheet, Add scar dialog (#553): when a scar happens and what picking one does
-msgid "Damage that takes you to exactly 0 HP leaves a scar: pick the one for the damage taken. Its effect is rolled and applied at once."
-msgstr "El daño que te deja exactamente a 0 PG deja una cicatriz: elige la del daño recibido. Su efecto se tira y se aplica al momento."
+
+#. Character sheet, Scars card (#553)
+msgid "Not applied yet"
+msgstr "Aún sin aplicar"
+
+#. Character sheet, Scars card (#553)
+msgid "Apply effect"
+msgstr "Aplicar efecto"
+
+#. Character sheet, Scars card (#553)
+msgid "Not needed"
+msgstr "No hace falta"
+
+#. Character sheet, Scars card (#553)
+msgid "Applied"
+msgstr "Aplicado"
+
+#. Character sheet, Scars card (#553)
+msgid "Added to your scars. Apply its effect when the scar says so."
+msgstr "Añadida a tus cicatrices. Aplica su efecto cuando la cicatriz lo indique."
+
+#. Character sheet, Scars card (#553)
+msgid "You are now %(condition)s."
+msgstr "Ahora estás %(condition)s."
+
+#. Character sheet, Scars card (#553)
+msgid "Damage that takes you to exactly 0 HP leaves a scar: pick the one for the damage taken. Apply its effect when the scar says so."
+msgstr "El daño que te deja exactamente a 0 PG deja una cicatriz: elige la del daño recibido. Aplica su efecto cuando la cicatriz lo indique."
