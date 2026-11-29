@@ -754,7 +754,17 @@
 .scar-effect {
   padding: .7rem .9rem; border: 1px solid $kw-hairline; border-radius: 4px;
   &.is-pending { border-style: dashed; }
-  .scar-effect-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; }
+  .scar-effect-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
+  .scar-effect-head strong { margin-right: auto; }
+  // Delete (a mistake): a quiet × after the state, like a dialog's close.
+  .scar-delete {
+    display: inline-flex; align-items: center; justify-content: center; align-self: center; flex: none;
+    width: 32px; height: 32px; min-width: 0 !important; margin: -.3rem -.4rem -.3rem 0; padding: 0; border: 0;
+    border-radius: 2px; background: transparent; color: $kw-muted; font-size: 2.2rem; line-height: 1; cursor: pointer;
+    &:hover { color: var(--fg); }
+    &:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+    @media (pointer: coarse) { width: 40px; height: 40px; }
+  }
   .scar-effect-state { @include kw-label; margin: 0; font-size: 1.1rem; }
   .scar-effect-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
   .scar-effect-actions .button { @include kw-button(compact); }

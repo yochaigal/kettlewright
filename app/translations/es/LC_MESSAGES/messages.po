@@ -51799,9 +51799,6 @@ msgstr "Aún sin aplicar"
 msgid "Apply effect"
 msgstr "Aplicar efecto"
 
-#. Character sheet, Scars card (#553)
-msgid "Not needed"
-msgstr "No hace falta"
 
 #. Character sheet, Scars card (#553)
 msgid "Applied"
@@ -51818,3 +51815,23 @@ msgstr "Ahora estás %(condition)s."
 #. Character sheet, Scars card (#553)
 msgid "Damage that takes you to exactly 0 HP leaves a scar: pick the one for the damage taken. Apply its effect when the scar says so."
 msgstr "El daño que te deja exactamente a 0 PG deja una cicatriz: elige la del daño recibido. Aplica su efecto cuando la cicatriz lo indique."
+
+#. Character sheet, Scars card: deleting a scar picked by mistake
+msgid "Delete scar"
+msgstr "Borrar cicatriz"
+
+#. Character sheet, Scars card: deleting a scar picked by mistake
+msgid "Its text is removed from your Scars. What its effect changed on your stats stays."
+msgstr "Su texto se quita de tus Cicatrices. Lo que su efecto cambió en tus estadísticas se mantiene."
+
+#. Character sheet, Scars card: deleting a scar picked by mistake
+msgid "Deleted. Your stats stay as they are."
+msgstr "Borrada. Tus estadísticas se quedan como están."
+
+#. Character sheet, Scars card: deleting a scar picked by mistake
+msgid "Its text was removed from your Scars."
+msgstr "Su texto se quitó de tus Cicatrices."
+
+#. Character sheet, Scars card: deleting a scar picked by mistake
+msgid "Its text was edited, so it stays in your Scars."
+msgstr "Su texto se editó, así que se queda en tus Cicatrices."
