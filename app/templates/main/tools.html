@@ -115,7 +115,8 @@
           <div id="tools-{{id}}-preview" class="tools-picker-preview" aria-live="polite"></div>
         </section>
         {% endfor %}
-        {% include "partial/tools/pcgen.html" %}
+        {# The quick character generator is the system's (kettlewright: Cairn's); a system without it has none. #}
+        {% include "partial/tools/pcgen.html" ignore missing %}
       </section>
       <section class="tools-island tools-results-island" aria-labelledby="tools-results-title">
         <div class="tools-results-bar">

@@ -24,7 +24,7 @@ from kettlewright import system
 
 def scar_table():
     """The game system's scars, by name: {'7 HP - Hamstrung': {'description': ..., 'effect': {...}}}."""
-    return {scar['name']: scar for scar in system().content.load('scars')['Scars']}
+    return {scar['name']: scar for scar in system().content.load('scars', {'Scars': []})['Scars']}
 
 
 def scar_effects(character):

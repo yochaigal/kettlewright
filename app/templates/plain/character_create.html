@@ -1,0 +1,32 @@
+{% extends "base.html" %} {% block content %}
+{# A new character for a game system without creation pages of its own (kettlewright, #487): a name, a background
+   and the system's stats, rolled by its rules (GameSystem.new_character). Roll again reloads the page. #}
+<div class="body-container plain-create">
+  <h2>{{ _('New character') }}</h2>
+  <p class="plain-create-hint">{{ _('The stats are rolled by the rules of %(system)s. Change any of them, or roll again.', system=game_system.name) }}</p>
+  <form method="post" action="{{ url_for('main.new_character') }}" class="plain-create-form">
+    {{ form.hidden_tag() }}
+    {% if party %}<input type="hidden" name="party_code" value="{{ party.join_code }}">
+    <p class="plain-create-party">{{ _('For the party %(party)s.', party=party.name) }}</p>{% endif %}
+    <label>{{ _('Name') }} <input name="name" value="{{ name }}" maxlength="100" required autofocus></label>
+    <label>{{ _('Background') }} <input name="background" value="{{ background }}" maxlength="100"></label>
+    <fieldset class="plain-create-stats">
+      <legend>{{ _('Stats') }}</legend>
+      {% for stat in game_system.sheet_stats %}
+      <div class="plain-create-stat">
+        <span class="plain-create-stat-name">{{ _(stat.abbr) }}</span>
+        <input type="number" name="{{ stat.key }}" value="{{ stats[stat.key] }}" min="{{ stat.minimum }}" max="{{ stat.maximum }}" required
+          aria-label="{{ _(stat.name) }}">
+        {% if stat.has_max %}<span aria-hidden="true">/</span>
+        <input type="number" name="{{ stat.key }}_max" value="{{ stats[stat.key ~ '_max'] }}" min="{{ stat.minimum }}" max="{{ stat.maximum }}" required
+          aria-label="{{ _(stat.name) }} — {{ _('Max') }}">{% endif %}
+      </div>
+      {% endfor %}
+    </fieldset>
+    <div class="plain-create-actions">
+      <a class="button" href="{{ request.full_path }}"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Roll again') }}</a>
+      <button type="submit" class="button is-primary">{{ _('Create character') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

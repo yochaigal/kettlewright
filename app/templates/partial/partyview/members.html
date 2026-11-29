@@ -32,12 +32,12 @@
       {% if field == 'hp' and available_hp != (character.hp or 0) %}<small class="party-stat-warning">{{_('Available HP: 0')}}</small>{% endif %}
       {% else %}
       <span class="party-stat-label">{{ label }}</span>
-      <span class="quick-stat-value">{{ (available_hp if field == 'hp' else character[field]) or 0 }}/{{ character[field + '_max'] or 0 }}</span>
+      <span class="quick-stat-value">{{ stat_text(character, field, available_hp if field == 'hp' else none) }}</span>
       {% endif %}
     </div>
     {% endfor %}
-    <div class="party-member-stat"><span class="party-stat-label">{{_('Armor')}}</span><span>{{ character.armorValue() }}</span></div>
-    <div class="party-member-stat"><span class="party-stat-label">{{_('Gold')}}</span><span>{{ character.gold or 0 }}</span></div>
+    <div class="party-member-stat"><span class="party-stat-label">{{_('Armor')}}</span><span>{{ game_system.armor_label(character.armorValue()) }}</span></div>
+    <div class="party-member-stat"><span class="party-stat-label">{{_(game_system.currency)}}</span><span>{{ character.gold or 0 }}</span></div>
   </div>
   <div class="party-member-inventory">
     {% if current_user.id in (party.owner, character.owner) %}

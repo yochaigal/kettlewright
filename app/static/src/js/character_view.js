@@ -76,14 +76,18 @@ document.addEventListener("click", async (event) => {
   directRolling = true;
   button.disabled = true;
   try {
-    const result = await rollOnSheet({dice: `d${saveDie()}`, save: button.dataset.saveRoll});
+    const target = document.getElementById("character-test-target")?.value;
+    const result = await rollOnSheet({dice: `d${saveDie()}`, save: button.dataset.saveRoll, ...(target ? {target} : {})});
     await dice3d.show(result);
     // Always say how the save went once the dice settle: it fails when the die is higher than the value.
     const sheet = document.getElementById("character-roll");
     const save = result.save;
     if (save) {
       const outcome = save.success ? sheet.dataset.success : sheet.dataset.failure;
-      notification.showNotification(`${button.dataset.saveLabel}: ${result.values[0]} vs ${save.score} — ${outcome}`);
+      // Against the stat (Cairn), or the die plus the stat against a difficulty (a Mörk Borg test, kettlewright).
+      const against = save.target == null ? `${result.values[0]} vs ${save.score}`
+        : `${result.values[0]} ${save.score < 0 ? "−" : "+"} ${Math.abs(save.score)} vs ${sheet.dataset.target} ${save.target}`;
+      notification.showNotification(`${button.dataset.saveLabel}: ${against} — ${outcome}`);
       const card = button.closest(".character-stat-card");
       card?.classList.remove("save-success", "save-failure");
       void card?.offsetWidth;  // Restart the highlight on a repeat roll.

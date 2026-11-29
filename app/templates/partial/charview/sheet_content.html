@@ -39,27 +39,28 @@
       </div>
       <aside class="sheet-side" aria-label="{{ _('About the character') }}">
         <div class="character-priority-grid">
+          {# The text sections are the game system's (kettlewright: GameSystem.sheet_sections). #}
           {% if not character.is_barebones %}
-          <div id="character-omens-container">
+          {% if game_system.has_section('omens') %}<div id="character-omens-container">
             {% with section='omens' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-          </div>
-          <div id="character-bonds-container">
+          </div>{% endif %}
+          {% if game_system.has_section('bonds') %}<div id="character-bonds-container">
             {% with section='bonds' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-          </div>
+          </div>{% endif %}
           {% endif %}
-          <div id="character-scars-container">
+          {% if game_system.has_section('scars') %}<div id="character-scars-container">
             {% with section='scars' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-          </div>
+          </div>{% endif %}
         </div>
-        <div class="character-sheet-notes" id="character-notes-container">
+        {% if game_system.has_section('notes') %}<div class="character-sheet-notes" id="character-notes-container">
           {% with section='notes' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-        </div>
-        <div id="character-traits-container">
+        </div>{% endif %}
+        {% if game_system.has_section('traits') %}<div id="character-traits-container">
           {% with section='traits' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-        </div>
-        <div id="character-description-container">
+        </div>{% endif %}
+        {% if game_system.has_section('description') %}<div id="character-description-container">
           {% with section='description' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
-        </div>
+        </div>{% endif %}
         {% with companion_cards_editable=false if generated_preview else true %}{% include "partial/companions/pets.html" %}{% endwith %}
         {% if not generated_preview %}<div id="character-party-container">
           {% with section='party' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
@@ -67,7 +68,8 @@
       </aside>
     </div>
 
-    {% if not character.is_barebones %}
+    {# The answers to a background's tables: a system with backgrounds (Cairn's). #}
+    {% if not character.is_barebones and game_system.content.has('backgrounds') %}
     <section class="sheet-about" aria-label="{{ _('Background') }}">
       <div id="character-background-container">
         {% with section='background' %}{% include "partial/charview/inline_section.html" %}{% endwith %}

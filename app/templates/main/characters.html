@@ -25,11 +25,11 @@
       <p class="character-card-background">{{ character.background | tr }}</p>
       {% include "partial/dead_badge.html" %}
       <dl class="character-card-stats">
-        {% for stat in game_system.attributes %}<div><dt>{{_(stat.abbr)}}</dt><dd>{{character[stat.key]}}<small>/{{character[stat.key + '_max']}}</small></dd></div>
+        {% for stat in game_system.attributes %}<div><dt>{{_(stat.abbr)}}</dt><dd>{% if stat.has_max %}{{character[stat.key]}}<small>/{{character[stat.key + '_max']}}</small>{% else %}{{ stat_text(character, stat.key) }}{% endif %}</dd></div>
         {% endfor %}
         <div><dt>{{_('HP')}}</dt><dd>{{hp[0]}}<small>/{{hp[1]}}</small></dd></div>
-        <div><dt>{{_('Armor')}}</dt><dd>{{character.armorValue()}}</dd></div>
-        <div><dt>{{_('Gold')}}</dt><dd>{{character.gold}}</dd></div>
+        <div><dt>{{_('Armor')}}</dt><dd>{{ game_system.armor_label(character.armorValue()) }}</dd></div>
+        <div><dt>{{_(game_system.currency)}}</dt><dd>{{character.gold}}</dd></div>
       </dl>
       <p class="character-card-inventory">{{ ngettext('%(num)s slot free', '%(num)s slots free', character.freeMainSlots()) }}</p>
       <div class="character-card-footer">

@@ -11,6 +11,13 @@ from app.lib.companions import can_transfer_from
 marketplace = Blueprint('marketplace', __name__)
 
 
+@marketplace.before_request
+def a_system_with_a_marketplace():
+    """The Marketplace is a feature of the game system (kettlewright): Cairn's price list. Without it, no such page."""
+    if not system().has('marketplace'):
+        abort(404)
+
+
 # Route: show marketplace dialog for a user and character
 @marketplace.route('/marketplace/<username>/<url_name>/<container_id>', methods=['GET'])
 @login_required

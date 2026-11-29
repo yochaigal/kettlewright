@@ -6,6 +6,12 @@ from flask_wtf import FlaskForm
 from app.models import db
 
 
+def out_of_bounds(lowest, highest):
+    if lowest == 0:
+        return _('Enter a value between 0 and %(maximum)s.', maximum=highest)
+    return _('Enter a value between %(minimum)s and %(maximum)s.', minimum=lowest, maximum=highest)
+
+
 def save_current_stat(character):
     """Save one current stat after the caller has checked edit permission.
 
@@ -20,9 +26,10 @@ def save_current_stat(character):
         value = int(request.form['value'])
     except (KeyError, TypeError, ValueError):
         abort(400)
-    maximum = character.get_stat(field + '_max', 0) or 0
-    if not 0 <= value <= maximum:
-        return jsonify(error=_('Enter a value between 0 and %(maximum)s.', maximum=maximum)), 400
+    # Within the stat's bounds (kettlewright): its maximum on the sheet, or -3..+3 for a Mörk Borg ability.
+    lowest, highest = system().stat_bounds(field, character.get_stat(field + '_max', 0) or 0)
+    if not lowest <= value <= highest:
+        return jsonify(error=out_of_bounds(lowest, highest)), 400
     character.set_stat(field, value)
     db.session.commit()
     return '', 204
@@ -36,7 +43,7 @@ def save_character_stat(character):
         return save_current_stat(character)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    maxima = tuple(key + '_max' for key in rules.stat_keys)
+    maxima = tuple(stat.key + '_max' for stat in rules.stats if stat.has_max)
     conditions = rules.condition_keys
     if field not in (*maxima, *conditions, 'gold'):
         abort(400)
@@ -44,12 +51,13 @@ def save_character_stat(character):
         value = int(request.form['value'])
     except (KeyError, TypeError, ValueError):
         abort(400)
-    maximum = 1 if field in conditions else 9999 if field == 'gold' else 99
-    if not 0 <= value <= maximum:
-        return jsonify(error=_('Enter a value between 0 and %(maximum)s.', maximum=maximum)), 400
+    lowest = rules.stat(field.removesuffix('_max')).minimum if field in maxima else 0
+    maximum = 1 if field in conditions else 9999 if field == 'gold' else rules.stat(field.removesuffix('_max')).maximum
+    if not lowest <= value <= maximum:
+        return jsonify(error=out_of_bounds(lowest, maximum)), 400
     character.set_stat(field, bool(value) if field in conditions else value)
     if field in maxima:
         current = field.removesuffix('_max')
-        character.set_stat(current, min(character.get_stat(current, 0) or 0, value))
+        character.set_stat(current, min(character.get_stat(current, 0) or 0, value))  # The current stays within it.
     db.session.commit()
     return '', 204

@@ -2,32 +2,53 @@
      {% if not generated_preview %}data-stats-url="{{ url_for('character_edit.character_stats', username=username, url_name=url_name) }}"{% endif %}
      data-save-error="{{_('Unable to save this stat. Please try again.')}}"
      data-load-error="{{_('Unable to refresh character stats.')}}">
+{# A system whose tests have a difficulty (kettlewright: Mörk Borg's DR): the one the next test is against. #}
+{% if game_system.save_targets and is_owner and not generated_preview %}
+<div class="stats-heading">
 <h3>{{_('Stats')}}</h3>
+<label class="stat-test-target">{{ _('DR') }}
+  <select id="character-test-target" aria-label="{{ _('Difficulty of the next test') }}">
+    {% for target in game_system.save_targets %}<option value="{{ target }}"{% if target == game_system.save_target %} selected{% endif %}>{{ target }}</option>{% endfor %}
+  </select>
+</label>
+</div>
+{% else %}<h3>{{_('Stats')}}</h3>{% endif %}
 <template data-dead-badge>{% include 'partial/dead_badge.html' %}</template>
-<div class="stats-stats-container character-stat-dashboard">
+{# Cairn's four stats sit in named grid areas (str dex wil hp); any other system's stats flow in an even grid. #}
+{% set flow = game_system.sheet_stats|map(attribute='abbr')|map('lower')|list != ['str', 'dex', 'wil', 'hp'] %}
+<div class="stats-stats-container character-stat-dashboard{% if flow %} is-flow{% endif %}">
   {% for stat in game_system.sheet_stats %}{% set field, label, short = stat.key, _(stat.abbr), stat.abbr|lower %}
   <div class="character-stat-card" id="character-{{ short }}-container">
     <div class="stat-card-heading">
-      {% if is_owner and field != 'hp' and not generated_preview and character[field] is not none %}
+      {% if is_owner and stat.save and not generated_preview and character[field] is not none %}
       {# Roll a save against the current value (#398). #}
-      {% set save_label = _('%(stat)s save', stat=label) %}
+      {# A save, or a test against a DR (kettlewright: the system's words for it). #}
+      {% set save_label = _(game_system.words('save'), stat=label) %}{% set save_title = _(game_system.words('roll_save'), stat=label) %}
       <h4><button type="button" class="stat-save-roll" data-save-roll="{{ field }}" data-save-label="{{ save_label }}"
-        title="{{ _('Roll a %(stat)s save', stat=label) }}" aria-label="{{ _('Roll a %(stat)s save', stat=label) }}">{{ label }} <i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></h4>
+        title="{{ save_title }}" aria-label="{{ save_title }}">{{ label }} <i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></h4>
       {% else %}
       <h4>{{ label }}</h4>
       {% endif %}
     </div>
     {% if can_edit_sheet %}
+    {# Bounds from the system (kettlewright): a stat with a maximum of its own stays within it; one without (a
+       Mörk Borg ability, -3..+3) has a single value. #}
+    {% if stat.has_max %}
     <div class="stat-card-values">
-      {% with control=field, caption=_('Current'), limit=character[field ~ '_max'] or 0 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+      {% with control=field, caption=_('Current'), floor=stat.minimum, limit=character[field ~ '_max'] or 0 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
       <span class="stat-value-divider" aria-hidden="true">/</span>
-      {% with control=field ~ '_max', caption=_('Max'), limit=99 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+      {% with control=field ~ '_max', caption=_('Max'), floor=stat.minimum, limit=stat.maximum %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
     </div>
     {% else %}
-      <p class="stat-readonly" id="{{ field }}-view-text">{{ character.hpValue().0 if field == 'hp' else character[field] }} <span>/ {{ character[field ~ '_max'] }}</span></p>
+    <div class="stat-card-values is-single">
+      {% with control=field, caption=_('Current'), floor=stat.minimum, limit=stat.maximum %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+    </div>
+    {% endif %}
+    {% else %}
+      <p class="stat-readonly" id="{{ field }}-view-text">{{ character.hpValue().0 if field == 'hp' else character[field] }}{% if stat.has_max %} <span>/ {{ character[field ~ '_max'] }}</span>{% endif %}</p>
     {% endif %}
     {# HP counts as 0 with a full inventory or a condition that says so (Panicked in Cairn): the system's words for why. #}
-    <div class="stat-warning">{% if field == 'hp' and can_edit_sheet and (character.overburdened() or game_system.has_effect(game_system.active_conditions(character), 'zero_hp')) %}
+    <div class="stat-warning">{% if field == 'hp' and can_edit_sheet and ((game_system.inventory.full_means_zero_hp and character.overburdened()) or game_system.has_effect(game_system.active_conditions(character), 'zero_hp')) %}
       <small>{{_('Available HP: 0')}}</small>
       <small>{% include system_template('charview/zero_hp_reason.html') %}</small>
     {% endif %}</div>
@@ -37,12 +58,12 @@
      the stats refresh updates them like the others. #}
   <div class="character-stat-card character-resource-card" id="character-armor-container">
     <div class="stat-card-heading"><h4>{{_('Armor')}}</h4></div>
-    <p class="stat-readonly" id="armor-counter"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ character.armorValue() }}</p>
+    <p class="stat-readonly" id="armor-counter"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ game_system.armor_label(character.armorValue()) }}</p>
   </div>
   <div class="character-stat-card character-resource-card" id="character-gold-container">
-    <div class="stat-card-heading"><h4>{{_('Gold')}}</h4></div>
+    <div class="stat-card-heading"><h4>{{_(game_system.currency)}}</h4></div>
     {% if can_edit_sheet %}
-      <div class="stat-card-gold">{% with control='gold', caption=_('Gold'), label=_('Gold'), limit=9999 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}</div>
+      <div class="stat-card-gold">{% with control='gold', caption=_(game_system.currency), label=_(game_system.currency), limit=9999 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}</div>
     {% else %}<p class="stat-readonly" id="gold-view-text">{{character.gold}}</p>{% endif %}
   </div>
   <div class="character-stat-toolbar">

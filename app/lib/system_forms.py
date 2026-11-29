@@ -6,14 +6,16 @@ IntegerField for each stat and its maximum, and a BooleanField for each conditio
 The stats and conditions a form saves come from the same system (stat_fields, condition_fields).
 """
 from wtforms import BooleanField, IntegerField
-from wtforms.validators import InputRequired
+from wtforms.validators import InputRequired, NumberRange
 
 from kettlewright import system
 
 
 def stat_fields():
-    """Every stat field and its maximum, in the sheet's order: strength_max, strength, ... hp_max, hp."""
-    return [field for stat in system().sheet_stats for field in (stat.key + '_max', stat.key)]
+    """Every stat field and its maximum, in the sheet's order: strength_max, strength, ... hp_max, hp. A stat without a
+    maximum of its own (Stat.has_max) has no _max field."""
+    return [field for stat in system().sheet_stats
+            for field in ((stat.key + '_max', stat.key) if stat.has_max else (stat.key,))]
 
 
 def condition_fields():
@@ -35,9 +37,10 @@ def with_system_stats(form_class):
 def _build(form_class, rules):
     extra = {}
     for stat in rules.stats:
-        for field, label in ((stat.key, stat.name), (stat.key + '_max', f'{stat.name} Max')):
+        fields = ((stat.key, stat.name), (stat.key + '_max', f'{stat.name} Max')) if stat.has_max else ((stat.key, stat.name),)
+        for field, label in fields:
             if not hasattr(form_class, field):
-                extra[field] = IntegerField(label, validators=[InputRequired()])
+                extra[field] = IntegerField(label, validators=[InputRequired(), NumberRange(stat.minimum, stat.maximum)])
     for condition in rules.conditions:
         if not hasattr(form_class, condition.key):
             extra[condition.key] = BooleanField(condition.label)

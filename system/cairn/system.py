@@ -2,8 +2,8 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from kettlewright.core import (NO_RECOVERY, OUT_OF_PLAY, WEAK_ATTACKS, ZERO_HP, Armor, Condition, GameSystem,
-                               Inventory, Stat, WardenRoll)
+from kettlewright.core import (FEATURES, NO_RECOVERY, OUT_OF_PLAY, WEAK_ATTACKS, ZERO_HP, Armor, Condition,
+                               GameSystem, Inventory, Stat, WardenRoll)
 from system.cairn import items
 from system.cairn.content import TABLES
 from system.cairn.items import N_
@@ -51,6 +51,8 @@ class Cairn(GameSystem):
         'rest_blocked': N_('Deprived, no HP recovered: %(names)s.'),
         'camp_blocked': N_('Still deprived, Fatigue kept: %(names)s.'),
     })
+    # Every feature of the app: the Marketplace, Make Camp, dungeon turns, the wilderness and Barebones creation.
+    features: frozenset = frozenset(FEATURES)
     home: str = str(Path(__file__).parent)
     # Its web parts: creation, the quick generator, the PDF sheet (system/cairn/web).
     web: str = 'system.cairn.web'

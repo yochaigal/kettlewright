@@ -7,7 +7,7 @@
   <button type="button" class="button smaller-font" style="margin: 0px"
     hx-get="/charedit/inplace-inventory/{{username}}/{{url_name}}/{{inventory.selected_container.id}}" hx-target="#inventory-container">{{_('Edit inventory')}}</button>
   {% endif %}
-  {% if is_owner and not companion_sheet %}
+  {% if is_owner and not companion_sheet and game_system.has('marketplace') %}
   <button type="button" class="button smaller-font" style="margin: 0px"
     hx-get="/marketplace/{{username}}/{{url_name}}/{{inventory.selected_container.id}}" hx-target="#modal-anchor">
     {{_('Marketplace')}} </button>

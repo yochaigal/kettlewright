@@ -51835,3 +51835,37 @@ msgstr "Su texto se quitó de tus Cicatrices."
 #. Character sheet, Scars card: deleting a scar picked by mistake
 msgid "Its text was edited, so it stays in your Scars."
 msgstr "Su texto se editó, así que se queda en tus Cicatrices."
+
+#. Character sheet: a test's difficulty (a system whose tests roll against one, kettlewright #487)
+msgid "DR"
+msgstr "CD"
+
+msgid "Difficulty of the next test"
+msgstr "Dificultad de la próxima prueba"
+
+#. A stat out of its bounds (a system whose stats go below zero)
+msgid "Enter a value between %(minimum)s and %(maximum)s."
+msgstr "Introduce un valor entre %(minimum)s y %(maximum)s."
+
+#. The plain creation page, for a game system without its own (kettlewright #487)
+msgid "Give the character a name, and stats within their limits."
+msgstr "Dale un nombre al personaje y estadísticas dentro de sus límites."
+
+msgid "Unnamed"
+msgstr "Sin nombre"
+
+msgid "New character"
+msgstr "Nuevo personaje"
+
+msgid "The stats are rolled by the rules of %(system)s. Change any of them, or roll again."
+msgstr "Las estadísticas se tiran con las reglas de %(system)s. Cambia cualquiera o vuelve a tirar."
+
+msgid "For the party %(party)s."
+msgstr "Para el grupo %(party)s."
+
+msgid "Roll again"
+msgstr "Volver a tirar"
+
+#. Party storage, empty, in a game system without the Marketplace or Supply
+msgid "Storage holds gear the whole party shares. Items arrive from a character sheet, or add them here."
+msgstr "El almacén guarda el equipo que comparte todo el grupo. Los objetos llegan desde una hoja de personaje, o añádelos aquí."

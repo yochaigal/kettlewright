@@ -18,6 +18,9 @@ def _text(path, mtime):
         return file.read()
 
 
+_REQUIRED = object()
+
+
 class Content:
     def __init__(self, folder, tables):
         self.folder = Path(folder) if folder else None
@@ -32,8 +35,13 @@ class Content:
     def has(self, name):
         return self.folder is not None and self.path(name).is_file()
 
-    def load(self, name):
+    def load(self, name, default=_REQUIRED):
         """The table, parsed: a fresh copy each call, so a caller may change it. The file's text is cached per
-        modification time, so an edited file is read again."""
+        modification time, so an edited file is read again.
+
+        A table a system may not have (omens, scars, the Marketplace...) is read with a default: a system that
+        doesn't ship it gets that ({} or []) instead of an error, so a new system can start with no tables."""
+        if default is not _REQUIRED and not self.has(name):
+            return json.loads(json.dumps(default))
         path = self.path(name)
         return json.loads(_text(str(path), path.stat().st_mtime_ns))

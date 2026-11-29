@@ -1,4 +1,4 @@
-import {conditionsWith, ZERO_HP} from '#kettlewright';
+import {conditionsWith, gameSystem, ZERO_HP} from '#kettlewright';
 const states = new WeakMap();
 const valueOf = input => input.type === 'checkbox' ? String(Number(input.checked)) : input.value;
 const savedValueOf = input => input.type === 'checkbox' ? String(Number(input.defaultChecked)) : input.defaultValue;
@@ -120,7 +120,8 @@ export function initializeCharacterStats() {
         }
         markEdited(change.form);
         conditionsChanged ||= conditionsWith(ZERO_HP).includes(field);  // Panicked in Cairn (kettlewright).
-        goldChanged ||= field === 'gold';
+        // Coins can take a slot (#507), and a capacity can come from a stat (Mörk Borg's Strength + 8, kettlewright).
+        goldChanged ||= field === 'gold' || field === gameSystem().inventory.capacity_from?.[0];
         status.textContent = '';
       } catch (error) {
         status.textContent = error.message || panel.dataset.saveError;

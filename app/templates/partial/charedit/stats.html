@@ -1,16 +1,19 @@
 {% if not inline_stats %}<h3>{{_('Stats')}}</h3>{% endif %}
 <div class="stats-stats-container character-section">
   {# The game system's attributes (kettlewright): STR, DEX and WIL in Cairn. #}
-  {% for stat in game_system.attributes %}{% set current, maximum = form[stat.key], form[stat.key + '_max'] %}
+  {# Bounds from the system: Mörk Borg's abilities run from -3 to +3 and have no maximum of their own. #}
+  {% for stat in game_system.attributes %}{% set current = form[stat.key] %}
   <div class="character-attribute-container" id="character-{{ stat.abbr|lower }}-container">
     <h4>{{_(stat.abbr)}}</h4>
 
     <span class="edit-mode character-attribute-field-container">
       {{ current(aria_label=current.label.text, class='character-attribute-input', size=1, type='number',
-      min='0', max='99', step='1', id=stat.key ~ '-input') }}
+      min=stat.minimum, max=stat.maximum, step='1', id=stat.key ~ '-input') }}
+      {% if stat.has_max %}{% set maximum = form[stat.key + '_max'] %}
       <p class="subtitle character-attribute-input">/</p>
       {{ maximum(aria_label=maximum.label.text, class='character-attribute-input', size=1,
-      type='number', min='0', max='99', step='1', id=stat.key ~ '-max-input') }}
+      type='number', min=stat.minimum, max=stat.maximum, step='1', id=stat.key ~ '-max-input') }}
+      {% endif %}
     </span>
   </div>
   {% endfor %}
@@ -34,7 +37,7 @@
 
 
   <div class="character-attribute-container" id="character-gold-container">
-    <h4 class="view-attribute-font">{{_('Gold')}}</h4>
+    <h4 class="view-attribute-font">{{_(game_system.currency)}}</h4>
 
     <div class="edit-mode character-attribute-field-container">
       <div class="number-field">

@@ -154,7 +154,8 @@ def test_pages_get_the_game_system_for_their_scripts(app_with_babel):
     import json
     page = app_with_babel.test_client().get('/login').get_data(as_text=True)
     data = json.loads(page.split('<script id="game-system" type="application/json">', 1)[1].split('</script>', 1)[0])
-    assert data['key'] == 'cairn' and data['hp'] == {'key': 'hp', 'abbr': 'HP', 'label': 'HP'}
+    assert data['key'] == 'cairn' and data['hp'] == {'key': 'hp', 'abbr': 'HP', 'label': 'HP', 'minimum': 0, 'maximum': 99,
+                                                     'has_max': True}
     assert [(a['key'], a['abbr'], a['save']) for a in data['attributes']] == [
         ('strength', 'STR', True), ('dexterity', 'DEX', True), ('willpower', 'WIL', True)]
     assert [c['key'] for c in data['conditions']] == ['deprived', 'panicked', 'dead']
@@ -227,7 +228,8 @@ def test_the_instance_plays_the_system_game_system_names(tmp_path):
     assert run('import kettlewright; print(kettlewright.system().key)').stdout.strip() == 'cairn'
     assert run('import kettlewright; print(kettlewright.system().key)', GAME_SYSTEM=' Cairn ').stdout.strip() == 'cairn'
     unknown = run('import kettlewright; kettlewright.system()', GAME_SYSTEM='no-such-system')
-    assert unknown.returncode and 'UnknownGameSystem: GAME_SYSTEM=no-such-system: no such game system. Available: cairn.' in unknown.stderr
+    # (A fork's own systems are listed too: 'Available: cairn, <yours>.')
+    assert unknown.returncode and 'UnknownGameSystem: GAME_SYSTEM=no-such-system: no such game system. Available: cairn' in unknown.stderr
     # Another system's package: the instance plays it, and only it.
     package = tmp_path / 'more_systems' / 'tiny'
     package.mkdir(parents=True)
@@ -648,7 +650,7 @@ def test_a_system_without_web_parts_still_gets_hirelings(lucky_campaign):
     from kettlewright.web import plugin
     from system.cairn import CAIRN
     app, (party_id, ada_id) = lucky_campaign
-    assert plugin() is None
+    assert plugin().__name__ == 'app.lib.plain_web'  # The app's plain web parts, for a system without its own.
     with use_system(CAIRN):
         assert plugin().__name__ == 'system.cairn.web'
     with app.test_request_context():

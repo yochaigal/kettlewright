@@ -33,7 +33,7 @@ class BackgroundError(ValueError):
 
 
 def official_backgrounds():
-    return system().content.load('backgrounds')
+    return system().content.load('backgrounds', {})
 
 
 def _text(value, where, limit=MAX_TEXT, required=False):
@@ -88,7 +88,7 @@ def _container(container, where):
 
 
 def known_pets():
-    return list(system().content.load('pets'))
+    return list(system().content.load('pets', {}))
 
 
 def _pet(name, where):
@@ -200,7 +200,7 @@ def background_panel(party):
 
 def official_barebones():
     """The Cairn Barebones d100 background table: a name and its items."""
-    return list(system().content.load('barebones')['backgrounds'])
+    return list(system().content.load('barebones', {'backgrounds': []})['backgrounds'])
 
 
 def party_barebones_backgrounds(party):

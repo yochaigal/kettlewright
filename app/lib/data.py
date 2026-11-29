@@ -11,7 +11,7 @@ from flask_babel import lazy_gettext as _l
 
 def load_scars():
     result = {}
-    scars_data = system().content.load('scars')
+    scars_data = system().content.load('scars', {'Scars': []})
     for s in scars_data["Scars"]:
         desc = s['description']
         name = s["name"]
@@ -68,7 +68,7 @@ def portrait_groups(images):
 
 def load_omens():
     result = []
-    omens_data = system().content.load('omens')
+    omens_data = system().content.load('omens', {'Omens': []})
     for s in omens_data["Omens"]:
         desc = s['description']
         result.append(desc)
@@ -77,7 +77,7 @@ def load_omens():
 
 def load_market():
     result = []
-    market_data = system().content.load('marketplace')
+    market_data = system().content.load('marketplace', {})
     result = []
     for cat in market_data:
         for name in market_data[cat]:
@@ -149,12 +149,12 @@ def load_backgrounds():
 
 def load_traits():
     result = []
-    traits_data = system().content.load('traits')
+    traits_data = system().content.load('traits', {})
     return traits_data
 
 def load_bonds():
     result = []
-    bonds_data = system().content.load('bonds')
+    bonds_data = system().content.load('bonds', {'Bonds': []})
     return bonds_data["Bonds"]
     
 # safe dictionary value

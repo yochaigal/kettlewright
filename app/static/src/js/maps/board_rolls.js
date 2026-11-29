@@ -101,8 +101,7 @@ export function createBoardRolls({config, getApi, updates, canRoll, isPlayerPrev
         for (const sides of [4, 6, 8, 10, 12, 20, ...(config.warden ? [100] : [])]) diceButton(sides, 1);
         for (const sides of [4, 6, 8, 10, 12]) diceButton(sides, 2);
         if (config.warden) {
-          button(config.messages.reaction, {kind: 'reaction'});
-          button(config.messages.fate, {kind: 'fate'});
+          for (const roll of gameSystem().warden_rolls || []) button(roll.label, {kind: roll.key});  // The system's (kettlewright).
         }
       }
     }

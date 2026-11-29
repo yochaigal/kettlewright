@@ -78,11 +78,15 @@ class Inventory:
         if character.containers:
             containers = json.loads(character.containers)
         cdict = {}
+        # A capacity from a stat (kettlewright: Mörk Borg's Strength + 8) sizes the main inventory on every load.
+        capacity = character.mainCapacity() if system().inventory.capacity_from and hasattr(character, 'mainCapacity') else None
         for c in containers:
             if c.get('on_the_ground'):
                 c['name'] = 'on the ground'
             if not "items" in c:
                 c["items"] = []
+            if capacity is not None and c.get('id') == 0:
+                c['slots'] = capacity
             cdict[c["id"]] = c
         items = json.loads(character.items or '[]')
         for i in items:

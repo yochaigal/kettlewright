@@ -24,9 +24,9 @@
         <h3>{{_('Stats')}}</h3>
         <dl class="character-print-stats">
           {# Two columns: the system's stats (attributes, then HP) beside Gold and Armor, as the sheet lays them out. #}
-          {% set rules = game_system %}{% set extras = [(_('Gold'), character.gold), (_('Armor'), character.armorValue())] %}
+          {% set rules = game_system %}{% set extras = [(_(game_system.currency), character.gold), (_('Armor'), game_system.armor_label(character.armorValue()))] %}
           {% for stat in rules.sheet_stats %}
-          <dt>{{_(stat.abbr)}}</dt><dd>{{character[stat.key]}} / {{character[stat.key ~ '_max']}}</dd>
+          <dt>{{_(stat.abbr)}}</dt><dd>{{ stat_text(character, stat.key)|replace('/', ' / ') }}</dd>
           {% if extras[loop.index0] is defined %}<dt>{{ extras[loop.index0][0] }}</dt><dd>{{ extras[loop.index0][1] }}</dd>{% endif %}
           {% endfor %}
         </dl>

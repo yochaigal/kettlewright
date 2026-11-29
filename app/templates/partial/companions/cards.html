@@ -23,7 +23,7 @@
       {% endfor %}
       {% if compact %}
       <span class="companion-stat"><span class="party-stat-label">{{_('Armor')}}</span><span>{{c.armorValue()}}</span></span>
-      <span class="companion-stat"><span class="party-stat-label">{{_('Gold')}}</span><span>{{c.gold or 0}}</span></span>
+      <span class="companion-stat"><span class="party-stat-label">{{_(game_system.currency)}}</span><span>{{c.gold or 0}}</span></span>
       {% endif %}
     </div>
     {% if not compact %}<p>{{_('Armor')}} {{ c.armorValue() }}{% if c.attack %} · {{ c.attack }}{% endif %}</p>

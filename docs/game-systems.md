@@ -81,17 +81,23 @@ A system is a frozen dataclass that subclasses `kettlewright.GameSystem`. Cairn'
 | Part | Cairn | Used for |
 |---|---|---|
 | `hit_points`, `attributes` (`Stat`) | HP; STR, DEX, WIL | Sheets, rolls, the whiteboard, exports, forms |
+| `Stat.minimum`, `maximum`, `has_max` | 0–99, each with a maximum | The sheet's controls and checks (a modifier: −3..+3, no maximum) |
 | `Stat.save`, `save_die`, `save_under` | d20 under the attribute | Saves on the sheet, the whiteboard, the Warden's dice |
-| `Stat.roll` | 3d6 attributes, 1d6 HP | Creation, the generators, hirelings |
+| `save_target`, `save_targets` | none: the attribute is the target | A test of d20 + stat against a DR; the DRs the sheet offers |
+| `Stat.roll`, `new_character()` | 3d6 attributes, 1d6 HP | Creation, the generators, hirelings |
 | `conditions` (`Condition`, with `effects`) | Deprived (`no_recovery`), Panicked (`zero_hp`, `weak_attacks`), Dead (`out_of_play`) | HP, rest, Make Camp, attacks, who can act, badges |
 | `weak_die` | 4 | An attack's die under `weak_attacks` |
 | `inventory` (`Inventory`) | 10 slots, full means 0 HP; petty 0, bulky 2; coins from 100gp | Slots everywhere, the Marketplace, the board |
+| `Inventory.capacity_from`, `overload_penalty` | none | Slots from a stat (Strength + 8); harder tests when carrying more |
 | `armor` (`Armor`) | 1–3 Armor tags, at most 3; Sloth-Tarp needs activating; bonus defense | Armor on sheets and companions, item tags |
+| `Armor.shown` | none: the number | Armor as the rules write it (−d2, −d4, −d6) |
+| `currency` | Gold | Money's name on sheets, cards and the print page |
+| `features` | all of `FEATURES` | Which of the app's Cairn-shaped features show: `marketplace`, `make_camp`, `dungeon_turns`, `wilderness`, `barebones` |
 | `item_tag_groups`, `item_tags` | bulky/petty, uses/charges, d4–d12, armor; blast, bonus defense | The item editors, Markdown, Discord |
 | `fatigue` | an item named Fatigue | Adding and clearing Fatigue, Make Camp |
 | `warden_rolls` (`WardenRoll`) | Reaction Roll (2d6: Hostile…Helpful), Die of Fate (d6) | The Warden's dice, Discord |
-| `sheet_sections` | Description, Traits, Bonds, Omens, Scars, Notes | Markdown exports |
-| `wording` | "Deprived, no HP recovered: …" | Rest and Make Camp reports (else the engine's `WORDING`) |
+| `sheet_sections` | Description, Traits, Bonds, Omens, Scars, Notes | The sheet's text sections, Markdown exports |
+| `wording` | "Deprived, no HP recovered: …" | Rest and Make Camp reports, a save's name ("STR save" or "STR test") |
 | `home`, `tables` | `system/cairn`, its table names | `rules.content.load('traits')` |
 | `web` | `'system.cairn.web'` | Its web plug-in (below) |
 
@@ -101,7 +107,15 @@ JavaScript. Labels are English msgids marked with `N_()`; `babel.cfg` extracts `
 `system/**.py`, their templates and `system/**/content/**.json`.
 
 The app reads the system's tables (backgrounds, traits, bonds, omens, scars, the Marketplace, the bestiary,
-hirelings, pets, the Warden's generators) from its `content/`: a system ships its own.
+hirelings, pets, the Warden's generators) from its `content/`: a system ships its own. **Every table is optional**:
+the app reads each with a default (`rules.content.load('scars', {'Scars': []})`), so a system without one gets an
+empty table: no scar picker, no bestiary, no background answers, an empty Tools page. A new system can start with no
+`content/` at all.
+
+**The sheet.** Cairn's four stats sit in named grid areas; any other set of stats flows in an even grid, a stat
+without a maximum shows one number with − and +, and a system with `save_targets` gets a DR selector above the stats.
+A stat card's id comes from its abbreviation (`character-str-container`), so give each stat an abbreviation that
+isn't a section's name (`omens`, `scars`…).
 
 ## The browser engine
 
@@ -152,7 +166,10 @@ A system's own pages (Cairn's creation and generator pages) are in its `template
 ## A system's web plug-in
 
 A system that names a module in `web` gets its `init_app(app)` called when the app starts, to register its pages.
-The app asks it, through `kettlewright.web.plugin()`, for:
+**A system that doesn't gets the app's plain parts** (`app/lib/plain_web.py`): a creation page with a name, a
+background and the stats rolled by `GameSystem.new_character()` (it can join a party by its code), a random character
+for the API, no Barebones and no PDF sheet (the export dialog offers the printable page). The app asks either one,
+through `kettlewright.web.plugin()`, for:
 
 | Function | Cairn |
 |---|---|
@@ -193,16 +210,54 @@ character.luck                    # also works, so templates read it like a colu
 
 `/kw stat`, `/kw condition` and `/kw warden-roll` offer the system's stats, conditions and Warden rolls.
 
-## Adding a system
+## Adding a system: a fork, step by step
 
-1. Add a package beside `system/cairn` (its folder's name is its key): a `GameSystem` subclass with its data, its
-   tables in `content/`, and an `__init__.py` that calls `kettlewright.register(...)`.
-2. Mark its labels with `N_()` and add their translations.
-3. Add template pieces where the engine's generic ones don't say it right, and a `web/` plug-in for its creation
-   pages and PDF sheet.
-4. Run an instance with `GAME_SYSTEM=<key>`.
+Only steps 1–3 are needed for a playable instance; the rest makes it the system's own. A complete example, a
+Mörk Borg fork, is [volnuttz/kettlewright-morkborg](https://github.com/volnuttz/kettlewright-morkborg): it was the
+trial for #487, and lives outside this repository because its rules are under the MÖRK BORG Third Party License.
 
-`tests/unit/test_kettlewright.py` defines a made-up system (Lucky: STR and Luck, Luck stored in `system_stats`,
+1. **The package.** `system/<key>/system.py`, a frozen dataclass subclassing `GameSystem`, and
+   `system/<key>/__init__.py` calling `kettlewright.register(...)`. For example, abilities that are modifiers, a test
+   against a difficulty, a capacity from Strength and armor as a die:
+
+   ```python
+   def ability(key, abbr, name):
+       return Stat(key, abbr, name, save=True, minimum=-3, maximum=3, has_max=False)
+
+   @dataclass(frozen=True)
+   class Grim(GameSystem):
+       key: str = 'grim'
+       name: str = 'Grim'
+       hit_points: Stat = Stat('hp', N_('HP'), N_('Hit Points'))
+       attributes: tuple = (ability('strength', N_('STR'), N_('Strength')), ability('agility', N_('AGI'), N_('Agility')))
+       conditions: tuple = (Condition('broken', N_('Broken'), frozenset({ZERO_HP})),)
+       inventory: Inventory = field(default_factory=lambda: Inventory(
+           main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('agility', 2))))
+       armor: Armor = field(default_factory=lambda: Armor(tags=(('heavy armor', 3),), maximum=3, shown=((3, '-d6'),)))
+       save_target: int = 12
+       save_targets: tuple = (8, 10, 12, 14, 16)
+       currency: str = N_('Silver')
+       wording: dict = field(default_factory=lambda: {'save': N_('%(stat)s test'), 'roll_save': N_('Roll a %(stat)s test')})
+       sheet_sections: tuple = (('description', N_('Description')), ('notes', N_('Notes')))
+       home: str = str(Path(__file__).parent)
+
+       def new_character(self, rng=random):  # When one stat is rolled from another (HP from Toughness...).
+           ...
+   ```
+
+   Leave `features` empty (the default) unless the system has Cairn's Marketplace, procedures or Barebones.
+2. **Run it.** `GAME_SYSTEM=<key>` in `.env`, `flask db upgrade`, `flask run`. Creation, the sheet, tests against a DR,
+   parties, the whiteboard, rolls and JSON export and import work from the data alone.
+3. **Translate** its labels (marked with `N_()`) in `app/translations/<lang>/LC_MESSAGES/messages.po`.
+4. **Tables**, when you have them, in `system/<key>/content/` (`traits.json`, `scars.json`, `monsters.json`…; a
+   differently named file is mapped in `tables`).
+5. **Its own look**, where the generic one doesn't fit: template pieces (`system/<key>/templates/<key>/…`), a
+   `web/` plug-in for its creation pages and PDF sheet, and `static/rules.js` for a rule data can't say.
+
+`tests/unit/test_kettlewright_forks.py` plays Grim, a made-up system shaped like Mörk Borg with no tables and no web
+parts: abilities from −3 to +3, tests against a DR (harder when overloaded), capacity from Strength, armor as a die,
+silver, none of Cairn's features. It checks the sheet, the stat checks, tests, the plain creation page, the hidden
+features and a JSON round trip. `tests/unit/test_kettlewright.py` defines a made-up system (Lucky: STR and Luck, Luck stored in `system_stats`,
 saves rolled over, no Fatigue, no web plug-in), plays it with `use_system`, and runs a campaign, its party and a
 character through it: the sheet, the edit form, the stat controls, the whiteboard, a save, Markdown, JSON import,
 hirelings, rest and the monster parser. It also starts Python with `GAME_SYSTEM` set to check which system loads.

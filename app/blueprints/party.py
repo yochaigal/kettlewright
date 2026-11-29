@@ -1176,10 +1176,17 @@ def roll_events(party_id, category, roll_event, label, night=False):
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
 
 
+def procedure_or_404(feature):
+    """The party procedures are features of the game system (kettlewright): Cairn's. Without one, no such action."""
+    if not system().has(feature):
+        abort(404)
+
+
 @party.post('/party/<int:party_id>/wilderness/event')
 @login_required
 def wilderness_event_roll(party_id):
     """Cairn 2e: after everyone acts, the Warden rolls once on Wilderness Events (twice at night)."""
+    procedure_or_404('wilderness')
     from app.lib.wilderness import wilderness_event
     return roll_events(party_id, 'wilderness', wilderness_event,
                        lambda roll, event: _('Wilderness event (d6: %(roll)s): %(event)s', roll=roll, event=event),
@@ -1190,6 +1197,7 @@ def wilderness_event_roll(party_id):
 @login_required
 def dungeon_event_roll(party_id):
     """Cairn 2e: rolled when the party lingers, moves fast or loudly, or enters a new area."""
+    procedure_or_404('dungeon_turns')
     from app.lib.wilderness import dungeon_event
     return roll_events(party_id, 'dungeon', dungeon_event,
                        lambda roll, event: _('Dungeon event (d6: %(roll)s): %(event)s', roll=roll, event=event))
@@ -1264,10 +1272,14 @@ def party_action(party_id, category, actions, summarize):
 @party.post('/party/<int:party_id>/dungeon')
 @login_required
 def dungeon_action(party_id):
+    procedure_or_404('dungeon_turns')
     return party_action(party_id, 'dungeon', ('search', 'rest'), dungeon_summary)
 
 
 @party.post('/party/<int:party_id>/wilderness')
 @login_required
 def wilderness_action(party_id):
+    procedure_or_404('wilderness')
+    if request.form.get('action') == 'camp':
+        procedure_or_404('make_camp')
     return party_action(party_id, 'wilderness', ('supply', 'camp', 'travel', 'explore'), wilderness_summary)

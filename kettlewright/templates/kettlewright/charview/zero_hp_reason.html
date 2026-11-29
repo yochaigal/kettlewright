@@ -1,5 +1,5 @@
 {# Why HP counts as 0 (partial/charview/stats.html): a full inventory, or a condition that zeroes HP. -#}
-{% if character.overburdened() -%}
+{% if game_system.inventory.full_means_zero_hp and character.overburdened() -%}
 {{_('Your main inventory is full. Free a slot to use your HP.')}}
 {%- else -%}
 {% for condition in game_system.conditions if 'zero_hp' in condition.effects and condition.key in game_system.active_conditions(character) %}{{ _('%(condition)s reduces your available HP to 0.', condition=_(condition.label)) }} {% endfor %}

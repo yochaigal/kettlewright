@@ -595,7 +595,7 @@
 }
 
 #character-quick-stats {
-  > h3 {
+  > h3, > .stats-heading > h3 {
     display: flex; align-items: center; gap: 1.2rem; margin-bottom: 1.2rem;
     text-transform: uppercase; letter-spacing: .18em;
     &::before { display: none; }
@@ -637,6 +637,12 @@
   .character-stat-card.save-success { box-shadow: 0 0 0 3px #3f8f4f; transition: box-shadow .2s; }
   .character-stat-card.save-failure { box-shadow: 0 0 0 3px #b33a3a; transition: box-shadow .2s; }
   .stat-card-values { display: grid; grid-template-columns: minmax(0, 1fr) .5rem minmax(0, 1fr); align-items: end; gap: .4rem; }
+  .stat-card-values.is-single { grid-template-columns: minmax(0, 1fr); }  // A stat without a maximum (kettlewright).
+  .character-stat-dashboard.is-flow { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); grid-template-areas: none; > * { grid-area: auto; } }
+  .stats-heading { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+  .stats-heading { margin-bottom: 1.2rem; }
+  .stats-heading > h3 { flex: 1; margin-bottom: 0; }
+  .stat-test-target { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; select { width: auto; margin: 0; } }
   .sheet-stat-form { display: block; margin: 0; padding: 0; min-width: 0; max-width: 100%; box-sizing: border-box; box-shadow: none; background: transparent; }
   .sheet-stat-form > label { display: block; text-align: center; font-size: 1rem; text-transform: uppercase; letter-spacing: .1em; margin-bottom: .5rem; }
   .stat-stepper { display: flex; align-items: center; gap: .2rem; }

@@ -102,7 +102,7 @@ def parse_monster(markdown):
 
 
 def monster_catalog(art='kettlewright'):
-    templates = json.loads(catalog_path().read_text())
+    templates = system().content.load('monsters', {})  # A system without a bestiary has an empty one (kettlewright).
     for template in templates.values():
         template['art'] = {choice: monster_portrait(template['name'], choice) for choice in MONSTER_ARTS}
         template['image_url'] = template['art'].get(art, template['art']['kettlewright'])
@@ -131,7 +131,8 @@ def _monster_portraits(version):
 
 
 def monster_portraits():
-    return _monster_portraits(catalog_path().with_name('monster-portraits.json').stat().st_mtime_ns)
+    path = catalog_path().with_name('monster-portraits.json')
+    return _monster_portraits(path.stat().st_mtime_ns) if path.is_file() else {}  # None in a system without them.
 
 
 def monster_portrait(name, art='kettlewright'):

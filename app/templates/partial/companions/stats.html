@@ -25,9 +25,9 @@
     <p class="stat-readonly" id="armor-counter"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ c.armorValue() }}</p>
   </div>
   <div class="character-stat-card character-resource-card" id="character-gold-container">
-    <div class="stat-card-heading"><h4>{{_('Gold')}}</h4></div>
+    <div class="stat-card-heading"><h4>{{_(game_system.currency)}}</h4></div>
     {% if editable %}
-      <div class="stat-card-gold">{% with control='gold', caption=_('Gold'), label=_('Gold'), limit=100000 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}</div>
+      <div class="stat-card-gold">{% with control='gold', caption=_(game_system.currency), label=_(game_system.currency), limit=100000 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}</div>
     {% else %}<p class="stat-readonly" id="gold-view-text">{{c.gold}}</p>{% endif %}
   </div>
   {% if c.armor %}
@@ -40,7 +40,7 @@
   {% endif %}
   {% else %}
   <div class="character-stat-toolbar companion-stat-toolbar">
-    {% for control, label, limit in [('gold', _('Gold'), 100000), ('armor', _('Natural armor'), 3)] %}
+    {% for control, label, limit in [('gold', _(game_system.currency), 100000), ('armor', _('Natural armor'), 3)] %}
     <div class="character-stat-resource" id="character-{{'gold' if control == 'gold' else 'natural-armor'}}-container">
       {% if editable %}{% with caption=label %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
       {% else %}<h4>{{label}}</h4><p>{{c[control]}}</p>{% endif %}
