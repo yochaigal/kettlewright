@@ -101,9 +101,9 @@ def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
     # Taking it rolls nothing: its text joins the Scars text and it waits, with Apply effect.
     taken = client.post('/charedit/owner/hero/scars/take', data={'scar': '7 HP - Hamstrung'})
     trigger = json.loads(taken.headers['HX-Trigger'])
-    assert trigger['scar-applied']['lines'] == ['Added to your scars. Apply its effect when the scar says so.']
+    assert trigger['scar-notice']['lines'] == ['Added to your scars. Apply its effect when the scar says so.']
     card = taken.get_data(as_text=True)
-    assert 'Not applied yet' in card and 'Apply effect' in card and 'Not needed' in card
+    assert 'Not applied yet' in card and 'Apply effect' in card and 'class="scar-delete"' in card
     with app.app_context():
         character = db.session.get(Character, 1)
         assert character.scars.startswith('An old burn.\n\n7 HP - Hamstrung: You can barely move')
@@ -113,8 +113,8 @@ def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
     # Later, Apply effect rolls and changes the stat; the sheet and the party's history say what was done.
     applied = client.post(f"/charedit/owner/hero/scars/{effect['id']}/apply")
     trigger = json.loads(applied.headers['HX-Trigger'])
-    lines = trigger['scar-applied']['lines']
-    assert trigger['refresh-stats'] and trigger['scar-applied']['title'] == '7 HP - Hamstrung' and lines[0].startswith('Rolled 3d6:')
+    lines = trigger['scar-notice']['lines']
+    assert trigger['refresh-stats'] and trigger['scar-notice']['title'] == '7 HP - Hamstrung' and lines[0].startswith('Rolled 3d6:')
     assert lines[0] in applied.get_data(as_text=True) and 'Not applied yet' not in applied.get_data(as_text=True)
     with app.app_context():
         character = db.session.get(Character, 1)
@@ -126,22 +126,63 @@ def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
 def test_a_scar_s_immediate_condition_is_set_when_taken(sheet):
     app, client = sheet
     taken = client.post('/charedit/owner/hero/scars/take', data={'scar': '3 HP - Walloped'})
-    assert 'You are now Deprived.' in json.loads(taken.headers['HX-Trigger'])['scar-applied']['lines']
+    assert 'You are now Deprived.' in json.loads(taken.headers['HX-Trigger'])['scar-notice']['lines']
     with app.app_context():
         character = db.session.get(Character, 1)
         assert character.deprived and character.hp_max == 5  # Deprived now; the d6 waits for the rest.
 
 
-def test_not_needed_drops_a_pending_scar_but_keeps_its_text(sheet):
+def test_a_scar_picked_by_mistake_can_be_deleted_with_its_text(sheet):
+    """Pending or applied: the scar leaves the card and its text leaves the Scars text; the stats stay."""
     app, client = sheet
-    client.post('/charedit/owner/hero/scars/take', data={'scar': '5 HP - Diseased'})
     with app.app_context():
-        effect_id = scar_effects(db.session.get(Character, 1))[0]['id']
-    assert client.post(f'/charedit/owner/hero/scars/{effect_id}/dismiss').status_code == 200
+        db.session.get(Character, 1).scars = 'An old burn.'
+        db.session.commit()
+    for scar in ('5 HP - Diseased', '3 HP - Walloped', '7 HP - Hamstrung'):
+        client.post('/charedit/owner/hero/scars/take', data={'scar': scar})
+    with app.app_context():
+        ids = {e['scar']: e['id'] for e in scar_effects(db.session.get(Character, 1))}
+    client.post(f"/charedit/owner/hero/scars/{ids['3 HP - Walloped']}/apply")
+    with app.app_context():
+        max_hp = db.session.get(Character, 1).hp_max
+    card = client.get('/charedit/owner/hero/section/scars?view=1').get_data(as_text=True)
+    assert card.count('class="scar-delete"') == 3 and 'Not needed' not in card
+    # The applied one, in the middle of the text.
+    deleted = client.post(f"/charedit/owner/hero/scars/{ids['3 HP - Walloped']}/delete")
+    assert json.loads(deleted.headers['HX-Trigger'])['scar-notice']['lines'] == [
+        'Deleted. Your stats stay as they are.', 'Its text was removed from your Scars.']
     with app.app_context():
         character = db.session.get(Character, 1)
-        assert scar_effects(character) == [] and 'Diseased' in character.scars
-    assert client.post(f'/charedit/owner/hero/scars/{effect_id}/dismiss').status_code == 404
+        assert [e['scar'] for e in scar_effects(character)] == ['5 HP - Diseased', '7 HP - Hamstrung']
+        assert character.hp_max == max_hp and character.deprived  # What it did stays.
+        assert 'Walloped' not in character.scars
+        assert character.scars.startswith('An old burn.\n\n5 HP - Diseased: ') and '\n\n\n' not in character.scars
+        assert '\n\n7 HP - Hamstrung: ' in character.scars
+        # The player edits a scar's text: deleting it leaves the edited text alone.
+        character.scars = character.scars.replace('You can barely move', 'Ada limps')
+        db.session.commit()
+    deleted = client.post(f"/charedit/owner/hero/scars/{ids['7 HP - Hamstrung']}/delete")
+    assert json.loads(deleted.headers['HX-Trigger'])['scar-notice']['lines'][1] == 'Its text was edited, so it stays in your Scars.'
+    client.post(f"/charedit/owner/hero/scars/{ids['5 HP - Diseased']}/delete")  # Pending.
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        assert scar_effects(character) == [] and 'Diseased' not in character.scars and 'Ada limps' in character.scars
+        assert character.scars.startswith('An old burn.\n\n7 HP - Hamstrung: Ada limps')
+    assert client.post(f"/charedit/owner/hero/scars/{ids['5 HP - Diseased']}/delete").status_code == 404
+
+
+def test_deleting_a_scar_taken_before_its_text_was_kept(sheet):
+    """Scars picked before this change have no kept text: their text is found as it was written."""
+    app, client = sheet
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        description = scar_table()['9 HP - Re-brained']['description']
+        character.scars = f'9 HP - Re-brained: {description}\r\n\r\nA note.'  # As the textarea sends it.
+        character.scar_effects = json.dumps([{'id': 'old', 'scar': '9 HP - Re-brained', 'applied': None}])
+        db.session.commit()
+    assert client.post('/charedit/owner/hero/scars/old/delete').status_code == 200
+    with app.app_context():
+        assert db.session.get(Character, 1).scars == 'A note.'
 
 
 def test_only_a_table_scar_and_only_by_who_edits_the_sheet(sheet):
@@ -151,7 +192,7 @@ def test_only_a_table_scar_and_only_by_who_edits_the_sheet(sheet):
         session['_user_id'] = '2'  # Not the owner, not their Warden.
     assert client.post('/charedit/owner/hero/scars/take', data={'scar': '5 HP - Diseased'}).status_code == 403
     assert client.post('/charedit/owner/hero/scars/abc/apply').status_code == 403
-    assert client.post('/charedit/owner/hero/scars/abc/dismiss').status_code == 403
+    assert client.post('/charedit/owner/hero/scars/abc/delete').status_code == 403
     page = client.get('/users/owner/characters/hero/').get_data(as_text=True)
     assert 'id="scar-picker"' not in page
     with app.app_context():

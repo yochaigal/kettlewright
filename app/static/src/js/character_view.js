@@ -149,7 +149,7 @@ window.KW_rollDiceCallback = rollDiceCallback;
 window.KW_alert = utils.styledAlert;
 
 // A scar was taken (#553): say what was rolled and changed, like a save roll (the Scars card keeps it too).
-document.body.addEventListener('scar-applied', (event) => {
+document.body.addEventListener('scar-notice', (event) => {
   const {title, lines} = event.detail || {};
   notification.showNotification(`${title}: ${(lines || []).join(' ')}`);
 });

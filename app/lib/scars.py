@@ -28,7 +28,7 @@ def scar_table():
 
 
 def scar_effects(character):
-    """The character's scars and what each did: [{'id', 'scar', 'applied': None (pending) or {'steps': [...]}}]."""
+    """The character's scars and what each did: [{'id', 'scar', 'text', 'applied': None (pending) or {'steps': [...]}}]."""
     try:
         effects = json.loads(character.scar_effects or '[]')
     except ValueError:
@@ -64,7 +64,8 @@ def take_scar(character, name):
     line = f"{_(name)}: {_(scar['description'])}"
     character.scars = f'{character.scars.rstrip()}\n\n{line}' if (character.scars or '').strip() else line
     effects = scar_effects(character)
-    effects.append({'id': uuid.uuid4().hex[:12], 'scar': name, 'applied': None})
+    # Its text is kept too, so deleting the scar (a mistake) can take it out again.
+    effects.append({'id': uuid.uuid4().hex[:12], 'scar': name, 'applied': None, 'text': line})
     save_effects(character, effects)
     done = [_('Added to your scars. Apply its effect when the scar says so.')]
     condition = system().condition(scar['effect'].get('condition') or '')
@@ -74,13 +75,26 @@ def take_scar(character, name):
     return done
 
 
-def dismiss_scar(character, effect_id):
-    """Drop a pending scar's effect (its text stays in the Scars text). False if there is no such pending scar."""
+def delete_scar(character, effect_id):
+    """Undo picking a scar (a mistake): it leaves the list, and the text it added leaves the Scars text, unless the
+    player has edited that text since. Whatever its effect changed stays. Returns None if there is no such scar,
+    else whether its text was removed."""
     effects = scar_effects(character)
-    kept = [e for e in effects if not (e['id'] == effect_id and not e.get('applied'))]
-    if len(kept) == len(effects):
+    effect = next((e for e in effects if e['id'] == effect_id), None)
+    if effect is None:
+        return None
+    save_effects(character, [e for e in effects if e is not effect])
+    scar = scar_table().get(effect['scar']) or {}
+    candidates = [effect.get('text')]
+    if scar.get('description'):  # Taken before the text was kept: as written then, in this language or English.
+        candidates += [f"{_(effect['scar'])}: {_(scar['description'])}", f"{effect['scar']}: {scar['description']}"]
+    text = (character.scars or '').replace('\r\n', '\n')
+    line = next((c for c in candidates if c and c in text), None)
+    if line is None:
         return False
-    save_effects(character, kept)
+    at = text.rindex(line)  # The latest copy: scars are added at the end.
+    before, after = text[:at].rstrip('\n'), text[at + len(line):].lstrip('\n')
+    character.scars = f'{before}\n\n{after}' if before and after else before or after
     return True
 
 

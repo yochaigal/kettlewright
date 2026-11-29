@@ -1,6 +1,13 @@
 {# Scars (#553): Add scar opens the table; the scar picked waits here, pending, until the player applies its effect
    when the scar says so (its dice are rolled and the stat changes; the sheet says what was done, like a save roll).
-   Then it is listed with what it did, newest first. #}
+   Then it is listed with what it did, newest first. Each can be deleted (a mistake): its text goes, its effect stays. #}
+{% macro delete_button(effect) %}{% if can_edit_sheet %}
+<button type="button" class="scar-delete" aria-label="{{ _('Delete scar') }}: {{ effect.scar|tr }}" title="{{ _('Delete scar') }}"
+  hx-post="{{ url_for('character_edit.scar_delete', username=username, url_name=url_name, effect_id=effect.id) }}"
+  hx-target="#character-scars-container" hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}'
+  hx-confirm="{{ _('Its text is removed from your Scars. What its effect changed on your stats stays.') }}"
+  data-confirm-title="{{ _('Delete scar') }}: {{ effect.scar|tr }}" data-confirm-button="{{ _('Delete') }}"><span aria-hidden="true">×</span></button>
+{% endif %}{% endmacro %}
 {% set effects = scar_effects(character) %}
 {% set pending = effects|rejectattr('applied')|list %}
 {% set applied = effects|selectattr('applied')|list|reverse|list %}
@@ -8,20 +15,18 @@
 <ul class="scar-effects" aria-label="{{ _('Scar effects') }}">
   {% for effect in pending %}
   <li class="scar-effect is-pending">
-    <div class="scar-effect-head"><strong>{{ effect.scar|tr }}</strong><span class="scar-effect-state">{{ _('Not applied yet') }}</span></div>
+    <div class="scar-effect-head"><strong>{{ effect.scar|tr }}</strong><span class="scar-effect-state">{{ _('Not applied yet') }}</span>{{ delete_button(effect) }}</div>
     {% if can_edit_sheet %}
     <div class="scar-effect-actions">
       <button type="button" class="button" hx-post="{{ url_for('character_edit.scar_apply', username=username, url_name=url_name, effect_id=effect.id) }}"
         hx-target="#character-scars-container" hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}'><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Apply effect') }}</button>
-      <button type="button" class="button" hx-post="{{ url_for('character_edit.scar_dismiss', username=username, url_name=url_name, effect_id=effect.id) }}"
-        hx-target="#character-scars-container" hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}'>{{ _('Not needed') }}</button>
     </div>
     {% endif %}
   </li>
   {% endfor %}
   {% for effect in applied %}
   <li class="scar-effect is-applied">
-    <div class="scar-effect-head"><strong>{{ effect.scar|tr }}</strong><span class="scar-effect-state"><i class="fa-solid fa-check" aria-hidden="true"></i> {{ _('Applied') }}</span></div>
+    <div class="scar-effect-head"><strong>{{ effect.scar|tr }}</strong><span class="scar-effect-state"><i class="fa-solid fa-check" aria-hidden="true"></i> {{ _('Applied') }}</span>{{ delete_button(effect) }}</div>
     <ul class="scar-effect-summary">{% for line in scar_summary(effect) %}<li>{{ line }}</li>{% endfor %}</ul>
   </li>
   {% endfor %}

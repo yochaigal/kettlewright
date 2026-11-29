@@ -12,7 +12,7 @@ from app.lib import *
 from app.models.character import BACKGROUND_FIELDS
 from app.lib.quick_stats import save_character_stat
 from app.lib.character_permissions import can_edit_character
-from app.lib.scars import apply_scar, dismiss_scar, scar_effects, take_scar
+from app.lib.scars import apply_scar, delete_scar, scar_effects, take_scar
 from app.models import PartyRoll
 from app.lib.companions import save_item_to_companion, finish_companion_transfers, can_transfer_from
 from unidecode import unidecode
@@ -156,7 +156,7 @@ def _scar_request(username, url_name):
 def _scar_response(character, username, url_name, title, lines):
     """The Scars card again; the sheet says what was done, like a save roll."""
     response = section_response(character, username, url_name, 'scars')
-    response.headers['HX-Trigger'] = json.dumps({'refresh-stats': True, 'scar-applied': {'title': title, 'lines': lines}})
+    response.headers['HX-Trigger'] = json.dumps({'refresh-stats': True, 'scar-notice': {'title': title, 'lines': lines}})
     return response
 
 
@@ -191,15 +191,20 @@ def scar_apply(username, url_name, effect_id):
     return _scar_response(character, username, url_name, _(name), summary)
 
 
-# Route: a pending scar's effect isn't needed (picked by mistake, or the Warden rules otherwise); its text stays.
-@character_edit.route('/charedit/<username>/<url_name>/scars/<effect_id>/dismiss', methods=['POST'])
+# Route: delete a scar (picked by mistake): it leaves the card, and its text leaves the Scars text unless edited since.
+# What its effect changed stays: this undoes the pick, not the rolls.
+@character_edit.route('/charedit/<username>/<url_name>/scars/<effect_id>/delete', methods=['POST'])
 @login_required
-def scar_dismiss(username, url_name, effect_id):
+def scar_delete(username, url_name, effect_id):
     character = _scar_request(username, url_name)
-    if not dismiss_scar(character, effect_id):
+    name = next((e['scar'] for e in scar_effects(character) if e['id'] == effect_id), '')
+    text_removed = delete_scar(character, effect_id)
+    if text_removed is None:
         abort(404)
     db.session.commit()
-    return section_response(character, username, url_name, 'scars')
+    return _scar_response(character, username, url_name, _(name), [
+        _('Deleted. Your stats stay as they are.'),
+        _('Its text was removed from your Scars.') if text_removed else _('Its text was edited, so it stays in your Scars.')])
 
 
 # Route: edit character page
