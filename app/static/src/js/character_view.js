@@ -148,6 +148,12 @@ document.addEventListener("close", (event) => {
 window.KW_rollDiceCallback = rollDiceCallback;
 window.KW_alert = utils.styledAlert;
 
+// A scar was taken (#553): say what was rolled and changed, like a save roll (the Scars card keeps it too).
+document.body.addEventListener('scar-applied', (event) => {
+  const {title, lines} = event.detail || {};
+  notification.showNotification(`${title}: ${(lines || []).join(' ')}`);
+});
+
 document.addEventListener("DOMContentLoaded", function () {
   // Setup Dice Rolling
   if (isOwner == "True") {
@@ -185,7 +191,7 @@ document.addEventListener('htmx:afterSwap', event => {
 document.addEventListener('input', event => {
   if (event.target.matches('.character-inline-form textarea')) window.resizeTextarea(event.target);
 });
-['omen-roll', 'scar-roll'].forEach(name => {
+['omen-roll'].forEach(name => {
   document.addEventListener(name, () => {
     document.querySelectorAll('.character-inline-form textarea').forEach(window.resizeTextarea);
   });

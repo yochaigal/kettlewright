@@ -12,6 +12,8 @@ from app.lib import *
 from app.models.character import BACKGROUND_FIELDS
 from app.lib.quick_stats import save_character_stat
 from app.lib.character_permissions import can_edit_character
+from app.lib.scars import apply_scar, dismiss_scar, scar_effects, take_scar
+from app.models import PartyRoll
 from app.lib.companions import save_item_to_companion, finish_companion_transfers, can_transfer_from
 from unidecode import unidecode
 from flask_babel import _
@@ -120,25 +122,90 @@ def character_section(username, url_name, section):
                     setattr(character, field, sanitize_data(form[field].data))
             db.session.commit()
             editing = False
-    party, party_url = prepare_party_data(character.party_id)
-    response = make_response(render_template(
-        'partial/charview/inline_section.html', section=section, editing=editing,
-        fields=fields, form=form, errors=errors, character=character, username=username,
-        url_name=url_name, is_owner=character.owner == current_user.id, stat_form=FlaskForm(), party=party,
-        party_url=party_url, scarlist=load_scars(),
-        party_button_oob=section == 'party' and request.method == 'POST' and not errors))
-    response.headers['Cache-Control'] = 'no-store'
+    response = section_response(character, username, url_name, section, editing, form=form, errors=errors,
+                                party_button_oob=section == 'party' and request.method == 'POST' and not errors)
     if request.method == 'POST' and not errors:
         response.headers['HX-Trigger'] = json.dumps({'character-section-saved': {
             'section': section, 'partyId': character.party_id}})
     return response
 
 
+def section_response(character, username, url_name, section, editing=False, form=None, errors=(), party_button_oob=False):
+    """A sheet section (partial/charview/inline_section.html), being edited or read."""
+    party, party_url = prepare_party_data(character.party_id)
+    response = make_response(render_template(
+        'partial/charview/inline_section.html', section=section, editing=editing,
+        fields=INLINE_SECTIONS[section], form=form or with_system_stats(CharacterEditForm)(obj=character),
+        errors=list(errors), character=character, username=username,
+        url_name=url_name, is_owner=character.owner == current_user.id, stat_form=FlaskForm(), party=party,
+        party_url=party_url,
+        party_button_oob=party_button_oob))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _scar_request(username, url_name):
+    user, character = get_char_data(username, url_name)
+    if not can_edit_character(character):
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    return character
+
+
+def _scar_response(character, username, url_name, title, lines):
+    """The Scars card again; the sheet says what was done, like a save roll."""
+    response = section_response(character, username, url_name, 'scars')
+    response.headers['HX-Trigger'] = json.dumps({'refresh-stats': True, 'scar-applied': {'title': title, 'lines': lines}})
+    return response
+
+
+# Route: take a scar (#553): the one the damage gave, picked in the Scars card's dialog. It waits there, pending, for
+# the player to apply its effect when the scar says so (after a rest...); a condition it gives right away is set now.
+@character_edit.route('/charedit/<username>/<url_name>/scars/take', methods=['POST'])
+@login_required
+def scar_take(username, url_name):
+    character = _scar_request(username, url_name)
+    name = request.form.get('scar', '')
+    done = take_scar(character, name)
+    if done is None:
+        abort(400)
+    db.session.commit()
+    return _scar_response(character, username, url_name, _(name), done)
+
+
+# Route: apply a pending scar's effect (#553): its sub-table, save and dice are rolled and the stat changes.
+@character_edit.route('/charedit/<username>/<url_name>/scars/<effect_id>/apply', methods=['POST'])
+@login_required
+def scar_apply(username, url_name, effect_id):
+    character = _scar_request(username, url_name)
+    name = next((e['scar'] for e in scar_effects(character) if e['id'] == effect_id), '')
+    summary = apply_scar(character, effect_id)
+    if summary is None:
+        abort(404)
+    party = db.session.get(Party, character.party_id) if character.party_id else None
+    if party is not None:  # The party sees it in its roll history, like a roll.
+        db.session.add(PartyRoll(party_id=party.id, character_name=character.name,
+                                 result=f"{_(name)}: {' '.join(summary)}"[:500]))
+    db.session.commit()
+    return _scar_response(character, username, url_name, _(name), summary)
+
+
+# Route: a pending scar's effect isn't needed (picked by mistake, or the Warden rules otherwise); its text stays.
+@character_edit.route('/charedit/<username>/<url_name>/scars/<effect_id>/dismiss', methods=['POST'])
+@login_required
+def scar_dismiss(username, url_name, effect_id):
+    character = _scar_request(username, url_name)
+    if not dismiss_scar(character, effect_id):
+        abort(404)
+    db.session.commit()
+    return section_response(character, username, url_name, 'scars')
+
+
 # Route: edit character page
 @character_edit.route('/charedit/<username>/<url_name>')
 def charedit_show(username, url_name):
     user, character = get_char_data(username, url_name)
-    scarlist = load_scars()
     inventory = Inventory(character)
     inventory.select(0)
     inventory.decorate()
@@ -150,7 +217,7 @@ def charedit_show(username, url_name):
     if character.party_code != None and character.party_code.startswith('Invalid last party code:'):
         form.party_code.data = ""
     party, party_url = prepare_party_data(character.party_id)
-    render =  render_template('main/character_edit.html', user=user, character=character, username=username, url_name=url_name, scarlist=scarlist, inventory=inventory, portrait_src=portrait_src, is_owner=is_owner, form=form,old_items = character.items, party=party, old_containers=character.containers, party_url=party_url)
+    render =  render_template('main/character_edit.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory, portrait_src=portrait_src, is_owner=is_owner, form=form,old_items = character.items, party=party, old_containers=character.containers, party_url=party_url)
     response = make_response(render)
     
     response.headers['HX-Trigger-After-Settle'] = "charedit-loaded"
@@ -258,21 +325,6 @@ def charedit_leave_party(username, url_name):
     
 # ----- SCARS ----    
 
-
-# Route: character scars add new scar
-@character_edit.route('/charedit/inplace-scars/<username>/<url_name>/add', methods=['POST'])
-def charedit_inplace_scars_add(username, url_name):
-    user, character = get_char_data(username, url_name)
-    data = request.form
-    scarlist = load_scars()
-    selected_scar = data['scars-select']
-    result = data["scars"]
-    if selected_scar != None:
-        result = result + "\n"+_(selected_scar)+": "+_(scarlist[selected_scar])
-    response = make_response(result)
-    response.headers["HX-Trigger-After-Settle"] = 'scar-roll'
-    return response
-    
 
 # ----- PORTRAIT -----
 

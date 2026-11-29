@@ -51663,3 +51663,158 @@ msgstr "Zoom"
 #. Whiteboard top bar: show or hide the Tokens and Library buttons
 msgid "Tokens and Library"
 msgstr "Fichas y biblioteca"
+
+#. Scar effects (#553): the sub-table rolled first, e.g. "Area: Hands (rolled 2 on d6)."
+msgid "%(table)s: %(entry)s (rolled %(roll)s on %(dice)s)."
+msgstr "%(table)s: %(entry)s (sacaste %(roll)s en %(dice)s)."
+
+#. Scar effects (#553): a save, e.g. "WIL save: rolled 7 against 9, passed."
+msgid "%(stat)s save: rolled %(roll)s against %(score)s, %(outcome)s."
+msgstr "Salvación de %(stat)s: sacaste %(roll)s contra %(score)s, %(outcome)s."
+
+#. Scar effects (#553): a save's outcome
+msgid "passed"
+msgstr "superada"
+
+#. Scar effects (#553): a save's outcome
+msgid "failed"
+msgstr "fallada"
+
+#. Scar effects (#553): Doomed, after a failed save
+msgid "By the rules, you die horribly. Nothing else changes."
+msgstr "Según las reglas, mueres de forma horrible. Nada más cambia."
+
+#. Scar effects (#553): a failed save stops the effect
+msgid "Nothing changes."
+msgstr "Nada cambia."
+
+#. Scar effects (#553): e.g. "Rolled 3d6: 4 + 5 + 5 = 14."
+msgid "Rolled %(dice)s: %(values)s."
+msgstr "Tirada de %(dice)s: %(values)s."
+
+#. Scar effects (#553): the roll is not higher than the maximum
+msgid "Not higher than your max %(stat)s (%(max)s): nothing changes."
+msgstr "No supera tu %(stat)s máximo (%(max)s): nada cambia."
+
+#. Scar effects (#553): Walloped, Deafened, Sundered add the roll
+msgid "Max %(stat)s: %(old)s + %(roll)s = %(new)s."
+msgstr "%(stat)s máximo: %(old)s + %(roll)s = %(new)s."
+
+#. Scar effects (#553): Mortal Wound takes the roll as the new maximum
+msgid "Max %(stat)s is now %(new)s (was %(old)s)."
+msgstr "Tu %(stat)s máximo ahora es %(new)s (antes %(old)s)."
+
+#. Scar effects (#553): the roll is higher than the maximum
+msgid "Higher than your max %(stat)s (%(old)s): max %(stat)s is now %(new)s."
+msgstr "Supera tu %(stat)s máximo (%(old)s): tu %(stat)s máximo ahora es %(new)s."
+
+#. Character sheet, Scars card (#553): the list of scars with an effect
+msgid "Scar effects"
+msgstr "Efectos de cicatrices"
+
+
+
+
+
+
+
+#. Scars table (#553): the sub-table of body areas
+msgid "Area"
+msgstr "Zona"
+
+#. Scars table (#553): the sub-table of attributes
+msgid "Attribute"
+msgstr "Atributo"
+
+msgid "Neck"
+msgstr "Cuello"
+
+msgid "Hands"
+msgstr "Manos"
+
+msgid "Eye"
+msgstr "Ojo"
+
+msgid "Legs"
+msgstr "Piernas"
+
+msgid "Ear"
+msgstr "Oreja"
+
+msgid "Leg"
+msgstr "Pierna"
+
+msgid "Arm"
+msgstr "Brazo"
+
+msgid "Rib"
+msgstr "Costilla"
+
+msgctxt "scar area"
+msgid "Neck"
+msgstr "Cuello"
+
+msgctxt "scar area"
+msgid "Hands"
+msgstr "Manos"
+
+msgctxt "scar area"
+msgid "Eye"
+msgstr "Ojo"
+
+msgctxt "scar area"
+msgid "Chest"
+msgstr "Pecho"
+
+msgctxt "scar area"
+msgid "Legs"
+msgstr "Piernas"
+
+msgctxt "scar area"
+msgid "Ear"
+msgstr "Oreja"
+
+msgctxt "scar area"
+msgid "Leg"
+msgstr "Pierna"
+
+msgctxt "scar area"
+msgid "Arm"
+msgstr "Brazo"
+
+msgctxt "scar area"
+msgid "Rib"
+msgstr "Costilla"
+
+msgctxt "scar area"
+msgid "Skull"
+msgstr "Cráneo"
+
+
+#. Character sheet, Scars card (#553)
+msgid "Not applied yet"
+msgstr "Aún sin aplicar"
+
+#. Character sheet, Scars card (#553)
+msgid "Apply effect"
+msgstr "Aplicar efecto"
+
+#. Character sheet, Scars card (#553)
+msgid "Not needed"
+msgstr "No hace falta"
+
+#. Character sheet, Scars card (#553)
+msgid "Applied"
+msgstr "Aplicado"
+
+#. Character sheet, Scars card (#553)
+msgid "Added to your scars. Apply its effect when the scar says so."
+msgstr "Añadida a tus cicatrices. Aplica su efecto cuando la cicatriz lo indique."
+
+#. Character sheet, Scars card (#553)
+msgid "You are now %(condition)s."
+msgstr "Ahora estás %(condition)s."
+
+#. Character sheet, Scars card (#553)
+msgid "Damage that takes you to exactly 0 HP leaves a scar: pick the one for the damage taken. Apply its effect when the scar says so."
+msgstr "El daño que te deja exactamente a 0 PG deja una cicatriz: elige la del daño recibido. Aplica su efecto cuando la cicatriz lo indique."

@@ -1,13 +1,3 @@
 <h3 class="no-space">{{_('Scars')}}</h3>
+{# Scars are taken from the character sheet's Scars card, where their effect is rolled (#553); here, their text. #}
 {{ form.scars(class='textarea with-whitespace', id='scars-field', oninput='resizeTextarea(this)') }}
-<div class="row8">
-  <select id="scars-select" name="scars-select" class="smaller-font">
-    {% for s in scarlist %}
-    <option value="{{s}}">{{s | tr}}</option>
-    {% endfor %}
-  </select>
-  <div title="Add scar" hx-post="/charedit/inplace-scars/{{username}}/{{url_name}}/add" hx-target="#scars-field"
-    class="small-icon-button">
-    <i class="fa-solid fa-plus plus"></i>
-  </div>
-</div>

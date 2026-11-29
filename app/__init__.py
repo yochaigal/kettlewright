@@ -235,6 +235,12 @@ def create_app():
     from app.lib.modals import modal_close
     app.add_template_global(modal_close)
 
+    # Scars whose effect the player applies when ready (#553): the sheet's Scars card lists them.
+    from app.lib.scars import scar_effects, scar_summary, scar_table
+    app.add_template_global(scar_effects)
+    app.add_template_global(scar_summary)
+    app.add_template_global(scar_table)
+
     # URL decode
     @app.template_filter("urldec")
     def urldec_filter(text: str) -> str:
