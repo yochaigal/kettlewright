@@ -96,7 +96,8 @@ class Character(SystemStats, db.Model):
 
     # HP that counts right now, and its maximum (Cairn: 0 with a full inventory or Panicked).
     def hpValue(self):
-        return [system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions()), self.hp_max]
+        return [system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions(), self.mainCapacity()),
+                self.hp_max]
 
     # The main inventory's size: its container's slots, or from a stat (kettlewright: Mörk Borg's Strength + 8).
     def mainCapacity(self):

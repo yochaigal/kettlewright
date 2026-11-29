@@ -243,6 +243,7 @@ def charedit_save(username, url_name):
     fields_to_update.extend(BACKGROUND_FIELDS)
     for field in stats:
         character.set_stat(field, sanitize_data(getattr(form, field).data))
+    character.apply_thresholds()  # The system's conditions the new stats reach (kettlewright).
     for field in fields_to_update:
         setattr(character, field, sanitize_data(getattr(form, field).data))
     err = None

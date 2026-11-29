@@ -120,6 +120,13 @@ def create_unique_url_name(name):
     return url_name
 
 
+def column_stat_fields():
+    """The system's stat fields (and their maxima) that a character keeps in a column: Cairn's."""
+    from app.models import Character
+    fields = [field for stat in _system().stats for field in (stat.key, stat.key + '_max')]
+    return [field for field in fields if field in Character.__table__.columns]
+
+
 def import_system_stats(character, form):
     """An imported character's stats and conditions that the game system keeps without a column (kettlewright).
     An error message for a file of another game system (the instance plays one) or values that aren't numbers."""
@@ -163,8 +170,9 @@ def new_from_json():
                 if not isinstance(pets_data, list) or len(pets_data) > 100:
                     raise ValueError('Invalid pets')
                 pets = [import_pet(pet) for pet in pets_data]
-                for field in ('strength', 'strength_max', 'dexterity', 'dexterity_max',
-                              'willpower', 'willpower_max', 'hp', 'hp_max', 'gold'):
+                # The system's stats the form carries in fields of their own (kettlewright: Cairn's columns), and gold.
+                column_stats = [field for field in (*column_stat_fields(), 'gold') if hasattr(form, field)]
+                for field in column_stats:
                     getattr(form, field).data = int(getattr(form, field).data or 0)
             except (ValueError, TypeError, KeyError):
                 flash(_('Invalid character stats or inventory in JSON file.'))
@@ -183,14 +191,6 @@ def new_from_json():
                 url_name=url_name,
                 owner_username=current_user.username,
                 owner=current_user.id,
-                strength=sanitize_data(form.strength.data or 0),
-                strength_max=sanitize_data(form.strength_max.data or 0),
-                dexterity=sanitize_data(form.dexterity.data or 0),
-                dexterity_max=sanitize_data(form.dexterity_max.data or 0),
-                willpower=sanitize_data(form.willpower.data or 0),
-                willpower_max=sanitize_data(form.willpower_max.data or 0),
-                hp=sanitize_data(form.hp.data or 0),
-                hp_max=sanitize_data(form.hp_max.data or 0),
                 gold=sanitize_data(form.gold.data or 0),
                 description=sanitize_data(form.description.data or ''),
                 notes=sanitize_data(form.notes.data or ''),
@@ -204,10 +204,6 @@ def new_from_json():
                 containers=sanitize_json_content(json.dumps(containers)),
                 custom_name=sanitize_data(form.custom_name.data),
                 custom_background=sanitize_data(form.custom_background.data),
-                deprived=string_to_bool(
-                    sanitize_data(form.deprived.data or False)),
-                panicked=string_to_bool(form.panicked.data or False),
-                dead=string_to_bool(form.dead.data or False),
                 traits=sanitize_data(form.traits.data or ''),  # New field
                 armor=sanitize_data(form.armor.data or ''),  # New field
                 edition=form.edition.data if form.edition.data in EDITIONS else EDITION_SECOND
@@ -216,6 +212,13 @@ def new_from_json():
             from app.models.character import BACKGROUND_FIELDS
             for field in BACKGROUND_FIELDS:
                 setattr(character, field, sanitize_data(getattr(form, field).data))
+            # The system's stats and conditions with a field of their own; the others come in system_stats.
+            for field in column_stats:
+                if field != 'gold':
+                    character.set_stat(field, sanitize_data(getattr(form, field).data or 0))
+            for key in _system().condition_keys:
+                if hasattr(form, key) and character.has_column(key):
+                    character.set_stat(key, string_to_bool(getattr(form, key).data or False))
             error = import_system_stats(character, form)
             if error:
                 flash(error)

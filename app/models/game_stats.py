@@ -9,6 +9,8 @@ import json
 
 
 class SystemStats:
+    KEEPS_CONDITIONS = True  # A sheet with the system's conditions (Deprived...); companions have none.
+
     def _extra_stat_name(self, name):
         """Whether name is a stat (or its _max) or condition of the game system without a column of its own."""
         if name.startswith('_') or hasattr(type(self), name):
@@ -46,6 +48,20 @@ class SystemStats:
         except (TypeError, ValueError):
             return {}
         return data if isinstance(data, dict) else {}
+
+    def apply_thresholds(self):
+        """Switch on the conditions the stats now reach (kettlewright: Mörk Borg's Broken at 0 HP, Dead below it).
+        A record without the system's conditions (a companion: KEEPS_CONDITIONS) has none. Returns the ones switched on."""
+        if not self.KEEPS_CONDITIONS:
+            return ()
+        rules = system()
+        values = {stat.key: self.get_stat(stat.key) for stat in rules.stats}
+        switched = []
+        for key in rules.conditions_reached(values):
+            if not self.get_stat(key):
+                self.set_stat(key, True)
+                switched.append(key)
+        return tuple(switched)
 
     def has_column(self, field):
         return field in self.__table__.columns

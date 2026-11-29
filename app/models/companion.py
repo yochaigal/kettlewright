@@ -8,6 +8,7 @@ from .game_stats import SystemStats
 
 class Companion(SystemStats, db.Model):
     __tablename__ = 'companions'
+    KEEPS_CONDITIONS = False  # No conditions on a companion's sheet.
     id = db.Column(db.Integer, primary_key=True)
     kind = db.Column(db.String(10), nullable=False)
     character_id = db.Column(db.Integer, db.ForeignKey('characters.id', ondelete='CASCADE'), index=True)

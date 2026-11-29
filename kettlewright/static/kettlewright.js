@@ -23,6 +23,7 @@ const PLAIN = {
   item_tags: [],
   fatigue: null,
   warden_rolls: [],
+  thresholds: [],
 };
 
 // What an active condition does (kettlewright/core.py EFFECTS).
@@ -56,10 +57,14 @@ export function registerRules(key, rules) {
   overrides[key] = {...overrides[key], ...rules};
 }
 
-function rule(name, generic) {
+// A rule a system may override: its own gets the rule's arguments, every one of them (those left out are undefined,
+// so the generic rule always comes last at the same place: arity), then the generic rule.
+function rule(name, generic, arity = generic.length) {
   return (...args) => {
     const own = overrides[gameSystem().key]?.[name];
-    return own ? own(...args, generic) : generic(...args);
+    if (!own) return generic(...args);
+    const all = [...args, ...Array(Math.max(0, arity - args.length)).fill(undefined)].slice(0, Math.max(arity, args.length));
+    return own(...all, generic);
   };
 }
 
@@ -116,12 +121,12 @@ export function mainSlots() {
 
 // The main inventory's size: from a stat (capacity_from, e.g. Strength + 8) given the stats ({key: value}), else its
 // container's slots, else the system's default (Inventory.main_capacity).
-export function mainCapacity(containers, stats = null) {
+export const mainCapacity = rule('mainCapacity', (containers, stats = null) => {
   const from = gameSystem().inventory.capacity_from;
   if (from && stats) return Math.max(0, (Number(stats[from[0]]) || 0) + from[1]);
   const main = (containers || []).find(container => container.id === 0);
   return main ? Number(main.slots) : mainSlots();
-}
+}, 2);
 
 export function defaultContainers() {
   return [{name: 'Main', slots: mainSlots(), id: 0}];
@@ -199,10 +204,10 @@ export function armorValue(items, base = 0) {
 }
 
 // An armor total as the sheet shows it: '-d4' for a system that says so, else the number (Armor.label).
-export function armorLabel(value) {
+export const armorLabel = rule('armorLabel', (value) => {
   const shown = (gameSystem().armor.shown || []).find(([total]) => total === value);
   return shown ? shown[1] : String(value);
-}
+});
 
 // Rules.
 
@@ -212,26 +217,36 @@ export function hasFeature(feature) {
 }
 
 // A stat's bounds (GameSystem.stat_bounds): [lowest, highest], within its maximum when it has one.
-export function statBounds(key, maximum = null) {
+export const statBounds = rule('statBounds', (key, maximum = null) => {
   const stat = stats().find(item => item.key === key) || {};
   const highest = stat.maximum ?? 99;
   return [stat.minimum ?? 0, stat.has_max === false || maximum == null ? highest : Math.min(highest, maximum)];
-}
+}, 2);
 
 // What a test of this stat must reach (GameSystem.test_target), or null when the stat is the target.
-export function testTarget(key, overloaded = false, target = null) {
+export const testTarget = rule('testTarget', (key, overloaded = false, target = null) => {
   const {save, inventory} = gameSystem();
   if (save.target == null) return null;
   const penalty = overloaded ? ((inventory.overload_penalty || []).find(([stat]) => stat === key) || [, 0])[1] : 0;
   return (target ?? save.target) + penalty;
-}
+}, 3);
 
 // A save or a test (GameSystem.test_succeeds): against a difficulty, else saveSucceeds.
-export function testSucceeds(roll, score, target = null) {
+export const testSucceeds = rule('testSucceeds', (roll, score, target = null) => {
   const {save} = gameSystem();
   if (save.target != null) return roll + score >= (target ?? save.target);
   return saveSucceeds(roll, score);
-}
+}, 3);
+
+// The conditions these stat values switch on (GameSystem.conditions_reached): Mörk Borg's Broken at 0 HP.
+export const conditionsReached = rule('conditionsReached', (values) => {
+  const reached = new Set((gameSystem().thresholds || []).filter(({stat, at_most, at_least}) => {
+    const value = values?.[stat];
+    if (value == null) return false;
+    return (at_most != null && value <= at_most) || (at_least != null && value >= at_least);
+  }).map(threshold => threshold.condition));
+  return conditionKeys().filter(key => reached.has(key));
+});
 
 export function saveDie() {
   return gameSystem().save.die;
@@ -240,11 +255,11 @@ export function saveDie() {
 export const saveSucceeds = rule('saveSucceeds', (roll, score) =>
   gameSystem().save.under ? roll <= score : roll >= score);
 
-export const effectiveHp = rule('effectiveHp', (hp, occupied, conditions) => {
+export const effectiveHp = rule('effectiveHp', (hp, occupied, conditions, capacity = null) => {
   const {inventory} = gameSystem();
-  if (inventory.full_means_zero_hp && occupied >= inventory.main_slots) return 0;
+  if (inventory.full_means_zero_hp && occupied >= (capacity ?? inventory.main_slots)) return 0;
   return hasEffect(conditions, ZERO_HP) ? 0 : hp;
-});
+}, 4);
 
 export const canRecover = rule('canRecover', (conditions) => !hasEffect(conditions, NO_RECOVERY));
 

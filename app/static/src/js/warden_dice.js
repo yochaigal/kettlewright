@@ -65,6 +65,14 @@ document.getElementById('warden-dice-button')?.addEventListener('click', () => {
   monster = null; save = null; updatePublicToggle(); diceModal.showDiceModal();
 });
 document.addEventListener('click', async event => {
+  // A procedure's Warden roll on the party page (kettlewright: the system's procedures).
+  const procedure = event.target.closest('[data-procedure-roll]');
+  if (procedure?.dataset?.procedureRoll) {
+    if (rolling) return;
+    monster = null; save = null; updatePublicToggle(); diceModal.showDiceModal();
+    await wardenRoll(procedure, procedure.dataset.procedureRoll);
+    return;
+  }
   const button = event.target.closest('[data-monster-roll]');
   if (!button || rolling) return;
   monster = button; save = button.dataset.save || null; updatePublicToggle();
@@ -77,19 +85,23 @@ document.addEventListener('click', async event => {
     catch (error) {diceModal.showError(error.message); notification.showNotification(error.message);}
   }
 });
+// A Warden roll of the system's (the dice dialog's, or a procedure's on the party page, kettlewright): its dice
+// (data-dice, e.g. 'd6+d6') animate while the server rolls.
+async function wardenRoll(button, key) {
+  const label = (button.querySelector?.('span') || button).textContent?.trim() || '';
+  try {
+    monster = null; save = null;
+    diceModal.showRolling(label, button.dataset.dice || 'd6');
+    await diceModal.showResult(await requestWardenRoll(key), {label});
+  } catch (error) {
+    diceModal.showError(error.message);
+    notification.showNotification(error.message);
+  }
+}
 panel.querySelectorAll('[data-warden-roll]').forEach(button => {
-  button.addEventListener('click', async () => {
-    const label = (button.querySelector?.('span') || button).textContent?.trim() || '';
-    try {
-      monster = null; save = null;
-      diceModal.showRolling(label, button.dataset.wardenRoll === 'reaction' ? 'd6+d6' : 'd6');
-      await diceModal.showResult(await requestWardenRoll(button.dataset.wardenRoll), {label});
-    } catch (error) {
-      diceModal.showError(error.message);
-      notification.showNotification(error.message);
-    }
-  });
+  button.addEventListener('click', () => wardenRoll(button, button.dataset.wardenRoll));
 });
+
 // Remember the selected active party for the next Tools visit.
 const select = document.getElementById('warden-roll-party');
 if (select) {

@@ -31,6 +31,7 @@ def save_current_stat(character):
     if not lowest <= value <= highest:
         return jsonify(error=out_of_bounds(lowest, highest)), 400
     character.set_stat(field, value)
+    character.apply_thresholds()  # A stat that reaches a condition (Mörk Borg's Broken at 0 HP) switches it on.
     db.session.commit()
     return '', 204
 
@@ -59,5 +60,6 @@ def save_character_stat(character):
     if field in maxima:
         current = field.removesuffix('_max')
         character.set_stat(current, min(character.get_stat(current, 0) or 0, value))  # The current stays within it.
+        character.apply_thresholds()
     db.session.commit()
     return '', 204

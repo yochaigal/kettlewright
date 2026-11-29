@@ -80,6 +80,36 @@ class Condition:
 
 
 @dataclass(frozen=True)
+class Threshold:
+    """A condition that comes on when a stat reaches a value: Mörk Borg's Broken at 0 HP and Dead below it.
+
+    at_most / at_least: the value at or past which it comes on (one of them). It only switches the condition on:
+    the player switches it off, as the rules say when.
+    """
+    stat: str
+    condition: str
+    at_most: int | None = None
+    at_least: int | None = None
+
+    def reached(self, value):
+        if value is None:
+            return False
+        return ((self.at_most is not None and value <= self.at_most)
+                or (self.at_least is not None and value >= self.at_least))
+
+
+@dataclass(frozen=True)
+class Procedure:
+    """A procedure of the system's, on the party page for the Warden: rolls made together at a moment of play, like
+    a dawn's or a journey's. rolls: keys of the system's warden_rolls; each goes to the party's roll history."""
+    key: str
+    label: str
+    summary: str = ''
+    rolls: tuple = ()
+    icon: str = 'fa-dice'  # A Font Awesome icon for its tile.
+
+
+@dataclass(frozen=True)
 class Inventory:
     """How a character carries things: one main inventory of slots, and how much room an item takes."""
     main_slots: int = 10
@@ -211,6 +241,9 @@ class GameSystem:
     # The name of the item that marks Fatigue in an inventory (it takes a slot), or None without Fatigue.
     fatigue: str | None = None
     warden_rolls: tuple = ()
+    # Conditions that come on when a stat reaches a value (Threshold), and the system's own procedures (Procedure).
+    thresholds: tuple = ()
+    procedures: tuple = ()
     # The system's own words for rule outcomes (WORDING's keys), as English message IDs.
     wording: dict = field(default_factory=dict)
     # Where the system's own files are: its tables (content/), templates (templates/) and scripts (static/).
@@ -311,9 +344,11 @@ class GameSystem:
         """Whether rest restores HP for a character with these active conditions."""
         return not self.has_effect(conditions, NO_RECOVERY)
 
-    def effective_hp(self, hp, occupied_main_slots, conditions):
-        """The HP that counts right now: 0 with a full inventory (if the system says so) or a ZERO_HP condition."""
-        if self.inventory.full_means_zero_hp and occupied_main_slots >= self.inventory.main_slots:
+    def effective_hp(self, hp, occupied_main_slots, conditions, capacity=None):
+        """The HP that counts right now: 0 with a full inventory (if the system says so) or a ZERO_HP condition.
+        capacity: the record's main inventory size, when it isn't the system's default."""
+        full = occupied_main_slots >= (self.inventory.main_slots if capacity is None else capacity)
+        if self.inventory.full_means_zero_hp and full:
             return 0
         return 0 if self.has_effect(conditions, ZERO_HP) else hp
 
@@ -324,6 +359,16 @@ class GameSystem:
     def has_section(self, field):
         """Whether the sheet has this text section (sheet_sections): 'omens', 'bonds', 'scars'..."""
         return any(key == field for key, _label in self.sheet_sections)
+
+    def conditions_reached(self, values):
+        """The conditions these stat values switch on ({key: value} -> ('broken',)), in the system's order. A
+        system whose rule isn't a threshold (a condition from two stats...) overrides this."""
+        reached = {t.condition for t in self.thresholds if t.reached(values.get(t.stat))}
+        return tuple(key for key in self.condition_keys if key in reached)
+
+    def procedure_rolls(self, procedure):
+        """A procedure's Warden rolls, in its order (WardenRoll)."""
+        return tuple(roll for key in procedure.rolls if (roll := self.warden_roll(key)) is not None)
 
     def has(self, feature):
         """Whether the system has this feature of the app (FEATURES)."""
@@ -405,4 +450,6 @@ class GameSystem:
             item_tags=list(self.item_tags),
             fatigue=self.fatigue,
             warden_rolls=[dict(key=r.key, label=r.label, notation=r.notation) for r in self.warden_rolls],
+            thresholds=[dict(stat=t.stat, condition=t.condition, at_most=t.at_most, at_least=t.at_least)
+                        for t in self.thresholds],
         )
