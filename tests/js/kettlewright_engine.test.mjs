@@ -7,7 +7,8 @@ import {
   armorTags, armorValue, attackDie, canRecover, coinsTakeASlot, conditionKeys, conditionsWith, defaultContainers,
   effectiveHp, fatigueItem, gameSystem, hasEffect, isFatigue, itemArmor, itemSize, itemTagGroups, mainSlots,
   occupiedMainSlots, registerRules, saveDie, saveKeys, saveSucceeds, sizeTags, slotsUsed, statAbbr, statKeys, stats,
-  useSystem, ZERO_HP, armorLabel, hasFeature, mainCapacity, statBounds, testSucceeds, testTarget, wardenRolls,
+  useSystem, ZERO_HP, armorLabel, conditionsReached, hasFeature, mainCapacity, statBounds, testSucceeds, testTarget,
+  wardenRolls,
 } from '#kettlewright';
 
 const item = (tags = [], extra = {}) => ({tags, location: 0, ...extra});
@@ -116,6 +117,9 @@ const GRIM = {
   armor: {tags: [['heavy armor', 3]], maximum: 3, needs_activating: [], shown: [[1, '-d2'], [3, '-d6']]},
   save: {die: 20, under: true, target: 12, targets: [8, 10, 12, 14]},
   features: [], warden_rolls: [{key: 'reaction', label: 'Reaction', notation: '2d6'}],
+  conditions: [{key: 'broken', label: 'Broken', effects: ['zero_hp']}, {key: 'dead', label: 'Dead', effects: ['out_of_play']}],
+  thresholds: [{stat: 'hp', condition: 'broken', at_most: 0, at_least: null},
+               {stat: 'hp', condition: 'dead', at_most: -1, at_least: null}],
 };
 
 test("a fork's system: modifiers, tests against a DR, capacity from a stat, armor as a die", () => {
@@ -138,4 +142,18 @@ test("a fork's system: modifiers, tests against a DR, capacity from a stat, armo
   assert.equal(armorLabel(2), '2');
   assert.ok(hasFeature('marketplace') && hasFeature('make_camp'));
   assert.deepEqual(wardenRolls().map(roll => roll.key), ['reaction', 'fate']);
+});
+
+test('stats switch conditions on at a threshold, and every rule can be a system\'s own', () => {
+  withSystem(GRIM, () => {
+    assert.deepEqual(conditionsReached({hp: 3}), []);
+    assert.deepEqual(conditionsReached({hp: 0}), ['broken']);
+    assert.deepEqual(conditionsReached({hp: -2}), ['broken', 'dead']);
+    // A rule data can't say, in the system's rules.js: here, tests are harder in the dark.
+    registerRules('grim', {testTarget: (key, overloaded, target, base) => base(key, overloaded, target) + 1});
+    assert.equal(testTarget('agility'), 13);
+    assert.equal(testTarget('agility', true), 15);
+  });
+  assert.deepEqual(conditionsReached({hp: 0}), []);  // Cairn has no thresholds.
+  assert.equal(testTarget('strength'), null);
 });

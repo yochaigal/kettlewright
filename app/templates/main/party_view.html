@@ -89,7 +89,7 @@
     {% if is_owner %}{% include 'partial/partyview/warden_dice.html' %}{% endif %}
     <div id="party-tabs" class="party-tab-list kw-tabs" role="tablist" aria-label="{{_('Party sections')}}">
       <button type="button" id="characters-tab" role="tab" aria-selected="true" aria-controls="characters" tabindex="0"><i class="fa-solid fa-users" aria-hidden="true"></i> {{_('Characters')}}</button>
-      {% set has_procedures = game_system.has('dungeon_turns') or game_system.has('wilderness') %}
+      {% set has_procedures = game_system.has('dungeon_turns') or game_system.has('wilderness') or game_system.procedures %}
       {% if is_owner and has_procedures %}<button type="button" id="procedures-tab" role="tab" aria-selected="false" aria-controls="procedures" tabindex="-1"><i class="fa-solid fa-compass" aria-hidden="true"></i> {{_('Procedures')}}</button>{% endif %}
       {% if is_owner %}<button type="button" id="monsters-tab" role="tab" aria-selected="false" aria-controls="monsters" tabindex="-1"><i class="fa-solid fa-dragon" aria-hidden="true"></i> {{_('Monsters')}}</button>{% endif %}
       {% if can_view_rolls %}<button type="button" id="roll-history-tab" role="tab" aria-selected="false" aria-controls="roll-history" tabindex="-1"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{_('Roll history')}}</button>{% endif %}
@@ -142,6 +142,7 @@
     <div id="procedures" class="party-tab-panel" role="tabpanel" aria-labelledby="procedures-tab" hidden>
       {% if game_system.has('dungeon_turns') %}{% include "partial/partyview/dungeon.html" %}{% endif %}
       {% if game_system.has('wilderness') %}{% include "partial/partyview/wilderness.html" %}{% endif %}
+      {% include "partial/partyview/system_procedures.html" %}
     </div>
     {% endif %}
     <div id="monsters" class="party-tab-panel monsters-page monsters-sheet party-monster-panel" role="tabpanel" aria-labelledby="monsters-tab" hidden>

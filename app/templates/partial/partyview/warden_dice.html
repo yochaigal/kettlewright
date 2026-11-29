@@ -28,7 +28,7 @@
       <div class="dice-modal-buttons-container warden-special-rolls" role="group" aria-labelledby="warden-special-label">
         {# The game system's Warden rolls (kettlewright): Cairn's Reaction Roll and Die of Fate. #}
         {% for roll in game_system.warden_rolls %}
-        <button type="button" class="dice-modal-special" data-warden-roll="{{ roll.key }}">
+        <button type="button" class="dice-modal-special" data-warden-roll="{{ roll.key }}" data-dice="{{ roll.dice|map('string')|map('replace', '', 'd', 1)|join('+') }}">
           <i class="fa-solid {{ 'fa-handshake-simple' if roll.key == 'reaction' else 'fa-dice-d6' }}" aria-hidden="true"></i><span>{{ _(roll.label) }}</span><small>{{ roll.notation }}</small>
         </button>
         {% endfor %}

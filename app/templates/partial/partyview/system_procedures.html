@@ -1,0 +1,21 @@
+{# The game system's own procedures (kettlewright: GameSystem.procedures), for the Warden: each a tile whose buttons make
+   its Warden rolls. A roll goes to the party's roll history, like the dice dialog's (warden_dice.js). #}
+{% if game_system.procedures %}
+<section class="system-procedures" aria-label="{{ _('Procedures') }}">
+  {% for procedure in game_system.procedures %}
+  <div class="wilderness-tile system-procedure" id="procedure-{{ procedure.key }}">
+    <i class="fa-solid {{ procedure.icon }} wilderness-tile-icon" aria-hidden="true"></i>
+    <div class="wilderness-tile-text">
+      <h4>{{ _(procedure.label) }}</h4>
+      {% if procedure.summary %}<p>{{ _(procedure.summary) }}</p>{% endif %}
+    </div>
+    <div class="system-procedure-rolls">
+      {% for roll in game_system.procedure_rolls(procedure) %}
+      <button type="button" class="button" data-procedure-roll="{{ roll.key }}" data-dice="{{ roll.dice|map('string')|map('replace', '', 'd', 1)|join('+') }}">
+        <span>{{ _(roll.label) }}</span> <small>{{ roll.notation }}</small></button>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

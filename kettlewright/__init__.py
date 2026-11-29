@@ -16,10 +16,10 @@ The browser half is static/kettlewright.js.
 from kettlewright.content import Content
 from kettlewright.core import (BAREBONES, DUNGEON_TURNS, EFFECTS, FEATURES, MAKE_CAMP, MARKETPLACE, NO_RECOVERY,
                                OUT_OF_PLAY, WEAK_ATTACKS, WILDERNESS, ZERO_HP, Armor, Condition, GameSystem, Inventory,
-                               Stat, WardenRoll)
+                               Procedure, Stat, Threshold, WardenRoll)
 from kettlewright.registry import UnknownGameSystem, available, configured_key, load, register, system, use_system
 
-__all__ = ['Armor', 'Condition', 'Content', 'GameSystem', 'Inventory', 'Stat', 'WardenRoll',
+__all__ = ['Armor', 'Condition', 'Content', 'GameSystem', 'Inventory', 'Procedure', 'Stat', 'Threshold', 'WardenRoll',
            'EFFECTS', 'NO_RECOVERY', 'OUT_OF_PLAY', 'WEAK_ATTACKS', 'ZERO_HP',
            'FEATURES', 'BAREBONES', 'DUNGEON_TURNS', 'MAKE_CAMP', 'MARKETPLACE', 'WILDERNESS',
            'UnknownGameSystem', 'available', 'configured_key', 'load', 'register', 'system', 'use_system']

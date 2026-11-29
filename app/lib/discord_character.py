@@ -155,12 +155,17 @@ def act(name, values, character, characters, safe_name):
         amount = number(values.get('value'), -9999)
         old = character.get_stat(field) or 0  # A column, or system_stats for a stat without one (#487).
         value = amount if values.get('mode') == 'set' else old + amount
-        maximum = character.get_stat(field + '_max') or 0
-        if not 0 <= value <= maximum:
-            raise ValueError(f'The resulting {values["stat"].upper()} must be between 0 and {maximum}. '
+        # Within the stat's bounds (kettlewright): its maximum, or -3..+3 for a Mörk Borg ability.
+        lowest, highest = system().stat_bounds(field, character.get_stat(field + '_max') or 0)
+        if not lowest <= value <= highest:
+            raise ValueError(f'The resulting {values["stat"].upper()} must be between {lowest} and {highest}. '
                              'No changes saved; use mode:set to record the intended value.')
         character.set_stat(field, value)
-        text = f'{who}: {values["stat"].upper()} {old} → {value}/{maximum}.'
+        switched = character.apply_thresholds()
+        maximum = character.get_stat(field + '_max') if system().stat(field).has_max else None
+        text = f'{who}: {values["stat"].upper()} {old} → {value}' + (f'/{maximum}.' if maximum is not None else '.')
+        if switched:
+            text += ' Now ' + ', '.join(system().condition(key).label for key in switched) + '.'
         if field == 'hp' and character.hpValue()[0] != value:
             text += f' Effective HP is {character.hpValue()[0]} because of panic or inventory load.'
         return text

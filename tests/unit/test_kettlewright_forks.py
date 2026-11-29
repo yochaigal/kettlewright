@@ -2,7 +2,8 @@
 
 Grim is made up for these tests, shaped like Mörk Borg: abilities are modifiers from -3 to +3 with no maximum, a test
 is d20 + ability against a DR (12, two harder when carrying more than Strength + 8), armor is a die off the damage,
-money is silver. It ships no tables and no web parts, and has none of Cairn's features (the Marketplace, its party
+money is silver; HP can go below 0, and the character is Broken at 0 and Dead below it; the Warden has a procedure of
+Grim's own. It ships no tables and no web parts, and has none of Cairn's features (the Marketplace, its party
 procedures, Barebones), so the app's plain parts and empty tables stand in.
 """
 import json
@@ -11,8 +12,8 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from kettlewright import (BAREBONES, DUNGEON_TURNS, FEATURES, MAKE_CAMP, MARKETPLACE, WILDERNESS, Armor, Condition,
-                          GameSystem, Inventory, Stat, WardenRoll, ZERO_HP, use_system)
+from kettlewright import (BAREBONES, DUNGEON_TURNS, FEATURES, MAKE_CAMP, MARKETPLACE, OUT_OF_PLAY, WILDERNESS, Armor,
+                          Condition, GameSystem, Inventory, Procedure, Stat, Threshold, WardenRoll, ZERO_HP, use_system)
 from tests.helpers import login
 
 
@@ -24,9 +25,10 @@ def ability(key, abbr):
 class Grim(GameSystem):
     key: str = 'grim'
     name: str = 'Grim'
-    hit_points: Stat = Stat('hp', 'HP', 'Hit Points')
+    hit_points: Stat = Stat('hp', 'HP', 'Hit Points', minimum=-10)
     attributes: tuple = (ability('strength', 'STR'), ability('agility', 'AGI'), ability('toughness', 'TOU'))
-    conditions: tuple = (Condition('broken', 'Broken', frozenset({ZERO_HP})),)
+    conditions: tuple = (Condition('broken', 'Broken', frozenset({ZERO_HP})), Condition('dead', 'Dead', frozenset({OUT_OF_PLAY})))
+    thresholds: tuple = (Threshold('hp', 'broken', at_most=0), Threshold('hp', 'dead', at_most=-1))
     inventory: Inventory = field(default_factory=lambda: Inventory(
         main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('agility', 2))))
     armor: Armor = field(default_factory=lambda: Armor(
@@ -34,7 +36,9 @@ class Grim(GameSystem):
     save_target: int = 12
     save_targets: tuple = (8, 10, 12, 14, 16)
     currency: str = 'Silver'
-    warden_rolls: tuple = (WardenRoll('reaction', 'Reaction', (6, 6), '2d6'),)
+    warden_rolls: tuple = (WardenRoll('reaction', 'Reaction', (6, 6), '2d6'),
+                           WardenRoll('dawn', 'Dawn', (6,), 'd6', ((1, 'A misery'), (6, 'Nothing yet'))))
+    procedures: tuple = (Procedure('dawn', 'Dawn', 'Roll as the day breaks.', ('dawn', 'nonexistent'), 'fa-sun'),)
     wording: dict = field(default_factory=lambda: {'save': '%(stat)s test', 'roll_save': 'Roll a %(stat)s test'})
     sheet_sections: tuple = (('description', 'Description'), ('notes', 'Notes'))
 
@@ -51,7 +55,7 @@ GRIM = Grim()
 
 def test_stats_without_a_maximum_and_below_zero():
     assert GRIM.stat_bounds('agility') == (-3, 3) and GRIM.stat_bounds('agility', maximum=1) == (-3, 3)
-    assert GRIM.stat_bounds('hp', maximum=5) == (0, 5)  # HP stays within its maximum.
+    assert GRIM.stat_bounds('hp', maximum=5) == (-10, 5)  # HP stays within its maximum (and can go below 0).
     assert not GRIM.stat('strength').has_max and GRIM.stat('hp').has_max
 
 
@@ -83,13 +87,27 @@ def test_features_sections_and_new_characters():
     assert 3 <= rolled['strength'] == rolled['strength_max'] <= 18 and 1 <= rolled['hp'] <= 6
 
 
+def test_stats_switch_conditions_on_at_a_threshold():
+    assert GRIM.conditions_reached({'hp': 3}) == ()
+    assert GRIM.conditions_reached({'hp': 0}) == ('broken',)
+    assert GRIM.conditions_reached({'hp': -2}) == ('broken', 'dead')  # In the system's order.
+    assert Threshold('omens', 'blessed', at_least=3).reached(4) and not Threshold('hp', 'x', at_most=0).reached(None)
+
+
+def test_a_procedure_groups_the_system_s_warden_rolls():
+    dawn = GRIM.procedures[0]
+    assert [roll.key for roll in GRIM.procedure_rolls(dawn)] == ['dawn']  # An unknown key is left out.
+    assert GRIM.warden_roll('dawn').outcome(1) == 'A misery'
+
+
 def test_the_browser_gets_the_same_data():
     data = GRIM.manifest()
     assert data['attributes'][0] == {'key': 'strength', 'abbr': 'STR', 'save': True, 'minimum': -3, 'maximum': 3,
                                      'has_max': False}
     assert data['save'] == {'die': 20, 'under': True, 'target': 12, 'targets': [8, 10, 12, 14, 16]}
     assert data['inventory']['capacity_from'] == ['strength', 8] and data['armor']['shown'] == [[1, '-d2'], [3, '-d6']]
-    assert data['features'] == [] and data['warden_rolls'] == [{'key': 'reaction', 'label': 'Reaction', 'notation': '2d6'}]
+    assert data['features'] == [] and data['warden_rolls'][0] == {'key': 'reaction', 'label': 'Reaction', 'notation': '2d6'}
+    assert data['thresholds'][1] == {'stat': 'hp', 'condition': 'dead', 'at_most': -1, 'at_least': None}
 
 
 def test_a_missing_table_reads_as_its_default():
@@ -198,7 +216,8 @@ def _join_code(app, party_id):
 def test_cairn_s_features_are_hidden_and_closed(grim):
     app, client, (party_id, _kar) = grim
     party = client.get(_party_url(app, party_id)).get_data(as_text=True)
-    assert 'procedures-tab' not in party and 'Make Camp' not in party and 'Marketplace' not in party
+    assert 'id="dungeon-search-modal"' not in party and 'Make Camp' not in party and 'Marketplace' not in party
+    assert 'wilderness/event' not in party and 'dungeon/event' not in party  # Cairn's procedures; Grim has its own.
     assert 'data-warden-roll="reaction"' in party and 'data-warden-roll="fate"' not in party
     assert client.get('/marketplace/ann/kar/0').status_code == 404
     assert client.post(f'/party/{party_id}/dungeon', data={'action': 'search'}).status_code == 404
@@ -230,3 +249,46 @@ def test_a_character_s_json_round_trip_keeps_negative_abilities(grim):
     with app.app_context():
         again = Character.query.filter_by(name='Kar Again').one()
         assert (again.strength, again.get_stat('agility')) == (1, -2)
+
+
+def test_hp_below_zero_switches_on_broken_then_dead(grim):
+    from app.models import Character, db
+    app, client, (_party, kar_id) = grim
+    assert client.post('/charedit/ann/kar/stat', data={'stat': 'hp', 'value': '0'}).status_code == 204
+    with app.app_context():
+        kar = db.session.get(Character, kar_id)
+        assert kar.get_stat('broken') is True and not kar.get_stat('dead')
+    assert client.post('/charedit/ann/kar/stat', data={'stat': 'hp', 'value': '-2'}).status_code == 204
+    with app.app_context():
+        kar = db.session.get(Character, kar_id)
+        assert kar.hp == -2 and kar.get_stat('dead') is True
+    # Healing doesn't switch them off: that is the player's (the rules say when).
+    assert client.post('/charedit/ann/kar/stat', data={'stat': 'hp', 'value': '3'}).status_code == 204
+    with app.app_context():
+        assert db.session.get(Character, kar_id).get_stat('broken') is True
+    assert client.post('/charedit/ann/kar/stat', data={'stat': 'hp', 'value': '-11'}).status_code == 400  # Its minimum.
+
+
+def test_the_warden_has_the_system_s_procedures(grim):
+    app, client, (party_id, _kar) = grim
+    page = client.get(_party_url(app, party_id)).get_data(as_text=True)
+    assert 'id="procedures-tab"' in page and 'id="procedure-dawn"' in page and 'Roll as the day breaks.' in page
+    assert 'data-procedure-roll="dawn" data-dice="d6"' in page and 'Make Camp' not in page
+    rolled = client.post('/warden/roll', data={'party_id': party_id, 'kind': 'dawn'}).json
+    assert 'Dawn' in rolled['result']
+
+
+def test_the_docs_example_system_is_the_one_these_tests_play():
+    """docs/game-systems.md's 'A small system, complete' runs as written, and says what Grim says."""
+    import re
+    from pathlib import Path
+    doc = (Path(__file__).parents[2] / 'docs' / 'game-systems.md').read_text()
+    code = re.search(r'`system/grim/system\.py`:\n\n```python\n(.*?)```', doc, re.S)[1]
+    namespace = {'__file__': 'system/grim/system.py', '__name__': 'grim_example'}
+    exec(compile(code, 'docs/game-systems.md', 'exec'), namespace)
+    example = namespace['GRIM']
+    assert example.key == 'grim' and example.stat_bounds('agility') == (-3, 3)
+    assert example.conditions_reached({'hp': -1}) == ('broken', 'dead')
+    assert example.test_target('agility', overloaded=True) == 14 and example.capacity([], {'strength': 1}) == 9
+    assert [roll.key for roll in example.procedure_rolls(example.procedures[0])] == ['dawn']
+    assert set(example.new_character(random.Random(1))) == {'strength', 'agility', 'toughness', 'hp', 'hp_max'}
