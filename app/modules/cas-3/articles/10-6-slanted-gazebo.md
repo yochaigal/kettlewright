@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "6. Slanted Gazebo"
+id: 6-slanted-gazebo
 type: Location
 parent: "Tegny Wood"
 ---

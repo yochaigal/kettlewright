@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C10b. Refuge"
+id: c10b-refuge
 type: Location
 parent: "Blue Mouth Caves"
 ---

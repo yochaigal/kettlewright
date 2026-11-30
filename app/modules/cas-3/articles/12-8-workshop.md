@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "8. Workshop"
+id: 8-workshop
 type: Location
 parent: "Tegny Wood"
 ---

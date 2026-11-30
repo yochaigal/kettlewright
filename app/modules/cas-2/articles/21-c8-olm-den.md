@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C8. Olm Den"
+id: c8-olm-den
 type: Location
 parent: "Blue Mouth Caves"
 ---

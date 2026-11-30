@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "The Stone Forest"
+id: the-stone-forest
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

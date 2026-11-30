@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "Dunston"
+id: dunston
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

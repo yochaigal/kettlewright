@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C10a. Blockade"
+id: c10a-blockade
 type: Location
 parent: "Blue Mouth Caves"
 ---

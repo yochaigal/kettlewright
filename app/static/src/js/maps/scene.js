@@ -100,7 +100,7 @@ export function graphShapes(graph, selected='', selectedEdge='') {
     if(isPin(node))continue;
     const typeLabel=node.is_heart?'Heart · Settlement':style.label;
     const shortTitle=style.label ? node.title.replace(new RegExp('^'+style.label+':\\s*','i'),'').split(',')[0] : node.title;
-    const label=`${node.number}. ${typeLabel ? typeLabel+' · ' : ''}${shortTitle}`;
+    const label=`${node.number}. ${typeLabel ? typeLabel+' · ' : ''}${unnumbered(shortTitle,node.number)}`;
     shapes.push({id:`kw-label-${node.id}`,type:'text',
       x:node.geometry?shape.x:region?region.x-85:node.x-(style.background?style.width/2-16:85),
       y:node.geometry?shape.y-45:region?region.y-100:style.background?node.y-style.height/2+12:node.y+style.height/2+10,
@@ -202,11 +202,16 @@ export function pinHit(pins=[], x, y, tolerance=14) {
 }
 
 // What hovering a pin shows (#494): its title, or '' away from pins. Party pins are drawn above the Warden's.
+// A title that already starts with its point's number ("11. Glade", "3a. Entry") isn't numbered twice (#572).
+export function unnumbered(title, number) {
+  return String(title || '').replace(new RegExp(`^${Number(number)}[a-z]?\\.\\s*`, 'i'), '');
+}
+
 // slack is extra reach in scene units (a few screen pixels at the current zoom).
 export function pinTooltip(graph, pins=[], x, y, slack=4) {
   const reach=pinDiameter(graph)/2+slack;
   const pin=pinHit(pins,x,y,reach);
   if(pin)return String(pin.title || '');
   const note=[...(graph?.nodes || [])].reverse().find(node=>isPin(node) && Math.hypot(node.x-x,node.y-y)<=reach);
-  return note ? `${note.number}. ${note.title}` : '';
+  return note ? `${note.number}. ${unnumbered(note.title,note.number)}` : '';
 }

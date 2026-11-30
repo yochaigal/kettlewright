@@ -1845,7 +1845,7 @@ def test_module_parts_are_counted_apart(setup):
     with app.app_context():
         from app.models import Module
         counts = module_counts(Module.query.first())
-        assert counts == {'maps': 1, 'articles': 4, 'backgrounds': 0, 'items': 0}  # The note, two rooms and their path.
+        assert counts == {'maps': 1, 'articles': 4, 'backgrounds': 0, 'items': 0, 'monsters': 0}  # The note, two rooms and their path.
         assert part_badges(counts) == ['1 map', '4 articles']
     assert '1 map · 4 articles' in client.get('/campaigns/1/').text
 
@@ -1965,6 +1965,29 @@ def test_an_image_map_is_a_locked_picture_with_pins_shown_to_the_party(setup):
     assert [node['title'] for node in shown['nodes']] == ['The keep']
     page = client.get(f'/party/1/maps/{map_id}/', follow_redirects=True).get_data(as_text=True)
     assert 'party-map-frame' in page and 'x-data="partyMap"' in page
+
+
+def test_a_pin_opens_its_article_from_the_party_map(setup):
+    """#571: a revealed pin's article opens for the party from its map (it isn't listed in the party's wiki, so its
+    page wasn't found); a pin that wasn't revealed stays hidden."""
+    app, client = setup
+    map_id, graph = create_image_map(client)
+    graph['nodes'] += [{'id': 'new-pin-1', 'number': 1, 'title': 'The keep', 'body': 'Burned.', 'category': 'map_note',
+                        'x': 1085, 'y': 447, 'reveal': True, 'content_changed': True},
+                       {'id': 'new-pin-2', 'number': 2, 'title': 'The vault', 'body': 'Sealed.', 'category': 'map_note',
+                        'x': 200, 'y': 300, 'reveal': False, 'content_changed': True}]
+    graph = client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).json
+    assert reveal(client, map_entry_id(app, map_id)).status_code == 302
+    keep, vault = (next(node['entry_id'] for node in graph['nodes'] if node['title'] == title) for title in ('The keep', 'The vault'))
+    with app.app_context():
+        version = db.session.get(ContentEntry, keep).version
+    assert reveal(client, keep, version=version).status_code == 302
+    for user in (1, 2):  # The Warden, and a player.
+        login(client, user)
+        page = client.get(f'/party/1/materials/{keep}')
+        assert page.status_code == 200 and 'Burned.' in page.get_data(as_text=True)
+        assert client.get(f'/party/1/materials/{vault}').status_code == 404
+    assert 'The keep' not in client.get('/party/1/wiki/').get_data(as_text=True)  # Still not listed in the wiki.
 
 
 def test_an_image_map_is_listed_as_an_image_and_unknown_kinds_are_refused(setup):

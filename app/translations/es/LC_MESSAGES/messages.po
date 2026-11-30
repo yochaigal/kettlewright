@@ -52725,3 +52725,77 @@ msgstr "Los jugadores pueden dibujar la mazmorra"
 
 msgid "Unable to save this setting. Please try again."
 msgstr "No se ha podido guardar este ajuste. Inténtalo de nuevo."
+#. A module's monsters (#567)
+msgid "Search monsters"
+msgstr "Buscar monstruos"
+
+
+msgid "Add to %(party)s"
+msgstr "Añadir a %(party)s"
+
+msgid "This campaign has no party to add them to yet."
+msgstr "Esta campaña aún no tiene un grupo al que añadirlos."
+
+
+#. The campaign wiki by module (#566)
+msgid "Read this module as a wiki"
+msgstr "Leer este módulo como wiki"
+
+#. The campaign cover (#569)
+msgid "Shown on the campaign’s card and at the top of its wiki. By default, the first picture in its articles."
+msgstr "Se muestra en la tarjeta de la campaña y al principio de su wiki. Por defecto, la primera imagen de sus artículos."
+
+msgid "The cover was not changed: %(reason)s"
+msgstr "La portada no ha cambiado: %(reason)s"
+
+msgid "This image is too big. Choose one under 25 MB."
+msgstr "Esta imagen es demasiado grande. Elige una de menos de 25 MB."
+
+msgid "This image could not be opened. Choose a PNG, JPEG, WebP or GIF picture."
+msgstr "No se ha podido abrir esta imagen. Elige una imagen PNG, JPEG, WebP o GIF."
+
+#. A module's monsters, like its items (#567)
+msgid "monster"
+msgstr "monstruo"
+
+msgid "monsters"
+msgstr "monstruos"
+
+msgid "New monster"
+msgstr "Nuevo monstruo"
+
+msgid "Edit monster"
+msgstr "Editar monstruo"
+
+msgid "Save monster"
+msgstr "Guardar monstruo"
+
+msgid "Remove monster"
+msgstr "Quitar monstruo"
+
+msgid "Remove the monster %(name)s? Copies already added stay with the party."
+msgstr "¿Quitar el monstruo %(name)s? Las copias ya añadidas se quedan con el grupo."
+
+msgid "How to write a monster"
+msgstr "Cómo escribir un monstruo"
+
+msgid "A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage."
+msgstr "Un encabezado ### con su nombre, su línea de estadísticas debajo y luego sus notas (Markdown): cómo se comporta, su Daño crítico."
+
+msgid "Players never see the module's monsters. Add copies to a party when it meets them: each has its own stats and inventory."
+msgstr "Los jugadores nunca ven los monstruos del módulo. Añade copias a un grupo cuando se los encuentre: cada una tiene sus propias estadísticas e inventario."
+
+msgid "The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults."
+msgstr "La línea de estadísticas: un número antes de cada una de %(labels)s y luego su ataque. %(hp)s es obligatorio; el resto tiene valores por defecto."
+
+msgid "Creatures and foes the party can meet. Players never see them here: Add gives a party its own copies, each with its own stats and inventory."
+msgstr "Criaturas y enemigos que el grupo puede encontrar. Los jugadores nunca los ven aquí: Añadir da a un grupo sus propias copias, cada una con sus propias estadísticas e inventario."
+
+msgid "From %(article)s"
+msgstr "De %(article)s"
+
+msgid "No monsters in this module."
+msgstr "No hay monstruos en este módulo."
+
+msgid "monsters to add to a party, each a ### heading and a stat line"
+msgstr "monstruos para añadir a un grupo, cada uno un encabezado ### y una línea de estadísticas"

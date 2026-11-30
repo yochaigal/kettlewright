@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C2. Cave Entrance"
+id: c2-cave-entrance
 type: Location
 parent: "Blue Mouth Caves"
 ---

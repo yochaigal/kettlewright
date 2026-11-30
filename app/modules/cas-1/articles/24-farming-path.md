@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "Farming Path"
+id: farming-path
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

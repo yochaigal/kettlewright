@@ -194,3 +194,12 @@ test('party pins are drawn in their colour, red by default (#533)', async () => 
   assert.deepEqual([blue.backgroundColor, blue.strokeColor], PIN_COLORS.blue);
   assert.deepEqual([plain.backgroundColor, odd.backgroundColor], [PIN_COLORS.red[0], PIN_COLORS.red[0]]);
 });
+
+test('a point whose title starts with its number is not numbered twice (#572)', async () => {
+  const {unnumbered} = await import('../../app/static/src/js/maps/scene.js');
+  assert.equal(unnumbered('11. Glade', 11), 'Glade');
+  assert.equal(unnumbered('3a. Entry', 3), 'Entry');
+  assert.equal(unnumbered('C1. Campsite', 1), 'C1. Campsite');
+  assert.equal(unnumbered('1. Gates', 2), '1. Gates');
+  assert.equal(unnumbered('Deadmill', 1), 'Deadmill');
+});

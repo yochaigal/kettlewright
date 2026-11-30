@@ -8,7 +8,7 @@ parent: "CAS-4: The Forgetting of Lockwood Manor"
 
 ### Isobel
 
-Isobel's spirit haunts the mansion grounds, furious and spiteful. She does not understand that she is dead, nor can she directly interact with the physical world. The arrival of her spirit is always precipitated by a drop in temperature, and exposed sources of light flicker. Anyone encountering Isobel makes an immediate WIL save to avoid feeling Panic until she is gone. She never remains in any location for more than a single Dungeon Exploration Cycle. Speaking her name while in her presence causes her to flee towards her body in [[The Mansion|11. Glade]]. If
+Isobel's spirit haunts the mansion grounds, furious and spiteful. She does not understand that she is dead, nor can she directly interact with the physical world. The arrival of her spirit is always precipitated by a drop in temperature, and exposed sources of light flicker. Anyone encountering Isobel makes an immediate WIL save to avoid feeling Panic until she is gone. She never remains in any location for more than a single Dungeon Exploration Cycle. Speaking her name while in her presence causes her to flee towards her body in [[11. Glade]]. If
 Isobel's name is spoken aloud over her corpse, her spirit will be freed and the curse she has
 wrought will finally end.
 
@@ -29,13 +29,13 @@ wrought will finally end.
 
 ### Marius
 
-Marius still roams the mansion as a Shambling Mound, spreading moss through every room except for [[The Mansion|16. Yellow Room]], which he avoids. He is always aggressive and cannot be reasoned with. If not already encountered, he is in [[The Mansion|6. Workshop]].
+Marius still roams the mansion as a Shambling Mound, spreading moss through every room except for [[16. Yellow Room]], which he avoids. He is always aggressive and cannot be reasoned with. If not already encountered, he is in [[6. Workshop]].
 
 ### Shambling Mound
 
 **9 HP, 15 STR, 6 DEX, 12 WIL, tendrils (d8+d8)**
 
-* If defeated, he will re-form in 1d4 hours. Only the Purple vial in the vat in [[The Mansion|6. Workshop]] can kill him permanently.
+* If defeated, he will re-form in 1d4 hours. Only the Purple vial in the vat in [[6. Workshop]] can kill him permanently.
 * Damage from non-bladed weapons is impaired.
 * **Critical Damage**: Target is infected with [[Important Information|Moss Sickness]].
 

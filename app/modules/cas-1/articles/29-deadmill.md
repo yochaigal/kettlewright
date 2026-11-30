@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "Deadmill"
+id: deadmill
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

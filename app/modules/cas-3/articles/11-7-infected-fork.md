@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "7. Infected Fork"
+id: 7-infected-fork
 type: Location
 parent: "Tegny Wood"
 ---

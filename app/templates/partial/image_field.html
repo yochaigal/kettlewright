@@ -2,7 +2,8 @@
    The form sends it as `image` (empty: none). value: the stored picture; preview: a URL showing it. #}
 {% macro image_field(value='', preview='', hint='') %}
 <div class="image-field" x-data="articleImage" data-value="{{ value }}" data-preview="{{ preview }}"
- data-too-big="{{ _('This image is too big. Choose one under 10 MB.') }}">
+ data-too-big="{{ _('This image is too big. Choose one under 25 MB.') }}"
+ data-unreadable="{{ _('This image could not be opened. Choose a PNG, JPEG, WebP or GIF picture.') }}">
 <span class="image-field-label">{{ _('Image') }} <small>{{ _('(optional)') }}</small></span>
 <input type="hidden" name="image" :value="value" value="{{ value }}">
 <template x-if="preview"><img class="image-field-preview" :src="preview" alt=""></template>

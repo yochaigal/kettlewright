@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "2. The Old Dam"
+id: 2-the-old-dam
 type: Location
 parent: "Tegny Wood"
 ---

@@ -138,7 +138,12 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
                    card_images={item.id for item in entries if item.image or first_image(item.body)}, **home)
     if module is not None:
         # Listed on its home and in the sidebar of every page.
-        context.update(module_backgrounds=module_backgrounds(module), module_items=module_items(module))
+        context.update(module_backgrounds=module_backgrounds(module), module_items=module_items(module),
+                       module_monsters=module_monster_cards(module))
+    elif campaign is not None:
+        # Several modules (#566): the campaign's wiki keeps each one's articles together, so the Warden can tell
+        # which module an article comes from.
+        context['module_sections'] = module_sections(campaign, entries)
     if entry is None:
         # The home page: the front page if there is one (a module's description; an Overview named
         # after the module or campaign, from before), then its top-level articles by type.
@@ -155,6 +160,8 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
         context.update(intro=intro, intro_text=description or (intro.body if intro else ''), references={},
                        groups=home_groups([item for item in roots if item is not intro]),
                        hearts=[item for item in entries if item.is_heart])
+        for section in context.get('module_sections') or []:
+            section['groups'] = home_groups([item['entry'] for item in section['hierarchy'] if item['entry'] is not intro])
         if module is not None:
             if module_cover(module, entries) is not None:
                 context['cover_url'] = url_for('campaigns.module_cover', campaign_id=campaign.id, module_id=module.id)
@@ -173,10 +180,32 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
     outgoing = {link.target_id for link in entry.links} | map_related_ids(entry) | inline
     incoming = ({link.source_id for link in entry.incoming_links}
                 | {item_id for item_id, found in all_bindings.items() if entry.reference_key in found.values()})
+    # An article's place starts with its module, when the wiki shows several (#566).
+    context['crumb_module'] = next((section for section in context.get('module_sections') or []
+                                    if section['module'].id == entry.module_id), None)
     context.update(references=reference_urls(entry.body, bindings, by_id, link=link), toc=headings(entry.body),
                    edit_url=url_for('campaigns.edit_entry', entry_id=entry.id),
                    **_article_parts(context['hierarchy'], entry.id, by_id, outgoing, incoming))
     return context
+
+
+def module_sections(campaign, entries):
+    """[{module, url, hierarchy, count}] for a campaign wiki with articles from more than one module (#566), in the
+    campaign's module order; [] otherwise. Articles of no module (from before modules) come last, as the campaign's."""
+    by_module = {}
+    for item in entries:
+        by_module.setdefault(item.module_id, []).append(item)
+    if len(by_module) < 2:
+        return []
+    modules = {module.id: module for module in campaign.modules}
+    sections = []
+    for module_id in sorted(by_module, key=lambda key: (key not in modules, list(modules).index(key) if key in modules else 0)):
+        module = modules.get(module_id)
+        articles = article_entries(by_module[module_id])
+        sections.append({'module': module, 'title': module.title if module else campaign.name,
+                         'url': url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) if module else None,
+                         'hierarchy': material_hierarchy(articles), 'count': len(articles)})
+    return sections
 
 
 # ----- Party: only what the party has been shown -----
@@ -230,7 +259,11 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
         return context
     entry = by_id.get(entry_id)
     if entry is None:
-        return None
+        # A map's pin (#571): not listed in the wiki (it lives on its map), but its page opens from the map.
+        pin = known_entries(party.id).get(entry_id)
+        if pin is None or pin['map_only'] or pin['category'] != 'map_note':
+            return None
+        entry = by_id[entry_id] = pin
 
     def linked_ids(item):
         # Published related articles, plus [[links]] that resolved to a revealed page.
@@ -303,6 +336,17 @@ def module_cover(module, entries):
         if url:
             return url
     return None
+
+
+def module_monster_cards(module):
+    """A module's monsters for its wiki (#567): name, its stats as badges, attack, notes (Markdown), the article it came
+    from, and its key in a party's Add monsters."""
+    from app.lib.module_monsters import module_monsters, monster_line, sorted_monsters
+    from kettlewright import system
+    count = 1 + len(system().attributes)
+    return [{'name': name, 'key': key, 'badges': monster_line(monster).split(', ')[:count + (1 if monster.get('armor') else 0)],
+             'attack': monster.get('attack', ''), 'notes': monster.get('notes', ''), 'source': monster.get('source', '')}
+            for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))]
 
 
 def module_items(module):

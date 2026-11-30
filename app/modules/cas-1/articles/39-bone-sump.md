@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "Bone Sump"
+id: bone-sump
 type: Location
 parent: "White Tower Fens"
 ---

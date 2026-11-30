@@ -1,6 +1,6 @@
 # Module format
 
-A module is a package of **parts**: maps, articles, backgrounds and items today, and
+A module is a package of **parts**: maps, articles, backgrounds, items and monsters today, and
 more later (missions…). Each part has its own section on the module page, its own
 folder in an archive and its own Markdown `type`. The parts are listed once, in
 `MODULE_PARTS` (`app/lib/modules.py`).
@@ -16,6 +16,7 @@ articles/alderbridge.md      type: Settlement  any article type
 articles/mara-the-ferryman.md type: NPC
 backgrounds/tidewatcher.md   type: Background  character options
 items/relics.md              type: Items       items to send the party
+monsters/bestiary.md         type: Monsters    monsters to add to a party
 ```
 
 The import page offers this example as a download (`/materials/import-example.zip`,
@@ -88,11 +89,34 @@ Tags are those of background gear: `petty`, `bulky`, `d6`, `1 Armor`, `uses 3`,
 articles: a file of `type: Item`, `Relic`, `Spellbook` (or `Gear`, `Weapon`, `Armor`)
 imports as a Note. Export writes every module's items to `items/items.md`.
 
+**Monsters** (`type: Monsters`) are creatures the party can meet, like items: one file holds
+several, each a `###` heading with its name, the game system's stat line below it, then its
+notes (Markdown). The Warden adds copies to a party from its **Add monsters**, where each
+module's monsters are listed beside the bestiary.
+
+```markdown
+---
+layout: default
+title: Bestiary
+type: Monsters
+---
+### Blood Olm
+8 HP, 14 STR, 11 DEX, 4 WIL, claws (d8+d8)
+- Blind, carnivorous humanoids that hunt by heat signature.
+- **Critical Damage**: A large chunk of flesh is bitten off (d6 STR damage).
+```
+
+In Cairn the stat line is numbers before `HP`, `Armor`, `STR`, `DEX` and `WIL`, then the attack;
+only HP is required. Importing also finds the stat blocks written in a module's **articles** (a
+heading with a stat line right below it, or a list item such as `- **Bandit Leader:** 6 HP, …`)
+and adds each one the module doesn't already have. Export writes every module's monsters to
+`monsters/monsters.md`. Names are unique in a module.
+
 ## Importing
 
 Nothing is added until you review the preview and confirm. The preview lists the
 module's parts apart: its maps (points, paths, drawing elements), its articles as a
-tree, its backgrounds and its items. Everything becomes one module of a campaign (or is added
+tree, its backgrounds, its items and its monsters. Everything becomes one module of a campaign (or is added
 to an existing module with **Add files**), privately: nothing is revealed to a party.
 Ids never refer to existing records.
 

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "1. Bartermoot"
+id: 1-bartermoot
 type: Location
 parent: "Tegny Wood"
 ---

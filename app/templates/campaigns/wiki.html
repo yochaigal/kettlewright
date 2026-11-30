@@ -103,9 +103,10 @@
     <article class="wiki-main">
     {% if entry %}
       <div id="party-content-results">
-      {% if breadcrumbs %}
+      {% if breadcrumbs or crumb_module %}
       <nav class="wiki-crumbs" aria-label="{{ _('Article location') }}">
         <a href="{{ page_url() }}">{{ home_title|markdown_inline }}</a>
+        {% if crumb_module %}<span aria-hidden="true">›</span> {% if crumb_module.url %}<a href="{{ crumb_module.url }}">{{ crumb_module.title|markdown_inline }}</a>{% else %}{{ crumb_module.title|markdown_inline }}{% endif %}{% endif %}
         {% for parent in breadcrumbs %}<span aria-hidden="true">›</span> <a href="{{ page_url(parent.id) }}">{{ article_title(parent) }}</a>{% endfor %}
       </nav>
       {% endif %}
@@ -267,6 +268,18 @@
         {{ article_cards(hearts) }}
       </section>
       {% endif %}
+      {% if module_sections %}
+      {# Several modules (#566): each one's articles by type, under its name. #}
+      {% for section in module_sections %}
+      <section class="wiki-related wiki-module-section">
+        <h2><i class="fa-solid fa-book-open" aria-hidden="true"></i> {% if section.url %}<a href="{{ section.url }}">{{ section.title|markdown_inline }}</a>{% else %}{{ section.title|markdown_inline }}{% endif %} <small>{{ section.count }}</small></h2>
+        {% for group, items in section.groups %}
+        <h3>{{ _(group) }} <small>{{ items|length }}</small></h3>
+        {{ article_cards(items) }}
+        {% endfor %}
+      </section>
+      {% endfor %}
+      {% else %}
       {% for group, items in groups %}
       <section class="wiki-related">
         <h2>{{ _(group) }} <small>{{ items|length }}</small></h2>
@@ -277,6 +290,7 @@
       {% elif module is defined and module %}<p class="wiki-empty">{{ _('No articles yet.') }} <a href="{{ url_for('campaigns.new_entry', module_id=module.id) }}">{{ _('New article') }}</a></p>
       {% else %}<p class="wiki-empty">{{ _('No articles yet.') }} <a href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}#modules">{{ _('Add a module') }}</a></p>{% endif %}
       {% endfor %}
+      {% endif %}
       {# Below the articles (#476): the module's maps, backgrounds and items. #}
       {% if maps %}
       <section class="wiki-related wiki-map-section" aria-labelledby="wiki-home-maps">
@@ -326,6 +340,24 @@
           </li>{% endfor %}
         </ul>
         {{ send_item_dialog(campaign, module, send_choices, 'wiki') }}
+      </section>
+      {% endif %}
+      {% if module_monsters is defined and module_monsters %}
+      {# A module's monsters (#567), like its items: only the Warden sees them; Add gives a party its own copies. #}
+      <section class="wiki-related wiki-items wiki-monsters" aria-labelledby="wiki-home-monsters">
+        <h2 id="wiki-home-monsters"><i class="fa-solid fa-dragon" aria-hidden="true"></i> {{ _('Monsters') }} <small>{{ module_monsters|length }}</small></h2>
+        <ul class="wiki-item-cards">{% for monster in module_monsters %}
+          <li class="wiki-item-card" id="{{ monster_anchor(monster.name) }}">
+            <h3 class="wiki-item-name">{{ monster.name }}</h3>
+            <span class="wiki-badges">{% for badge in monster.badges %}<span class="wiki-badge">{{ badge }}</span>{% endfor %}</span>
+            {% if monster.attack %}<p class="wiki-item-description"><strong>{{ monster.attack }}</strong></p>{% endif %}
+            {% if monster.notes %}<div class="rich-content wiki-item-description">{{ render_content(monster.notes) }}</div>{% endif %}
+            <span class="kw-actions wiki-item-actions">
+              {% for party in campaign.parties|sort(attribute='name') %}<a class="kw-action" href="{{ url_for('companions.monsters', party_id=party.id, add=monster.key) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Add to %(party)s', party=party.name) }}</a>{% endfor %}
+              <a class="kw-action" href="{{ url_for('campaigns.module_monster', campaign_id=campaign.id, module_id=module.id, name=monster.name, next='wiki') }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</a>
+            </span>
+          </li>{% endfor %}
+        </ul>
       </section>
       {% endif %}
       </div>

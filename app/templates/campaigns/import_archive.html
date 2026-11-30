@@ -22,7 +22,8 @@
 maps/the-ashen-marches.md type: Map         {{ _('a drawing with points and paths') }}
 articles/alderbridge.md   type: Settlement  {{ _('any article type') }}
 backgrounds/tidewatcher.md type: Background {{ _('character options') }}
-items/relics.md           type: Items       {{ _('items to send the party, each a ### heading') }}</code></pre>
+items/relics.md           type: Items       {{ _('items to send the party, each a ### heading') }}
+monsters/bestiary.md      type: Monsters    {{ _('monsters to add to a party, each a ### heading and a stat line') }}</code></pre>
 <h3>articles/mara-the-ferryman.md</h3>
 <pre><code>---
 layout: default
@@ -91,6 +92,10 @@ Mara knows the river paths.</code></pre>
 {% set module_items = preview['items'] or {} %}
 {% if module_items %}<h3 class="import-articles-title">{{ _('Items') }} ({{ module_items|length }})</h3>
 <ul>{% for name, item in module_items.items() %}<li><strong>{{ name }}</strong>{% if item.description %} · {{ content_excerpt(item.description, 160) }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{# Monsters (#567): from Monsters files, and the stat blocks in the articles. #}
+{% set module_monsters = preview['monsters'] or {} %}
+{% if module_monsters %}<h3 class="import-articles-title">{{ _('Monsters') }} ({{ module_monsters|length }})</h3>
+<ul>{% for name, monster in module_monsters.items() %}<li><strong>{{ name }}</strong> · {{ monster_line(monster) }}{% if monster.source %} · <small>{{ monster.source }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
 <div class="campaign-actions import-confirm-actions">
 <button type="submit">{{ pgettext('import action', 'Import') }}</button>
 <a href="{{ url_for('campaigns.import_archive') }}">{{ _('Cancel') }}</a>

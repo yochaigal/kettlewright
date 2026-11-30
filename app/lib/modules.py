@@ -27,6 +27,8 @@ MODULE_PARTS = (
      'icon': 'fa-user-gear', 'folder': 'backgrounds', 'type': 'Background'},
     {'key': 'items', 'label': _l('Items'), 'one': _l('item'), 'many': _l('items'), 'icon': 'fa-gem',
      'folder': 'items', 'type': 'Items'},
+    {'key': 'monsters', 'label': _l('Monsters'), 'one': _l('monster'), 'many': _l('monsters'), 'icon': 'fa-dragon',
+     'folder': 'monsters', 'type': 'Monsters'},
     {'key': 'articles', 'label': _l('Articles'), 'one': _l('article'), 'many': _l('articles'), 'icon': 'fa-file-lines',
      'folder': 'articles', 'type': None},
 )
@@ -63,7 +65,8 @@ def preview_counts(payload):
     rows = [row for row in payload['rows'] if row['category'] != 'campaign']
     return {'maps': sum(1 for row in rows if row.get('map') or row['category'] == 'map'),
             'articles': sum(1 for row in rows if row['category'] not in ('map', 'map_note')),
-            'backgrounds': len(payload.get('backgrounds') or {}), 'items': len(payload.get('items') or {})}
+            'backgrounds': len(payload.get('backgrounds') or {}), 'items': len(payload.get('items') or {}),
+            'monsters': len(payload.get('monsters') or {})}
 
 
 @lru_cache(maxsize=None)
@@ -116,7 +119,15 @@ def add_module(campaign, slug):
         raise ValueError('; '.join(payload['errors'][:3]))
     import_preview(payload, campaign.owner_id, into=campaign, slug=slug)
     db.session.flush()
-    return next(module for module in campaign.modules if module.slug == slug)
+    module = next(module for module in campaign.modules if module.slug == slug)
+    # Its map is the campaign's World Map when it has none yet (#573), as a generated setting's is (#488).
+    from app.lib.campaigns import set_world_map, world_map
+    if world_map(campaign) is None:
+        first = next((entry.pointcrawl for entry in sorted(module.entries, key=lambda entry: entry.id)
+                      if entry.pointcrawl is not None and entry.parent_id is None), None)
+        if first is not None:
+            set_world_map(campaign, first)
+    return module
 
 
 def module_counts(module):
@@ -125,7 +136,8 @@ def module_counts(module):
     entries = list(module.entries)
     return {'maps': sum(1 for entry in entries if entry.pointcrawl),
             'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
-            'backgrounds': len(module.backgrounds or {}), 'items': len(module.items or {})}
+            'backgrounds': len(module.backgrounds or {}), 'items': len(module.items or {}),
+            'monsters': len(module.monsters or {})}
 
 
 def part_badges(counts):

@@ -49,7 +49,8 @@ def export_campaign(campaign):
 def export_module(module):
     """A module as an archive of Markdown files that imports again, one folder per part (see MODULE_PARTS)."""
     return export_archive(module.title, 'Module', _entries(module.campaign.owner_id, module_id=module.id),
-                          module.backgrounds or {}, module.items or {}, description=module.description)
+                          module.backgrounds or {}, module.items or {}, description=module.description,
+                          monsters=module.monsters or {})
 
 
 def background_files(backgrounds):
@@ -66,7 +67,7 @@ def map_markdown(metadata, graph):
                                    f'```{MAP_BLOCK}\n{block}\n```')
 
 
-def export_archive(title, front_type, entries, backgrounds=None, items=None, description=''):
+def export_archive(title, front_type, entries, backgrounds=None, items=None, description='', monsters=None):
     """Format 2: every file is Markdown with YAML front matter. One folder per module part:
 
     module.md (type: Module, the front page), maps/*.md (type: Map), articles/*.md (their own types) and
@@ -94,6 +95,9 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
         if items:
             from app.lib.module_items import items_file
             archive.writestr('items/items.md', items_file('Items', items))
+        if monsters:  # #567: one file, like items.
+            from app.lib.module_monsters import monsters_file
+            archive.writestr('monsters/monsters.md', monsters_file('Monsters', monsters))
 
         def common(entry):
             metadata = {'layout': 'default', 'id': ids[entry.id], 'title': entry.title}
@@ -130,7 +134,7 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
             path = PurePosixPath(entry.source_path or '')
             # Keep an imported file's own path when it is safe: relative Markdown links between files still work.
             if (entry.source_path and path.suffix.lower() == '.md' and not path.is_absolute() and '..' not in path.parts
-                    and not any(c in entry.source_path for c in ('\\', ':', '\x00')) and path.parts[0] not in ('maps', 'backgrounds', 'items')
+                    and not any(c in entry.source_path for c in ('\\', ':', '\x00')) and path.parts[0] not in ('maps', 'backgrounds', 'items', 'monsters')
                     and str(path) not in used and str(path) != 'module.md'):
                 filename = str(path)
             used.add(filename)

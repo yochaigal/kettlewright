@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C5. Ladder Room"
+id: c5-ladder-room
 type: Location
 parent: "Blue Mouth Caves"
 ---
