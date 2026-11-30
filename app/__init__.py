@@ -197,6 +197,9 @@ def create_app():
     from app.blueprints.ground import ground
     app.register_blueprint(ground)
 
+    # A party's day in the game system's calendar (#147), for the party page.
+    from app.lib.calendar import view as party_calendar
+    app.add_template_global(party_calendar, 'party_calendar')
     from app.blueprints.campaigns import campaigns
     app.register_blueprint(campaigns)
 

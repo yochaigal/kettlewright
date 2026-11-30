@@ -39,6 +39,9 @@ def extract_json(fileobj, keywords, comment_tags, options):
         elif (isinstance(node, str) and node and not node.isdecimal()
               and not node.startswith(('https://', 'http://'))
               and not node.endswith(('.webp', '.png', '.jpg'))):
+            if filename.name == 'calendar.json':  # The Vald calendar's names (#147): a "Dead" season isn't a Dead character.
+                yield 1, 'pgettext', ('vald calendar', node), []
+                return
             if path[-3:] == ('effect', 'table', 'entries'):  # A scar's body area (#553), apart from chests and skulls.
                 yield 1, '_', node, []
                 yield 1, 'pgettext', ('scar area', node), []

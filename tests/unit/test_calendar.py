@@ -1,0 +1,125 @@
+"""#147: a party's day in the Vald calendar (Cairn's, system/cairn/content/calendar.json), and the small things to notice
+on the party page: a holiday, the moon, a tally of nights camped, a candle on the party's anniversary."""
+import json
+import random
+from datetime import date as day_of, datetime
+
+import pytest
+
+from app.lib import calendar
+from app.lib.campaign_parties import DEFAULT_CONTAINERS
+from app.models import Party, PartyRoll, User, db
+from tests.helpers import login
+
+VALD = json.load(open('system/cairn/content/calendar.json', encoding='utf-8'))
+
+
+def when(day):
+    return calendar.date(day, VALD)
+
+
+def test_the_vald_calendar_as_the_wardens_guide_gives_it():
+    assert len(VALD['months']) == 12 and VALD['month_days'] == 24 and len(VALD['weekdays']) == 6
+    assert VALD['year'] == 7728 and len(VALD['holidays']) == 24 and set(VALD['weather']) == {'Dead', 'Dry', 'Wet', 'Harvest'}
+    assert 'CC BY-SA 4.0' in VALD['source']
+    first = when(0)
+    assert (first['weekday'], first['day'], first['month_name'], first['year']) == ('Market Day', 1, 'Mourning', 7728)
+    # Each month starts on Market Day: its 4th is a Tithe Day and its 24th a Resting Day, as the holidays say.
+    assert when(3)['weekday'] == 'Tithe Day' and when(23)['weekday'] == 'Resting Day'
+    whisper = when(24 + 10)
+    assert (whisper['month_name'], whisper['day'], whisper['weekday']) == ('Silence', 11, 'Bathing Day')
+    assert [h['name'] for h in whisper['holidays']] == ['Whisper']
+
+
+def test_seasons_begin_on_their_days():
+    assert when(2)['season'] == 'Harvest' and when(3)['season'] == 'Dead' and when(3)['season_begins'] == 'Dead'
+    assert when(3 * 24 + 3)['season'] == 'Dry' and when(6 * 24 + 3)['season'] == 'Wet'
+    assert when(9 * 24)['season'] == 'Harvest' and when(9 * 24)['season_begins'] == 'Harvest'
+
+
+def test_a_festival_lasts_its_days():
+    splash = 6 * 24 + 4  # 5 Flood, for 3 days.
+    assert [h['name'] for h in when(splash + 2)['holidays']] == ['Splash Festival'] and not when(splash + 3)['holidays']
+
+
+def test_reclamation_week_once_a_decade_after_sunset():
+    assert when(288)['year'] == 7729 and when(288)['month_name'] == 'Mourning'   # 7728 has no leap week.
+    week = 288 * 2 + 288                                                            # 7730.
+    assert (when(week)['month_name'], when(week)['leap_day']) == ('Reclamation', 'Recognize')
+    assert when(week + 5)['leap_day'] == 'Renew' and when(week + 6)['year'] == 7731
+    assert calendar.day_number(VALD, 7730, 0, 1) == week and calendar.day_number(VALD, 7729, 0, 1) is None
+    assert calendar.day_number(VALD, 7728, 2, 11) == 34 and calendar.day_number(VALD, 7727, 1, 1) is None
+    assert calendar.day_number(VALD, 7728, 13, 1) is None and calendar.day_number(VALD, 7728, 1, 25) is None
+
+
+def test_the_moon_is_new_on_the_first_and_full_mid_month():
+    assert calendar.moon(1, 24)['name'] == 'New moon' and calendar.moon(13, 24)['full']
+    assert [calendar.moon(d, 24)['full'] for d in (11, 12, 13, 14, 15)] == [False, True, True, True, False]
+
+
+def test_an_anniversary_is_the_day_the_party_was_created():
+    party = Party(created_at=datetime(2024, 3, 9, 12, 0))
+    assert calendar.anniversary(party, day_of(2026, 3, 9)) == 2
+    assert calendar.anniversary(party, day_of(2026, 3, 10)) == 0 and calendar.anniversary(party, day_of(2024, 3, 9)) == 0
+
+
+@pytest.fixture
+def table(app_with_babel):
+    app = app_with_babel
+    with app.app_context():
+        db.session.add_all([User(id=1, username='warden', email='w@example.com'),
+                            User(id=2, username='ann', email='a@example.com')])
+        db.session.add(Party(id=1, name='Twin Lakes', owner=1, owner_username='warden', party_url='twin-lakes',
+                             members='[]', items='[]', containers=DEFAULT_CONTAINERS, join_code='JOIN1'))
+        db.session.commit()
+    return app
+
+
+def test_the_party_page_shows_the_day_and_the_warden_changes_it(table):
+    warden = login(table.test_client(), 1)
+    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'id="party-calendar"' in page and 'Market Day, 1 Mourning 7728' in page and 'party-calendar-edit' in page
+    assert warden.post('/party/1/calendar', data={'action': 'next'}).status_code == 302
+    assert warden.post('/party/1/calendar', data={'action': 'set', 'year': '7728', 'month': '11', 'day': '12'}).status_code == 302
+    assert warden.post('/party/1/calendar', data={'action': 'note', 'note': ' Camped  by the river '}).status_code == 302
+    assert warden.post('/party/1/calendar', data={'action': 'set', 'year': '7728', 'month': '13', 'day': '1'}).status_code == 400
+    with table.app_context():
+        party = db.session.get(Party, 1)
+        assert party.calendar_day == 10 * 24 + 11 and party.calendar_nights == 0   # Next day is not a night camped.
+        history = [roll.result for roll in PartyRoll.query.order_by(PartyRoll.id)]
+    assert history[0].startswith('A new day: Garden Day, 2 Mourning 7728 · Harvest · ')
+    assert history[1] == 'The date is now Resting Day, 12 Bane 7728 · Harvest · The Golden Hind.'
+    assert history[2] == 'Resting Day, 12 Bane 7728: Camped by the river'
+    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'The Golden Hind' in page and 'party-holiday' in page and 'is-full' in page        # 12th: a full moon.
+
+
+def test_nights_camped_are_a_tally_and_only_the_warden_changes_the_day(table):
+    with table.app_context():
+        party = db.session.get(Party, 1)
+        party.calendar_nights, party.members = 7, '[]'
+        party.created_at = datetime.now().replace(year=datetime.now().year - 1)
+        line = calendar.advance(party, camped=True, rng=random.Random(1))
+        assert party.calendar_nights == 8 and line.startswith('Garden Day, 2 Mourning 7728 · Harvest · ')
+        db.session.commit()
+    page = login(table.test_client(), 1).get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert '8 nights camped' in page and page.count('class="tally-five"') == 1 and 'tally-3' in page
+    assert 'Twin Lakes set out 1 year ago today.' in page
+    assert login(table.test_client(), 2).post('/party/1/calendar', data={'action': 'next'}).status_code == 403
+
+
+def test_a_system_without_a_calendar_has_none(table):
+    from dataclasses import dataclass
+    from kettlewright import GameSystem, Stat, use_system
+
+    @dataclass(frozen=True)
+    class Plain(GameSystem):
+        key: str = 'plain'
+        name: str = 'Plain'
+        hit_points: Stat = Stat('hp', 'HP', 'HP')
+
+    with use_system(Plain()):
+        with table.test_request_context():
+            assert calendar.calendar() is None and calendar.view(db.session.get(Party, 1)) is None
+            assert calendar.advance(db.session.get(Party, 1)) is None
+        assert login(table.test_client(), 1).post('/party/1/calendar', data={'action': 'next'}).status_code == 404
