@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C3. Tube Worm Hive"
+id: c3-tube-worm-hive
 type: Location
 parent: "Blue Mouth Caves"
 ---

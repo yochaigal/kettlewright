@@ -116,7 +116,15 @@ def add_module(campaign, slug):
         raise ValueError('; '.join(payload['errors'][:3]))
     import_preview(payload, campaign.owner_id, into=campaign, slug=slug)
     db.session.flush()
-    return next(module for module in campaign.modules if module.slug == slug)
+    module = next(module for module in campaign.modules if module.slug == slug)
+    # Its map is the campaign's World Map when it has none yet (#573), as a generated setting's is (#488).
+    from app.lib.campaigns import set_world_map, world_map
+    if world_map(campaign) is None:
+        first = next((entry.pointcrawl for entry in sorted(module.entries, key=lambda entry: entry.id)
+                      if entry.pointcrawl is not None and entry.parent_id is None), None)
+        if first is not None:
+            set_world_map(campaign, first)
+    return module
 
 
 def module_counts(module):

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "3. Bloody Grove"
+id: 3-bloody-grove
 type: Location
 parent: "Tegny Wood"
 ---

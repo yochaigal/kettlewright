@@ -11,6 +11,6 @@ parent: "CAS-4: The Forgetting of Lockwood Manor"
 
 ### Ending the Adventure
 
-Buried beneath the rock pile in [[The Mansion|11. Glade]], Isobel's frail form continually infects the mansion's water supply ([[The Mansion|9. Well]]). To break the curse, her name must be spoken aloud over her buried corpse. If left unresolved Isobel's curse will continue to spread into the Wood and local streams, spreading the infection throughout the region.
+Buried beneath the rock pile in [[11. Glade]], Isobel's frail form continually infects the mansion's water supply ([[9. Well]]). To break the curse, her name must be spoken aloud over her buried corpse. If left unresolved Isobel's curse will continue to spread into the Wood and local streams, spreading the infection throughout the region.
 
 ![Portraits](https://cairnrpg.com/adventures/first-party/img/cas-4/portraits.webp)

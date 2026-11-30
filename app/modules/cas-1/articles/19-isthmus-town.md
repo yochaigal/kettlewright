@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "Isthmus Town"
+id: isthmus-town
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

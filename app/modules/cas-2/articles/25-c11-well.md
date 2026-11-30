@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C11. Well"
+id: c11-well
 type: Location
 parent: "Blue Mouth Caves"
 ---

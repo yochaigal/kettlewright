@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "9. Last Stand"
+id: 9-last-stand
 type: Location
 parent: "Tegny Wood"
 ---

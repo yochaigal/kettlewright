@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C4. Ambush Room"
+id: c4-ambush-room
 type: Location
 parent: "Blue Mouth Caves"
 ---

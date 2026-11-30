@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C7. Atrium"
+id: c7-atrium
 type: Location
 parent: "Blue Mouth Caves"
 ---

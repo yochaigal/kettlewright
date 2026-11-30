@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C9. Blood Olm Lair"
+id: c9-blood-olm-lair
 type: Location
 parent: "Blue Mouth Caves"
 ---

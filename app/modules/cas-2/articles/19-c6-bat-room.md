@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C6. Bat Room"
+id: c6-bat-room
 type: Location
 parent: "Blue Mouth Caves"
 ---

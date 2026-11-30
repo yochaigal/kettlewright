@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "C1. Campsite"
+id: c1-campsite
 type: Location
 parent: "Blue Mouth Caves"
 ---

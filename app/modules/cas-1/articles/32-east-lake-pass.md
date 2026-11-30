@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "East Lake Pass"
+id: east-lake-pass
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

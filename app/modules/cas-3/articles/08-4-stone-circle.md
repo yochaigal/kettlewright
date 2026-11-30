@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "4. Stone Circle"
+id: 4-stone-circle
 type: Location
 parent: "Tegny Wood"
 ---

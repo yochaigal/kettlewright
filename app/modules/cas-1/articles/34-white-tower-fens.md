@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "White Tower Fens"
+id: white-tower-fens
 type: Location
 parent: "CAS-1: Trouble in Twin Lakes"
 ---

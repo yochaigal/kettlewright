@@ -1,6 +1,7 @@
 ---
 layout: default
 title: "5. Abandoned Tower"
+id: 5-abandoned-tower
 type: Location
 parent: "Tegny Wood"
 ---
