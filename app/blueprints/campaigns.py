@@ -744,7 +744,12 @@ def lobby(campaign_id):
         check_version(campaign, request.form.get('version'))
         campaign.name = text_value(request.form.get('name'), 200, True)
         if 'image' in request.form:
-            campaign.image = image_value(request.form['image'])
+            # A cover that can't be used says why (#569); the rest of the settings are still saved.
+            from werkzeug.exceptions import BadRequest
+            try:
+                campaign.image = image_value(request.form['image'])
+            except BadRequest as problem:
+                flash(_('The cover was not changed: %(reason)s', reason=problem.description), 'error')
         campaign.version += 1
         db.session.commit()
         return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))

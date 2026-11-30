@@ -23,7 +23,7 @@
           {{ content_form.csrf_token }}<input type="hidden" name="version" value="{{ campaign.version }}">
           <label>{{ _('Campaign name') }}<input type="text" name="name" required maxlength="200" value="{{ campaign.name }}"></label>
           {{ image_field(campaign.image, url_for('campaigns.campaign_cover', campaign_id=campaign.id) if campaign.image else '',
-             _('The campaign’s cover. Without one, the first picture in its articles.')) }}
+             _('Shown on the campaign’s card and at the top of its wiki. By default, the first picture in its articles.')) }}
           <div class="create-dialog-actions">
             <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
             <button type="submit" class="primary">{{ _('Save') }}</button>
