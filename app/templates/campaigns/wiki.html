@@ -342,6 +342,24 @@
         {{ send_item_dialog(campaign, module, send_choices, 'wiki') }}
       </section>
       {% endif %}
+      {% if module_monsters is defined and module_monsters %}
+      {# A module's monsters (#567), like its items: only the Warden sees them; Add gives a party its own copies. #}
+      <section class="wiki-related wiki-items wiki-monsters" aria-labelledby="wiki-home-monsters">
+        <h2 id="wiki-home-monsters"><i class="fa-solid fa-dragon" aria-hidden="true"></i> {{ _('Monsters') }} <small>{{ module_monsters|length }}</small></h2>
+        <ul class="wiki-item-cards">{% for monster in module_monsters %}
+          <li class="wiki-item-card" id="{{ monster_anchor(monster.name) }}">
+            <h3 class="wiki-item-name">{{ monster.name }}</h3>
+            <span class="wiki-badges">{% for badge in monster.badges %}<span class="wiki-badge">{{ badge }}</span>{% endfor %}</span>
+            {% if monster.attack %}<p class="wiki-item-description"><strong>{{ monster.attack }}</strong></p>{% endif %}
+            {% if monster.notes %}<div class="rich-content wiki-item-description">{{ render_content(monster.notes) }}</div>{% endif %}
+            <span class="kw-actions wiki-item-actions">
+              {% for party in campaign.parties|sort(attribute='name') %}<a class="kw-action" href="{{ url_for('companions.monsters', party_id=party.id, add=monster.key) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Add to %(party)s', party=party.name) }}</a>{% endfor %}
+              <a class="kw-action" href="{{ url_for('campaigns.module_monster', campaign_id=campaign.id, module_id=module.id, name=monster.name, next='wiki') }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</a>
+            </span>
+          </li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
       </div>
     {% endif %}
     </article>

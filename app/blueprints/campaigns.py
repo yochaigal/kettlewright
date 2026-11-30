@@ -79,7 +79,7 @@ def common_context():
             'content_form': FlaskForm(), 'render_content': render_content, 'content_excerpt': content_excerpt,
             'private_reference_urls': private_reference_urls, 'module_parts': _module_parts(),
             'part_badges': _part_badges, 'is_starred': _is_starred, 'background_anchor': _background_anchor,
-            'item_anchor': _item_anchor}
+            'item_anchor': _item_anchor, 'monster_anchor': _monster_anchor, 'monster_line': _monster_line}
 
 
 def _is_starred(kind, target_id, name=''):
@@ -99,6 +99,16 @@ def _background_anchor(name):
 def _item_anchor(name):
     from app.lib.module_items import item_anchor
     return item_anchor(name)
+
+
+def _monster_anchor(name):
+    from app.lib.module_monsters import monster_anchor
+    return monster_anchor(name)
+
+
+def _monster_line(monster):
+    from app.lib.module_monsters import monster_line
+    return monster_line(monster)
 
 
 def _module_parts():
@@ -472,6 +482,7 @@ def module_view(campaign_id, module_id):
     entries = library_entries().filter_by(module_id=module.id).order_by(ContentEntry.id).all()
     backgrounds = module.backgrounds or {}
     from app.lib.module_items import destinations, item_details, sorted_items
+    from app.lib.module_monsters import module_monsters, sorted_monsters
     # Maps are listed on their own: region maps first, then the maps entered from their points.
     maps = sorted((entry for entry in entries if entry.pointcrawl),
                   key=lambda entry: (bool(maps_showing(entry)), entry.title.casefold(), entry.id))
@@ -479,7 +490,11 @@ def module_view(campaign_id, module_id):
                            hierarchy=material_hierarchy(article_entries(entries)), article_count=len(article_entries(entries)),
                            maps=[(entry, maps_showing(entry)) for entry in maps], backgrounds=backgrounds,
                            items=[(name, item, item_details(item, localized=True)) for name, item in sorted_items(module)],
-                           send_choices=destinations(campaign) if module.items else [])
+                           send_choices=destinations(campaign) if module.items else [],
+                           # Monsters (#567): each with its key in a party's Add monsters.
+                           monsters=[(name, monster, key) for (name, monster), key in
+                                     zip(sorted_monsters(module), module_monsters(module))],
+                           parties=sorted(campaign.parties, key=lambda party: ((party.name or '').casefold(), party.id)))
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/export')
@@ -591,6 +606,56 @@ def module_item(campaign_id, module_id):
         text = item_markdown(current, localized=True) if current is not None else item_template()
     return render_template('campaigns/item.html', campaign=campaign, module=module, name=name, text=text, error=error,
                            back=back, back_url=back_url)
+
+
+@campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/monster', methods=['GET', 'POST'])
+def module_monster(campaign_id, module_id):
+    """Write a monster (Markdown), edit one (?name=), or remove one (#567), as items are. Files are added with Add
+    files (import)."""
+    from app.lib.module_monsters import (MonsterError, add_monsters, monster_markdown, monster_template,
+                                         parse_monster_text, remove_monster)
+    campaign, module = campaign_module(campaign_id, module_id)
+    name = request.values.get('name', '')
+    current = (module.monsters or {}).get(name) if name else None
+    # Back where it was opened: the module's page, or (next=wiki) its wiki's Monsters.
+    back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
+    back_url = (url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-monsters'
+                if back == 'wiki' else module_page(module) + '#monsters')
+    if name and current is None:
+        abort(404)
+    error, text = None, None
+    if request.method == 'POST':
+        check_version(module, request.form.get('version'))
+        action = request.form.get('action')
+        try:
+            if action == 'remove':
+                remove_monster(module, name)
+            elif action == 'save':
+                text = text_value(request.form.get('text'), 20000, True)
+                new_name, monster = parse_monster_text(text)
+                if new_name != name and new_name in (module.monsters or {}):
+                    raise MonsterError(f'This module already has a monster named "{new_name}".')
+                if current and current.get('source'):
+                    monster['source'] = current['source']  # Still the article it came from.
+                if name and new_name != name:
+                    remove_monster(module, name)  # Renamed.
+                add_monsters(module, {new_name: monster})
+            else:
+                abort(400)
+        except MonsterError as exc:
+            error = str(exc)
+        if error is None:
+            module.version += 1
+            db.session.commit()
+            return redirect(back_url)
+        db.session.rollback()
+        if action != 'save':
+            flash(error, 'error')
+            return redirect(back_url)
+    if text is None:
+        text = monster_markdown(name, current) if current is not None else monster_template()
+    return render_template('campaigns/monster.html', campaign=campaign, module=module, name=name, text=text,
+                           error=error, back=back, back_url=back_url)
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/item/send', methods=['GET', 'POST'])

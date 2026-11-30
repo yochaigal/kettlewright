@@ -49,10 +49,14 @@ def monsters(party_id):
                 if art not in MONSTER_ARTS:
                     raise ValueError('Choose the art for the monsters.')
                 party.monster_art = art
+                # The bestiary, and the monsters in the campaign's modules (#567).
+                from app.lib.module_monsters import campaign_monsters
                 catalog = localized_monster_catalog(art)
+                for _module, group in campaign_monsters(party.campaign, art):
+                    catalog.update(group)
                 keys = request.form.getlist('template')
                 if not keys or len(keys) != len(set(keys)) or any(key not in catalog for key in keys):
-                    raise ValueError('Choose a monster from the bestiary.')
+                    raise ValueError('Choose a monster from the bestiary or a module.')
                 templates = []
                 for key in keys:
                     quantity = request.form.get('quantity_' + key, '1')
@@ -72,7 +76,9 @@ def monsters(party_id):
         except (ValueError, UnicodeError) as problem:
             db.session.rollback()
             error = str(problem)
+    from app.lib.module_monsters import campaign_monsters
     return render_template('main/monsters.html', party=party, templates=localized_monster_catalog(party.monster_art),
+                           module_monsters=campaign_monsters(party.campaign, party.monster_art),
                            form=FlaskForm(), error=error), 400 if error else 200
 
 

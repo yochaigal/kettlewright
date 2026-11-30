@@ -177,3 +177,30 @@ def test_backgrounds_setting_moves_to_each_party(tmp_path, monkeypatch):
         db.session.commit()
         downgrade(revision='504a01')
         assert dict(run('SELECT name, official_backgrounds FROM campaigns').all()) == {'Hidden': 0, 'Shown': 1}
+
+
+def test_modules_get_the_monsters_in_their_articles(tmp_path, monkeypatch):
+    """567a01: a module already in a campaign gets the stat blocks in its articles as its monsters (#567)."""
+    import json
+    monkeypatch.setenv('SQLALCHEMY_DATABASE_URI', 'sqlite:///' + str(tmp_path / 'monsters.sqlite'))
+    from app import create_app
+    app = create_app()
+    with app.app_context():
+        upgrade(revision='547a01')
+        run = lambda sql: db.session.execute(text(sql))
+        run("INSERT INTO users (id, username) VALUES (1, 'warden')")
+        run("INSERT INTO campaigns (id, owner_id, name, version) VALUES (1, 1, 'Marches', 1)")
+        run("INSERT INTO modules (id, campaign_id, title, slug, description, version) VALUES (1, 1, 'Caves', '', '', 1), (2, 1, 'Empty', '', '', 1)")
+        run("INSERT INTO content_entries (id, owner_id, campaign_id, module_id, category, title, body, path_type, version, "
+            "source_path, reference_key, \"references\", is_heart) VALUES "
+            "(1, 1, 1, 1, 'npc', 'NPC Stats', '### Blood Olm\n8 HP, 14 STR, 11 DEX, 4 WIL, claws (d8+d8)\n- Blind.', 'standard', 1, '', 'k1', '{}', 0), "
+            "(2, 1, 1, 2, 'note', 'Notes', 'No monsters.', 'standard', 1, '', 'k2', '{}', 0)")
+        db.session.commit()
+        upgrade(revision='567a01')
+        stored = dict(run('SELECT id, monsters FROM modules').all())
+        olm = json.loads(stored[1])['Blood Olm']
+        assert (olm['hp'], olm['attack'], olm['notes'], olm['source']) == (8, 'claws (d8+d8)', '- Blind.', 'NPC Stats')
+        assert stored[2] is None
+        db.session.commit()
+        downgrade(revision='547a01')
+        assert 'monsters' not in {c['name'] for c in inspect(db.engine).get_columns('modules')}

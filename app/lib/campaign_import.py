@@ -17,6 +17,7 @@ from app.lib.campaign_map_import import prepare_maps
 from app.lib.article_references import prepare_archive_references
 from app.lib.campaign_backgrounds import BackgroundError, add_backgrounds, background_from_markdown
 from app.lib.module_items import add_items, items_from_markdown
+from app.lib.module_monsters import MonsterError, add_monsters, article_monsters, monsters_from_markdown
 
 MAX_ARCHIVE = 50 * 1024 * 1024
 MAX_TOTAL = 100 * 1024 * 1024
@@ -156,7 +157,8 @@ def parse_markdown(name, text):
     # A module's front page: type Campaign, or Module. Backgrounds are character options and Items things to
     # give the party, not articles. An old Item, Relic or Spellbook article is a Note.
     category = ('campaign' if kind in ('campaign', 'module') else 'background' if kind in ('background', 'backgrounds')
-                else 'items' if kind == 'items' else 'map' if kind in MAP_KINDS or kind == 'map' else aliases.get(kind))
+                else 'items' if kind == 'items' else 'monsters' if kind == 'monsters'
+                else 'map' if kind in MAP_KINDS or kind == 'map' else aliases.get(kind))
     if category is None:
         raise ImportError(f'Unknown type: {metadata["type"]}')
     map_block = None
@@ -190,7 +192,7 @@ def parse_markdown(name, text):
         # A background's or items file's body is its own small format (campaign_backgrounds, module_items), read
         # as written. A map file's body is its map: maps have no text of their own.
         body = '\n'.join(lines[end + 1:]).strip()
-        body = ('' if kind_is_map_file(metadata) else body if category in ('background', 'items')
+        body = ('' if kind_is_map_file(metadata) else body if category in ('background', 'items', 'monsters')
                 else normalize_content(body))
     except HTTPException as exc:
         raise ImportError(exc.description) from exc
@@ -269,7 +271,7 @@ def preview_archive(data, owner_id=None):
 def preview_files(entries, owner_id=None):
     """Stage (name, text) pairs; text is None for files that are skipped."""
     rows, errors, warnings, ignored, files = [], [], [], [], {}
-    backgrounds, items = {}, {}
+    backgrounds, items, monsters = {}, {}, {}
     for name, text in entries:
         files[name] = text
         if text is None:
@@ -295,7 +297,15 @@ def preview_files(entries, owner_id=None):
                     errors.append(f'{name}: item "{title}" is defined twice.')
                 items.update(found)
                 continue
+            if row['category'] == 'monsters':  # Monsters (#567), like items.
+                found = monsters_from_markdown(row['body'], name)
+                for title in set(found) & set(monsters):
+                    errors.append(f'{name}: monster "{title}" is defined twice.')
+                monsters.update(found)
+                continue
             rows.append(row)
+        except MonsterError as exc:
+            errors.append(f'{name}: {exc}' if not str(exc).startswith(name) else str(exc))
         except BackgroundError as exc:
             errors.append(f'{name}: {exc}')
         except ImportError as exc:
@@ -332,7 +342,12 @@ def preview_files(entries, owner_id=None):
                 rows.remove(row)
             else:
                 row['map_file'] = virtual
-    if not rows and not backgrounds and not items and not errors:
+    # The stat blocks in the articles are the module's monsters too (the CAS adventures write them there), unless a
+    # Monsters file already has one of that name.
+    for title, monster in article_monsters((row['title'], row['body']) for row in rows
+                                           if row['category'] not in ('campaign', 'map')).items():
+        monsters.setdefault(title, monster)
+    if not rows and not backgrounds and not items and not monsters and not errors:
         errors.append('No Markdown files found.')
     titles, ids = {}, {}
     for i, row in enumerate(rows):
@@ -401,7 +416,7 @@ def preview_files(entries, owner_id=None):
             if row['parent'] is None:
                 show(i)
     payload = {'rows': rows, 'order': order, 'display': display, 'errors': errors, 'warnings': warnings, 'ignored': ignored,
-               'backgrounds': backgrounds, 'items': items,
+               'backgrounds': backgrounds, 'items': items, 'monsters': monsters,
                # Links and [[link]] targets written in each file's front matter (format 2), by id.
                'front_links': [{'source': row['id'], 'target': target} for row in rows for target in row.get('links', [])],
                'front_references': [{'source': row['id'], 'token': token, 'target': target}
@@ -458,6 +473,7 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
     objects = {}
     payload.setdefault('backgrounds', {})
     payload.setdefault('items', {})
+    payload.setdefault('monsters', {})
     title = module_title(payload, name or 'Imported module')
     created = 0
     if module is not None:
@@ -523,4 +539,6 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
         add_backgrounds(module, payload['backgrounds'])
     if payload['items']:
         add_items(module, payload['items'])
+    if payload['monsters']:
+        add_monsters(module, payload['monsters'])
     return created, len(objects)

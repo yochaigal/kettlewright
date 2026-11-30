@@ -491,6 +491,10 @@ pointer-events: none;
     scrollbar-gutter: stable;
   }
   .monster-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  // The campaign's modules' monsters (#567), each module a group above the bestiary.
+  .monster-group-title { display: flex; align-items: baseline; gap: .5rem; margin: 1.2rem 0 .6rem; font-size: 1.4rem;
+    font-weight: 700; &:first-child { margin-top: 0; } small { color: $kw-muted; font-weight: 400; } }
+  .monster-card-grid + .monster-group-title { margin-top: 1.6rem; }
   .monster-choice {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

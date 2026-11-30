@@ -138,7 +138,8 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
                    card_images={item.id for item in entries if item.image or first_image(item.body)}, **home)
     if module is not None:
         # Listed on its home and in the sidebar of every page.
-        context.update(module_backgrounds=module_backgrounds(module), module_items=module_items(module))
+        context.update(module_backgrounds=module_backgrounds(module), module_items=module_items(module),
+                       module_monsters=module_monster_cards(module))
     elif campaign is not None:
         # Several modules (#566): the campaign's wiki keeps each one's articles together, so the Warden can tell
         # which module an article comes from.
@@ -335,6 +336,17 @@ def module_cover(module, entries):
         if url:
             return url
     return None
+
+
+def module_monster_cards(module):
+    """A module's monsters for its wiki (#567): name, its stats as badges, attack, notes (Markdown), the article it came
+    from, and its key in a party's Add monsters."""
+    from app.lib.module_monsters import module_monsters, monster_line, sorted_monsters
+    from kettlewright import system
+    count = 1 + len(system().attributes)
+    return [{'name': name, 'key': key, 'badges': monster_line(monster).split(', ')[:count + (1 if monster.get('armor') else 0)],
+             'attack': monster.get('attack', ''), 'notes': monster.get('notes', ''), 'source': monster.get('source', '')}
+            for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))]
 
 
 def module_items(module):

@@ -1,0 +1,34 @@
+{% extends 'campaigns/layout.html' %}
+{% from 'campaigns/forms.html' import token, page_header with context %}
+{# Write or edit one monster of a module (#567), in Markdown, as items are. #}
+{% block workspace %}
+<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ module.title }}</a></nav>
+{{ page_header(_('Edit monster') if name else _('New monster')) }}
+{% if error %}<p class="import-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="campaign-page-form background-editor">{{ token(module.version) }}
+<input type="hidden" name="action" value="save"><input type="hidden" name="next" value="{{ back }}">
+<label for="monster-text">{{ _('Monster') }}</label>
+<textarea id="monster-text" name="text" rows="12" spellcheck="true" required>{{ text }}</textarea>
+<div class="campaign-actions">
+  <button type="submit" class="primary">{{ _('Save monster') }}</button>
+  <a href="{{ back_url }}">{{ _('Cancel') }}</a>
+</div>
+</form>
+{% if name %}
+{# Remove is here, with the monster open, not on its card. #}
+<form method="post" class="campaign-actions danger-zone"
+      data-confirm="{{ _('Remove the monster %(name)s? Copies already added stay with the party.', name=name) }}" data-confirm-label="{{ _('Remove') }}">
+  {{ token(module.version) }}<input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="{{ back }}">
+  <button type="submit" class="kw-action kw-action-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ _('Remove monster') }}</button>
+</form>
+{% endif %}
+<details class="import-instructions" open><summary>{{ _('How to write a monster') }}</summary>
+<ul>
+<li>{{ _('A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage.') }}</li>
+<li>{{ _('Players never see the module\'s monsters. Add copies to a party when it meets them: each has its own stats and inventory.') }}</li>
+{# The stat line's labels are the game system's (kettlewright). #}
+{% set rules = game_system %}
+<li>{{ _('The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults.', labels=([rules.hit_points.abbr, 'Armor'] + rules.attributes|map(attribute='abbr')|list)|join(', '), hp=rules.hit_points.abbr) }}</li>
+</ul>
+</details>
+{% endblock %}

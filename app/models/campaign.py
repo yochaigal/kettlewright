@@ -51,6 +51,8 @@ class Module(Versioned, db.Model):
     backgrounds = db.Column(db.JSON, nullable=True)
     # Items (#476): gear, relics and spellbooks to send the party (app/lib/module_items.py); NULL means none.
     items = db.Column(db.JSON, nullable=True)
+    # Monsters (#567): to add to a party as it meets them (app/lib/module_monsters.py); NULL means none.
+    monsters = db.Column(db.JSON, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), server_default=db.func.now())
     entries = db.relationship('ContentEntry', backref='module')
 

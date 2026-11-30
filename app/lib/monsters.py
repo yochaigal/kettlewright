@@ -164,6 +164,7 @@ def new_monster(party, template):
                 image_url=template.get('image_url') or monster_portrait(template['name'], party.monster_art))
     data.pop('labels', None)
     data.pop('art', None)
+    data.pop('origin', None)  # A module monster's module and article (#567).
     # The game system's stats (#487): each starts at its maximum; a stat the bestiary doesn't have stays empty, and
     # one the system doesn't have is left out.
     for stat in STATS:
