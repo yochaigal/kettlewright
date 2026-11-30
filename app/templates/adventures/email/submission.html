@@ -1,0 +1,12 @@
+<p>An adventure was offered to the database.</p>
+<ul>
+  <li><strong>Title:</strong> {{ submission.title }}</li>
+  <li><strong>Author:</strong> {{ submission.author }}</li>
+  <li><strong>Contact:</strong> {{ submission.contact }}</li>
+  <li><strong>License:</strong> {{ licenses.get(submission.license, submission.license) }}</li>
+  <li><strong>Free or paid:</strong> {{ submission.pricing }}</li>
+  <li><strong>Link:</strong> <a href="{{ submission.link }}">{{ submission.link }}</a></li>
+</ul>
+<p>{{ submission.description }}</p>
+{% if submission.notes %}<p><strong>Notes:</strong> {{ submission.notes }}</p>{% endif %}
+<p><a href="{{ url_for('adventures.submissions', _external=True) }}">Read all submissions</a></p>

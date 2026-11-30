@@ -1,0 +1,14 @@
+An adventure was offered to the database.
+
+Title: {{ submission.title }}
+Author: {{ submission.author }}
+Contact: {{ submission.contact }}
+License: {{ licenses.get(submission.license, submission.license) }}
+Free or paid: {{ submission.pricing }}
+Link: {{ submission.link }}
+
+{{ submission.description }}
+
+{% if submission.notes %}Notes: {{ submission.notes }}
+{% endif %}
+Read all submissions: {{ url_for('adventures.submissions', _external=True) }}

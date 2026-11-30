@@ -17,6 +17,13 @@
     </p>
   </section>
 
+  {# The adventure database's page for creators (#559). #}
+  <section class="about-text-container">
+    <h2>{{ _('Adventure database') }}</h2>
+    <p>{{ _('Wrote an adventure? %(link)s: how to format it for Kettlewright, free or paid, and how to offer it.',
+      link=('<a href="%s">%s</a>' | format(url_for('adventures.index'), _('Share it with every Warden'))) | safe) }}</p>
+  </section>
+
   <section class="about-text-container about-list">
     <h2>{{_('Attribution')}}</h2>
     <ul>

@@ -8,3 +8,4 @@ from .companion import Companion
 from .mfa import MFAChallenge
 from .discord import DiscordAccount, DiscordChannel, DiscordSelection, DiscordInteraction
 from .campaign import Campaign, Module, MapPin, ContentEntry, ContentLink, PartyPresentation, PointcrawlMap, MapNode, MapEdge, CampaignImport
+from .adventure_submission import AdventureSubmission

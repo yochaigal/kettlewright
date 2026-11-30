@@ -218,7 +218,8 @@
             <div class="marketplace-upload-text">
               <h3 id="marketplace-upload-title">{{ _('Have your own module?') }}</h3>
               <p class="import-hint">{{ _('Upload a Markdown file or a ZIP/TAR archive of articles, maps and backgrounds. You review it before anything is added.') }}
-                <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example module') }}</a></p>
+                <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example module') }}</a> ·
+                <a href="{{ url_for('adventures.index') }}">{{ _('Write an adventure for the database') }}</a></p>
               <div class="marketplace-upload-row">
                 <label class="sr-only" for="marketplace-upload-file">{{ _('Module file') }}</label>
                 <input type="file" id="marketplace-upload-file" name="archive" accept=".md,.zip,.tar,.tar.gz,.tgz" required>

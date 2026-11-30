@@ -1,0 +1,28 @@
+{% extends "base.html" %} {% block content %}
+{# The adventures offered to the database (#559), for the team: users named in ADMIN_USERNAMES. New ones first. #}
+<div class="body-container adventures-page">
+  <header class="adventures-header">
+    <h1>{{ _('Submissions') }}</h1>
+    <p><a href="{{ url_for('adventures.index') }}">{{ _('Adventure database') }}</a></p>
+  </header>
+  {% if not submissions %}<p class="adventures-empty">{{ _('None yet.') }}</p>{% endif %}
+  <ul class="adventures-submissions">
+    {% for item in submissions %}
+    <li class="adventures-submission is-status-{{ item.status }}">
+      <div class="adventures-submission-head">
+        <strong>{{ item.title }}</strong>
+        <span class="kw-chip">{{ pgettext('submission', 'New') if item.status == 'new' else pgettext('submission', 'Read') }}</span>
+      </div>
+      <p class="adventures-meta">{{ item.author }} · <a href="mailto:{{ item.contact }}">{{ item.contact }}</a> · {{ licenses.get(item.license, item.license) }} · {{ _('Free') if item.pricing == 'free' else _('Paid') }} · {{ item.created_at.strftime('%Y-%m-%d') }}</p>
+      <p class="adventures-submission-text">{{ item.description }}</p>
+      <p><a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{{ item.link }}</a></p>
+      {% if item.notes %}<p class="adventures-submission-text adventures-meta">{{ item.notes }}</p>{% endif %}
+      <form method="post" action="{{ url_for('adventures.submission_status', submission_id=item.id) }}">
+        {{ status_form.csrf_token }}<input type="hidden" name="status" value="{{ 'read' if item.status == 'new' else 'new' }}">
+        <button type="submit" class="button">{{ _('Mark as read') if item.status == 'new' else _('Mark as new') }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
