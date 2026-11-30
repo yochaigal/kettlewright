@@ -53,6 +53,18 @@
       </nav>
       {% endif %}
       <h2 class="wiki-articles-title"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ _('Articles') }}</h2>
+      {% if module_sections is defined and module_sections %}
+      {# Several modules (#566): each one's articles under its name, which opens the module's own wiki. #}
+      <div class="wiki-tree wiki-module-tree">
+      {% for section in module_sections %}
+        <details class="wiki-tree-branch wiki-module-branch" data-tree-row data-search="{{ section.title|lower }}" {% if not entry or (crumb_module is defined and crumb_module is sameas section) %}open{% endif %}>
+          <summary>{% if section.url %}<a href="{{ section.url }}" title="{{ _('Read this module as a wiki') }}">{% endif %}<i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ section.title|markdown_inline }}{% if section.url %}</a>{% endif %}</summary>
+          <div class="wiki-tree-children">{{ wiki_tree(section.hierarchy) }}</div>
+        </details>
+      {% endfor %}
+      </div>
+      {% else %}
       <div class="wiki-tree">{{ wiki_tree(hierarchy) }}</div>
+      {% endif %}
     </aside>
 {% endmacro %}
