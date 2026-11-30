@@ -233,6 +233,8 @@ def index():
     return remember_view(make_response(render_template('campaigns/index.html', view=view, campaigns=campaigns_list, articles=by_campaign,
         parties={c.id: c.parties for c in campaigns_list},
         covers={campaign.id: cover_image(campaign, by_campaign[campaign.id]) is not None for campaign in campaigns_list},
+        # Read its wiki or its World Map from its card (#570).
+        world_maps={campaign.id: world_map(campaign) for campaign in campaigns_list},
         # Removed from their campaign (#483): a campaign's Add existing party brings one back.
         starred=starred_cards(current_user.id))), view)
 

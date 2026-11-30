@@ -435,6 +435,9 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .campaign-card-title::after {content:'';position:absolute;inset:0;} /* Whole card opens it... */
 .campaign-card {position:relative;}
 .campaign-card-meta {font-size:.88em;line-height:1.4;color:color-mix(in srgb,var(--fg) 65%,var(--bg));overflow-wrap:anywhere;}
+/* Read the campaign from its card (#570): its wiki and World Map. */
+.campaign-card-read {position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem;}
+
 .campaign-card-actions {position:relative;z-index:1;display:flex;align-items:center;gap:1em;padding:.5em 1em .85em;} /* ...except its own actions. */
 .campaign-card-actions a, .campaign-card-actions button {display:inline-flex;align-items:center;gap:.35em;min-height:44px;margin:0;color:inherit;font:inherit;font-size:.92em;}
 .campaign-card-actions form {margin:0 0 0 auto;padding:0;background:none;border:0;width:auto;}
