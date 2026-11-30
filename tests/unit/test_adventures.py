@@ -116,4 +116,4 @@ def test_the_team_reads_submissions(site, monkeypatch):
 
 def test_the_migration_adds_the_table():
     text = Path('migrations/versions/559a01_adventure_submissions.py').read_text()
-    assert "down_revision = '487a04'" in text and "create_table(\n        'adventure_submissions'" in text
+    assert "down_revision = '147a01'" in text and "create_table(\n        'adventure_submissions'" in text

@@ -47,6 +47,7 @@
         <h1 class="title level-item">{{ party.name|markdown_inline }}
           {% if starred is not none %}{{ star_button('party', party.id, starred=starred) }}{% endif %}</h1>
         {% if is_owner %}<p class="subtitle">{{_("Warden")}}</p>{% endif %}
+        {% include 'partial/partyview/calendar.html' %}
       </div>
       <div class="party-header-actions">
         {% if is_owner %}
