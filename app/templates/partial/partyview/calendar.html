@@ -1,0 +1,62 @@
+{# The party's day in the game system's calendar (#147): Cairn's Vald calendar. Make Camp quietly moves it on; the
+   Warden can set it, move it on (with the day's weather, in the roll history) or note where the party is. Each item says
+   what it is: the date and season, the moon's phase (a full one glows), a holiday and what it is, the nights camped,
+   the party's anniversary. Nothing to set up. #}
+{% set cal = party_calendar(party) %}
+{% if cal %}
+<div class="party-calendar" id="party-calendar">
+  <div class="party-calendar-row">
+    <span class="party-cal-item party-date"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
+      <strong>{{ cal.text }}</strong></span>
+    <span class="party-cal-item party-season">{{ _('%(season)s season', season=cal.season) }}</span>
+    <span class="party-cal-item party-moon-item"{% if cal.moon.full %} title="{{ _('Full moon tonight. Something stirs in the woods.') }}"{% endif %}>
+      <i class="fa-solid {{ cal.moon.icon }} party-moon{% if cal.moon.full %} is-full{% endif %} phase-{{ cal.moon.phase }}" aria-hidden="true"></i>
+      {{ cal.moon.label }}</span>
+    {% if cal.nights %}
+    {% set shown = [cal.nights, 20]|min %}
+    <span class="party-cal-item party-tally">
+      <i class="fa-solid fa-fire-flame-curved" aria-hidden="true"></i>
+      {{ ngettext('%(num)d night camped', '%(num)d nights camped', cal.nights) }}
+      <span class="party-tally-marks" aria-hidden="true">{% for _five in range(shown // 5) %}<span class="tally-five"></span>{% endfor %}{% if shown % 5 %}<span class="tally-some tally-{{ shown % 5 }}"></span>{% endif %}</span>
+    </span>
+    {% endif %}
+    {% if cal.anniversary %}
+    <span class="party-cal-item party-anniversary" title="{{ ngettext('%(name)s set out %(num)d year ago today.', '%(name)s set out %(num)d years ago today.', cal.anniversary, name=party.name) }}">
+      <i class="fa-solid fa-cake-candles" aria-hidden="true"></i>
+      {{ ngettext('Anniversary: %(num)d year', 'Anniversary: %(num)d years', cal.anniversary) }}</span>
+    {% endif %}
+  {% if is_owner %}
+  <details class="party-calendar-edit">
+    <summary><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Change date') }}</summary>
+    <div class="party-calendar-panel">
+      <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}">
+        {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="next">
+        <button type="submit" class="button"><i class="fa-solid fa-forward-step" aria-hidden="true"></i> {{ _('Next day') }}</button>
+      </form>
+      <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}" class="party-calendar-set">
+        {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="set">
+        <label class="sr-only" for="calendar-day">{{ _('Day') }}</label>
+        <select id="calendar-day" name="day">{% for d in range(1, cal.month_days + 1) %}<option value="{{ d }}"{% if d == cal.when.day %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+        <label class="sr-only" for="calendar-month">{{ _('Month') }}</label>
+        <select id="calendar-month" name="month">{% for index, month in cal.months %}<option value="{{ index }}"{% if index == cal.when.month %} selected{% endif %}>{{ month }}</option>{% endfor %}
+          {% if cal.leap_name %}<option value="0"{% if cal.when.month == 0 %} selected{% endif %}>{{ cal.leap_name }}</option>{% endif %}</select>
+        <label class="sr-only" for="calendar-year">{{ _('Year') }}</label>
+        <input id="calendar-year" name="year" type="number" min="{{ cal.first_year }}" max="99999" value="{{ cal.when.year }}">
+        <button type="submit" class="button">{{ _('Set') }}</button>
+      </form>
+      <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}" class="party-calendar-note" data-no-markdown>
+        {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="note">
+        <label class="sr-only" for="calendar-note">{{ _('Note for today') }}</label>
+        <input id="calendar-note" name="note" maxlength="200" placeholder="{{ _('Where is the party today?') }}" required>
+        <button type="submit" class="button">{{ _('Add to history') }}</button>
+      </form>
+    </div>
+  </details>
+  {% endif %}
+  </div>
+  {% for holiday in cal.holidays %}
+  <p class="party-holiday"><span class="party-holiday-name"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{ holiday.name }}</span>
+    <span class="party-holiday-text">{{ holiday.when }} · {{ holiday.description }}</span></p>
+  {% endfor %}
+</div>
+{% endif %}

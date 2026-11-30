@@ -51924,3 +51924,542 @@ msgstr "Tiradas"
 
 msgid "The rolls of %(system)s."
 msgstr "Las tiradas de %(system)s."
+
+#. The party calendar (#147): the Vald calendar (Cairn Warden's Guide, CC BY-SA 4.0) and its small joys
+msgctxt "vald calendar"
+msgid "Market Day"
+msgstr "Día de Mercado"
+
+msgctxt "vald calendar"
+msgid "Garden Day"
+msgstr "Día de Huerto"
+
+msgctxt "vald calendar"
+msgid "Song Day"
+msgstr "Día de Canto"
+
+msgctxt "vald calendar"
+msgid "Tithe Day"
+msgstr "Día de Diezmo"
+
+msgctxt "vald calendar"
+msgid "Bathing Day"
+msgstr "Día de Baño"
+
+msgctxt "vald calendar"
+msgid "Resting Day"
+msgstr "Día de Descanso"
+
+msgctxt "vald calendar"
+msgid "Mourning"
+msgstr "Luto"
+
+msgctxt "vald calendar"
+msgid "Silence"
+msgstr "Silencio"
+
+msgctxt "vald calendar"
+msgid "Veil"
+msgstr "Velo"
+
+msgctxt "vald calendar"
+msgid "Sunrise"
+msgstr "Alba"
+
+msgctxt "vald calendar"
+msgid "Bright"
+msgstr "Fulgor"
+
+msgctxt "vald calendar"
+msgid "Ashfall"
+msgstr "Ceniza"
+
+msgctxt "vald calendar"
+msgid "Flood"
+msgstr "Crecida"
+
+msgctxt "vald calendar"
+msgid "Highwater"
+msgstr "Pleamar"
+
+msgctxt "vald calendar"
+msgid "Rise"
+msgstr "Subida"
+
+msgctxt "vald calendar"
+msgid "Quell"
+msgstr "Calma"
+
+msgctxt "vald calendar"
+msgid "Bane"
+msgstr "Ruina"
+
+msgctxt "vald calendar"
+msgid "Sunset"
+msgstr "Ocaso"
+
+msgctxt "vald calendar"
+msgid "Reclamation"
+msgstr "Reclamación"
+
+msgctxt "vald calendar"
+msgid "Recognize"
+msgstr "Reconocer"
+
+msgctxt "vald calendar"
+msgid "Remember"
+msgstr "Recordar"
+
+msgctxt "vald calendar"
+msgid "Reward"
+msgstr "Recompensar"
+
+msgctxt "vald calendar"
+msgid "Rejoice"
+msgstr "Celebrar"
+
+msgctxt "vald calendar"
+msgid "Relinquish"
+msgstr "Renunciar"
+
+msgctxt "vald calendar"
+msgid "Renew"
+msgstr "Renovar"
+
+msgctxt "vald calendar"
+msgid "Dead"
+msgstr "Muerta"
+
+msgctxt "vald calendar"
+msgid "Dry"
+msgstr "Seca"
+
+msgctxt "vald calendar"
+msgid "Wet"
+msgstr "Húmeda"
+
+msgctxt "vald calendar"
+msgid "Harvest"
+msgstr "Cosecha"
+
+msgctxt "vald calendar"
+msgid "Dusk"
+msgstr "Anochecer"
+
+msgctxt "vald calendar"
+msgid "Midnight"
+msgstr "Medianoche"
+
+msgctxt "vald calendar"
+msgid "Dawn to dusk"
+msgstr "Del alba al anochecer"
+
+msgctxt "vald calendar"
+msgid "Afternoon to twilight"
+msgstr "De la tarde al crepúsculo"
+
+msgctxt "vald calendar"
+msgid "Morning"
+msgstr "Mañana"
+
+msgctxt "vald calendar"
+msgid "Afternoon until midnight"
+msgstr "De la tarde a la medianoche"
+
+msgctxt "vald calendar"
+msgid "Dawn until the afternoon"
+msgstr "Del alba a la tarde"
+
+msgctxt "vald calendar"
+msgid "Afternoon"
+msgstr "Tarde"
+
+msgctxt "vald calendar"
+msgid "3 days"
+msgstr "3 días"
+
+msgctxt "vald calendar"
+msgid "All day"
+msgstr "Todo el día"
+
+msgctxt "vald calendar"
+msgid "Dawn until midnight"
+msgstr "Del alba a la medianoche"
+
+msgctxt "vald calendar"
+msgid "Lunchtime"
+msgstr "Mediodía"
+
+msgctxt "vald calendar"
+msgid "5 days"
+msgstr "5 días"
+
+msgctxt "vald calendar"
+msgid "Daylight hours"
+msgstr "Horas de luz"
+
+msgctxt "vald calendar"
+msgid "Evening"
+msgstr "Atardecer"
+
+msgctxt "vald calendar"
+msgid "First Light"
+msgstr "Primera Luz"
+
+msgctxt "vald calendar"
+msgid "Commemorating the end of the first month of the new year. Torches and fire are lit all night, turning night to day."
+msgstr "Conmemora el final del primer mes del año nuevo. Se encienden antorchas y hogueras toda la noche, que convierten la noche en día."
+
+msgctxt "vald calendar"
+msgid "Dead Solstice"
+msgstr "Solsticio Muerto"
+
+msgctxt "vald calendar"
+msgid "Marks the shortest day of the year, and the midpoint of the Dead season."
+msgstr "Marca el día más corto del año y la mitad de la estación Muerta."
+
+msgctxt "vald calendar"
+msgid "Whisper"
+msgstr "Susurro"
+
+msgctxt "vald calendar"
+msgid "Speaking above a whisper is taboo. Silent auctions are common."
+msgstr "Hablar más alto que un susurro es tabú. Las subastas silenciosas son habituales."
+
+msgctxt "vald calendar"
+msgid "Lift the Veil"
+msgstr "Alzar el Velo"
+
+msgctxt "vald calendar"
+msgid "The end of the Dead season is celebrated through solemn vows and humble gestures."
+msgstr "El final de la estación Muerta se celebra con votos solemnes y gestos humildes."
+
+msgctxt "vald calendar"
+msgid "Veil’s Edge"
+msgstr "Borde del Velo"
+
+msgctxt "vald calendar"
+msgid "A day for honoring ancestors with offerings and prayers at family altars."
+msgstr "Un día para honrar a los antepasados con ofrendas y oraciones en los altares familiares."
+
+msgctxt "vald calendar"
+msgid "Bartermoot"
+msgstr "Asamblea del Trueque"
+
+msgctxt "vald calendar"
+msgid "Representatives from the smaller towns and villages trade steel for lumber in ritual arrangement with the denizens of the Wood."
+msgstr "Representantes de los pueblos y aldeas más pequeños cambian acero por madera, en un acuerdo ritual con los moradores del Bosque."
+
+msgctxt "vald calendar"
+msgid "Dustset"
+msgstr "Polvareda"
+
+msgctxt "vald calendar"
+msgid "A carnival marked by parades and masquerades, where participants wear masks to protect from dust and wind."
+msgstr "Un carnaval de desfiles y mascaradas, en el que los participantes llevan máscaras para protegerse del polvo y el viento."
+
+msgctxt "vald calendar"
+msgid "Dry Equinox"
+msgstr "Equinoccio Seco"
+
+msgctxt "vald calendar"
+msgid "Marks the midpoint of the Dry season."
+msgstr "Marca la mitad de la estación Seca."
+
+msgctxt "vald calendar"
+msgid "Boughmeal"
+msgstr "Festín de Ramas"
+
+msgctxt "vald calendar"
+msgid "A market day held exclusively within the Wood, where artisans and merchants from all over the realm meet to trade their wares."
+msgstr "Un día de mercado que se celebra solo dentro del Bosque, donde artesanos y mercaderes de todo el reino se reúnen para comerciar."
+
+msgctxt "vald calendar"
+msgid "Parade of Ash"
+msgstr "Desfile de Ceniza"
+
+msgctxt "vald calendar"
+msgid "In celebration of the final day of the Dry season, participants mark their faces with ash and play music. Most kinds of labor are frowned upon."
+msgstr "Para celebrar el último día de la estación Seca, los participantes se marcan la cara con ceniza y tocan música. Casi cualquier trabajo está mal visto."
+
+msgctxt "vald calendar"
+msgid "Splash Festival"
+msgstr "Fiesta del Chapuzón"
+
+msgctxt "vald calendar"
+msgid "Celebrates the abundance of water, with boat races, contests, gifts, and water blessings."
+msgstr "Celebra la abundancia de agua con regatas, concursos, regalos y bendiciones de agua."
+
+msgctxt "vald calendar"
+msgid "Float"
+msgstr "Flotada"
+
+msgctxt "vald calendar"
+msgid "Communities build and decorate enormous boats or rafts to float down rivers."
+msgstr "Las comunidades construyen y decoran enormes barcas o balsas para bajar por los ríos."
+
+msgctxt "vald calendar"
+msgid "Highwater Fair"
+msgstr "Feria de Pleamar"
+
+msgctxt "vald calendar"
+msgid "A major trade event taking place when the waters are highest. Every major town and city celebrates with fairs and markets."
+msgstr "Un gran acontecimiento comercial cuando las aguas están más altas. Cada pueblo y ciudad importante lo celebra con ferias y mercados."
+
+msgctxt "vald calendar"
+msgid "Wet Solstice"
+msgstr "Solsticio Húmedo"
+
+msgctxt "vald calendar"
+msgid "Marks the longest day of the year, and the midpoint of the Wet season."
+msgstr "Marca el día más largo del año y la mitad de la estación Húmeda."
+
+msgctxt "vald calendar"
+msgid "First Plant"
+msgstr "Primera Siembra"
+
+msgctxt "vald calendar"
+msgid "A festival marking the beginning of planting season. Communities gather to plant the first seeds of the year together."
+msgstr "Una fiesta que marca el comienzo de la siembra. Las comunidades se reúnen para plantar juntas las primeras semillas del año."
+
+msgctxt "vald calendar"
+msgid "Waterwish"
+msgstr "Deseo de Agua"
+
+msgctxt "vald calendar"
+msgid "Participants write wishes on scrolls, place them into holes in a boulder, and roll it downhill. When it stops, any remaining wishes are thought to come true."
+msgstr "Los participantes escriben deseos en pergaminos, los meten en los huecos de una roca y la hacen rodar cuesta abajo. Cuando se detiene, se cree que los deseos que quedan dentro se cumplirán."
+
+msgctxt "vald calendar"
+msgid "Storm Dance"
+msgstr "Danza de la Tormenta"
+
+msgctxt "vald calendar"
+msgid "Dances and betrothals meant to please the masters of storm and rain for a fruitful Harvest season ahead."
+msgstr "Danzas y esponsales para complacer a los señores de la tormenta y la lluvia, por una estación de Cosecha fértil."
+
+msgctxt "vald calendar"
+msgid "Harvest Festival"
+msgstr "Fiesta de la Cosecha"
+
+msgctxt "vald calendar"
+msgid "Celebrates the start of the harvest with feasting and communal gatherings to begin harvesting crops."
+msgstr "Celebra el comienzo de la cosecha con banquetes y reuniones para empezar a recoger los cultivos."
+
+msgctxt "vald calendar"
+msgid "Gathering Night"
+msgstr "Noche de la Recogida"
+
+msgctxt "vald calendar"
+msgid "Communities come together to collect and store the harvested crops, followed by a night of storytelling and music."
+msgstr "Las comunidades se reúnen para recoger y guardar la cosecha, y después pasan la noche entre historias y música."
+
+msgctxt "vald calendar"
+msgid "Harvest Equinox"
+msgstr "Equinoccio de Cosecha"
+
+msgctxt "vald calendar"
+msgid "Marks the midpoint of the Harvest season."
+msgstr "Marca la mitad de la estación de Cosecha."
+
+msgctxt "vald calendar"
+msgid "The Golden Hind"
+msgstr "La Cierva Dorada"
+
+msgctxt "vald calendar"
+msgid "Hunters from far and wide join a great hunt in search of a mythical stag amid great revelry."
+msgstr "Cazadores de todas partes se unen a una gran cacería en busca de un ciervo mítico, entre grandes festejos."
+
+msgctxt "vald calendar"
+msgid "Firelight"
+msgstr "Luz de Fuego"
+
+msgctxt "vald calendar"
+msgid "A day of kite-flying, wind chimes, and noisemakers. At night, massive bonfires are lit as dancers perform impressive fire dances."
+msgstr "Un día de cometas, campanillas de viento y matracas. De noche se encienden enormes hogueras mientras los bailarines hacen impresionantes danzas de fuego."
+
+msgctxt "vald calendar"
+msgid "Ember"
+msgstr "Brasa"
+
+msgctxt "vald calendar"
+msgid "Pays homage to the setting sun and the hard work ahead preparing for the Dead season. Lantern release ceremonies are a common practice."
+msgstr "Rinde homenaje al sol poniente y al duro trabajo de prepararse para la estación Muerta. Es habitual soltar farolillos."
+
+msgctxt "vald calendar"
+msgid "Gloam"
+msgstr "Penumbra"
+
+msgctxt "vald calendar"
+msgid "The final grand feast of the year, celebrating gratitude for the harvest, with the sun as centerpiece. Pregnancies are common."
+msgstr "El último gran banquete del año, para agradecer la cosecha, con el sol como centro. Los embarazos son habituales."
+
+msgctxt "vald calendar"
+msgid "Cold and clear"
+msgstr "Frío y despejado"
+
+msgctxt "vald calendar"
+msgid "Frosty mornings"
+msgstr "Mañanas heladas"
+
+msgctxt "vald calendar"
+msgid "Overcast skies"
+msgstr "Cielos cubiertos"
+
+msgctxt "vald calendar"
+msgid "Light snow"
+msgstr "Nevada ligera"
+
+msgctxt "vald calendar"
+msgid "Snow showers"
+msgstr "Chubascos de nieve"
+
+msgctxt "vald calendar"
+msgid "Freezing rain"
+msgstr "Lluvia helada"
+
+msgctxt "vald calendar"
+msgid "Hot and sunny"
+msgstr "Caluroso y soleado"
+
+msgctxt "vald calendar"
+msgid "Warm and sunny"
+msgstr "Templado y soleado"
+
+msgctxt "vald calendar"
+msgid "Warm and breezy"
+msgstr "Templado y con brisa"
+
+msgctxt "vald calendar"
+msgid "Hot and humid"
+msgstr "Caluroso y húmedo"
+
+msgctxt "vald calendar"
+msgid "Occasional heatwave"
+msgstr "Ola de calor ocasional"
+
+msgctxt "vald calendar"
+msgid "Dry and windy"
+msgstr "Seco y ventoso"
+
+msgctxt "vald calendar"
+msgid "Light rain"
+msgstr "Lluvia ligera"
+
+msgctxt "vald calendar"
+msgid "Overcast"
+msgstr "Nublado"
+
+msgctxt "vald calendar"
+msgid "Breezy"
+msgstr "Con brisa"
+
+msgctxt "vald calendar"
+msgid "Heavy rain"
+msgstr "Lluvia intensa"
+
+msgctxt "vald calendar"
+msgid "Thunderstorms"
+msgstr "Tormentas"
+
+msgctxt "vald calendar"
+msgid "Occasional showers"
+msgstr "Chubascos ocasionales"
+
+msgctxt "vald calendar"
+msgid "Mild and sunny"
+msgstr "Suave y soleado"
+
+msgctxt "vald calendar"
+msgid "Cool and clear"
+msgstr "Fresco y despejado"
+
+msgid "%(day)s, %(week)s %(year)s"
+msgstr "%(day)s, %(week)s %(year)s"
+
+msgid "%(weekday)s, %(day)s %(month)s %(year)s"
+msgstr "%(weekday)s, %(day)s de %(month)s de %(year)s"
+
+msgid "%(season)s season begins"
+msgstr "Empieza la estación %(season)s"
+
+msgid "New moon"
+msgstr "Luna nueva"
+
+msgid "Waxing crescent"
+msgstr "Luna creciente"
+
+msgid "First quarter"
+msgstr "Cuarto creciente"
+
+msgid "Waxing gibbous"
+msgstr "Gibosa creciente"
+
+msgid "Full moon"
+msgstr "Luna llena"
+
+msgid "Waning gibbous"
+msgstr "Gibosa menguante"
+
+msgid "Last quarter"
+msgstr "Cuarto menguante"
+
+msgid "Waning crescent"
+msgstr "Luna menguante"
+
+msgid "A new day: %(day)s."
+msgstr "Un nuevo día: %(day)s."
+
+msgid "The date is now %(day)s."
+msgstr "Ahora la fecha es %(day)s."
+
+msgid "Full moon tonight. Something stirs in the woods."
+msgstr "Esta noche hay luna llena. Algo se agita en el bosque."
+
+
+msgid "Next day"
+msgstr "Día siguiente"
+
+msgid "Day"
+msgstr "Día"
+
+msgid "Month"
+msgstr "Mes"
+
+msgid "Year"
+msgstr "Año"
+
+msgid "Set"
+msgstr "Fijar"
+
+msgid "Note for today"
+msgstr "Nota de hoy"
+
+msgid "Where is the party today?"
+msgstr "¿Dónde está hoy el grupo?"
+
+msgid "Add to history"
+msgstr "Añadir al historial"
+
+
+msgid "%(name)s set out %(num)d year ago today."
+msgid_plural "%(name)s set out %(num)d years ago today."
+msgstr[0] "%(name)s partió hace %(num)d año, tal día como hoy."
+msgstr[1] "%(name)s partió hace %(num)d años, tal día como hoy."
+
+#. The party calendar strip (#147): each item in words
+msgid "%(season)s season"
+msgstr "Estación: %(season)s"
+
+msgid "%(num)d night camped"
+msgid_plural "%(num)d nights camped"
+msgstr[0] "%(num)d noche de acampada"
+msgstr[1] "%(num)d noches de acampada"
+
+msgid "Anniversary: %(num)d year"
+msgid_plural "Anniversary: %(num)d years"
+msgstr[0] "Aniversario: %(num)d año"
+msgstr[1] "Aniversario: %(num)d años"
+
+msgid "Change date"
+msgstr "Cambiar fecha"

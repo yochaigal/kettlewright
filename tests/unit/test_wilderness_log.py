@@ -62,6 +62,10 @@ def test_make_camp_is_recorded_with_its_details(party):
     entry = last_entry(app)
     assert entry == ('Make Camp: Aldous, Wren rested. Ration uses: 1 from their own packs, 1 from party storage. '
                      'Fatigue removed: Aldous. Still deprived, Fatigue kept: Wren.')
+    # A night camped quietly moves the party's calendar to the next day (#147), without a word in the message.
+    with app.app_context():
+        party = db.session.get(Party, 1)
+        assert (party.calendar_day, party.calendar_nights) == (1, 1)
     # Players see it too, not only the Warden (user3 plays Wren).
     assert 'Fatigue removed: Aldous.' in clients[3].get('/party/1/roll-history').get_data(as_text=True)
     with app.app_context():

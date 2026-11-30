@@ -1137,6 +1137,9 @@ def wilderness_summary(action, participants, form, target, characters):
             parts.append(_('Fatigue removed: %(names)s.', names=name_list(report['fatigue_removed'])))
         if report['still_deprived']:  # The system's words (kettlewright): still Deprived in Cairn.
             parts.append(_(system().words('camp_blocked'), names=name_list(report['still_deprived'])))
+        # A night camped: the party's calendar quietly moves to the next day (#147); the party page shows it.
+        from app.lib.calendar import advance
+        advance(target, camped=True)
         return ' '.join(parts)
     if action == 'travel':
         path = form.get('path', '')
@@ -1173,6 +1176,46 @@ def roll_events(party_id, category, roll_event, label, night=False):
     db.session.commit()
     notify_roll_history_changed(target)
     flash(result, category)
+    return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
+
+
+@party.post('/party/<int:party_id>/calendar')
+@login_required
+def party_calendar(party_id):
+    """The party's day in the game system's calendar (#147), for its Warden: the next day, a date, or a note (where
+    the party is). Each goes to the roll history."""
+    from app.lib import calendar
+    target = db.get_or_404(Party, party_id)
+    if target.owner != current_user.id:
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    data = calendar.calendar()
+    if data is None:
+        abort(404)
+    action = request.form.get('action')
+    if action == 'next':
+        result = _('A new day: %(day)s.', day=calendar.advance(target))
+    elif action == 'set':
+        try:
+            day = calendar.day_number(data, int(request.form.get('year', '')), int(request.form.get('month', '')),
+                                      int(request.form.get('day', '')))
+        except ValueError:
+            day = None
+        if day is None:
+            abort(400)
+        target.calendar_day = day
+        result = _('The date is now %(day)s.', day=calendar.day_line(calendar.date(day, data)))
+    elif action == 'note':
+        note = ' '.join((request.form.get('note') or '').split())[:200]
+        if not note:
+            abort(400)
+        result = f'{calendar.describe(calendar.date(target.calendar_day, data))}: {note}'
+    else:
+        abort(400)
+    db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
+    db.session.commit()
+    notify_roll_history_changed(target)
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
 
 

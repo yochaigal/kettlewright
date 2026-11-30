@@ -1,3 +1,4 @@
+@import 'tokens';
 #party-members-content {
 display: flex;
 width: 100%;
@@ -874,3 +875,48 @@ body.board-embedded .monster-add-modal {
   .monster-art-choice legend { float: none; display: contents; }
   .monster-catalog-form .monster-choices { min-height: 21rem; }
 }
+
+// The party's day in the calendar (#147): under its name, each item an icon and words. A full moon glows, a holiday
+// sparkles and says what it is, the nights camped have a tally. The Warden's Change date opens a small panel.
+.party-calendar { margin-top: .6rem; font-size: 1.4rem; }
+.party-calendar-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.party-cal-item { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .7rem; border: 1px solid $kw-hairline;
+  border-radius: 999px; color: $kw-muted; white-space: nowrap;
+  i { opacity: .85; } strong { color: var(--fg); font-weight: 600; } }
+.party-date { color: var(--fg); }
+.party-moon { font-size: 1.05em;
+  &.phase-0 { opacity: .35; }
+  &.is-full { color: #c9a227; opacity: 1; filter: drop-shadow(0 0 4px rgba(201, 162, 39, .9)); animation: party-moon-glow 3s ease-in-out infinite; } }
+.party-moon-item:has(.is-full) { border-color: color-mix(in srgb, #c9a227 55%, transparent); color: var(--fg); cursor: help; }
+@keyframes party-moon-glow { 50% { filter: drop-shadow(0 0 9px rgba(201, 162, 39, .95)); } }
+.party-holiday { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; max-width: 44em; margin: .5rem 0 0;
+  padding: .5rem .8rem; border-left: 3px solid #c9a227; border-radius: 4px; background: color-mix(in srgb, #c9a227 9%, transparent);
+  line-height: 1.4; }
+.party-holiday-name { font-weight: 700; i { color: #c9a227; animation: party-sparkle 2.4s ease-in-out infinite; } }
+.party-holiday-text { color: $kw-muted; }
+@keyframes party-sparkle { 50% { transform: rotate(-15deg) scale(1.15); } }
+.party-tally { i { color: #c0612b; }
+  .party-tally-marks { display: inline-flex; gap: .3rem; margin-left: .1rem; }
+  .tally-five, .tally-some { position: relative; display: inline-block; height: .9em; }
+  .tally-five { width: 1.05em; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px .25em); }
+  .tally-five::after { content: ""; position: absolute; left: -.1em; right: -.1em; top: 45%; height: 2px;
+    background: currentColor; transform: rotate(-25deg); }
+  @for $n from 1 through 4 { .tally-#{$n} { width: #{$n * .25}em; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px .25em); } } }
+.party-anniversary { color: var(--fg); cursor: help; i { color: #c0612b; animation: party-sparkle 2s ease-in-out infinite; } }
+.party-calendar-edit { position: static;
+  summary { display: inline-flex; align-items: center; gap: .4rem; width: auto; height: auto; margin: 0;
+    padding: .15rem .7rem; border: 1px dashed $kw-hairline; border-radius: 999px; background: none !important; box-shadow: none;
+    list-style: none; color: $kw-muted; font-size: 1.3rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    &::-webkit-details-marker { display: none; } &::before, &::after { display: none !important; }
+    &:hover, &:focus-visible { color: var(--fg); } }
+  &[open] summary { color: var(--fg); } }
+.party-calendar-panel { position: absolute; z-index: 20; top: calc(100% + .4rem); left: 0; display: flex; flex-direction: column;
+  gap: .7rem; box-sizing: border-box; width: 34rem; max-width: 100%; padding: 1rem; border: 1px solid $kw-hairline;
+  border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, .15); font-size: 1.4rem; color: var(--fg);
+  form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; padding: 0; border: 0; background: none;
+    box-shadow: none; }
+  select, input { width: auto; margin: 0; }
+  input[name=year] { width: 6em; }
+  input[name=note] { flex: 1 1 14em; min-width: 0; padding: .3rem .5rem; border: 1px solid $kw-hairline; border-radius: 3px;
+    background: var(--form-bg); color: var(--fg); }
+  .button { @include kw-button(compact); } }
