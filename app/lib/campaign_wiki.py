@@ -230,7 +230,11 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
         return context
     entry = by_id.get(entry_id)
     if entry is None:
-        return None
+        # A map's pin (#571): not listed in the wiki (it lives on its map), but its page opens from the map.
+        pin = known_entries(party.id).get(entry_id)
+        if pin is None or pin['map_only'] or pin['category'] != 'map_note':
+            return None
+        entry = by_id[entry_id] = pin
 
     def linked_ids(item):
         # Published related articles, plus [[links]] that resolved to a revealed page.
