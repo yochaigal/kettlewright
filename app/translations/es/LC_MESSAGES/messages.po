@@ -52718,3 +52718,10 @@ msgstr "Día %(num)d"
 msgctxt "vald calendar"
 msgid "Vald calendar"
 msgstr "Calendario de Vald"
+
+#. Players drawing the dungeon on the whiteboard (#547)
+msgid "Players can draw the dungeon"
+msgstr "Los jugadores pueden dibujar la mazmorra"
+
+msgid "Unable to save this setting. Please try again."
+msgstr "No se ha podido guardar este ajuste. Inténtalo de nuevo."

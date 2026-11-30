@@ -2,6 +2,7 @@
 import json
 import re
 
+from app.models import Party, db
 from tests.unit.test_shared_map import URL, shared  # noqa: F401  (fixture)
 
 # A 3x2 room with a door, as whiteboard_dungeon.js dungeonShapes() draws it.
@@ -12,10 +13,10 @@ def config(html):
     return json.loads(re.search(r'id="shared-map-config" type="application/json">(.*?)</script>', html, re.S)[1])
 
 
-def test_only_the_warden_gets_the_dungeon_tools(shared):
+def test_the_warden_gets_the_dungeon_and_fog_tools_and_players_the_dungeon_tools(shared):
     app, clients, _ = shared
     warden = clients[1].get('/party/1/shared-map').get_data(as_text=True)
-    assert 'class="board-toolbar board-island"' in warden and 'class="warden-board"' in warden
+    assert 'class="board-toolbar board-island"' in warden and 'class="warden-board has-board-tools"' in warden
     # Dungeon tools come first (left), Fog of War second (right).
     assert warden.index('data-dungeon-tool="floor"') < warden.index('id="fog-enabled"')
     for tool in ('floor', 'erase', 'door'):
@@ -29,8 +30,15 @@ def test_only_the_warden_gets_the_dungeon_tools(shared):
     assert 'id="dungeon-size"' not in warden and 'id="dungeon-clear"' in warden
     messages = config(warden)['messages']
     assert messages['dungeonTooBig'] and messages['confirmClearDungeon']
+    # Players draw the dungeon too unless the Warden turns it off (#547): its tools alone, without Clear or Fog.
     player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
-    assert 'board-toolbar' not in player and 'data-dungeon-tool' not in player and 'warden-board' not in player
+    assert 'data-dungeon-tool="floor"' in player and 'warden-board' not in player
+    assert 'id="fog-enabled"' not in player and 'id="dungeon-clear"' not in player and 'id="dungeon-players"' not in player
+    with app.app_context():
+        db.session.get(Party, 1).players_draw_dungeon = False
+        db.session.commit()
+    player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
+    assert 'aria-label="Dungeon" hidden' in player and 'has-board-tools' not in player
 
 
 def test_dungeon_shapes_save_and_load_unchanged(shared):

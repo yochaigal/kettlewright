@@ -42,19 +42,31 @@ def drawing_value(value, *, stored_files=None, reuse_files=None):
     return drawing
 
 
-def protect_locked_elements(before, after):
-    """Players cannot move, delete or unlock objects locked by the Warden."""
+DUNGEON_PREFIX = 'dungeon-'  # The dungeon brush's shapes (whiteboard_dungeon.js): their ids say where they are.
+
+
+def dungeon_shape(element):
+    """A floor, wall or door of the dungeon brush: locked, never a picture."""
+    return str(element.get('id', '')).startswith(DUNGEON_PREFIX) and not element.get('fileId')
+
+
+def protect_locked_elements(before, after, dungeon=False):
+    """Players cannot move, delete or unlock objects locked by the Warden. When the Warden lets players draw the
+    dungeon (#547), its floors, walls and doors are theirs to change too; everything else locked stays the Warden's."""
     elements = {e['id']: e for e in after['elements']}
     ignored = {'version', 'versionNonce', 'updated'}
     clean = lambda e: {key: value for key, value in e.items() if key not in ignored}
+    free = lambda element: dungeon and dungeon_shape(element)
     for element in before['elements']:
+        if free(element) and (element['id'] not in elements or dungeon_shape(elements[element['id']])):
+            continue
         if element.get('locked') and (element['id'] not in elements or clean(element) != clean(elements[element['id']])):
             abort(400, 'Only the Warden can change locked map objects.')
         if element.get('locked') and element.get('fileId') and before['files'].get(element['fileId']) != after['files'].get(element['fileId']):
             abort(400, 'Only the Warden can change locked map images.')
     previous = {e['id']: e for e in before['elements']}
     for element in after['elements']:
-        if element.get('locked') and not previous.get(element['id'], {}).get('locked'):
+        if element.get('locked') and not previous.get(element['id'], {}).get('locked') and not free(element):
             abort(400, 'Only the Warden can lock map objects.')
     # Reset the canvas, or select all and delete, would wipe the board for everyone (#437).
     # Players can still delete their own drawings, just not everything at once.

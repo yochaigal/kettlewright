@@ -44,6 +44,8 @@ class Party(db.Model):
     calendar_nights = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     # Which calendar the party page shows (#147): '' the game system's (Cairn: Vald), 'days' a plain day count, 'off'.
     calendar_style = db.Column(db.String(8), nullable=False, default='', server_default='')
+    # Players may draw the dungeon on the whiteboard (#547) unless the Warden turns it off.
+    players_draw_dungeon = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
 
     @property
     def hirelings(self):

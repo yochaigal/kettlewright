@@ -152,7 +152,7 @@ def test_board_page_needs_a_valid_ticket_for_its_party(activity):
     # Discord's CSP: no inline script, nothing loaded from other sites.
     assert executable_scripts(html) == []
     assert not re.search(r'<(?:script|link)[^>]+(?:src|href)="https?://', html)
-    assert 'class=" in-activity"' in html
+    assert ' in-activity"' in html and 'warden-board' not in html
     # Dark mode before the first paint (#470): a file through the Activity's own static route, not inline.
     assert '<script src="/activity/static/src/js/maps/board_theme.js"></script>' in html
     assert client.get('/activity/static/src/js/maps/board_theme.js').status_code == 200

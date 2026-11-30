@@ -95,7 +95,7 @@ def shared_map_page(party_id, activity_token=None):
     from flask_wtf.csrf import generate_csrf
     target = _board_party(party_id)
     response = make_response(render_template('main/shared_map.html', party=target,
-        editing=True, warden=current_user.id == target.owner,
+        editing=True, warden=current_user.id == target.owner, players_dungeon=target.players_draw_dungeon,
         # Load map is off until there are maps worth loading (#438); WHITEBOARD_LOAD_MAP turns it back on.
         can_load_maps=current_user.id == target.owner and current_app.config.get('WHITEBOARD_LOAD_MAP', False),
         csrf_token=generate_csrf(), roll_form=FlaskForm(), activity_token=activity_token,
@@ -139,7 +139,7 @@ def shared_map_scene(party_id):
     if current_user.id != target.owner:
         from app.lib.whiteboard import protect_locked_elements
         try:
-            protect_locked_elements(state['drawing'], drawing)
+            protect_locked_elements(state['drawing'], drawing, dungeon=target.players_draw_dungeon)
         except BadRequest as error:
             # The player's page puts the board back as it was (#437).
             return _board_error('protected', error.description)
@@ -521,6 +521,25 @@ def shared_map_import(party_id):
     if not _board_write(target, saved, conditions, values):
         return _board_conflict()
     return _board_json(board_state(db.session.get(PartyMap, party_id)))
+
+
+@party.post('/party/<int:party_id>/shared-map/dungeon-drawing')
+@login_required
+def shared_map_dungeon_drawing(party_id):
+    """The Warden lets players draw the dungeon on the whiteboard, or not (#547). Players' open boards follow at once."""
+    target = _board_party(party_id, owner=True)
+    allowed = _board_data().get('allowed')
+    if not isinstance(allowed, bool):
+        return _board_error('invalid', 'Invalid allowed.')
+    target.players_draw_dungeon = allowed
+    db.session.commit()
+    from app import socketio
+    for user_id in party_recipient_ids(target):
+        try:
+            socketio.emit('board_dungeon_drawing', {'party_id': target.id, 'allowed': allowed}, room=f'user_{user_id}')
+        except Exception:
+            current_app.logger.exception('Unable to publish dungeon drawing')
+    return _board_json({'allowed': allowed})
 
 
 @party.route('/party/<int:party_id>/shared-map/fog', methods=['POST'])

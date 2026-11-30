@@ -29,7 +29,7 @@
   </script>
   {% endif %}
 </head>
-<body class="{{ 'warden-board' if warden }}{{ ' in-activity' if activity_token }}">
+<body class="{{ 'warden-board' if warden }}{{ ' has-board-tools' if warden or players_dungeon }}{{ ' in-activity' if activity_token }}">
   {# Dark mode before the first paint (#470): a blocking classic script, first thing in the body. #}
   <script src="{{ url_for('activity.static', filename='src/js/maps/board_theme.js') if activity_token else url_for('static', filename='src/js/maps/board_theme.js') }}"></script>
   {# The game system for the board's scripts (kettlewright.web); a data block, so allowed in the Activity too. #}
@@ -71,10 +71,10 @@
   </header>
   <div id="board-notices" aria-live="polite"></div>
   <div class="board-stage">
-  {% if warden %}
   {# Warden tools in the top island: grid dungeons (#439) on the left, Fog of War on the right. Excalidraw's own tools
-     move to a rail on the left (shared_map.css). shared_map.js finds these controls by ID and data attribute. #}
-  <section class="board-toolbar board-island" aria-label="{{ _('Warden tools') }}">
+     move to a rail on the left (shared_map.css). shared_map.js finds these controls by ID and data attribute.
+     Players see the dungeon tools alone while the Warden lets them draw the dungeon (#547). #}
+  <section class="board-toolbar board-island" aria-label="{{ _('Warden tools') if warden else _('Dungeon') }}"{% if not warden and not players_dungeon %} hidden{% endif %}>
     <div class="tool-group" role="group" aria-label="{{ _('Dungeon') }}">
       <span class="tool-group-label"><i class="fa-solid fa-dungeon" aria-hidden="true"></i> {{ _('Dungeon') }}</span>
       <span class="tool-segment">
@@ -87,13 +87,18 @@
         <summary class="tool-icon" aria-label="{{ _('Floor color') }}" title="{{ _('Floor color') }}"><span class="floor-swatch" id="dungeon-color-swatch" aria-hidden="true"></span></summary>
         <div class="tool-menu floor-colors" id="dungeon-colors" role="group" aria-label="{{ _('Floor color') }}"></div>
       </details>
+      {% if warden %}
       <details class="tool-more">
         <summary class="tool-icon" aria-label="{{ _('More dungeon actions') }}" title="{{ _('More dungeon actions') }}"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary>
         <div class="tool-menu">
+          {# Players may draw the dungeon too (#547); the Warden turns it off here. #}
+          <button type="button" id="dungeon-players" aria-pressed="{{ 'true' if players_dungeon else 'false' }}"><i class="fa-solid fa-users" aria-hidden="true"></i> {{ _('Players can draw the dungeon') }}<i class="fa-solid fa-check tool-check" aria-hidden="true"></i></button>
           <button type="button" id="dungeon-clear" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> {{ _('Clear dungeon') }}</button>
         </div>
       </details>
+      {% endif %}
     </div>
+    {% if warden %}
     <div class="tool-group" role="group" aria-label="{{ _('Fog of War') }}">
       <button type="button" id="fog-enabled" class="tool-switch" aria-pressed="false" title="{{ _('Turn Fog of War on or off for everyone') }}"><i class="fa-solid fa-smog" aria-hidden="true"></i> {{ _('Fog') }}</button>
       <span class="tool-segment">
@@ -116,8 +121,8 @@
     {# Hide (Discord feedback), like the dice roller; Warden tools in the top bar shows it again. #}
     <button type="button" id="board-tools-hide" class="board-panel-hide"
       title="{{ _('Hide Warden tools') }}" aria-label="{{ _('Hide Warden tools') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    {% endif %}
   </section>
-  {% endif %}
   <div id="editor"></div>
   </div>
   {# Roll results on screen (#385): yours and everyone's public rolls, over the board for a few seconds. #}
@@ -205,6 +210,8 @@
     'sheetsUrl': url_for('party.shared_map_sheets', party_id=party.id) if activity_token and has_character else none,
     'sceneUrl': url_for('party.shared_map_scene', party_id=party.id),
     'fogUrl': url_for('party.shared_map_fog', party_id=party.id),
+    'playersDungeon': players_dungeon,
+    'dungeonDrawingUrl': url_for('party.shared_map_dungeon_drawing', party_id=party.id) if warden else none,
     'sourcesUrl': url_for('party.shared_map_sources', party_id=party.id) if can_load_maps else none,
     'importUrl': url_for('party.shared_map_import', party_id=party.id) if can_load_maps else none,
     'libraryUrl': url_for('static', filename='vendor/excalidraw-libraries/'),
@@ -245,6 +252,7 @@
       'discardFog': _('Discard your unsaved fog changes?'),
       'confirmClearDungeon': _('Remove the whole dungeon for everyone in the party?'),
       'dungeonTooBig': _('This dungeon is too big: a whiteboard holds up to 2000 shapes.'),
+      'dungeonDrawingFailed': _('Unable to save this setting. Please try again.'),
       'floorColors': {'stone': pgettext('floor color', 'Stone'), 'slate': pgettext('floor color', 'Slate'),
         'sand': pgettext('floor color', 'Sand'), 'wood': pgettext('floor color', 'Wood'),
         'moss': pgettext('floor color', 'Moss'), 'water': pgettext('floor color', 'Water'),

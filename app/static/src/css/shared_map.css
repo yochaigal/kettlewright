@@ -49,34 +49,34 @@ body.dark-mode .floor-swatch { filter: invert(93%) hue-rotate(180deg); border-co
 .board-island .floor-colors button { gap: 8px; }
 .board-island .floor-colors button[aria-pressed="true"] { font-weight: 600; }
 /* Excalidraw's drawing tools and laser as a vertical rail below its menu button (Warden only). */
-body.warden-board .excalidraw .App-menu_top .shapes-section { position: absolute; top: 64px; left: 0; }
+body.has-board-tools .excalidraw .App-menu_top .shapes-section { position: absolute; top: 64px; left: 0; }
 /* The laser pointer island stays beside the top of the rail. */
-body.warden-board .excalidraw .App-toolbar-container { align-items: start; gap: 8px; }
-body.warden-board .excalidraw .App-toolbar-container > .Island:not(.App-toolbar) { align-self: start !important; }
-body.warden-board .excalidraw .App-toolbar .Stack_horizontal { grid-auto-flow: row; }
+body.has-board-tools .excalidraw .App-toolbar-container { align-items: start; gap: 8px; }
+body.has-board-tools .excalidraw .App-toolbar-container > .Island:not(.App-toolbar) { align-self: start !important; }
+body.has-board-tools .excalidraw .App-toolbar .Stack_horizontal { grid-auto-flow: row; }
 /* With the tools out of Excalidraw's top grid, keep Tokens and Library in its right column. */
-body.warden-board .excalidraw .App-menu_top .layer-ui__wrapper__top-right { grid-column: 3; }
-body.warden-board .excalidraw .App-toolbar__divider { width: 24px; height: 1px; margin: 4px 0; }
-body.warden-board .excalidraw .HintViewer { display: none; }
+body.has-board-tools .excalidraw .App-menu_top .layer-ui__wrapper__top-right { grid-column: 3; }
+body.has-board-tools .excalidraw .App-toolbar__divider { width: 24px; height: 1px; margin: 4px 0; }
+body.has-board-tools .excalidraw .HintViewer { display: none; }
 /* More tools (#496): Excalidraw opens it under its toolbar, right-aligned, which on the rail is off screen to the
    left. Open it beside the rail instead, level with the bottom of the rail where its button is. */
-body.warden-board .excalidraw .App-toolbar__extra-tools-dropdown { top: auto; bottom: 0; left: calc(100% + 8px); right: auto; margin-top: 0; }
+body.has-board-tools .excalidraw .App-toolbar__extra-tools-dropdown { top: auto; bottom: 0; left: calc(100% + 8px); right: auto; margin-top: 0; }
 /* The selected shape's properties (opacity, layers, actions) open beside the rail and laser, not under them. */
-body.warden-board .excalidraw .App-menu__left { margin-left: 100px; }
+body.has-board-tools .excalidraw .App-menu__left { margin-left: 100px; }
 /* Zoom and undo beside the rail, not under it on a short screen. */
-body.warden-board .excalidraw .layer-ui__wrapper__footer-left { margin-left: 64px; }
+body.has-board-tools .excalidraw .layer-ui__wrapper__footer-left { margin-left: 64px; }
 /* Narrow screens use Excalidraw's mobile layout; keep the Warden tools as a row above the board. */
 @media (max-width: 900px) {
   .board-stage { flex-direction: column; }
   .board-island { position: static; transform: none; max-width: none; flex-wrap: wrap; border-radius: 0; box-shadow: none;
     border-bottom: 1px solid var(--board-border); }
-  body.warden-board .excalidraw .App-menu_top .shapes-section { position: static; }
-  body.warden-board .excalidraw .App-toolbar .Stack_horizontal { grid-auto-flow: column; }
-  body.warden-board .excalidraw .App-toolbar__divider { width: 1px; height: 24px; margin: 0; }
-  body.warden-board .excalidraw .HintViewer { display: revert; }
-  body.warden-board .excalidraw .App-menu__left { margin-left: 0; }
-  body.warden-board .excalidraw .layer-ui__wrapper__footer-left { margin-left: 0; }
-  body.warden-board .excalidraw .App-toolbar__extra-tools-dropdown { top: 100%; bottom: auto; left: auto; right: 0; margin-top: .375rem; }
+  body.has-board-tools .excalidraw .App-menu_top .shapes-section { position: static; }
+  body.has-board-tools .excalidraw .App-toolbar .Stack_horizontal { grid-auto-flow: column; }
+  body.has-board-tools .excalidraw .App-toolbar__divider { width: 1px; height: 24px; margin: 0; }
+  body.has-board-tools .excalidraw .HintViewer { display: revert; }
+  body.has-board-tools .excalidraw .App-menu__left { margin-left: 0; }
+  body.has-board-tools .excalidraw .layer-ui__wrapper__footer-left { margin-left: 0; }
+  body.has-board-tools .excalidraw .App-toolbar__extra-tools-dropdown { top: 100%; bottom: auto; left: auto; right: 0; margin-top: .375rem; }
 }
 #fog-status { font-size: 12px; }
 #board-notices:empty { display: none; }
@@ -369,3 +369,8 @@ body.dark-mode .board-roll-osd-item { background: #e8e2d3f0; color: #141414; }
   .board-roll-die .die-icon + .die-icon { margin-left: -9px; }
   .board-roll-osd { bottom: 150px; }
 }
+
+/* The Warden's switch for players drawing the dungeon (#547): a check while it's on. */
+#dungeon-players .tool-check { margin-left: auto; visibility: hidden; }
+#dungeon-players[aria-pressed="true"] .tool-check { visibility: visible; }
+.board-toolbar[hidden] { display: none; }
