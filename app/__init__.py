@@ -203,6 +203,10 @@ def create_app():
     from app.blueprints.campaigns import campaigns
     app.register_blueprint(campaigns)
 
+    # The adventure database's page for creators (#559).
+    from .blueprints.adventures import adventures
+    app.register_blueprint(adventures)
+
     from .socket_events import register_socket_events
     register_socket_events(socketio)
     

@@ -51925,6 +51925,244 @@ msgstr "Tiradas"
 msgid "The rolls of %(system)s."
 msgstr "Las tiradas de %(system)s."
 
+#. The adventure database page for creators (#559)
+msgid "CC-BY 4.0"
+msgstr "CC-BY 4.0"
+
+msgid "CC-BY-SA 4.0"
+msgstr "CC-BY-SA 4.0"
+
+msgid "CC0 (public domain)"
+msgstr "CC0 (dominio público)"
+
+msgid "Another open license"
+msgstr "Otra licencia abierta"
+
+msgid "All rights reserved (sold elsewhere)"
+msgstr "Todos los derechos reservados (a la venta en otro sitio)"
+
+msgid "Adventure title"
+msgstr "Título de la aventura"
+
+msgid "Author or publisher"
+msgstr "Autor o editorial"
+
+msgid "Contact email"
+msgstr "Correo de contacto"
+
+msgid "What is it about?"
+msgstr "¿De qué trata?"
+
+msgid "License"
+msgstr "Licencia"
+
+msgid "Free or paid"
+msgstr "Gratuita o de pago"
+
+msgid "Free"
+msgstr "Gratuita"
+
+msgid "Paid"
+msgstr "De pago"
+
+msgid "Where to get it"
+msgstr "Dónde conseguirla"
+
+msgid "Anything else for us?"
+msgstr "¿Algo más que debamos saber?"
+
+msgid "You have sent several adventures today. Please try again tomorrow."
+msgstr "Hoy ya has enviado varias aventuras. Vuelve a intentarlo mañana."
+
+msgid "Thank you! We will read about %(title)s and write to you at %(contact)s."
+msgstr "¡Gracias! Leeremos sobre %(title)s y te escribiremos a %(contact)s."
+
+msgid "Adventure database"
+msgstr "Base de datos de aventuras"
+
+msgid "Wrote an adventure? %(link)s: how to format it for Kettlewright, free or paid, and how to offer it."
+msgstr "¿Has escrito una aventura? %(link)s: cómo darle formato para Kettlewright, gratuita o de pago, y cómo ofrecerla."
+
+msgid "Share it with every Warden"
+msgstr "Compártela con todos los Guardianes"
+
+msgid "Write an adventure for the database"
+msgstr "Escribe una aventura para la base de datos"
+
+msgid "Fix these before sharing %(name)s:"
+msgstr "Corrige esto antes de compartir %(name)s:"
+
+msgid "%(name)s reads well."
+msgstr "%(name)s se lee bien."
+
+msgid "Worth a look:"
+msgstr "Conviene revisar:"
+
+msgid "Offer your adventure"
+msgstr "Ofrece tu aventura"
+
+msgid "Submissions"
+msgstr "Envíos"
+
+msgid "What we look for"
+msgstr "Qué buscamos"
+
+msgid "Example module (ZIP)"
+msgstr "Módulo de ejemplo (ZIP)"
+
+msgid "One front page, and a folder for each part:"
+msgstr "Una portada y una carpeta para cada parte:"
+
+msgid "a map with its points and paths"
+msgstr "un mapa con sus puntos y caminos"
+
+msgid "items to give the party"
+msgstr "objetos para el grupo"
+
+msgid "A village built around an old stone bridge."
+msgstr "Una aldea construida en torno a un viejo puente de piedra."
+
+msgid "Ask [[Mara the Ferryman]] about the bell before travelling to [[The Sunken Abbey]]."
+msgstr "Pregunta a [[Mara the Ferryman]] por la campana antes de viajar a [[The Sunken Abbey]]."
+
+msgid "The full format reference"
+msgstr "La referencia completa del formato"
+
+msgid "Adventure files"
+msgstr "Archivos de la aventura"
+
+msgid "%(login)s to check your files."
+msgstr "%(login)s para comprobar tus archivos."
+
+msgid "Log in"
+msgstr "Inicia sesión"
+
+msgid "Mark as read"
+msgstr "Marcar como leída"
+
+msgid "Mark as new"
+msgstr "Marcar como nueva"
+
+msgctxt "submission"
+msgid "New"
+msgstr "Nueva"
+
+msgctxt "submission"
+msgid "Read"
+msgstr "Leída"
+
+msgid "Share your adventure with every Warden"
+msgstr "Comparte tu aventura con todos los Guardianes"
+
+msgid "Wardens add it to a campaign in one click: locations, characters, maps and items, ready to run."
+msgstr "Los Guardianes la añaden a una campaña con un clic: lugares, personajes, mapas y objetos, lista para jugar."
+
+msgid "Get the example"
+msgstr "Descarga el ejemplo"
+
+msgid "How it works"
+msgstr "Cómo funciona"
+
+msgid "Build it in Kettlewright and export it, or write Markdown files."
+msgstr "Créala en Kettlewright y expórtala, o escribe archivos Markdown."
+
+msgid "Upload the ZIP here and see what Kettlewright reads."
+msgstr "Sube aquí el ZIP y mira lo que lee Kettlewright."
+
+msgid "Free: we bundle it. Paid: sell it on itch.io or DriveThruRPG."
+msgstr "Gratuita: la incluimos. De pago: véndela en itch.io o DriveThruRPG."
+
+msgid "Tell us about it. We read every one and write back."
+msgstr "Cuéntanos sobre ella. Las leemos todas y respondemos."
+
+msgid "An adventure is a module: a front page, articles (places, characters, dungeons…), maps, backgrounds and items. Two ways to make one:"
+msgstr "Una aventura es un módulo: una portada, artículos (lugares, personajes, mazmorras…), mapas, trasfondos y objetos. Dos formas de crearla:"
+
+msgid "Build it in Kettlewright"
+msgstr "Créala en Kettlewright"
+
+msgid "Easiest"
+msgstr "Lo más fácil"
+
+msgid "Create a campaign and a module, write and draw it here, then choose Export on the module’s card. The ZIP is ready."
+msgstr "Crea una campaña y un módulo, escríbelo y dibújalo aquí, y elige Exportar en la tarjeta del módulo. El ZIP queda listo."
+
+msgid "Write the files yourself"
+msgstr "Escribe tú los archivos"
+
+msgid "Plain Markdown in any text editor, one folder, packed as a ZIP. Start from the example and replace its files."
+msgstr "Markdown sencillo en cualquier editor de texto, una carpeta, empaquetada en un ZIP. Parte del ejemplo y sustituye sus archivos."
+
+msgid "What the files look like"
+msgstr "Cómo son los archivos"
+
+msgid "Each file starts with a short header that names it. An article:"
+msgstr "Cada archivo empieza con una cabecera breve que le da nombre. Un artículo:"
+
+msgid "Link articles with [[Title]]."
+msgstr "Enlaza artículos con [[Título]]."
+
+msgid "Pictures are links to images on the web; they don’t go in the ZIP."
+msgstr "Las imágenes son enlaces a imágenes en la web; no van dentro del ZIP."
+
+msgid "Players only see what the Warden reveals, so secrets can stay in the articles."
+msgstr "Los jugadores solo ven lo que el Guardián revela, así que los secretos pueden quedarse en los artículos."
+
+msgid "Upload the ZIP (or one Markdown file) to see what Kettlewright reads in it, and fix any error. Nothing is saved."
+msgstr "Sube el ZIP (o un archivo Markdown) para ver lo que Kettlewright lee en él y corregir cualquier error. No se guarda nada."
+
+msgid "Under an open license: CC-BY, CC-BY-SA or CC0."
+msgstr "Con licencia abierta: CC-BY, CC-BY-SA o CC0."
+
+msgid "Bundled in the Modules Marketplace of every campaign."
+msgstr "Incluida en el Mercado de módulos de cada campaña."
+
+msgid "Credited to you, with a link to your page."
+msgstr "Con tu crédito y un enlace a tu página."
+
+msgid "Sell it on itch.io or DriveThruRPG, as you do now."
+msgstr "Véndela en itch.io o DriveThruRPG, como ya haces."
+
+msgid "Add the ZIP as a download, beside the PDF."
+msgstr "Añade el ZIP como descarga, junto al PDF."
+
+msgid "Buyers upload it in a campaign: Modules Marketplace → “Have your own module?”."
+msgstr "Los compradores lo suben en una campaña: Mercado de módulos → «¿Tienes tu propio módulo?»."
+
+msgid "We can list it here, with a link to your store page."
+msgstr "Podemos incluirla aquí, con un enlace a tu página de la tienda."
+
+msgid "A complete adventure a Warden can run."
+msgstr "Una aventura completa que un Guardián pueda dirigir."
+
+msgid "Your own work, or work you may share; credit art and contributors."
+msgstr "Obra tuya, u obra que puedas compartir; acredita el arte y a los colaboradores."
+
+msgid "Files that pass the check without errors."
+msgstr "Archivos que pasen la comprobación sin errores."
+
+msgid "Fit for a shared table: nothing hateful or harassing."
+msgstr "Apta para una mesa compartida: nada de odio ni acoso."
+
+msgid "We read every one and write back."
+msgstr "Las leemos todas y respondemos."
+
+msgid "Your page, a store page, or a shared folder."
+msgstr "Tu página, una página de tienda o una carpeta compartida."
+
+msgid "An account lets you check your files and send your adventure."
+msgstr "Con una cuenta puedes comprobar tus archivos y enviar tu aventura."
+
+msgid "Sign up"
+msgstr "Regístrate"
+
+msgid "Already in the database"
+msgstr "Ya en la base de datos"
+
+#. The adventure database page: checking an adventure's files (#559)
+msgctxt "adventure step"
+msgid "Check"
+msgstr "Comprobar"
 #. The party calendar (#147): the Vald calendar (Cairn Warden's Guide, CC BY-SA 4.0) and its small joys
 msgctxt "vald calendar"
 msgid "Market Day"

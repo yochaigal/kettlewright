@@ -1,0 +1,197 @@
+{% extends "base.html" %} {% block content %}
+{# The adventure database's public page for creators (#559). Read at a glance: what it is, the four steps, then each
+   step in detail (the file format folded away), free or paid, and the form. Anyone may read it; checking files and
+   submitting need an account. #}
+<div class="body-container adventures-page">
+
+  <header class="adventures-hero">
+    <p class="adventures-kicker">{{ _('Adventure database') }}</p>
+    <h1>{{ _('Share your adventure with every Warden') }}</h1>
+    <p class="adventures-lead">{{ _('Wardens add it to a campaign in one click: locations, characters, maps and items, ready to run.') }}</p>
+    <div class="adventures-cta">
+      <a class="button is-primary" href="#submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ _('Offer your adventure') }}</a>
+      <a class="button" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Get the example') }}</a>
+      {% if is_admin %}<a class="button" href="{{ url_for('adventures.submissions') }}"><i class="fa-solid fa-inbox" aria-hidden="true"></i> {{ _('Submissions') }}</a>{% endif %}
+    </div>
+  </header>
+
+  <section class="adventures-section" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">{{ _('How it works') }}</h2>
+    <ol class="adventures-steps-cards">
+      <li><a href="#write">
+        <span class="adventures-step-number">1</span><i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
+        <strong>{{ _('Write') }}</strong>
+        <span>{{ _('Build it in Kettlewright and export it, or write Markdown files.') }}</span></a></li>
+      <li><a href="#check-files">
+        <span class="adventures-step-number">2</span><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <strong>{{ pgettext('adventure step', 'Check') }}</strong>
+        <span>{{ _('Upload the ZIP here and see what Kettlewright reads.') }}</span></a></li>
+      <li><a href="#pricing">
+        <span class="adventures-step-number">3</span><i class="fa-solid fa-tag" aria-hidden="true"></i>
+        <strong>{{ _('Free or paid') }}</strong>
+        <span>{{ _('Free: we bundle it. Paid: sell it on itch.io or DriveThruRPG.') }}</span></a></li>
+      <li><a href="#submit">
+        <span class="adventures-step-number">4</span><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+        <strong>{{ _('Send') }}</strong>
+        <span>{{ _('Tell us about it. We read every one and write back.') }}</span></a></li>
+    </ol>
+  </section>
+
+  <section class="adventures-section" id="write" aria-labelledby="write-title">
+    <h2 id="write-title"><span class="adventures-step-number">1</span> {{ _('Write') }}</h2>
+    <p>{{ _('An adventure is a module: a front page, articles (places, characters, dungeons…), maps, backgrounds and items. Two ways to make one:') }}</p>
+    <div class="adventures-options">
+      <div class="adventures-card">
+        <i class="fa-solid fa-wand-magic-sparkles adventures-card-icon" aria-hidden="true"></i>
+        <h3>{{ _('Build it in Kettlewright') }} <span class="adventures-badge">{{ _('Easiest') }}</span></h3>
+        <p>{{ _('Create a campaign and a module, write and draw it here, then choose Export on the module’s card. The ZIP is ready.') }}</p>
+      </div>
+      <div class="adventures-card">
+        <i class="fa-solid fa-file-lines adventures-card-icon" aria-hidden="true"></i>
+        <h3>{{ _('Write the files yourself') }}</h3>
+        <p>{{ _('Plain Markdown in any text editor, one folder, packed as a ZIP. Start from the example and replace its files.') }}</p>
+        <a class="kw-chip" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Example module (ZIP)') }}</a>
+      </div>
+    </div>
+    <details class="adventures-details">
+      <summary>{{ _('What the files look like') }}</summary>
+      <p>{{ _('One front page, and a folder for each part:') }}</p>
+<pre class="adventures-code"><code>module.md                     type: Module       {{ _('the front page') }}
+articles/alderbridge.md       type: Settlement   {{ _('any article type') }}
+articles/mara-the-ferryman.md type: NPC
+maps/the-ashen-marches.md     type: Map          {{ _('a map with its points and paths') }}
+backgrounds/tidewatcher.md    type: Background   {{ _('character options') }}
+items/relics.md               type: Items        {{ _('items to give the party') }}</code></pre>
+      <p>{{ _('Each file starts with a short header that names it. An article:') }}</p>
+<pre class="adventures-code"><code>---
+layout: default
+id: article-0001
+title: Alderbridge
+type: Settlement
+---
+{{ _('A village built around an old stone bridge.') }}
+
+{{ _('Ask [[Mara the Ferryman]] about the bell before travelling to [[The Sunken Abbey]].') }}</code></pre>
+      <ul class="adventures-list">
+        <li>{{ _('Link articles with [[Title]].') }}</li>
+        <li>{{ _('Pictures are links to images on the web; they don’t go in the ZIP.') }}</li>
+        <li>{{ _('Players only see what the Warden reveals, so secrets can stay in the articles.') }}</li>
+      </ul>
+      <p><a href="https://github.com/yochaigal/kettlewright/blob/main/docs/module-format.md" target="_blank" rel="noopener">{{ _('The full format reference') }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></p>
+    </details>
+  </section>
+
+  <section class="adventures-section" id="check-files" aria-labelledby="check-title">
+    <h2 id="check-title"><span class="adventures-step-number">2</span> {{ pgettext('adventure step', 'Check') }}</h2>
+    <div class="adventures-card adventures-check-card">
+      <p>{{ _('Upload the ZIP (or one Markdown file) to see what Kettlewright reads in it, and fix any error. Nothing is saved.') }}</p>
+      {% if current_user.is_authenticated %}
+      <form class="adventures-check" method="post" action="{{ url_for('adventures.check_files') }}" enctype="multipart/form-data"
+            hx-post="{{ url_for('adventures.check_files') }}" hx-encoding="multipart/form-data" hx-target="#adventures-check-result" hx-swap="innerHTML">
+        {{ check_form.csrf_token }}
+        <input type="file" name="archive" accept=".md,.zip,.tar,.tgz,.tar.gz" required aria-label="{{ _('Adventure files') }}">
+        <button type="submit" class="button"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> {{ pgettext('adventure step', 'Check') }}</button>
+      </form>
+      <div id="adventures-check-result" aria-live="polite">{% if check %}{% include 'adventures/check_result.html' %}{% endif %}</div>
+      {% else %}
+      <p class="adventures-signin">{{ _('%(login)s to check your files.', login=('<a href="%s">%s</a>'|format(url_for('auth.login'), _('Log in')))|safe) }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="adventures-section" id="pricing" aria-labelledby="pricing-title">
+    <h2 id="pricing-title"><span class="adventures-step-number">3</span> {{ _('Free or paid') }}</h2>
+    <div class="adventures-options">
+      <div class="adventures-card">
+        <i class="fa-solid fa-gift adventures-card-icon" aria-hidden="true"></i>
+        <h3>{{ _('Free') }}</h3>
+        <ul class="adventures-checklist">
+          <li>{{ _('Under an open license: CC-BY, CC-BY-SA or CC0.') }}</li>
+          <li>{{ _('Bundled in the Modules Marketplace of every campaign.') }}</li>
+          <li>{{ _('Credited to you, with a link to your page.') }}</li>
+        </ul>
+      </div>
+      <div class="adventures-card">
+        <i class="fa-solid fa-store adventures-card-icon" aria-hidden="true"></i>
+        <h3>{{ _('Paid') }}</h3>
+        <ul class="adventures-checklist">
+          <li>{{ _('Sell it on itch.io or DriveThruRPG, as you do now.') }}</li>
+          <li>{{ _('Add the ZIP as a download, beside the PDF.') }}</li>
+          <li>{{ _('Buyers upload it in a campaign: Modules Marketplace → “Have your own module?”.') }}</li>
+          <li>{{ _('We can list it here, with a link to your store page.') }}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="adventures-section" id="submit" aria-labelledby="submit-title">
+    <h2 id="submit-title"><span class="adventures-step-number">4</span> {{ _('Send') }}</h2>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="adventures-flash is-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    <div class="adventures-submit">
+      <div class="adventures-card adventures-look-for">
+        <h3>{{ _('What we look for') }}</h3>
+        <ul class="adventures-checklist">
+          <li>{{ _('A complete adventure a Warden can run.') }}</li>
+          <li>{{ _('Your own work, or work you may share; credit art and contributors.') }}</li>
+          <li>{{ _('Files that pass the check without errors.') }}</li>
+          <li>{{ _('Fit for a shared table: nothing hateful or harassing.') }}</li>
+        </ul>
+        <p class="adventures-meta">{{ _('We read every one and write back.') }}</p>
+      </div>
+      {% if current_user.is_authenticated %}
+      <form class="adventures-card adventures-form" method="post" action="{{ url_for('adventures.submit') }}" novalidate data-no-markdown>
+        {{ form.csrf_token }}
+        <div class="adventures-row">
+          {% for field in [form.title, form.author] %}
+          <label>{{ field.label.text }} {{ field(maxlength=200, required=true) }}
+            {% for error in field.errors %}<small class="adventures-error">{{ error }}</small>{% endfor %}</label>
+          {% endfor %}
+        </div>
+        <label>{{ form.description.label.text }} {{ form.description(rows=3, maxlength=2000, required=true) }}
+          {% for error in form.description.errors %}<small class="adventures-error">{{ error }}</small>{% endfor %}</label>
+        <label>{{ form.link.label.text }} {{ form.link(type='url', placeholder='https://', maxlength=500, required=true) }}
+          <small class="adventures-hint">{{ _('Your page, a store page, or a shared folder.') }}</small>
+          {% for error in form.link.errors %}<small class="adventures-error">{{ error }}</small>{% endfor %}</label>
+        <div class="adventures-row">
+          <label>{{ form.license.label.text }} {{ form.license() }}</label>
+          <fieldset class="adventures-pricing">
+            <legend>{{ form.pricing.label.text }}</legend>
+            {% for option in form.pricing %}<label class="adventures-choice">{{ option() }} {{ option.label.text }}</label>{% endfor %}
+          </fieldset>
+        </div>
+        <label>{{ form.contact.label.text }} {{ form.contact(maxlength=200, required=true) }}
+          {% for error in form.contact.errors %}<small class="adventures-error">{{ error }}</small>{% endfor %}</label>
+        <label>{{ form.notes.label.text }} <span class="adventures-hint">({{ _('optional') }})</span> {{ form.notes(rows=2, maxlength=2000) }}</label>
+        <button type="submit" class="button is-primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ _('Send') }}</button>
+      </form>
+      {% else %}
+      <div class="adventures-card adventures-signin-card">
+        <i class="fa-solid fa-user-pen adventures-card-icon" aria-hidden="true"></i>
+        <p>{{ _('An account lets you check your files and send your adventure.') }}</p>
+        <div class="adventures-cta">
+          <a class="button is-primary" href="{{ url_for('auth.signup') }}">{{ _('Sign up') }}</a>
+          <a class="button" href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="adventures-section" id="about" aria-labelledby="about-title">
+    <h2 id="about-title">{{ _('Already in the database') }}</h2>
+    <ul class="adventures-listed">
+      {% for card in listed %}
+      <li>
+        <a href="{{ card.url }}" target="_blank" rel="noopener" class="adventures-listed-card">
+          <span class="marketplace-cover">{% if card.cover %}<img src="{{ card.cover }}" alt="" loading="lazy">{% else %}<span class="campaign-card-placeholder">{{ card.title[:1] }}</span>{% endif %}</span>
+          <strong>{{ card.title }}</strong>
+          <span class="adventures-meta">{{ card.author }} · {{ card.license }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

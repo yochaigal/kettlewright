@@ -1,0 +1,18 @@
+{# What a check of an adventure's files found (#559): its parts, and any error or warning. Nothing was saved. #}
+<div class="adventures-check-result{% if check.errors %} has-errors{% endif %}">
+  {% if check.errors %}
+  <p><strong><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ _('Fix these before sharing %(name)s:', name=check.name) }}</strong></p>
+  <ul>{% for error in check.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  {% else %}
+  <p><strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ _('%(name)s reads well.', name=check.title or check.name) }}</strong></p>
+  {% endif %}
+  {% if check.counts %}
+  <p class="adventures-counts">
+    {{ _('Articles') }}: {{ check.counts.articles }} · {{ _('Maps') }}: {{ check.counts.maps }} · {{ _('Backgrounds') }}: {{ check.counts.backgrounds }} · {{ _('Items') }}: {{ check.counts['items'] }}
+  </p>
+  {% endif %}
+  {% if check.warnings %}
+  <p><strong>{{ _('Worth a look:') }}</strong></p>
+  <ul class="adventures-warnings">{% for warning in check.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
