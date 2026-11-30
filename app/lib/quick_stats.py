@@ -26,12 +26,12 @@ def save_current_stat(character):
         value = int(request.form['value'])
     except (KeyError, TypeError, ValueError):
         abort(400)
-    # Within the stat's bounds (kettlewright): its maximum on the sheet, or -3..+3 for a Mörk Borg ability.
+    # Within the stat's bounds (kettlewright): its maximum on the sheet, or -3..+3 for a modifier.
     lowest, highest = system().stat_bounds(field, character.get_stat(field + '_max', 0) or 0)
     if not lowest <= value <= highest:
         return jsonify(error=out_of_bounds(lowest, highest)), 400
     character.set_stat(field, value)
-    character.apply_thresholds()  # A stat that reaches a condition (Mörk Borg's Broken at 0 HP) switches it on.
+    character.apply_thresholds()  # A stat that reaches a condition (Down at 0 HP) switches it on.
     db.session.commit()
     return '', 204
 

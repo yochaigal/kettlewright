@@ -65,6 +65,9 @@ class Character(SystemStats, db.Model):
     scar_effects = db.Column(db.Text, nullable=False, default='[]', server_default='[]')
     # Stats of the game system that have no column of their own (#487; see game_stats.py).
     system_stats = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
+    # The game system's creation choices and the sheet's lists (kettlewright, #487): JSON, see app/lib/sheet_lists.py.
+    system_choices = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
+    sheet_lists = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
     party_code = db.Column(db.String(64))
     party_id = db.Column(db.Integer)
     edition = db.Column(db.String(16), nullable=False, default=EDITION_SECOND, server_default=EDITION_SECOND)
@@ -99,7 +102,7 @@ class Character(SystemStats, db.Model):
         return [system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions(), self.mainCapacity()),
                 self.hp_max]
 
-    # The main inventory's size: its container's slots, or from a stat (kettlewright: Mörk Borg's Strength + 8).
+    # The main inventory's size: its container's slots, or from a stat (kettlewright: Strength + 8).
     def mainCapacity(self):
         rules = system()
         stats = {stat.key: self.get_stat(stat.key) for stat in rules.stats} if rules.inventory.capacity_from else None
@@ -109,13 +112,15 @@ class Character(SystemStats, db.Model):
     def overburdened(self):
         return self.occupiedMainSlots() >= self.mainCapacity()
 
-    # Carrying more than it can (Mörk Borg: tests of Strength and Agility are harder).
+    # Carrying more than it can (kettlewright: some tests are harder).
     def overloaded(self):
         return self.occupiedMainSlots() > self.mainCapacity()
 
     # Armor from the items carried, up to the system's maximum.
     def armorValue(self):
-        return system().armor_value(json.loads(self.items or '[]'))
+        rules = system()  # An armor class reads a stat's modifier (DEX, kettlewright).
+        stats = {stat.key: self.get_stat(stat.key) for stat in rules.stats} if rules.armor.base_stat else None
+        return rules.armor_value(json.loads(self.items or '[]'), stats=stats)
 
     # Slots used in the main inventory, coins included (#507).
     def occupiedMainSlots(self):
@@ -124,6 +129,35 @@ class Character(SystemStats, db.Model):
     # Free slots in the main inventory; extra containers have their own capacity.
     def freeMainSlots(self):
         return max(0, self.mainCapacity() - self.occupiedMainSlots())
+
+    # The game system's creation choices made ({'class': 'fighter'}) and the sheet's lists (kettlewright, #487).
+    def choices(self):
+        return system().choices_made(_json_dict(self.system_choices))
+
+    def set_choices(self, choices):
+        self.system_choices = json.dumps(system().choices_made(choices), sort_keys=True)
+
+    def choice_labels(self):
+        return system().choice_labels(self.choices())
+
+    def lists(self):
+        """{list key: [entry, ...]} for the system's lists; an entry: {'id', 'name', 'note', 'uses', 'uses_max',
+        'stat', 'lost'}."""
+        data = _json_dict(self.sheet_lists)
+        return {entry.key: [e for e in data.get(entry.key, []) if isinstance(e, dict)] for entry in system().sheet_lists}
+
+    def save_lists(self, lists):
+        self.sheet_lists = json.dumps(lists, sort_keys=True)
+
+    def restore_lists(self):
+        """A rest: lost entries come back and uses refill (kettlewright: Rest.restores)."""
+        lists = self.lists()
+        for entries in lists.values():
+            for entry in entries:
+                entry['lost'] = False
+                if entry.get('uses_max') is not None:
+                    entry['uses'] = entry['uses_max']
+        self.save_lists(lists)
 
     # The exported sheet as a dictionary; JSON and Markdown exports both use it.
     def export_data(self):
@@ -137,8 +171,18 @@ class Character(SystemStats, db.Model):
         data['containers'] = json.loads(self.containers or '[]')
         data['armor'] = self.armorValue()
         data['pets'] = [pet.export() for pet in self.pets]
+        data['system_choices'] = self.choices()
+        data['sheet_lists'] = self.lists()
         return data
 
     # Serialize object to JSON
     def toJSON(self):
         return json.dumps(self.export_data(), indent=4, sort_keys=True)
+
+
+def _json_dict(text):
+    try:
+        data = json.loads(text or '{}')
+    except (TypeError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}

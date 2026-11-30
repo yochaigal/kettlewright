@@ -14,8 +14,11 @@ const PLAIN = {
   attributes: [],
   conditions: [],
   inventory: {main_slots: 10, sizes: [], gold_slot_from: null, full_means_zero_hp: false, capacity_from: null,
-              overload_penalty: []},
-  armor: {tags: [], maximum: null, needs_activating: [], shown: []},
+              overload_penalty: [], capacity_minimum: 0, coins_per_slot: null, coins_free: 0},
+  armor: {tags: [], maximum: null, needs_activating: [], shown: [], base: null, base_stat: null, sets: []},
+  score_modifiers: [],
+  creation_choices: [],
+  attack: null,
   save: {die: 20, under: true, target: null, targets: []},
   features: [],
   weak_die: null,
@@ -123,7 +126,7 @@ export function mainSlots() {
 // container's slots, else the system's default (Inventory.main_capacity).
 export const mainCapacity = rule('mainCapacity', (containers, stats = null) => {
   const from = gameSystem().inventory.capacity_from;
-  if (from && stats) return Math.max(0, (Number(stats[from[0]]) || 0) + from[1]);
+  if (from && stats) return Math.max(0, gameSystem().inventory.capacity_minimum || 0, (Number(stats[from[0]]) || 0) + from[1]);
   const main = (containers || []).find(container => container.id === 0);
   return main ? Number(main.slots) : mainSlots();
 }, 2);
@@ -143,9 +146,16 @@ export const itemSize = rule('itemSize', (item) => {
   return size ? size[1] : 1;
 });
 
+// The slots coins take (Inventory.coin_slots): one from gold_slot_from, or one per coins_per_slot after coins_free.
+export function coinSlots(gold) {
+  const {gold_slot_from: from, coins_per_slot: per, coins_free: free = 0} = gameSystem().inventory;
+  const coins = Number(gold) || 0;
+  if (per) return Math.ceil(Math.max(0, coins - free) / per);
+  return from != null && coins >= from ? 1 : 0;
+}
+
 export function coinsTakeASlot(gold) {
-  const from = gameSystem().inventory.gold_slot_from;
-  return from != null && (Number(gold) || 0) >= from;
+  return coinSlots(gold) > 0;
 }
 
 // Slots the items in a container (the main inventory, 0, by default) take; items without tags take none, as the
@@ -157,7 +167,7 @@ export function slotsUsed(items, containerId = 0) {
 
 // The main inventory's slots in use, coins included (Inventory.occupied_main_slots).
 export function occupiedMainSlots(items, gold = 0) {
-  return (coinsTakeASlot(gold) ? 1 : 0) + (items || []).filter(item => item.location === 0)
+  return coinSlots(gold) + (items || []).filter(item => item.location === 0)
     .reduce((total, item) => total + itemSize(item), 0);
 }
 
@@ -197,11 +207,27 @@ export const itemArmor = rule('itemArmor', (item) => {
   return armor.tags.filter(([tag]) => tags.includes(tag)).reduce((total, [, value]) => total + value, 0);
 });
 
-export function armorValue(items, base = 0) {
-  const total = (Number(base) || 0) + (items || []).reduce((sum, item) => sum + itemArmor(item), 0);
-  const maximum = gameSystem().armor.maximum;
-  return maximum == null ? total : Math.min(maximum, total);
-}
+// Armor (GameSystem.armor_value): the tags' sum up to a maximum, or an armor class: the armor worn (or the base),
+// plus its stat's modifier from the stats given ({key: value}), plus the other armor tags.
+export const armorValue = rule('armorValue', (items, base = 0, stats = null) => {
+  const {armor} = gameSystem();
+  const bonus = (Number(base) || 0) + (items || []).reduce((sum, item) => sum + itemArmor(item), 0);
+  if (armor.base == null) return armor.maximum == null ? bonus : Math.min(armor.maximum, bonus);
+  const worn = (items || []).filter(item => item.location === 0 && item.armor_active !== false)
+    .flatMap(item => (armor.sets || []).filter(([tag]) => (item.tags || []).includes(tag)))
+    .reduce((best, [, value, adds]) => (!best || value > best[0] ? [value, adds] : best), null);
+  const [value, adds] = worn || [armor.base, true];
+  const modifier = adds && armor.base_stat && stats ? statModifier(armor.base_stat, stats[armor.base_stat]) : 0;
+  return value + modifier + bonus;
+}, 3);
+
+// What a stat adds to a roll (GameSystem.stat_modifier): its modifier from score_modifiers, or the stat itself.
+export const statModifier = rule('statModifier', (key, score) => {
+  if (score == null) return 0;
+  const table = gameSystem().score_modifiers || [];
+  if (!table.length) return Number(score);
+  return (table.find(([highest]) => score <= highest) || table[table.length - 1])[1];
+}, 2);
 
 // An armor total as the sheet shows it: '-d4' for a system that says so, else the number (Armor.label).
 export const armorLabel = rule('armorLabel', (value) => {
@@ -238,7 +264,7 @@ export const testSucceeds = rule('testSucceeds', (roll, score, target = null) =>
   return saveSucceeds(roll, score);
 }, 3);
 
-// The conditions these stat values switch on (GameSystem.conditions_reached): Mörk Borg's Broken at 0 HP.
+// The conditions these stat values switch on (GameSystem.conditions_reached): Down at 0 HP.
 export const conditionsReached = rule('conditionsReached', (values) => {
   const reached = new Set((gameSystem().thresholds || []).filter(({stat, at_most, at_least}) => {
     const value = values?.[stat];

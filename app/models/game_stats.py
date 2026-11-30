@@ -50,7 +50,7 @@ class SystemStats:
         return data if isinstance(data, dict) else {}
 
     def apply_thresholds(self):
-        """Switch on the conditions the stats now reach (kettlewright: Mörk Borg's Broken at 0 HP, Dead below it).
+        """Switch on the conditions the stats now reach (kettlewright: Down at 0 HP, Dead below it).
         A record without the system's conditions (a companion: KEEPS_CONDITIONS) has none. Returns the ones switched on."""
         if not self.KEEPS_CONDITIONS:
             return ()
@@ -62,6 +62,22 @@ class SystemStats:
                 self.set_stat(key, True)
                 switched.append(key)
         return tuple(switched)
+
+    def take_rest(self, rng=None):
+        """Rest by the system's rules (kettlewright: Rest): HP back (all, or a roll), conditions cleared, spent list
+        entries restored. Returns what changed ({'hp', 'healed', 'clears'})."""
+        import random
+        rules = system()
+        values = {stat.key: self.get_stat(stat.key) for stat in rules.stats}
+        values['hp_max'] = self.get_stat('hp_max')
+        change = rules.rested(values, rules.active_conditions(self), rng or random.SystemRandom())
+        if change['hp'] is not None:
+            self.set_stat('hp', change['hp'])
+        for key in change['clears']:
+            self.set_stat(key, False)
+        if rules.rest.restores and rules.can_recover(rules.active_conditions(self)) and hasattr(self, 'restore_lists'):
+            self.restore_lists()
+        return change
 
     def has_column(self, field):
         return field in self.__table__.columns

@@ -8,7 +8,7 @@ import {
   effectiveHp, fatigueItem, gameSystem, hasEffect, isFatigue, itemArmor, itemSize, itemTagGroups, mainSlots,
   occupiedMainSlots, registerRules, saveDie, saveKeys, saveSucceeds, sizeTags, slotsUsed, statAbbr, statKeys, stats,
   useSystem, ZERO_HP, armorLabel, conditionsReached, hasFeature, mainCapacity, statBounds, testSucceeds, testTarget,
-  wardenRolls,
+  wardenRolls, coinSlots, statModifier,
 } from '#kettlewright';
 
 const item = (tags = [], extra = {}) => ({tags, location: 0, ...extra});
@@ -89,7 +89,7 @@ test('the page says which system it plays, with its own stats and labels', () =>
     assert.deepEqual(stats().map(stat => stat.label), ['PG', 'FUE', 'SUE']);
     assert.ok(saveSucceeds(15, 12) && !saveSucceeds(3, 12));  // Lucky's saves roll over.
     assert.equal(mainSlots(), 10);  // What the page doesn't say is the plainest rule.
-    text = '{not json';  // A broken block: the plainest rules, not another system's.
+    text = '{not json';  // A down block: the plainest rules, not another system's.
     assert.equal(gameSystem().key, '');
   } finally {
     globalThis.document = original;
@@ -107,24 +107,24 @@ test("a system's own rule in JavaScript, for what its data can't say", () => {
   assert.equal(itemSize(item(['heavy'])), 1);  // Only that system's.
 });
 
-// A fork's system that is only data (test_kettlewright_forks.py's Grim, shaped like Mörk Borg): modifiers, a DR,
+// A fork's system that is only data (test_kettlewright_forks.py's Grim): modifiers, a DR,
 // a capacity from Strength, armor as a die.
 const GRIM = {
   ...CAIRN, key: 'grim',
   attributes: [{key: 'strength', abbr: 'STR', label: 'STR', save: true, minimum: -3, maximum: 3, has_max: false},
-               {key: 'agility', abbr: 'AGI', label: 'AGI', save: true, minimum: -3, maximum: 3, has_max: false}],
-  inventory: {...CAIRN.inventory, capacity_from: ['strength', 8], overload_penalty: [['strength', 2], ['agility', 2]]},
+               {key: 'speed', abbr: 'SPD', label: 'SPD', save: true, minimum: -3, maximum: 3, has_max: false}],
+  inventory: {...CAIRN.inventory, capacity_from: ['strength', 8], overload_penalty: [['strength', 2], ['speed', 2]]},
   armor: {tags: [['heavy armor', 3]], maximum: 3, needs_activating: [], shown: [[1, '-d2'], [3, '-d6']]},
   save: {die: 20, under: true, target: 12, targets: [8, 10, 12, 14]},
   features: [], warden_rolls: [{key: 'reaction', label: 'Reaction', notation: '2d6'}],
-  conditions: [{key: 'broken', label: 'Broken', effects: ['zero_hp']}, {key: 'dead', label: 'Dead', effects: ['out_of_play']}],
-  thresholds: [{stat: 'hp', condition: 'broken', at_most: 0, at_least: null},
+  conditions: [{key: 'down', label: 'Down', effects: ['zero_hp']}, {key: 'dead', label: 'Dead', effects: ['out_of_play']}],
+  thresholds: [{stat: 'hp', condition: 'down', at_most: 0, at_least: null},
                {stat: 'hp', condition: 'dead', at_most: -1, at_least: null}],
 };
 
 test("a fork's system: modifiers, tests against a DR, capacity from a stat, armor as a die", () => {
   withSystem(GRIM, () => {
-    assert.deepEqual(statBounds('agility', 1), [-3, 3]);
+    assert.deepEqual(statBounds('speed', 1), [-3, 3]);
     assert.deepEqual(statBounds('hp', 5), [0, 5]);
     assert.equal(testTarget('strength'), 12);
     assert.equal(testTarget('strength', true), 14);
@@ -147,13 +147,35 @@ test("a fork's system: modifiers, tests against a DR, capacity from a stat, armo
 test('stats switch conditions on at a threshold, and every rule can be a system\'s own', () => {
   withSystem(GRIM, () => {
     assert.deepEqual(conditionsReached({hp: 3}), []);
-    assert.deepEqual(conditionsReached({hp: 0}), ['broken']);
-    assert.deepEqual(conditionsReached({hp: -2}), ['broken', 'dead']);
+    assert.deepEqual(conditionsReached({hp: 0}), ['down']);
+    assert.deepEqual(conditionsReached({hp: -2}), ['down', 'dead']);
     // A rule data can't say, in the system's rules.js: here, tests are harder in the dark.
     registerRules('grim', {testTarget: (key, overloaded, target, base) => base(key, overloaded, target) + 1});
-    assert.equal(testTarget('agility'), 13);
-    assert.equal(testTarget('agility', true), 15);
+    assert.equal(testTarget('speed'), 13);
+    assert.equal(testTarget('speed', true), 15);
   });
   assert.deepEqual(conditionsReached({hp: 0}), []);  // Cairn has no thresholds.
   assert.equal(testTarget('strength'), null);
+});
+
+test("a system's scores, coins by the hundred and an armor class", () => {
+  withSystem({
+    ...CAIRN, key: 'scored',
+    score_modifiers: [[3, -4], [5, -3], [7, -2], [9, -1], [11, 0], [13, 1], [15, 2], [17, 3], [99, 4]],
+    inventory: {...CAIRN.inventory, gold_slot_from: null, capacity_from: ['strength', 0], capacity_minimum: 10,
+                coins_per_slot: 100, coins_free: 100},
+    armor: {tags: [['shield', 2]], maximum: null, needs_activating: [], shown: [], base: 10, base_stat: 'dexterity',
+            sets: [['leather', 11, true], ['plate', 15, false]]},
+  }, () => {
+    assert.deepEqual([3, 10, 15, 18].map(score => statModifier('strength', score)), [-4, 0, 2, 4]);
+    assert.deepEqual([100, 101, 250].map(coinSlots), [0, 1, 2]);
+    assert.equal(occupiedMainSlots([item()], 250), 3);
+    assert.equal(mainCapacity([], {strength: 8}), 10);
+    assert.equal(armorValue([], 0, {dexterity: 14}), 12);
+    assert.equal(armorValue([item(['leather']), item(['shield'])], 0, {dexterity: 14}), 15);
+    assert.equal(armorValue([item(['plate'])], 0, {dexterity: 14}), 15);
+  });
+  assert.equal(statModifier('strength', 12), 12);  // Without a table: the stat itself.
+  assert.deepEqual([99, 100, 900].map(coinSlots), [0, 1, 1]);  // Cairn: one, from 100gp.
+  assert.equal(armorValue([item(['2 Armor']), item(['3 Armor'])]), 3);
 });

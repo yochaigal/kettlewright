@@ -83,21 +83,29 @@ A system is a frozen dataclass that subclasses `kettlewright.GameSystem`. Cairn'
 | `hit_points`, `attributes` (`Stat`) | HP; STR, DEX, WIL | Sheets, rolls, the whiteboard, exports, forms |
 | `Stat.minimum`, `maximum`, `has_max` | 0–99, each with a maximum | The sheet's controls and checks (a modifier: −3..+3, no maximum) |
 | `Stat.save`, `save_die`, `save_under` | d20 under the attribute | Saves on the sheet, the whiteboard, the Warden's dice |
-| `save_target`, `save_targets` | none: the attribute is the target | A test of d20 + stat against a DR; the DRs the sheet offers |
+| `save_target`, `save_targets`, `difficulty_name` | none: the attribute is the target | A test of d20 + stat against a difficulty; the ones the sheet offers; its name (DR, DC) |
+| `score_modifiers` | none: a test adds the stat itself | A score's modifier, which a test adds (say, 3 is −4 … 18 is +4); shown under the score |
 | `Stat.roll`, `new_character()` | 3d6 attributes, 1d6 HP | Creation, the generators, hirelings |
+| `creation_choices` (`Choice`) | none | Choices made at creation and kept on the character (ancestry, class): the plain creation page offers them, `new_character(rng, choices)` reads them, the sheet shows them, exports carry them |
 | `conditions` (`Condition`, with `effects`) | Deprived (`no_recovery`), Panicked (`zero_hp`, `weak_attacks`), Dead (`out_of_play`) | HP, rest, Make Camp, attacks, who can act, badges |
 | `weak_die` | 4 | An attack's die under `weak_attacks` |
 | `inventory` (`Inventory`) | 10 slots, full means 0 HP; petty 0, bulky 2; coins from 100gp | Slots everywhere, the Marketplace, the board |
-| `Inventory.capacity_from`, `overload_penalty` | none | Slots from a stat (Strength + 8); harder tests when carrying more |
+| `Inventory.capacity_from`, `capacity_minimum`, `overload_penalty` | none | Slots from a stat (Strength + 8, or STR with at least 10); harder tests when carrying more |
+| `Inventory.coins_per_slot`, `coins_free` | none: one slot from `gold_slot_from` | Coins by the bag: after the free ones, a slot per so many |
 | `armor` (`Armor`) | 1–3 Armor tags, at most 3; Sloth-Tarp needs activating; bonus defense | Armor on sheets and companions, item tags |
 | `Armor.shown` | none: the number | Armor as the rules write it (−d2, −d4, −d6) |
+| `Armor.base`, `base_stat`, `sets`; `armor_name` | none: the tags' sum | An armor class: a base plus a stat's modifier, armor worn replacing the base, other tags adding (AC 10 + DEX; chainmail 13 + DEX; a shield +2) |
 | `currency` | Gold | Money's name on sheets, cards and the print page |
 | `features` | all of `FEATURES` | Which of the app's Cairn-shaped features show: `marketplace`, `make_camp`, `dungeon_turns`, `wilderness`, `barebones` |
 | `item_tag_groups`, `item_tags` | bulky/petty, uses/charges, d4–d12, armor; blast, bonus defense | The item editors, Markdown, Discord |
 | `fatigue` | an item named Fatigue | Adding and clearing Fatigue, Make Camp |
 | `warden_rolls` (`WardenRoll`) | Reaction Roll (2d6: Hostile…Helpful), Die of Fate (d6) | The Warden's dice, the whiteboard, Discord |
-| `thresholds` (`Threshold`) | none | Conditions a stat switches on at a value (Broken at 0 HP, Dead below it) |
-| `procedures` (`Procedure`) | none (Cairn's are `features`) | The system's own procedures on the party page: tiles of Warden rolls |
+| `thresholds` (`Threshold`) | none | Conditions a stat switches on at a value (Down at 0 HP, Dead below it) |
+| `procedures` (`Procedure`) | none (Cairn's are `features`) | The system's own procedures on the party page (and on Tools, for a system without Cairn's tables): tiles of Warden rolls |
+| `attack` (`Attack`) | none: a weapon rolls its damage | An attack roll first: the die plus a stat's modifier, picked by the weapon's tags (`ranged`: DEX; `finesse`: the better) |
+| `advancement` (`Advancement`) | none | Levels: when XP reaches its maximum, Level up (level + 1, XP back to 0, max HP + a die a creation choice picks + a stat's modifier) |
+| `sheet_lists` (`SheetList`) | none | Lists on the sheet (spells, talents): entries in the player's words, with uses, a check against a stat, lost on a failure until a rest |
+| `rest` (`Rest`) | all HP back | What a rest does: HP back by dice plus a stat's modifier, conditions it clears, list entries it restores |
 | `sheet_sections` | Description, Traits, Bonds, Omens, Scars, Notes | The sheet's text sections, Markdown exports |
 | `wording` | "Deprived, no HP recovered: …" | Rest and Make Camp reports, a save's name ("STR save" or "STR test") |
 | `home`, `tables` | `system/cairn`, its table names | `rules.content.load('traits')` |
@@ -121,7 +129,7 @@ isn't a section's name (`omens`, `scars`…).
 
 ## Extending the engine: data first, then code
 
-Another system will have mechanics neither Cairn nor Mörk Borg has. The engine meets them in layers; use the first
+Another system will have mechanics Cairn doesn't. The engine meets them in layers; use the first
 that can say the rule, and only its own part of the next:
 
 1. **Data** on the `GameSystem` (the table above). Most mechanics are a number, a list or a flag: a stat's bounds, a
@@ -132,7 +140,7 @@ that can say the rule, and only its own part of the next:
 
    | Method | Default | Override when |
    |---|---|---|
-   | `new_character(rng)` | each stat's `roll` | one stat comes from another (HP = Toughness + d8) |
+   | `new_character(rng)` | each stat's `roll` | one stat comes from another (HP = Grit + d8) |
    | `save_succeeds(roll, score)` | under the stat (`save_under`) | a save is read another way |
    | `test_target(key, overloaded, target)` | `save_target` + `overload_penalty` | the difficulty depends on more |
    | `test_succeeds(roll, score, target)` | die + stat ≥ target, else `save_succeeds` | a test reads its dice another way |
@@ -142,12 +150,17 @@ that can say the rule, and only its own part of the next:
    | `armor_value(items, base)`, `item_armor(item)`, `armor_label(value)` | the armor tags, `shown` | armor is computed otherwise |
    | `can_recover(conditions)`, `attack_die(conditions)` | condition effects | rest or attacks work otherwise |
    | `stat_bounds(key, maximum)` | `Stat.minimum`/`maximum`/`has_max` | a stat's bounds move |
+   | `stat_modifier(key, score)` | `score_modifiers`, else the score | a modifier comes another way |
+   | `attack_stat(item, values)`, `attack_bonus(item, values)` | `attack` | a weapon's stat is picked another way |
+   | `can_level_up(values)`, `level_up(values, choices, rng)` | `advancement` | levels work another way |
+   | `rested(values, conditions, rng)` | `rest` | a rest does more |
+   | `choices_made(values)` | `creation_choices` | a choice depends on another |
 
 3. **The same rule in JavaScript**, when pages need it: `system/<key>/static/rules.js` registers it, and the browser
    engine loads it before any script runs. Each override gets the rule's arguments (all of them, those not given
    as `undefined`) and, last, the generic rule (`base`). The rules it can override: `itemSize`, `itemArmor`,
-   `saveSucceeds`, `effectiveHp`, `canRecover`, `attackDie`, `mainCapacity`, `armorLabel`, `statBounds`,
-   `testTarget`, `testSucceeds`, `conditionsReached`.
+   `saveSucceeds`, `effectiveHp`, `canRecover`, `attackDie`, `mainCapacity`, `armorValue`, `armorLabel`,
+   `statBounds`, `statModifier`, `testTarget`, `testSucceeds`, `conditionsReached`.
 4. **Template pieces**, where a page needs the system's own words or layout (`system_template(...)`, below).
 5. **A web plug-in**, for pages of its own: creation, a PDF sheet (below). Until then, the app's plain parts do.
 
@@ -192,29 +205,29 @@ class Grim(GameSystem):
     name: str = 'Grim'
     hit_points: Stat = Stat('hp', N_('HP'), N_('Hit Points'), minimum=-10)
     attributes: tuple = (ability('strength', N_('STR'), N_('Strength')),
-                         ability('agility', N_('AGI'), N_('Agility')),
-                         ability('toughness', N_('TOU'), N_('Toughness')))
-    conditions: tuple = (Condition('broken', N_('Broken'), frozenset({ZERO_HP})),
+                         ability('speed', N_('SPD'), N_('Speed')),
+                         ability('grit', N_('GRT'), N_('Grit')))
+    conditions: tuple = (Condition('down', N_('Down'), frozenset({ZERO_HP})),
                          Condition('dead', N_('Dead'), frozenset({OUT_OF_PLAY})))
-    # Broken at 0 HP, Dead below it: switched on when HP gets there.
-    thresholds: tuple = (Threshold('hp', 'broken', at_most=0), Threshold('hp', 'dead', at_most=-1))
-    # Strength + 8 items; carrying more makes Strength and Agility tests two harder.
+    # Down at 0 HP, Dead below it: switched on when HP gets there.
+    thresholds: tuple = (Threshold('hp', 'down', at_most=0), Threshold('hp', 'dead', at_most=-1))
+    # Strength + 8 items; carrying more makes Strength and Speed tests two harder.
     inventory: Inventory = field(default_factory=lambda: Inventory(
-        main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('agility', 2))))
+        main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('speed', 2))))
     # A test: d20 + ability against a DR, 12 unless the sheet's DR says otherwise.
     save_target: int = 12
     save_targets: tuple = (8, 10, 12, 14, 16)
     wording: dict = field(default_factory=lambda: {'save': N_('%(stat)s test'), 'roll_save': N_('Roll a %(stat)s test')})
-    currency: str = N_('Silver')
+    currency: str = N_('Coins')
     warden_rolls: tuple = (WardenRoll('dawn', N_('Dawn'), (6,), 'd6', ((1, N_('Something goes wrong')), (6, N_('Quiet')))),)
     procedures: tuple = (Procedure('dawn', N_('Dawn'), N_('Roll as the day breaks.'), ('dawn',), 'fa-sun'),)
     sheet_sections: tuple = (('description', N_('Description')), ('notes', N_('Notes')))
     home: str = str(Path(__file__).parent)
 
     def new_character(self, rng=random):
-        """Abilities from -3 to +3; HP is Toughness + d8, at least 1."""
-        values = {key: rng.randint(-3, 3) for key in ('strength', 'agility', 'toughness')}
-        values['hp'] = values['hp_max'] = max(1, values['toughness'] + rng.randint(1, 8))
+        """Abilities from -3 to +3; HP is Grit + d8, at least 1."""
+        values = {key: rng.randint(-3, 3) for key in ('strength', 'speed', 'grit')}
+        values['hp'] = values['hp_max'] = max(1, values['grit'] + rng.randint(1, 8))
         return values
 
 
@@ -330,24 +343,25 @@ character.luck                    # also works, so templates read it like a colu
 
 ## Adding a system: a fork, step by step
 
-Only steps 1–3 are needed for a playable instance; the rest makes it the system's own. A complete example, a
-Mörk Borg fork, is [volnuttz/kettlewright-morkborg](https://github.com/volnuttz/kettlewright-morkborg): it was the
-trial for #487, and lives outside this repository because its rules are under the MÖRK BORG Third Party License.
+Only steps 1–3 are needed for a playable instance; the rest makes it the system's own. A published game's rules
+and text belong to their authors: check its license before a fork ships them.
 
 1. **The package.** `system/<key>/system.py`, a frozen dataclass subclassing `GameSystem`, and
    `system/<key>/__init__.py` calling `kettlewright.register(...)`: see [A small system, complete](#a-small-system-complete).
    Leave `features` empty (the default) unless the system has Cairn's Marketplace, procedures or Barebones.
 2. **Run it.** `GAME_SYSTEM=<key>` in `.env`, `flask db upgrade`, `flask run`. Creation, the sheet, tests against a DR,
    parties, the whiteboard, rolls and JSON export and import work from the data alone.
-3. **Translate** its labels (marked with `N_()`) in `app/translations/<lang>/LC_MESSAGES/messages.po`.
+3. **Translate** its labels (marked with `N_()`) in its own package: `system/<key>/translations/<lang>/LC_MESSAGES/
+   messages.po` (compiled to `.mo`). The engine merges them after the app's, so the system's words win; the app's
+   translations need no change.
 4. **Tables**, when you have them, in `system/<key>/content/` (`traits.json`, `scars.json`, `monsters.json`…; a
    differently named file is mapped in `tables`).
 5. **Its own look**, where the generic one doesn't fit: template pieces (`system/<key>/templates/<key>/…`), a
    `web/` plug-in for its creation pages and PDF sheet, and `static/rules.js` for a rule data can't say.
 
-`tests/unit/test_kettlewright_forks.py` plays Grim, a made-up system shaped like Mörk Borg with no tables and no web
+`tests/unit/test_kettlewright_forks.py` plays Grim, a made-up system with no tables and no web
 parts: abilities from −3 to +3, tests against a DR (harder when overloaded), capacity from Strength, armor as a die,
-silver, none of Cairn's features. It checks the sheet, the stat checks, tests, the plain creation page, the hidden
+coins, none of Cairn's features. It checks the sheet, the stat checks, tests, the plain creation page, the hidden
 features and a JSON round trip. `tests/unit/test_kettlewright.py` defines a made-up system (Lucky: STR and Luck, Luck stored in `system_stats`,
 saves rolled over, no Fatigue, no web plug-in), plays it with `use_system`, and runs a campaign, its party and a
 character through it: the sheet, the edit form, the stat controls, the whiteboard, a save, Markdown, JSON import,
@@ -365,6 +379,10 @@ system and a system's JavaScript rule.
 - **Editions**: `Character.edition` (2e or Barebones) and `Party.official_barebones` are in the data model, so the app
   knows Cairn has two ways of creating characters, and asks Cairn's plug-in for them.
 - **The JSON import form** (`CharacterJSONForm`) has fields for Cairn's stat columns. The import reads the system's
-  stats and conditions from it where it has them, and the rest from `system_stats`.
-- **Content the whole app shows**: the portrait art (`app/static/images`) is Cairn's; the translations of every
-  system are in `app/translations`.
+  stats and conditions from it where it has them, the rest from `system_stats`, and the creation choices and lists
+  from their own fields (checked against the system's).
+- **Content the whole app shows**: the portrait art (`app/static/images`) is Cairn's. A system's translations can be
+  in its package (`system/<key>/translations`) or in `app/translations`.
+- **Companions keep no conditions** (`KEEPS_CONDITIONS`), and their stat columns are Cairn's like characters'; another
+  system's stats live in their `system_stats` the same way. The monster stat line reads the system's labels and its
+  armor's name, signed numbers, and leaves out attributes at their default (10, or 0 for a modifier).

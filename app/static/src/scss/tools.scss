@@ -381,3 +381,6 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
   .tools-group-choices { grid-template-columns: minmax(0, 1fr); }
   .tools-picker-fields { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
 }
+
+// A system's own rolls on Tools (kettlewright): the party page's procedure tiles.
+.tools-system-rolls { display: flex; flex-direction: column; gap: 1rem; margin: 0 0 1.6rem; .system-procedures { margin: 0; } }

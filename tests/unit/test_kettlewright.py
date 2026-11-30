@@ -338,7 +338,7 @@ def test_a_character_s_pages_forms_and_exports_follow_the_system(lucky_campaign)
         assert 'dexterity' not in monster
     player = login(app.test_client(), 2)
     page = player.get('/users/player/characters/ada/').get_data(as_text=True)
-    assert 'id="character-lck-container"' in page and 'id="character-dex-container"' not in page
+    assert 'id="character-stat-luck-container"' in page and 'id="character-dex-container"' not in page
 
 
 def test_party_members_hirelings_fatigue_and_rest_follow_the_system(lucky_campaign):

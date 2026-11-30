@@ -4,7 +4,7 @@ import diceModal from "./dice_modal.js";
 import dice3d from "./dice3d.js";
 import notification from "./notification.js";
 import ownRolls from "./own_rolls.js";
-import {saveDie} from "#kettlewright";
+import {gameSystem, saveDie} from "#kettlewright";
 
 // Every roll of this page goes through ownRolls, so the party's echo of it is not shown twice.
 const requestRoll = (dice, label = "") => ownRolls.track(requestRollRaw(dice, label));
@@ -84,9 +84,9 @@ document.addEventListener("click", async (event) => {
     const save = result.save;
     if (save) {
       const outcome = save.success ? sheet.dataset.success : sheet.dataset.failure;
-      // Against the stat (Cairn), or the die plus the stat against a difficulty (a Mörk Borg test, kettlewright).
+      // Against the stat (Cairn), or the die plus the stat against a difficulty (a test, kettlewright).
       const against = save.target == null ? `${result.values[0]} vs ${save.score}`
-        : `${result.values[0]} ${save.score < 0 ? "−" : "+"} ${Math.abs(save.score)} vs ${sheet.dataset.target} ${save.target}`;
+        : `${result.values[0]} ${(save.bonus ?? save.score) < 0 ? "−" : "+"} ${Math.abs(save.bonus ?? save.score)} vs ${sheet.dataset.target} ${save.target}`;
       notification.showNotification(`${button.dataset.saveLabel}: ${against} — ${outcome}`);
       const card = button.closest(".character-stat-card");
       card?.classList.remove("save-success", "save-failure");
@@ -150,6 +150,51 @@ document.addEventListener("close", (event) => {
 
 // Export functions to browser, maybe not recommended but useful...
 window.KW_rollDiceCallback = rollDiceCallback;
+
+// Using an entry of the sheet's lists with a check (kettlewright: a spell): a roll like a save; a failure may lose it.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-list-check]");
+  if (!button || directRolling) return;
+  directRolling = true;
+  button.disabled = true;
+  try {
+    const sheet = document.getElementById('character-roll');
+    const target = document.getElementById("character-test-target")?.value;
+    const body = new URLSearchParams({csrf_token: sheet.dataset.csrf, ...(target ? {target} : {})});
+    const result = await ownRolls.track((async () => {
+      const response = await fetch(button.dataset.listCheck, {method: 'POST', body});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || response.redirected || data.error) throw new Error(data.error || sheet.dataset.error);
+      return data;
+    })());
+    await dice3d.show(result);
+    const outcome = result.save.success ? sheet.dataset.success : sheet.dataset.failure;
+    notification.showNotification(`${button.dataset.entry}: ${result.result.split(' · ').slice(0, -1).join(' · ')} — ${outcome}`);
+    window.htmx?.trigger(document.body, 'refresh-lists');
+  } catch (error) {
+    notification.showNotification(error.message);
+  } finally {
+    directRolling = false;
+    button.disabled = false;
+  }
+});
+
+// An attack roll with a weapon (kettlewright: a system with Attack): the server adds the stat's modifier.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-attack-item]");
+  if (!button || directRolling) return;
+  directRolling = true;
+  try {
+    const result = await rollOnSheet({dice: `d${gameSystem().attack?.die || 20}`, attack: button.dataset.attackItem,
+                                      label: button.dataset.itemName});
+    await dice3d.show(result);
+    notification.showNotification(result.result);
+  } catch (error) {
+    notification.showNotification(error.message);
+  } finally {
+    directRolling = false;
+  }
+});
 window.KW_alert = utils.styledAlert;
 
 // A scar was taken (#553): say what was rolled and changed, like a save roll (the Scars card keeps it too).

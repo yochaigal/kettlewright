@@ -397,7 +397,8 @@
   font-size: 1.1rem; line-height: 1.4; white-space: nowrap;
 }
 .slot-tag-inactive { opacity: .45; text-decoration: line-through; }
-.slot-damage:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.slot-damage:hover, .slot-attack:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.slot-inventory button.slot-attack { cursor: pointer; font-weight: 600; i { font-size: .9em; } }
 .slot-use-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
 .slot-inventory .slot-use-dot, .slot-inventory button.slot-use-dot {
   display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 20px;

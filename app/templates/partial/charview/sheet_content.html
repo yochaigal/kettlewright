@@ -8,6 +8,8 @@
             {% with section='name' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
           </div>
           <h2 class="">{{character.background | tr}}{% if character.is_barebones %} <small class="edition-badge" title="{{_('Cairn Barebones Edition')}}">{{_('Barebones')}}</small>{% endif %}</h2>
+          {# The choices made at creation (kettlewright: the system's, like an ancestry and a class). #}
+          {% if character.choice_labels is defined and character.choice_labels() %}<p class="character-choices">{% for label in character.choice_labels() %}{{ _(label) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         </div>
         {% if is_owner %}
         <div class="charview-action-pad">
@@ -52,6 +54,7 @@
             {% with section='scars' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
           </div>{% endif %}
         </div>
+        {% if game_system.sheet_lists and not generated_preview %}{% include 'partial/charview/sheet_lists.html' %}{% endif %}
         {% if game_system.has_section('notes') %}<div class="character-sheet-notes" id="character-notes-container">
           {% with section='notes' %}{% include "partial/charview/inline_section.html" %}{% endwith %}
         </div>{% endif %}

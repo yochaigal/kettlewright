@@ -1,0 +1,62 @@
+{# The sheet's lists (kettlewright: the game system's SheetList: spells, talents, class features). Each entry is the
+   player's own words; a list may count uses, roll a check to use an entry, and lose it on a failure until a rest. #}
+<div id="character-sheet-lists" hx-trigger="refresh-lists from:body"
+     hx-get="{{ url_for('character_edit.sheet_lists', username=username, url_name=url_name) }}" hx-swap="outerHTML">
+{% set lists = character.lists() %}
+{% set base = '/charedit/' ~ username ~ '/' ~ url_name ~ '/lists/' %}
+{% set csrf = {"csrf_token": csrf_token()} | tojson %}
+{% for sheet_list in game_system.sheet_lists %}
+<section class="sheet-list" id="sheet-list-{{ sheet_list.key }}" aria-labelledby="sheet-list-{{ sheet_list.key }}-title">
+  <h3 id="sheet-list-{{ sheet_list.key }}-title">{{ _(sheet_list.label) }}</h3>
+  {% set entries = lists.get(sheet_list.key, []) %}
+  {% if not entries %}<p class="sheet-list-empty">{{ _('None yet.') }}</p>{% endif %}
+  <ul class="sheet-list-entries">
+    {% for entry in entries %}
+    <li class="sheet-list-entry{% if entry.lost %} is-lost{% endif %}">
+      <div class="sheet-list-entry-head">
+        <strong>{{ entry.name }}</strong>
+        {% if entry.stat %}<span class="sheet-list-stat">{{ _(game_system.abbr(entry.stat)) }}</span>{% endif %}
+        {% if entry.lost %}<span class="sheet-list-state">{{ _('Lost until you rest') }}</span>{% endif %}
+        {% if can_edit_sheet %}<button type="button" class="sheet-list-delete" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}: {{ entry.name }}"
+          hx-post="{{ base ~ sheet_list.key ~ '/' ~ entry.id }}/delete" hx-vals='{{ csrf }}' hx-target="#character-sheet-lists" hx-swap="outerHTML"
+          hx-confirm="{{ _('Remove %(name)s?', name=entry.name) }}" data-confirm-title="{{ _('Remove') }}" data-confirm-button="{{ _('Remove') }}"><span aria-hidden="true">×</span></button>{% endif %}
+      </div>
+      {% if entry.note %}<p class="sheet-list-note">{{ entry.note }}</p>{% endif %}
+      <div class="sheet-list-actions">
+        {% if entry.get('uses_max') is not none %}
+        <span class="sheet-list-uses">
+          {% if can_edit_sheet %}<button type="button" aria-label="{{ _('Spend a use') }}: {{ entry.name }}" hx-post="{{ base ~ sheet_list.key ~ '/' ~ entry.id }}/uses"
+            hx-vals='{{ {"csrf_token": csrf_token(), "step": "-1"} | tojson }}' hx-target="#character-sheet-lists" hx-swap="outerHTML" {% if not entry.uses %}disabled{% endif %}>−</button>{% endif %}
+          {{ _('Uses') }} {{ entry.uses }}/{{ entry.uses_max }}
+          {% if can_edit_sheet %}<button type="button" aria-label="{{ _('Get a use back') }}: {{ entry.name }}" hx-post="{{ base ~ sheet_list.key ~ '/' ~ entry.id }}/uses"
+            hx-vals='{{ {"csrf_token": csrf_token(), "step": "1"} | tojson }}' hx-target="#character-sheet-lists" hx-swap="outerHTML" {% if entry.uses >= entry.uses_max %}disabled{% endif %}>+</button>{% endif %}
+        </span>
+        {% endif %}
+        {% if entry.stat and is_owner and not entry.lost %}
+        <button type="button" class="button sheet-list-check" data-list-check="{{ base ~ sheet_list.key ~ '/' ~ entry.id }}/check"
+          data-entry="{{ entry.name }}" {% if entry.get('uses_max') is not none and not entry.uses %}disabled{% endif %}>
+          <i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{ _(game_system.words('roll_save'), stat=_(game_system.abbr(entry.stat))) }}</button>
+        {% endif %}
+        {% if entry.lost and can_edit_sheet %}<button type="button" class="button sheet-list-found" hx-post="{{ base ~ sheet_list.key ~ '/' ~ entry.id }}/lost"
+          hx-vals='{{ {"csrf_token": csrf_token(), "lost": "0"} | tojson }}' hx-target="#character-sheet-lists" hx-swap="outerHTML">{{ _('Not lost') }}</button>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if can_edit_sheet %}
+  <details class="sheet-list-add">
+    <summary>{{ _('Add') }}</summary>
+    <form hx-post="{{ base ~ sheet_list.key }}/add" hx-target="#character-sheet-lists" hx-swap="outerHTML">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ _('Name') }} <input name="name" maxlength="100" required></label>
+      <label>{{ _('Note') }} <textarea name="note" maxlength="1000" rows="2"></textarea></label>
+      {% if sheet_list.check_stats %}<label>{{ _('Check') }} <select name="stat">
+        {% for key in sheet_list.check_stats %}<option value="{{ key }}">{{ _(game_system.abbr(key)) }}</option>{% endfor %}</select></label>{% endif %}
+      {% if sheet_list.uses %}<label>{{ _('Uses') }} <input name="uses_max" type="number" min="0" max="99" value="1"></label>{% endif %}
+      <button type="submit" class="button">{{ _('Add') }}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+</div>

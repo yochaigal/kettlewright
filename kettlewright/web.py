@@ -81,7 +81,7 @@ def browser_manifest(rules, translate=lambda text: text):
 
 def stat_text(record, key, value=None):
     """A record's stat as the sheet writes it: '5/7' for a stat with a maximum, '+2' for a modifier (a stat that can go
-    below 0 and has no maximum, like Mörk Borg's abilities), else the number. value: the one to show, if not the
+    below 0 and has no maximum, like an ability from -3 to +3), else the number. value: the one to show, if not the
     record's (the HP that counts)."""
     stat = system().stat(key)
     value = record.get_stat(key) if value is None else value
@@ -93,11 +93,24 @@ def stat_text(record, key, value=None):
     return str(value)
 
 
+def add_translations(app, rules):
+    """A system's own translations (system/<key>/translations/<lang>/LC_MESSAGES/messages.mo), merged after the app's,
+    so a fork keeps its system's labels in its package and its words win. Before Babel starts (BABEL_TRANSLATION_
+    DIRECTORIES, ';'-separated)."""
+    folder = Path(rules.home) / 'translations' if rules.home else None
+    if folder is None or not folder.is_dir():
+        return
+    directories = app.config.get('BABEL_TRANSLATION_DIRECTORIES', 'translations').split(';')
+    if str(folder) not in directories:
+        app.config['BABEL_TRANSLATION_DIRECTORIES'] = ';'.join([*directories, str(folder)])
+
+
 def init_app(app, translate=lambda text: text, fallback=None):
     """Plug the engine and the instance's system into the app. translate: the app's gettext, for labels; fallback:
     the module of the app's plain web parts, for a system that names none of its own."""
     rules = load()
     _fallback['module'] = fallback
+    add_translations(app, rules)
     app.register_blueprint(Blueprint('kettlewright', __name__, static_folder='static', template_folder='templates',
                                      static_url_path='/kettlewright/static'))
     if rules.home:

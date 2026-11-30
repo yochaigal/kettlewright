@@ -31,20 +31,27 @@ def character_party(character):
 SAVES = {stat.key: stat.abbr for stat in system().attributes if stat.save}
 
 
-def save_outcome(roll, score, target=None):
+def save_outcome(roll, score, target=None, stat=None):
     """Saves: roll a d20; Cairn's saves fail when the die is higher than the attribute's current value. A system
-    with a difficulty (Mörk Borg's DR) succeeds when the die plus the stat reaches it (kettlewright)."""
-    return system().test_succeeds(roll, score, target)
+    with a difficulty (a DR or DC) succeeds when the die plus the stat's modifier (the stat itself when it is a
+    modifier) reaches it (kettlewright)."""
+    rules = system()
+    if target is not None:
+        return rules.test_succeeds(roll, rules.stat_modifier(stat, score), target)
+    return rules.test_succeeds(roll, score, target)
 
 
 def describe_save(result, save, score, roll, target=None):
-    """'7 (d20)' becomes '7 (d20) · STR 12 · Success', or with a difficulty '14 (d20) · STR +2 · DR 12 · Success'."""
+    """'7 (d20)' becomes '7 (d20) · STR 12 · Success'; with a difficulty '14 (d20) · STR +2 · DR 12 · Success', or
+    '14 (d20) · STR 15 (+2) · DR 12 · Success' when the score has a modifier."""
     from flask_babel import gettext
     rules = system()
-    outcome = gettext('Success') if save_outcome(roll, score, target) else gettext('Failure')
+    outcome = gettext('Success') if save_outcome(roll, score, target, save) else gettext('Failure')
     if target is None:
         return f'{result} · {rules.abbr(save)} {score} · {outcome}'
-    return f"{result} · {rules.abbr(save)} {score:+d} · {gettext('DR')} {target} · {outcome}"
+    modifier = rules.stat_modifier(save, score)
+    stat = f'{score:+d}' if not rules.score_modifiers else f'{score} ({modifier:+d})'
+    return f"{result} · {rules.abbr(save)} {stat} · {gettext(rules.difficulty_name)} {target} · {outcome}"
 
 
 def roll_label(value):
@@ -69,17 +76,43 @@ def save_target(character, save, chosen=None):
     return rules.test_target(save, character.overloaded(), chosen)
 
 
-def roll_character(user_id, character, expression, expected_party=None, save=None, label=None, target=None):
+def roll_attack(character, item_id, party):
+    """An attack with an item (kettlewright: the system's Attack): its die plus the stat's modifier the weapon's tags
+    pick, into the party's roll history, '15 (d20) + 2 = 17 · STR · Attack: Sword'."""
+    from flask_babel import gettext
+    rules = system()
+    if rules.attack is None:
+        raise ValueError('This game system has no attack rolls.')
+    item = next((it for it in json.loads(character.items or '[]') if str(it.get('id')) == str(item_id)), None)
+    if item is None:
+        raise ValueError('Unknown item.')
+    values = {stat.key: character.get_stat(stat.key) for stat in rules.stats}
+    stat = rules.attack_stat(item, values)
+    bonus = rules.attack_bonus(item, values)
+    roll = secrets.randbelow(rules.attack.die) + 1
+    name = roll_label(item.get('name')) or gettext('Attack')
+    result = f"{roll} (d{rules.attack.die}) {'+' if bonus >= 0 else '−'} {abs(bonus)} = {roll + bonus} · {rules.abbr(stat)} · {gettext('Attack')}: {name}"
+    if party:
+        db.session.add(PartyRoll(party_id=party.id, character_name=character.name, result=result))
+    return {'result': result, 'values': [roll], 'sides': [rules.attack.die],
+            'attack': {'stat': stat, 'label': rules.abbr(stat), 'bonus': bonus, 'total': roll + bonus, 'item': name}}
+
+
+def roll_character(user_id, character, expression, expected_party=None, save=None, label=None, target=None,
+                   attack=None):
     if character is None or character.owner != user_id:
         raise PermissionError('You can only roll for your own characters.')
     party = character_party(character)
     if expected_party is not None and (not party or party.id != expected_party):
         raise PermissionError('This character is no longer in the channel’s party. Use /kw select again.')
     rules = system()
+    if attack is not None:  # An attack roll with an item (kettlewright).
+        return roll_attack(character, attack, party), party
     if save is not None:
         # A save is a single die (a d20 in Cairn) against the attribute's current value (#398).
         if save not in rules.save_keys or character.get_stat(save) is None:
-            raise ValueError('Choose STR, DEX or WIL to roll a save.')
+            names = ', '.join(rules.abbr(key) for key in rules.save_keys)  # The system's (kettlewright).
+            raise ValueError(f'Choose one of {names} to roll a save.')
         expression = f'd{rules.save_die}'
     save_with = (save, character.get_stat(save), save_target(character, save, target)) if save else None
     return roll_for_party(character.name, expression, party, save=save_with, label=label), party
@@ -111,9 +144,12 @@ def roll_for_party(name, expression, party, save=None, label=None):
         result = describe_save(result, stat, score, values[0], target)
         # For the sheet's notification: which save, against what, and whether it passed.
         outcome = {'stat': stat, 'label': rules.abbr(stat), 'score': score,
-                   'success': save_outcome(values[0], score, target)}
-        if target is not None:  # A test against a difficulty (Mörk Borg's DR).
+                   'success': save_outcome(values[0], score, target, stat)}
+        if target is not None:  # A test against a difficulty (a DR), with what the stat adds.
             outcome['target'] = target
+            outcome['bonus'] = rules.stat_modifier(stat, score)
+        if label:  # What the save was for: a spell of the sheet's lists (kettlewright).
+            result = f'{result} · {label}'
     if party:
         db.session.add(PartyRoll(party_id=party.id, character_name=name, result=result))
     rolled = {'result': result, 'values': values, 'sides': dice}

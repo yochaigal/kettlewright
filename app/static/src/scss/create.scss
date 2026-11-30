@@ -348,6 +348,7 @@ html:has(#barebones-form) {
   max-width: 40em;
   .plain-create-hint, .plain-create-party { color: $kw-muted; }
   .plain-create-form { display: flex; flex-direction: column; gap: 1rem; }
+  .plain-create-choice { display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; margin-bottom: 1rem; label { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; } select { width: auto; margin: 0; } }
   .plain-create-form > label { display: flex; flex-direction: column; gap: .3rem; font-weight: 600; }
   .plain-create-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: .8rem; margin: 0; padding: 1rem; }
   .plain-create-stat { display: flex; align-items: center; gap: .4rem; }

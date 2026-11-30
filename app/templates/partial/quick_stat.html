@@ -4,7 +4,7 @@
   {% endif %}
   <input type="hidden" name="stat" value="{{ field }}" />
   <label for="{{ stat_id }}">{{ label }}</label>
-  {# Bounds from the game system (kettlewright): its maximum, or -3..+3 for a Mörk Borg ability. #}
+  {# Bounds from the game system (kettlewright): its maximum, or -3..+3 for a modifier. #}
   {% set stat = game_system.stat(field) %}
   <div class="quick-stat-value">
     <input id="{{ stat_id }}" type="number" name="value" min="{{ stat.minimum if stat else 0 }}"

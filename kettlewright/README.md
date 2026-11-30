@@ -42,15 +42,23 @@ rules.content.load('scars', {'Scars': []})  # a table the system may not have: i
 rules.manifest()                       # all of it as data, for the browser
 
 # For a fork's mechanics (all data on the system, with a plain default; see docs/game-systems.md):
-rules.stat_bounds('agility')           # (-3, 3) for a modifier; (0, its maximum) for Cairn's stats
+rules.stat_bounds('speed')           # (-3, 3) for a modifier; (0, its maximum) for Cairn's stats
 rules.test_target('strength', overloaded=True)   # a test's DR (None: the stat is the target)
 rules.test_succeeds(roll, score, target)
 rules.capacity(containers, stats)      # Strength + 8, or the container's slots
 rules.armor_label(2)                   # '-d4', or '2'
-rules.conditions_reached({'hp': 0})    # ('broken',): conditions a stat switches on
+rules.conditions_reached({'hp': 0})    # ('down',): conditions a stat switches on
 rules.procedure_rolls(procedure)       # a procedure's Warden rolls
 rules.has('marketplace')               # which of Cairn's features the system has
 rules.has_section('omens')             # the sheet's text sections
+rules.stat_modifier('strength', 15)    # +2 with score_modifiers, else the score itself
+rules.inventory.coin_slots(250)        # slots coins take: 1 from 100 (Cairn), or 2 (100 free, 1 per 100)
+rules.armor_value(items, stats=stats)  # an armor class reads its stat's modifier (AC 10 + DEX)
+rules.attack_bonus(item, values)       # an attack roll's modifier, by the weapon's tags (Attack)
+rules.can_level_up(values); rules.level_up(values, choices, rng)   # levels (Advancement)
+rules.rested(values, conditions, rng)  # what a rest changes (Rest)
+rules.choices_made({'class': 'fighter'})   # the valid creation choices (Choice)
+rules.sheet_list('spells')             # a list on the sheet (SheetList)
 rules.new_character(rng)               # a new character's stats
 ```
 

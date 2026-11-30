@@ -7,13 +7,18 @@
   {% for stat in game_system.sheet_stats %}{% set field, label, short = stat.key, _(stat.abbr), stat.abbr|lower %}
   <div class="character-stat-card" id="character-{{short}}-container">
     <div class="stat-card-heading"><h4>{{label}}</h4></div>
-    {% if editable %}
+    {# The system's bounds (kettlewright): a monster's modifier may be -2, and a modifier has no maximum. #}
+    {% if editable and stat.has_max %}
     <div class="stat-card-values">
-      {% with control=field, caption=_('Current'), limit=c[field ~ '_max'] if c[field ~ '_max'] is not none else 100000, stat_nullable=true %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+      {% with control=field, caption=_('Current'), floor=stat.minimum, limit=c[field ~ '_max'] if c[field ~ '_max'] is not none else 100000, stat_nullable=true %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
       <span class="stat-value-divider" aria-hidden="true">/</span>
-      {% with control=field ~ '_max', caption=_('Max'), limit=100000, stat_nullable=true %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+      {% with control=field ~ '_max', caption=_('Max'), floor=stat.minimum, limit=100000, stat_nullable=true %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
     </div>
-    {% else %}<p class="stat-readonly">{{c[field] if c[field] is not none else '—'}} <span>/ {{c[field ~ '_max'] if c[field ~ '_max'] is not none else '—'}}</span></p>{% endif %}
+    {% elif editable %}
+    <div class="stat-card-values is-single">
+      {% with control=field, caption=_('Current'), floor=stat.minimum, limit=stat.maximum, stat_nullable=true %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
+    </div>
+    {% else %}<p class="stat-readonly">{{c[field] if c[field] is not none else '—'}}{% if stat.has_max %} <span>/ {{c[field ~ '_max'] if c[field ~ '_max'] is not none else '—'}}</span>{% endif %}</p>{% endif %}
     <div class="stat-warning"></div>
   </div>
   {% endfor %}

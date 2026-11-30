@@ -74,6 +74,7 @@ def creation_page(method='2e'):
     from app.lib.campaign_backgrounds import party_for_code
     rules = system()
     party = party_for_code(request.values.get('party_code') or request.args.get('party'))
+    choices = rules.choices_made(request.values)  # The creation choices made, by their keys (?class=fighter).
     if request.method == 'POST':
         if not FlaskForm().validate_on_submit():
             abort(400)
@@ -82,11 +83,12 @@ def creation_page(method='2e'):
         stats = _stats_from(request.form, rules)
         if not name or stats is None:
             flash(_('Give the character a name, and stats within their limits.'))
-            return render_template('plain/character_create.html', stats=stats or rules.new_character(),
+            return render_template('plain/character_create.html', stats=stats or roll(rules, choices), choices=choices,
                                    name=name, background=background, party=party, form=FlaskForm()), 400
         from app.main import create_unique_url_name
         from app.models import db
         character = new_character(name, background, stats, current_user)
+        character.set_choices(choices)
         character.url_name = create_unique_url_name(name)
         db.session.add(character)
         if party is not None:
@@ -96,15 +98,21 @@ def creation_page(method='2e'):
             add_character_to_party(character)
         db.session.commit()
         return redirect(url_for('main.character', username=current_user.username, url_name=character.url_name))
-    return render_template('plain/character_create.html', stats=rules.new_character(), name='', background='',
-                           party=party, form=FlaskForm())
+    return render_template('plain/character_create.html', stats=roll(rules, choices), choices=choices, name='',
+                           background='', party=party, form=FlaskForm())
+
+
+def roll(rules, choices=None):
+    """A new character's stats by the system's rules, with the creation choices made if it offers some."""
+    return rules.new_character(random.SystemRandom(), choices or {}) if rules.creation_choices else rules.new_character(
+        random.SystemRandom())
 
 
 def random_character(background=None):
     """(None, the character's JSON) for the public API: the system's stats rolled, no gear."""
     if background:
         raise KeyError(background)
-    character = new_character(_('Unnamed'), '', system().new_character(random.SystemRandom()))
+    character = new_character(_('Unnamed'), '', roll(system()))
     return None, json.dumps(character.export_data())
 
 

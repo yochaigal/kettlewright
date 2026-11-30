@@ -77,7 +77,10 @@
     "gold_slot_from": 100,
     "full_means_zero_hp": true,
     "capacity_from": null,
-    "overload_penalty": []
+    "overload_penalty": [],
+    "capacity_minimum": 0,
+    "coins_per_slot": null,
+    "coins_free": 0
   },
   "armor": {
     "tags": [
@@ -98,8 +101,12 @@
     "needs_activating": [
       "Sloth-Tarp"
     ],
-    "shown": []
+    "shown": [],
+    "base": null,
+    "base_stat": null,
+    "sets": []
   },
+  "score_modifiers": [],
   "save": {
     "die": 20,
     "under": true,
@@ -113,6 +120,8 @@
     "marketplace",
     "wilderness"
   ],
+  "creation_choices": [],
+  "attack": null,
   "weak_die": 4,
   "item_tag_groups": [
     [

@@ -78,7 +78,7 @@ class Inventory:
         if character.containers:
             containers = json.loads(character.containers)
         cdict = {}
-        # A capacity from a stat (kettlewright: Mörk Borg's Strength + 8) sizes the main inventory on every load.
+        # A capacity from a stat (kettlewright: Strength + 8) sizes the main inventory on every load.
         capacity = character.mainCapacity() if system().inventory.capacity_from and hasattr(character, 'mainCapacity') else None
         for c in containers:
             if c.get('on_the_ground'):
@@ -111,14 +111,19 @@ class Inventory:
         The slot is not a stored item: it comes and goes with the gold, so nothing can
         edit, move, drop or delete it, and every slot count that reads the containers sees it.
         """
-        from app.lib.inventory_slots import coins_take_a_slot
         gold = getattr(self.character, 'gold', 0) if isinstance(self.character, (Character, Companion)) else 0
-        if main is None or not coins_take_a_slot(gold):
+        rules = system().inventory
+        slots = rules.coin_slots(gold)  # One from 100gp (Cairn), or one per 100 after the first 100.
+        if main is None or not slots:
             return
+        description = (_("A bag of coins worth 100gp or more is not petty: it takes one slot until you carry less than 100gp.")
+                       if not rules.coins_per_slot else
+                       _("The first %(free)s coins are free to carry; then every %(per)s take a slot.",
+                         free=rules.coins_free, per=rules.coins_per_slot))
         main["items"].append({
             "id": COINS_ID, "name": _("Coins"), "tags": [f"{int(gold)} {_('gp')}"], "location": 0,
-            "coins": int(gold), "is_empty": False, "editable": False, "removable": False,
-            "description": _("A bag of coins worth 100gp or more is not petty: it takes one slot until you carry less than 100gp."),
+            "coins": int(gold), "coin_slots": slots, "is_empty": False, "editable": False, "removable": False,
+            "description": description,
         })
         
     def slot_layout(self):
@@ -219,17 +224,10 @@ class Inventory:
 
     # count slots for a container
     def container_slots(self, container):
-        slots = 0
-        for it in container["items"]:
-            if not "tags" in it:
-                continue
-            if "bulky" in it["tags"]:
-                slots += 2
-                continue
-            if "petty" in it["tags"]:
-                continue
-            slots += 1
-        return slots
+        """Slots used in a container: each item's size by the game system (kettlewright: Cairn's bulky 2 and petty 0;
+        coins as the system counts them)."""
+        rules = system().inventory
+        return sum(rules.item_size(it) for it in container["items"] if "tags" in it)
         
     # decorate items and containers for display        
     def decorate(self):

@@ -451,10 +451,132 @@ def charedit_rest(username, url_name):
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
-    setattr(character,"hp",character.hp_max)
+    # The game system's rest (kettlewright): all HP in Cairn; a roll, cleared conditions, restored lists elsewhere.
+    change = character.take_rest()
     db.session.commit()
-    return render_template('partial/charview/stats.html', user=user, character=character, username=username, url_name=url_name,
-                           is_owner=current_user.id == character.owner, stat_form=FlaskForm())
+    response = make_response(render_template('partial/charview/stats.html', user=user, character=character,
+                             username=username, url_name=url_name, is_owner=current_user.id == character.owner,
+                             stat_form=FlaskForm()))
+    if change['healed']:
+        response.headers['HX-Trigger'] = json.dumps({'refresh-lists': True, 'scar-notice': {
+            'title': _('Rest'), 'lines': [_('Rolled %(dice)s: %(values)s. HP is now %(hp)s.',
+                                             dice=f"{len(change['healed']) if len(change['healed']) > 1 else ''}d{system().rest.heal[1]}",
+                                             values=' + '.join(map(str, change['healed'])), hp=change['hp'])]}})
+    else:
+        response.headers['HX-Trigger'] = json.dumps({'refresh-lists': True})
+    return response
+
+
+# The sheet's lists (kettlewright: the system's SheetList: spells, talents): add, remove, spend a use, a check.
+def _lists_response(character, username, url_name):
+    response = make_response(render_template('partial/charview/sheet_lists.html', character=character,
+                                             username=username, url_name=url_name,
+                                             can_edit_sheet=can_edit_character(character),
+                                             is_owner=current_user.is_authenticated and current_user.id == character.owner,
+                                             stat_form=FlaskForm()))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _list_request(username, url_name):
+    user, character = get_char_data(username, url_name)
+    if not can_edit_character(character):
+        abort(403)
+    if request.method == 'POST' and not FlaskForm().validate_on_submit():
+        abort(400)
+    return character
+
+
+@character_edit.route('/charedit/<username>/<url_name>/lists', methods=['GET'])
+def sheet_lists(username, url_name):
+    user, character = get_char_data(username, url_name)
+    return _lists_response(character, username, url_name)
+
+
+@character_edit.route('/charedit/<username>/<url_name>/lists/<list_key>/add', methods=['POST'])
+@login_required
+def sheet_list_add(username, url_name, list_key):
+    from app.lib.sheet_lists import add_entry
+    character = _list_request(username, url_name)
+    if add_entry(character, list_key, request.form) is None:
+        abort(400)
+    db.session.commit()
+    return _lists_response(character, username, url_name)
+
+
+@character_edit.route('/charedit/<username>/<url_name>/lists/<list_key>/<entry_id>/<action>', methods=['POST'])
+@login_required
+def sheet_list_entry(username, url_name, list_key, entry_id, action):
+    from app.lib import sheet_lists
+    character = _list_request(username, url_name)
+    if action == 'delete':
+        done = sheet_lists.remove_entry(character, list_key, entry_id)
+    elif action == 'uses':
+        done = sheet_lists.change_uses(character, list_key, entry_id, -1 if request.form.get('step') == '-1' else 1)
+    elif action == 'lost':
+        done = sheet_lists.set_lost(character, list_key, entry_id, request.form.get('lost') == '1')
+    else:
+        abort(404)
+    if not done:
+        abort(404)
+    db.session.commit()
+    return _lists_response(character, username, url_name)
+
+
+@character_edit.route('/charedit/<username>/<url_name>/lists/<list_key>/<entry_id>/check', methods=['POST'])
+@login_required
+def sheet_list_check(username, url_name, list_key, entry_id):
+    """Use an entry with a check (a spell): a roll like a save, into the party's roll history; a failure may lose it."""
+    from flask import jsonify
+    from app.lib import sheet_lists
+    from app.lib.character_rolls import character_party, publish_roll, roll_for_party
+    user, character = get_char_data(username, url_name)
+    if character.owner != current_user.id:
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    found = sheet_lists.check(character, list_key, entry_id, request.form.get('target'))
+    if found is None:
+        abort(404)
+    stat, target, entry = found
+    party = character_party(character)
+    rolled = roll_for_party(character.name, f'd{system().save_die}', party,
+                            save=(stat, character.get_stat(stat), target), label=entry['name'])
+    sheet_lists.after_check(character, list_key, entry_id, rolled['save']['success'])
+    db.session.commit()
+    publish_roll(party, character.name, rolled['result'])
+    rolled['entry'] = entry['name']
+    response = jsonify(rolled)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+# Route: level up (kettlewright: the system's Advancement), when XP has reached the next level.
+@character_edit.route('/charedit/<username>/<url_name>/level-up', methods=['POST'])
+@login_required
+def character_level_up(username, url_name):
+    user, character = get_char_data(username, url_name)
+    if not can_edit_character(character):
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    rules = system()
+    values = {stat.key: character.get_stat(stat.key) for stat in rules.stats}
+    values.update({stat.key + '_max': character.get_stat(stat.key + '_max') for stat in rules.stats if stat.has_max})
+    if not rules.can_level_up(values):
+        abort(400)
+    import random
+    changes, roll = rules.level_up(values, character.choices(), random.SystemRandom())
+    for field, value in changes.items():
+        character.set_stat(field, value)
+    db.session.commit()
+    lines = [_('Level %(level)s.', level=changes[rules.advancement.level])]
+    if roll:
+        lines.append(_('Rolled d%(die)s: %(rolled)s. Max HP +%(gain)s.', **roll))
+    response = make_response(render_template('partial/charview/stats.html', character=character, username=username,
+                             url_name=url_name, is_owner=current_user.id == character.owner, stat_form=FlaskForm()))
+    response.headers['HX-Trigger'] = json.dumps({'scar-notice': {'title': _('Level up'), 'lines': lines}})
+    return response
 
 
 @character_edit.route('/charedit/<username>/<url_name>/stats', methods=['GET'])
@@ -493,7 +615,7 @@ def character_roll(username, url_name):
     try:
         result, party = roll_character(current_user.id, character, request.form.get('dice'),
                                        save=request.form.get('save') or None, label=request.form.get('label'),
-                                       target=request.form.get('target'))
+                                       target=request.form.get('target'), attack=request.form.get('attack') or None)
     except ValueError as error:
         response = jsonify(error=str(error))
         response.status_code = 400
