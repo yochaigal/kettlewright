@@ -45,9 +45,13 @@ let waitingForImages = false, refusedBecause = '', csrfRenewals = 0;
 try {theme = localStorage.getItem('darkMode') === 'true' ? 'dark' : 'light';} catch (_) {}
 document.body.classList.toggle('dark-mode', theme === 'dark');
 const layer = createFogLayer({editor, getApi: () => api, warden: config.warden, onOperation: queueFog});
-// The Dungeon brush (#439) draws ordinary shapes, so saving and sync need nothing new.
+// The Dungeon brush (#439) draws ordinary shapes, so saving and sync need nothing new. Players use it too while the
+// Warden lets them draw the dungeon (#547).
+let playersDungeon = Boolean(config.playersDungeon);
+const canDrawDungeon = () => config.warden || playersDungeon;
+const toolbar = document.querySelector('.board-toolbar.board-island');
 const dungeon = createDungeonLayer({editor, getApi: () => api,
-  canEdit: () => config.warden && config.editing && initialized && !stopped && !importing && !playerPreview,
+  canEdit: () => canDrawDungeon() && config.editing && initialized && !stopped && !importing && !playerPreview,
   toElements: shapes => restoreElements(convertToExcalidrawElements(shapes, {regenerateIds: false}), null),
   captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   onTooBig: () => api?.setToast({message: config.messages.dungeonTooBig}),
@@ -64,9 +68,15 @@ editor.addEventListener('pointerdown', event => {
   if (brushActive() && event.target.closest?.('.App-toolbar-container .ToolIcon, .App-toolbar-content .ToolIcon, .App-toolbar__extra-tools-dropdown')) stopBrushes();
 }, true);
 function dungeonControls() {
-  if (!config.warden) return;
-  const usable = config.editing && !playerPreview && !importing && !stopped;
-  document.getElementById('dungeon-clear').disabled = !dungeon.hasDungeon() || !usable;
+  if (!toolbar) return;
+  const usable = canDrawDungeon() && config.editing && !playerPreview && !importing && !stopped;
+  if (!config.warden) {
+    toolbar.hidden = !playersDungeon;
+    document.body.classList.toggle('has-board-tools', playersDungeon);
+  }
+  document.getElementById('dungeon-players')?.setAttribute('aria-pressed', String(playersDungeon));
+  const clear = document.getElementById('dungeon-clear');
+  if (clear) clear.disabled = !dungeon.hasDungeon() || !usable;
   document.querySelectorAll('[data-dungeon-tool], [data-floor-color]').forEach(button => {button.disabled = !usable;});
   if (!usable && dungeon.tool()) stopBrushes();
 }
@@ -386,6 +396,11 @@ socket.on('disconnect', () => {connected = false; polling(); refresh();});
 socket.on('shared_map_changed', receiveUpdate);
 socket.on('dice_rolled', message => {if (!stopped) rollOsd.received(message);});
 socket.on('party_members_changed', data => {if (data.party_id === config.partyId) refresh();});
+// The Warden lets players draw the dungeon, or stops them (#547).
+socket.on('board_dungeon_drawing', data => {
+  if (stopped || data?.party_id !== config.partyId) return;
+  playersDungeon = Boolean(data.allowed); dungeonControls();
+});
 document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();});
 window.addEventListener('online', () => {refresh(); if (pending) scheduleSave(); scheduleFog();});
 window.addEventListener('storage', event => {if (event.key === 'darkMode') setTheme(event.newValue === 'true' ? 'dark' : 'light', false);});
@@ -396,25 +411,13 @@ document.getElementById('fit-map').addEventListener('click', () => api?.scrollTo
 document.getElementById('board-theme').addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark'));
 // Clean view (Discord feedback): Excalidraw's drawing tools and its zoom and undo, from the top bar, for everyone.
 bindCanvasToggles({buttons: document.querySelectorAll('[data-canvas-ui]'), key: 'kw-board-ui', target: document.body});
-if (config.warden) {
-  document.getElementById('fog-enabled').addEventListener('click', () => {
-    const effective = fogQueue.reduce(applyFogOperation, fog);
-    if (confirm(config.messages.confirmFog)) queueFog({type: effective.enabled ? 'disable' : 'hide_all'});
-  });
-  document.querySelectorAll('[data-fog-tool]').forEach(button => button.addEventListener('click', () => {
-    const active = button.getAttribute('aria-pressed') !== 'true';
-    stopBrushes();
-    button.setAttribute('aria-pressed', String(active)); layer.setTool(active ? button.dataset.fogTool : '');
-  }));
+// The dungeon tools, the Warden's and (while allowed) the players' (#547).
+if (toolbar) {
   document.querySelectorAll('[data-dungeon-tool]').forEach(button => button.addEventListener('click', () => {
     const active = button.getAttribute('aria-pressed') !== 'true';
     stopBrushes();
     button.setAttribute('aria-pressed', String(active)); dungeon.setTool(active ? button.dataset.dungeonTool : '');
   }));
-  // Hide the Warden tools (Discord feedback): × on the bar, Warden tools in the top bar shows it again. A brush in
-  // use is put down, since its button is hidden.
-  hideablePanel({panel: document.querySelector('.board-toolbar.board-island'), hide: document.querySelector('#board-tools-hide'),
-    toggle: document.querySelector('#board-tools-toggle'), key: 'board-tools-hidden', onHide: stopBrushes});
   // The island's "more" menus close after a choice or a click elsewhere.
   document.querySelectorAll('.tool-more').forEach(menu => menu.addEventListener('click', event => {
     if (event.target.closest('.tool-menu button')) menu.open = false;
@@ -445,6 +448,29 @@ if (config.warden) {
   let savedColor = null;
   try {savedColor = localStorage.getItem('whiteboardFloorColor');} catch (_) { /* Optional. */ }
   chooseColor(FLOOR_COLORS.some(({color}) => color === savedColor) ? savedColor : FLOOR_COLORS[0].color, false);
+}
+if (config.warden) {
+  document.getElementById('dungeon-players').addEventListener('click', async () => {
+    const allowed = !playersDungeon;
+    try {
+      const response = await post(config.dungeonDrawingUrl, {allowed});
+      if (!response.ok) throw new Error(String(response.status));
+      playersDungeon = allowed; dungeonControls();
+    } catch (_) {api?.setToast({message: config.messages.dungeonDrawingFailed});}
+  });
+  document.getElementById('fog-enabled').addEventListener('click', () => {
+    const effective = fogQueue.reduce(applyFogOperation, fog);
+    if (confirm(config.messages.confirmFog)) queueFog({type: effective.enabled ? 'disable' : 'hide_all'});
+  });
+  document.querySelectorAll('[data-fog-tool]').forEach(button => button.addEventListener('click', () => {
+    const active = button.getAttribute('aria-pressed') !== 'true';
+    stopBrushes();
+    button.setAttribute('aria-pressed', String(active)); layer.setTool(active ? button.dataset.fogTool : '');
+  }));
+  // Hide the Warden tools (Discord feedback): × on the bar, Warden tools in the top bar shows it again. A brush in
+  // use is put down, since its button is hidden.
+  hideablePanel({panel: document.querySelector('.board-toolbar.board-island'), hide: document.querySelector('#board-tools-hide'),
+    toggle: document.querySelector('#board-tools-toggle'), key: 'board-tools-hidden', onHide: stopBrushes});
   document.getElementById('dungeon-clear').addEventListener('click', () => {
     if (confirm(config.messages.confirmClearDungeon)) dungeon.clear();
   });

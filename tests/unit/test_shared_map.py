@@ -324,3 +324,49 @@ def test_every_panel_and_control_can_be_hidden_from_the_top_bar(shared):
     player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
     assert 'data-canvas-ui="drawing"' in player and 'id="board-dice-toggle"' in player
     assert 'id="board-tools-toggle"' not in player  # The Warden tools are the Warden's.
+
+
+def dungeon_square(key='dungeon-100-floor-0-0', **values):
+    return {'id': key, 'type': 'rectangle', 'x': 0, 'y': 0, 'width': 100, 'height': 100, 'locked': True, **values}
+
+
+def test_players_draw_the_dungeon_unless_the_warden_turns_it_off(shared):
+    """#547: players may paint, change and erase the dungeon's locked floors and walls; the Warden's other locked
+    objects stay the Warden's, and the Warden can turn the dungeon off for players, on their open boards too."""
+    app, clients, sockets = shared
+    rock = {'id': 'rock', 'type': 'ellipse', 'x': 300, 'y': 300, 'width': 40, 'height': 40, 'locked': True}
+    assert clients[1].post(URL, json={'version': 0, 'drawing': {'elements': [rock], 'files': {}}}).status_code == 200
+    player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
+    assert 'data-dungeon-tool="floor"' in player and 'id="dungeon-clear"' not in player and 'id="fog-enabled"' not in player
+    assert '"playersDungeon": true' in player and 'has-board-tools' in player
+    # A player paints a square, recolors it, and erases it.
+    painted = {'elements': [rock, dungeon_square()], 'files': {}}
+    assert clients[2].post(URL, json={'version': 1, 'drawing': painted}).status_code == 200
+    recolored = deepcopy(painted)
+    recolored['elements'][1]['backgroundColor'] = '#a5d8ff'
+    assert clients[2].post(URL, json={'version': 2, 'drawing': recolored}).status_code == 200
+    assert clients[2].post(URL, json={'version': 3, 'drawing': {'elements': [rock], 'files': {}}}).status_code == 200
+    # Not the Warden's other locked objects, nor a picture dressed up as the dungeon.
+    moved = {**rock, 'x': 0}
+    assert clients[2].post(URL, json={'version': 4, 'drawing': {'elements': [moved], 'files': {}}}).json['reason'] == 'protected'
+    sneaky = dungeon_square('dungeon-100-floor-1-1', type='image', fileId='photo-file')
+    assert clients[2].post(URL, json={'version': 4, 'drawing': {'elements': [rock, sneaky], 'files': {}}}).status_code == 400
+
+    # The Warden turns it off: players' open boards hear at once, and their dungeon changes are refused.
+    for socket in sockets.values():
+        socket.get_received()
+    assert clients[2].post('/party/1/shared-map/dungeon-drawing', json={'allowed': False}).status_code == 403
+    assert clients[1].post('/party/1/shared-map/dungeon-drawing', json={'allowed': 'no'}).status_code == 400
+    assert clients[1].post('/party/1/shared-map/dungeon-drawing', json={'allowed': False}).json == {'allowed': False}
+    heard = [event['args'][0] for event in sockets[2].get_received() if event['name'] == 'board_dungeon_drawing']
+    assert heard == [{'party_id': 1, 'allowed': False}]
+    assert not [event for event in sockets[4].get_received() if event['name'] == 'board_dungeon_drawing']
+    assert clients[2].post(URL, json={'version': 4, 'drawing': painted}).json['reason'] == 'protected'
+    player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
+    assert '"playersDungeon": false' in player and 'has-board-tools' not in player
+    # The Warden draws it either way.
+    assert clients[1].post(URL, json={'version': 4, 'drawing': painted}).status_code == 200
+    warden = clients[1].get('/party/1/shared-map').get_data(as_text=True)
+    assert 'id="dungeon-players" aria-pressed="false"' in warden
+    with app.app_context():
+        assert db.session.get(Party, 1).players_draw_dungeon is False
