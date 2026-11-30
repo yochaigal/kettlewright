@@ -123,3 +123,31 @@ def test_a_system_without_a_calendar_has_none(table):
             assert calendar.calendar() is None and calendar.view(db.session.get(Party, 1)) is None
             assert calendar.advance(db.session.get(Party, 1)) is None
         assert login(table.test_client(), 1).post('/party/1/calendar', data={'action': 'next'}).status_code == 404
+
+
+def test_the_warden_chooses_a_day_count_or_no_calendar(table):
+    warden = login(table.test_client(), 1)
+    edit = warden.get('/party/edit/warden/twin-lakes').get_data(as_text=True)
+    assert 'name="calendar_style"' in edit and 'Vald calendar' in edit and 'Day count' in edit
+    assert warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'days'}).status_code == 200
+    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'Day 1' in page and 'Mourning' not in page and 'season' not in page and 'name="number"' in page
+    assert warden.post('/party/1/calendar', data={'action': 'set', 'number': '37'}).status_code == 302
+    assert warden.post('/party/1/calendar', data={'action': 'next'}).status_code == 302
+    assert warden.post('/party/1/calendar', data={'action': 'note', 'note': 'At the ford'}).status_code == 302
+    with table.app_context():
+        history = [roll.result for roll in PartyRoll.query.order_by(PartyRoll.id)]
+        party = db.session.get(Party, 1)
+        assert calendar.advance(party, camped=True) == 'Day 39' and party.calendar_nights == 1
+        db.session.rollback()
+    assert history == ['The date is now Day 37.', 'A new day: Day 38.', 'Day 38: At the ford']
+
+    # Off: nothing on the party page, and no changing it; camping still counts the days, for when it's back on.
+    assert warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'off'}).status_code == 200
+    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'id="party-calendar"' not in page
+    assert warden.post('/party/1/calendar', data={'action': 'next'}).status_code == 404
+    with table.app_context():
+        party = db.session.get(Party, 1)
+        assert calendar.advance(party, camped=True) is None and party.calendar_day == 38
+    assert warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'moon'}).status_code == 400

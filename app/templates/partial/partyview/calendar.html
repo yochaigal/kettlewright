@@ -8,7 +8,7 @@
   <div class="party-calendar-row">
     <span class="party-cal-item party-date"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
       <strong>{{ cal.text }}</strong></span>
-    <span class="party-cal-item party-season">{{ _('%(season)s season', season=cal.season) }}</span>
+    {% if cal.season %}<span class="party-cal-item party-season">{{ _('%(season)s season', season=cal.season) }}</span>{% endif %}
     <span class="party-cal-item party-moon-item"{% if cal.moon.full %} title="{{ _('Full moon tonight. Something stirs in the woods.') }}"{% endif %}>
       <i class="fa-solid {{ cal.moon.icon }} party-moon{% if cal.moon.full %} is-full{% endif %} phase-{{ cal.moon.phase }}" aria-hidden="true"></i>
       {{ cal.moon.label }}</span>
@@ -35,6 +35,10 @@
       </form>
       <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}" class="party-calendar-set">
         {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="set">
+        {% if cal.days %}
+        <label for="calendar-number">{{ _('Day') }}</label>
+        <input id="calendar-number" name="number" type="number" min="1" max="999999" value="{{ cal.number }}">
+        {% else %}
         <label class="sr-only" for="calendar-day">{{ _('Day') }}</label>
         <select id="calendar-day" name="day">{% for d in range(1, cal.month_days + 1) %}<option value="{{ d }}"{% if d == cal.when.day %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
         <label class="sr-only" for="calendar-month">{{ _('Month') }}</label>
@@ -42,6 +46,7 @@
           {% if cal.leap_name %}<option value="0"{% if cal.when.month == 0 %} selected{% endif %}>{{ cal.leap_name }}</option>{% endif %}</select>
         <label class="sr-only" for="calendar-year">{{ _('Year') }}</label>
         <input id="calendar-year" name="year" type="number" min="{{ cal.first_year }}" max="99999" value="{{ cal.when.year }}">
+        {% endif %}
         <button type="submit" class="button">{{ _('Set') }}</button>
       </form>
       <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}" class="party-calendar-note" data-no-markdown>

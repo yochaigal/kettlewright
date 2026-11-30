@@ -3,7 +3,10 @@
 A party keeps one number, calendar_day: days since the calendar's first day (1 Mourning 7728). Everything else is read
 from it: the weekday, month, year, season, a holiday or festival, the Reclamation leap week (once a decade, after
 Sunset), and a moon. Make Camp quietly moves the day on (the party page shows it); the Warden's Next day also rolls
-the season's weather into the roll history, and the Warden can set the day or note where the party is. A game system without a calendar table has none of this.
+the season's weather into the roll history, and the Warden can set the day or note where the party is.
+
+A Warden can choose, in the party's edit form, a plain day count instead ("Day 37": no names, seasons or holidays) or
+no calendar at all. A game system without a calendar table offers only those two.
 
 A few small things to notice, nothing to set up: a holiday's name on its day, the moon's phase (a full moon glows),
 a tally of the nights camped, and a candle on the party's anniversary.
@@ -29,6 +32,29 @@ def calendar():
 
 def name(text):
     return pgettext('vald calendar', text) if text else text
+
+
+STYLES = ('', 'days', 'off')  # The game system's calendar, a day count, none.
+MOON_DAYS = 28                 # The day count's moon.
+
+
+def mode(party):
+    """What the party page shows: 'system' (the game system's calendar), 'days' (a day count) or 'off'."""
+    style = getattr(party, 'calendar_style', '') or ''
+    if style in ('days', 'off'):
+        return style
+    return 'system' if calendar() else 'off'
+
+
+def day_count(day):
+    return _('Day %(num)d', num=(day or 0) + 1)
+
+
+def today(party):
+    """The party's day in words: 'Song Day, 3 Silence 7728' or 'Day 4'."""
+    if mode(party) == 'system':
+        return describe(date(party.calendar_day))
+    return day_count(party.calendar_day)
 
 
 def year_length(data, year):
@@ -111,13 +137,18 @@ def day_line(when, weather=None):
 
 
 def advance(party, camped=False, rng=random):
-    """The next day (Make Camp moves it on): its date and the season's weather, rolled. Returns the history line."""
-    data = calendar()
-    if data is None:
-        return None
+    """The next day (Make Camp moves it on, whatever the party page shows, so turning the calendar back on finds the
+    party where it is). Returns the history line: the date and the season's weather, rolled, or 'Day 38'; None when
+    the calendar is off."""
     party.calendar_day = (party.calendar_day or 0) + 1
     if camped:
         party.calendar_nights = (party.calendar_nights or 0) + 1
+    kind = mode(party)
+    if kind == 'days':
+        return day_count(party.calendar_day)
+    if kind != 'system':
+        return None
+    data = calendar()
     when = date(party.calendar_day, data)
     table = (data.get('weather') or {}).get(when['season']) or []
     weather = table[rng.randint(1, len(table)) - 1] if table else None
@@ -150,15 +181,22 @@ def anniversary(party, today=None):
 
 
 def view(party):
-    """What the party page shows (partial/partyview/calendar.html), in the reader's language; None without a calendar."""
-    data = calendar()
-    if data is None:
+    """What the party page shows (partial/partyview/calendar.html), in the reader's language; None when it's off."""
+    kind = mode(party)
+    if kind == 'off':
         return None
-    when = date(party.calendar_day, data)
     phases = {'New moon': _('New moon'), 'Waxing crescent': _('Waxing crescent'), 'First quarter': _('First quarter'),
               'Waxing gibbous': _('Waxing gibbous'), 'Full moon': _('Full moon'), 'Waning gibbous': _('Waning gibbous'),
               'Last quarter': _('Last quarter'), 'Waning crescent': _('Waning crescent')}
-    return {
+    if kind == 'days':
+        day = party.calendar_day or 0
+        sky = moon(day % MOON_DAYS + 1, MOON_DAYS)
+        return {'days': True, 'number': day + 1, 'text': day_count(day), 'season': None, 'holidays': [],
+                'moon': dict(sky, label=phases[sky['name']]), 'nights': party.calendar_nights or 0,
+                'anniversary': anniversary(party)}
+    data = calendar()
+    when = date(party.calendar_day, data)
+    return {'days': False, 
         'when': when, 'text': describe(when), 'season': name(when['season']),
         'holidays': [{'name': name(h['name']), 'when': name(h['when']), 'description': name(h['description'])}
                      for h in when['holidays']],

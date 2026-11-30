@@ -723,8 +723,10 @@ def party_edit(ownername, party_url):
     form = PartyEditForm(obj=party) 
     from app.models import Campaign
     campaigns = Campaign.query.filter_by(owner_id=current_user.id).order_by(Campaign.name, Campaign.id).all()
+    from app.lib.calendar import calendar
+    system_calendar = calendar()
     render =  render_template('main/party_edit.html', party_url=party_url, characters = characters, join_code = join_code, is_owner=is_owner, is_subowner=is_subowner,ownername=ownername, inventory=inventory, party=party, form=form,
-                              campaigns=campaigns)
+                              campaigns=campaigns, calendar_name=system_calendar.get('name') if system_calendar else None)
     response = make_response(render)
     response.headers["HX-Trigger-After-Settle"] = "party-edit"
     return response
@@ -784,6 +786,12 @@ def party_edit_save(ownername, party_url):
             party.campaign = campaign
         else:
             party.campaign = None
+    # Which calendar the party page shows (#147): the game system's, a day count, or none.
+    if 'calendar_style' in request.form:
+        from app.lib.calendar import STYLES
+        if request.form['calendar_style'] not in STYLES:
+            abort(400)
+        party.calendar_style = request.form['calendar_style']
     # Backward compatibility: update item ids
     items = json.loads(party.items)
     result = []
@@ -1190,12 +1198,19 @@ def party_calendar(party_id):
         abort(403)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    data = calendar.calendar()
-    if data is None:
+    kind = calendar.mode(target)
+    if kind == 'off':
         abort(404)
+    data = calendar.calendar()
     action = request.form.get('action')
     if action == 'next':
         result = _('A new day: %(day)s.', day=calendar.advance(target))
+    elif action == 'set' and kind == 'days':
+        number = request.form.get('number', '')
+        if not number.isdigit() or not 1 <= int(number) <= 999999:
+            abort(400)
+        target.calendar_day = int(number) - 1
+        result = _('The date is now %(day)s.', day=calendar.day_count(target.calendar_day))
     elif action == 'set':
         try:
             day = calendar.day_number(data, int(request.form.get('year', '')), int(request.form.get('month', '')),
@@ -1210,7 +1225,7 @@ def party_calendar(party_id):
         note = ' '.join((request.form.get('note') or '').split())[:200]
         if not note:
             abort(400)
-        result = f'{calendar.describe(calendar.date(target.calendar_day, data))}: {note}'
+        result = f'{calendar.today(target)}: {note}'
     else:
         abort(400)
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
