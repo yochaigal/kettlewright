@@ -52463,3 +52463,20 @@ msgstr[1] "Aniversario: %(num)d años"
 
 msgid "Change date"
 msgstr "Cambiar fecha"
+
+#. The party's calendar choice (#147)
+msgid "Calendar"
+msgstr "Calendario"
+
+msgid "Day count (Day 1, Day 2…)"
+msgstr "Cuenta de días (Día 1, Día 2…)"
+
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "Day %(num)d"
+msgstr "Día %(num)d"
+
+msgctxt "vald calendar"
+msgid "Vald calendar"
+msgstr "Calendario de Vald"

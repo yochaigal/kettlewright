@@ -42,6 +42,8 @@ class Party(db.Model):
     # nights it has camped (Make Camp moves the day on).
     calendar_day = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     calendar_nights = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    # Which calendar the party page shows (#147): '' the game system's (Cairn: Vald), 'days' a plain day count, 'off'.
+    calendar_style = db.Column(db.String(8), nullable=False, default='', server_default='')
 
     @property
     def hirelings(self):

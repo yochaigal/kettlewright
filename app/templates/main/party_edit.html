@@ -40,6 +40,16 @@
         {% for option in campaigns %}<option value="{{ option.id }}" {% if option.id == party.campaign_id %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
       </select></div>
       {% endif %}
+      {% if is_owner %}
+      {# Which calendar the party page shows (#147): the game system's (Cairn: Vald), a plain day count, or none. #}
+      <label class="label party-campaign-field" for="party-calendar-style">{{ _('Calendar') }}</label>
+      <div class="select"><select id="party-calendar-style" name="calendar_style">
+        {% set style = party.calendar_style if party.calendar_style in ('days', 'off') else ('' if calendar_name else 'off') %}
+        {% if calendar_name %}<option value="" {% if style == '' %}selected{% endif %}>{{ pgettext('vald calendar', calendar_name) }}</option>{% endif %}
+        <option value="days" {% if style == 'days' %}selected{% endif %}>{{ _('Day count (Day 1, Day 2…)') }}</option>
+        <option value="off" {% if style == 'off' %}selected{% endif %}>{{ _('Off') }}</option>
+      </select></div>
+      {% endif %}
     </form>
     <div class="party-section" x-data="collapseSection('party-members-content')">
       <span id="party-members-collapse-button" class="party-collapse-button" role="button" tabindex="0"
