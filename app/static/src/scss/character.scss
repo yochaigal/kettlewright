@@ -638,6 +638,7 @@
   .character-stat-card.save-failure { box-shadow: 0 0 0 3px #b33a3a; transition: box-shadow .2s; }
   .stat-card-values { display: grid; grid-template-columns: minmax(0, 1fr) .5rem minmax(0, 1fr); align-items: end; gap: .4rem; }
   .stat-card-values.is-single { grid-template-columns: minmax(0, 1fr); }  // A stat without a maximum (kettlewright).
+  .stat-modifier { margin: .2rem 0 0; text-align: center; font-weight: 700; opacity: .65; }
   .character-stat-dashboard.is-flow { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); grid-template-areas: none; > * { grid-area: auto; } }
   .stats-heading { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
   .stats-heading { margin-bottom: 1.2rem; }
@@ -791,4 +792,32 @@
   span { font-size: .9em; color: $kw-muted; white-space: normal; line-height: 1.4; }
   &:hover, &:focus-visible { border-color: var(--fg); background: $kw-tint; }
   &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+}
+
+// The choices made at creation, under the background (kettlewright: an ancestry and a class).
+.character-choices { margin: .2rem 0 0; font-weight: 600; letter-spacing: .04em; opacity: .75; }
+.character-level-up.button { margin-right: .6rem; }
+// The sheet's lists (kettlewright: spells, talents): a card each in the side column.
+// The side column frames the lists; each list is a section of it.
+#character-sheet-lists { display: flex; flex-direction: column; gap: 1.8rem; }
+.sheet-list {
+  h3 { @include kw-label; margin-bottom: .6rem; }
+  .sheet-list-empty { margin: 0; color: $kw-muted; font-style: italic; }
+  .sheet-list-entries { display: flex; flex-direction: column; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+  .sheet-list-entry { padding: .6rem .8rem; border: 1px solid $kw-hairline; border-radius: 4px;
+    &.is-lost { border-style: dashed; opacity: .7; strong { text-decoration: line-through; } } }
+  .sheet-list-entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; strong { margin-right: auto; } }
+  .sheet-list-stat, .sheet-list-state { @include kw-label; margin: 0; font-size: 1.1rem; }
+  .sheet-list-delete { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    min-width: 0 !important; margin: 0; padding: 0; border: 0; background: transparent; color: $kw-muted; font-size: 2rem;
+    line-height: 1; cursor: pointer; &:hover { color: var(--fg); } }
+  .sheet-list-note { margin: .3rem 0 0; font-size: .95em; color: $kw-muted; white-space: pre-line; }
+  .sheet-list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .4rem; &:empty { display: none; } }
+  .sheet-list-actions .button { @include kw-button(compact); }
+  .sheet-list-uses { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600;
+    button { min-width: 0; margin: 0; padding: 0 .5rem; border: 1px solid $kw-hairline; background: transparent; color: inherit; cursor: pointer; } }
+  .sheet-list-add { margin-top: .8rem; summary { cursor: pointer; font-weight: 600; }
+    form { display: flex; flex-direction: column; gap: .5rem; margin-top: .6rem; }
+    label { display: flex; flex-direction: column; gap: .2rem; font-weight: 600; }
+    .button { @include kw-button(compact); align-self: flex-start; } }
 }

@@ -4,8 +4,25 @@
 <div class="body-container plain-create">
   <h2>{{ _('New character') }}</h2>
   <p class="plain-create-hint">{{ _('The stats are rolled by the rules of %(system)s. Change any of them, or roll again.', system=game_system.name) }}</p>
+  {# Choices that shape the character and stay on it (kettlewright: GameSystem.creation_choices, an ancestry
+     and class): choosing one rolls the stats again with it. #}
+  {% if game_system.creation_choices %}
+  <form method="get" action="{{ url_for('main.new_character') }}" class="plain-create-choice">
+    {% if party %}<input type="hidden" name="party" value="{{ party.join_code }}">{% endif %}
+    {% for choice in game_system.creation_choices %}
+    <label>{{ _(choice.label) }}
+      <select name="{{ choice.key }}" onchange="this.form.submit()">
+        <option value="">—</option>
+        {% for key, label in choice.options %}<option value="{{ key }}"{% if choices.get(choice.key) == key %} selected{% endif %}>{{ _(label) }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    <noscript><button type="submit" class="button">{{ _('Roll again') }}</button></noscript>
+  </form>
+  {% endif %}
   <form method="post" action="{{ url_for('main.new_character') }}" class="plain-create-form">
     {{ form.hidden_tag() }}
+    {% for key, option in choices.items() %}<input type="hidden" name="{{ key }}" value="{{ option }}">{% endfor %}
     {% if party %}<input type="hidden" name="party_code" value="{{ party.join_code }}">
     <p class="plain-create-party">{{ _('For the party %(party)s.', party=party.name) }}</p>{% endif %}
     <label>{{ _('Name') }} <input name="name" value="{{ name }}" maxlength="100" required autofocus></label>

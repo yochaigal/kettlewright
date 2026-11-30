@@ -50,7 +50,7 @@ class Stat:
 
     key is the sheet's field (and key + '_max' its maximum); abbr is its short label (e.g. 'STR'); save is
     whether it can be rolled against as a save; roll is the dice for a new character, (count, faces).
-    minimum and maximum bound its value (Mörk Borg's abilities run from -3 to +3); has_max is whether it has a
+    minimum and maximum bound its value (a modifier may run from -3 to +3); has_max is whether it has a
     maximum of its own on the sheet (HP and Cairn's attributes do; a modifier doesn't).
     """
     key: str
@@ -81,7 +81,7 @@ class Condition:
 
 @dataclass(frozen=True)
 class Threshold:
-    """A condition that comes on when a stat reaches a value: Mörk Borg's Broken at 0 HP and Dead below it.
+    """A condition that comes on when a stat reaches a value: Down at 0 HP and Dead below it.
 
     at_most / at_least: the value at or past which it comes on (one of them). It only switches the condition on:
     the player switches it off, as the rules say when.
@@ -96,6 +96,74 @@ class Threshold:
             return False
         return ((self.at_most is not None and value <= self.at_most)
                 or (self.at_least is not None and value >= self.at_least))
+
+
+@dataclass(frozen=True)
+class Choice:
+    """A choice made when a character is created, kept on it: a class or an ancestry. options: ((key, label),
+    ...). new_character reads the choices made; the sheet shows them."""
+    key: str
+    label: str
+    options: tuple = ()
+
+    def option(self, key):
+        """A valid option's key, or None."""
+        return key if any(option == key for option, _label in self.options) else None
+
+    def option_label(self, key):
+        return next((label for option, label in self.options if option == key), None)
+
+
+@dataclass(frozen=True)
+class Attack:
+    """An attack roll before the weapon's damage: the die plus a stat's modifier, against the target's armor.
+
+    stat: the stat it adds; by_tag: a weapon's tag that changes it (('ranged', 'dexterity'),); best_by_tag: a tag that
+    lets the better of some stats count (('finesse', ('strength', 'dexterity')),).
+    """
+    die: int = 20
+    stat: str = 'strength'
+    by_tag: tuple = ()
+    best_by_tag: tuple = ()
+
+
+@dataclass(frozen=True)
+class Advancement:
+    """Levels: when the xp stat reaches its maximum, the character can level up: level + 1, XP back to 0 and its new
+    maximum per_level × the new level; max HP gains a die (hp_die faces, or the one hp_dice names for the option of the
+    creation choice hp_choice) plus hp_stat's modifier, at least 1."""
+    level: str = 'level'
+    xp: str = 'xp'
+    per_level: int = 10
+    max_level: int | None = None
+    hp_die: int | None = None
+    hp_choice: str | None = None
+    hp_dice: tuple = ()
+    hp_stat: str | None = None
+
+
+@dataclass(frozen=True)
+class SheetList:
+    """A list on the sheet that the rules use: spells, talents, class features. Each entry has a name and a note;
+    with uses, uses left of a maximum; with check_stats, a check against one of them (the entry says which) to use it,
+    at check_target or the sheet's difficulty; with lose_on_failure, a failed check loses the entry until a rest."""
+    key: str
+    label: str
+    uses: bool = False
+    check_stats: tuple = ()
+    check_target: int | None = None
+    lose_on_failure: bool = False
+
+
+@dataclass(frozen=True)
+class Rest:
+    """What resting does. heal: the dice it restores HP with, (count, faces), plus heal_stat's modifier (None: all HP,
+    Cairn); clears: conditions it switches off; restores: whether spent entries of the sheet's lists (spells cast,
+    uses) come back."""
+    heal: tuple | None = None
+    heal_stat: str | None = None
+    clears: tuple = ()
+    restores: bool = True
 
 
 @dataclass(frozen=True)
@@ -121,8 +189,14 @@ class Inventory:
     full_means_zero_hp: bool = False
     # A capacity that depends on a stat, (stat, plus): ('strength', 8) is Strength + 8 slots (None: main_slots).
     capacity_from: tuple | None = None
-    # Over capacity, tests of these stats are harder: ((stat, more), ...), e.g. (('strength', 2), ('agility', 2)).
+    # Over capacity, tests of these stats are harder: ((stat, more), ...), e.g. (('strength', 2), ('speed', 2)).
     overload_penalty: tuple = ()
+    # The smallest capacity from a stat: the STR score or 10, whichever is higher (0: none).
+    capacity_minimum: int = 0
+    # Coins by the bag: after coins_free, each coins_per_slot coins (or part of them) take a slot (say, the
+    # first 100 free, then 1 per 100). None: gold_slot_from's one slot (Cairn).
+    coins_per_slot: int | None = None
+    coins_free: int = 0
 
     @property
     def free_tags(self):
@@ -130,26 +204,34 @@ class Inventory:
         return tuple(tag for tag, size in self.sizes if size == 0)
 
     def item_size(self, item):
+        if item.get('coin_slots') is not None:  # The app's stand-in for coins: the slots they take (coin_slots).
+            return item['coin_slots']
         tags = item.get('tags') or []
         for tag, size in self.sizes:
             if tag in tags:
                 return size
         return 1
 
+    def coin_slots(self, gold):
+        """The slots coins take: one from gold_slot_from (Cairn), or one per coins_per_slot after coins_free."""
+        gold = gold or 0
+        if self.coins_per_slot:
+            return -(-max(0, gold - self.coins_free) // self.coins_per_slot)
+        return 1 if self.gold_slot_from is not None and gold >= self.gold_slot_from else 0
+
     def coins_take_a_slot(self, gold):
-        return self.gold_slot_from is not None and (gold or 0) >= self.gold_slot_from
+        return self.coin_slots(gold) > 0
 
     def occupied_main_slots(self, items, gold=0):
         """Slots used in the main inventory (location 0), coins included."""
-        return (1 if self.coins_take_a_slot(gold) else 0) + sum(
-            self.item_size(item) for item in items if item.get('location') == 0)
+        return self.coin_slots(gold) + sum(self.item_size(item) for item in items if item.get('location') == 0)
 
     def main_capacity(self, containers, stats=None):
         """The main inventory's size: from a stat (capacity_from, with the record's stats as {key: value}), else its
         container's slots, else the system's default."""
         if self.capacity_from and stats is not None:
             stat, plus = self.capacity_from
-            return max(0, (stats.get(stat) or 0) + plus)
+            return max(0, self.capacity_minimum, (stats.get(stat) or 0) + plus)
         for container in containers:
             if container['id'] == 0:
                 return int(container['slots'])
@@ -171,6 +253,12 @@ class Armor:
     needs_activating: tuple = ()   # Item names: ('Sloth-Tarp',) in Cairn.
     bonus_tag: str | None = None   # A tag that marks an item's armor as a bonus, shown '+1 Armor' ('bonus defense').
     shown: tuple = ()              # How a total is shown, when not as a number: ((1, '-d2'), (2, '-d4'), ...).
+    # Armor as a class (AC): base, plus the modifier of base_stat; armor worn replaces the base
+    # ((tag, value, adds the stat's modifier), the best one counts), and the tags above add to it (a shield's +2).
+    # None: the tags' sum, up to maximum (Cairn).
+    base: int | None = None
+    base_stat: str | None = None
+    sets: tuple = ()
 
     @property
     def tag_names(self):
@@ -189,6 +277,12 @@ class Armor:
             return 0
         tags = item.get('tags') or []
         return sum(value for tag, value in self.tags if tag in tags)
+
+    def worn(self, items):
+        """The best armor worn that sets the base (sets), as (value, adds the stat's modifier), or None."""
+        found = [(value, adds) for item in items if self.is_active(item) and item.get('location') == 0
+                 for tag, value, adds in self.sets if tag in (item.get('tags') or [])]
+        return max(found, default=None)
 
 
 @dataclass(frozen=True)
@@ -224,12 +318,21 @@ class GameSystem:
     armor: Armor = field(default_factory=Armor)
     save_die: int = 20
     save_under: bool = True    # A save succeeds rolling at most the stat (False: at least the stat).
-    # A test against a difficulty: the die plus the stat must reach it (Mörk Borg: d20 + ability >= DR 12).
+    # A test against a difficulty: the die plus the stat must reach it (say, d20 + ability >= DR 12).
     # None: the stat is the target (save_under). save_targets: the difficulties the sheet offers to choose from.
     save_target: int | None = None
     save_targets: tuple = ()
+    difficulty_name: str = N_('DR')  # What the rules call it: 'DR', 'DC'...
+    # A test adds a stat's modifier, read from its score: ((highest score, modifier), ...) in ascending order
+    # (say, 3 is -4 ... 18 is +4). Empty: the stat itself (when stats are modifiers).
+    score_modifiers: tuple = ()
+    # Choices that shape a new character and stay on it (Choice: an ancestry and a class), offered by the
+    # plain creation page and given to new_character as {choice key: option key}. Empty: none.
+    creation_choices: tuple = ()
     # Money: its name on the sheet (an English msgid); kept in the record's gold.
     currency: str = N_('Gold')
+    # Armor's name on the sheet: 'Armor' (Cairn), 'AC'...
+    armor_name: str = N_('Armor')
     # The app's features this system has (FEATURES): Cairn's procedures, the Marketplace...
     features: frozenset = frozenset()
     weak_die: int | None = None  # The die attacks roll under WEAK_ATTACKS (4 in Cairn).
@@ -241,6 +344,13 @@ class GameSystem:
     # The name of the item that marks Fatigue in an inventory (it takes a slot), or None without Fatigue.
     fatigue: str | None = None
     warden_rolls: tuple = ()
+    # Attacks (Attack: a roll to hit before damage), levels (Advancement) and the sheet's lists (SheetList). None or
+    # empty: a weapon rolls its damage, no levels, no lists.
+    attack: Attack | None = None
+    advancement: Advancement | None = None
+    sheet_lists: tuple = ()
+    # What resting does (Rest): all HP back by default.
+    rest: Rest = field(default_factory=Rest)
     # Conditions that come on when a stat reaches a value (Threshold), and the system's own procedures (Procedure).
     thresholds: tuple = ()
     procedures: tuple = ()
@@ -335,10 +445,75 @@ class GameSystem:
     def item_armor(self, item):
         return self.armor.item_armor(item)
 
-    def armor_value(self, items, base=0):
-        """Armor from the items (plus a creature's own, base), up to the system's maximum."""
-        total = (base or 0) + sum(self.item_armor(item) for item in items)
-        return total if self.armor.maximum is None else min(self.armor.maximum, total)
+    def armor_value(self, items, base=0, stats=None):
+        """Armor from the items (plus a creature's own, base), up to the system's maximum. A system with an armor
+        class (Armor.base): the armor worn or the base, plus the modifier of its stat (stats: {key: value}), plus the
+        other armor tags."""
+        bonus = (base or 0) + sum(self.item_armor(item) for item in items)
+        if self.armor.base is None:
+            return bonus if self.armor.maximum is None else min(self.armor.maximum, bonus)
+        value, adds = self.armor.worn(items) or (self.armor.base, True)
+        stat = self.armor.base_stat
+        modifier = self.stat_modifier(stat, (stats or {}).get(stat)) if adds and stat and stats else 0
+        return value + modifier + bonus
+
+    def attack_stat(self, item, values=None):
+        """The stat an attack with this item adds (Attack): by its tags, or the better of some, else the attack's."""
+        if self.attack is None:
+            return None
+        tags = (item or {}).get('tags') or []
+        for tag, stats in self.attack.best_by_tag:
+            if tag in tags:
+                return max(stats, key=lambda key: self.stat_modifier(key, (values or {}).get(key)))
+        return next((stat for tag, stat in self.attack.by_tag if tag in tags), self.attack.stat)
+
+    def attack_bonus(self, item, values):
+        stat = self.attack_stat(item, values)
+        return self.stat_modifier(stat, (values or {}).get(stat)) if stat else 0
+
+    def can_level_up(self, values):
+        """Whether these stats ({key: value}) are ready for a new level (Advancement)."""
+        rules = self.advancement
+        if rules is None:
+            return False
+        level, xp, needed = values.get(rules.level) or 0, values.get(rules.xp) or 0, values.get(rules.xp + '_max')
+        return needed is not None and xp >= needed and (rules.max_level is None or level < rules.max_level)
+
+    def level_up(self, values, choices=None, rng=random):
+        """A new level's changes, {stat: value}, and what was rolled: ({...}, {'die', 'rolled', 'gain'})."""
+        rules = self.advancement
+        level = (values.get(rules.level) or 0) + 1
+        changes = {rules.level: level, rules.xp: 0, rules.xp + '_max': rules.per_level * level}
+        die = dict(rules.hp_dice).get((choices or {}).get(rules.hp_choice), rules.hp_die) if rules.hp_choice else rules.hp_die
+        roll = None
+        if die:
+            rolled = rng.randint(1, die)
+            modifier = self.stat_modifier(rules.hp_stat, values.get(rules.hp_stat)) if rules.hp_stat else 0
+            gain = max(1, rolled + modifier)
+            changes['hp_max'] = (values.get('hp_max') or 0) + gain
+            changes['hp'] = (values.get('hp') or 0) + gain
+            roll = {'die': die, 'rolled': rolled, 'gain': gain}
+        return changes, roll
+
+    def sheet_list(self, key):
+        return next((entry for entry in self.sheet_lists if entry.key == key), None)
+
+    def rested(self, values, conditions, rng=random):
+        """What a rest changes, for a record with these stats and active conditions: {'hp': new HP, 'healed': the
+        dice rolled or None, 'clears': conditions switched off}. Nothing while a condition keeps it from recovering."""
+        if not self.can_recover(conditions):
+            return {'hp': values.get('hp'), 'healed': None, 'clears': ()}
+        hp, top = values.get('hp') or 0, values.get('hp_max') or 0
+        rolled = None
+        if self.rest.heal:
+            count, faces = self.rest.heal
+            rolled = [rng.randint(1, faces) for _ in range(count)]
+            gain = sum(rolled) + (self.stat_modifier(self.rest.heal_stat, values.get(self.rest.heal_stat))
+                                  if self.rest.heal_stat else 0)
+            hp = min(top, hp + max(1, gain))
+        else:
+            hp = max(hp, top)
+        return {'hp': hp, 'healed': rolled, 'clears': tuple(key for key in self.rest.clears if key in conditions)}
 
     def can_recover(self, conditions):
         """Whether rest restores HP for a character with these active conditions."""
@@ -361,7 +536,7 @@ class GameSystem:
         return any(key == field for key, _label in self.sheet_sections)
 
     def conditions_reached(self, values):
-        """The conditions these stat values switch on ({key: value} -> ('broken',)), in the system's order. A
+        """The conditions these stat values switch on ({key: value} -> ('down',)), in the system's order. A
         system whose rule isn't a threshold (a condition from two stats...) overrides this."""
         reached = {t.condition for t in self.thresholds if t.reached(values.get(t.stat))}
         return tuple(key for key in self.condition_keys if key in reached)
@@ -393,6 +568,15 @@ class GameSystem:
         target = self.save_target if target is None else target
         return target + (dict(self.inventory.overload_penalty).get(key, 0) if overloaded else 0)
 
+    def stat_modifier(self, key, score):
+        """What a stat adds to a roll: its modifier from score_modifiers, or the stat itself."""
+        if score is None:
+            return 0
+        if not self.score_modifiers:
+            return score
+        return next((modifier for highest, modifier in self.score_modifiers if score <= highest),
+                    self.score_modifiers[-1][1])
+
     def test_succeeds(self, roll, score, target=None):
         """A save or test: against a difficulty (save_target: die + stat >= target), else save_succeeds."""
         if self.save_target is not None:
@@ -402,10 +586,24 @@ class GameSystem:
     def armor_label(self, value):
         return self.armor.label(value)
 
-    def new_character(self, rng=random):
+    def choices_made(self, values):
+        """The valid creation choices in values ({'class': 'fighter', 'nonsense': 'x'} -> {'class': 'fighter'})."""
+        made = {}
+        for choice in self.creation_choices:
+            option = choice.option((values or {}).get(choice.key))
+            if option is not None:
+                made[choice.key] = option
+        return made
+
+    def choice_labels(self, made):
+        """The labels of the options chosen, in the system's order: ['Dwarf', 'Fighter']."""
+        return [label for choice in self.creation_choices
+                if (label := choice.option_label((made or {}).get(choice.key))) is not None]
+
+    def new_character(self, rng=random, choices=None):
         """A new character's stats, {key: value} with key + '_max' for a stat with a maximum: each stat's creation
         dice (a stat without them starts at its minimum, or 1 for HP). A system whose creation reads one stat from
-        another (Mörk Borg: HP = Toughness + d8) overrides this."""
+        another (HP = Grit + d8), or the choices made ({'class': 'fighter'}: a hit die), overrides this."""
         values = {}
         for stat in self.stats:
             value = self.roll_stat(stat.key, rng) if stat.roll else max(stat.minimum, 1 if stat is self.hit_points else 0)
@@ -439,12 +637,21 @@ class GameSystem:
                            gold_slot_from=self.inventory.gold_slot_from,
                            full_means_zero_hp=self.inventory.full_means_zero_hp,
                            capacity_from=list(self.inventory.capacity_from) if self.inventory.capacity_from else None,
-                           overload_penalty=[list(p) for p in self.inventory.overload_penalty]),
+                           overload_penalty=[list(p) for p in self.inventory.overload_penalty],
+                           capacity_minimum=self.inventory.capacity_minimum,
+                           coins_per_slot=self.inventory.coins_per_slot, coins_free=self.inventory.coins_free),
             armor=dict(tags=[list(t) for t in self.armor.tags], maximum=self.armor.maximum,
-                       needs_activating=list(self.armor.needs_activating), shown=[list(s) for s in self.armor.shown]),
+                       needs_activating=list(self.armor.needs_activating), shown=[list(s) for s in self.armor.shown],
+                       base=self.armor.base, base_stat=self.armor.base_stat, sets=[list(s) for s in self.armor.sets]),
+            score_modifiers=[list(m) for m in self.score_modifiers],
             save=dict(die=self.save_die, under=self.save_under, target=self.save_target,
                       targets=list(self.save_targets)),
             features=sorted(self.features),
+            creation_choices=[dict(key=c.key, label=c.label, options=[list(o) for o in c.options])
+                              for c in self.creation_choices],
+            attack=None if self.attack is None else dict(
+                die=self.attack.die, stat=self.attack.stat, by_tag=[list(t) for t in self.attack.by_tag],
+                best_by_tag=[[tag, list(stats)] for tag, stats in self.attack.best_by_tag]),
             weak_die=self.weak_die,
             item_tag_groups=[list(group) for group in self.item_tag_groups],
             item_tags=list(self.item_tags),

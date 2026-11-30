@@ -1,7 +1,7 @@
 {% if not inline_stats %}<h3>{{_('Stats')}}</h3>{% endif %}
 <div class="stats-stats-container character-section">
   {# The game system's attributes (kettlewright): STR, DEX and WIL in Cairn. #}
-  {# Bounds from the system: Mörk Borg's abilities run from -3 to +3 and have no maximum of their own. #}
+  {# Bounds from the system: a modifier may run from -3 to +3, with no maximum of its own. #}
   {% for stat in game_system.attributes %}{% set current = form[stat.key] %}
   <div class="character-attribute-container" id="character-{{ stat.abbr|lower }}-container">
     <h4>{{_(stat.abbr)}}</h4>

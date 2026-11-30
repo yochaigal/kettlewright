@@ -79,7 +79,7 @@
               </div>
               <div>
                 <div class="card-attribute-container">
-                  <p class="character-card-attribute subtitle">{{_('Armor')}} {{ game_system.armor_label(character.armorValue()) }}</p>
+                  <p class="character-card-attribute subtitle">{{_(game_system.armor_name)}} {{ game_system.armor_label(character.armorValue()) }}</p>
                 </div>
                 <div class="card-attribute-container">
                   <p class="character-card-attribute subtitle hp-text">{{_('HP')}} {{character.hp}}/{{character.hp_max}}

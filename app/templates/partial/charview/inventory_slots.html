@@ -28,6 +28,11 @@
           {% if maximum > 12 %}<small>{{it.uses}}/{{maximum}}</small>{% endif %}
         </div>
       {% endif %}
+      {# An attack roll before damage, in a system that has one (kettlewright: Attack): the die + a stat's modifier. #}
+      {% if rules.attack and it.dice|length > 0 and is_owner and not companion_sheet and it.id is defined %}
+      <button type="button" class="slot-tag slot-attack" data-attack-item="{{ it.id }}" data-item-name="{{ item_name|striptags }}"
+        title="{{ _('Attack roll') }}" aria-label="{{ _('Attack roll') }}: {{ item_name|striptags }}"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> {{ _('Attack') }}</button>
+      {% endif %}
       {% for tag in it.tags if tag not in ['uses', 'charges'] + rules.inventory.free_tags|list + [rules.armor.bonus_tag] %}
         {% if tag.startswith('d') and it.dice|length > 0 and is_owner and (not companion_sheet or can_roll) %}
         <button type="button" class="slot-tag slot-damage" title="{{_('Roll dice')}}"
@@ -139,8 +144,11 @@
     {% endfor %}
   </div>
   {% if layout.overflow %}<small class="red-text">{{_('Some items do not fit in the available slots.')}}</small>{% endif %}
-  {% if editable or layout.petty %}
-  <h4 class="slot-petty-heading">{{_('Petty')}} <small>({{_('no slot')}})</small></h4>
+  {# Items that take no slot: the game system's tag for them (kettlewright: Cairn's petty, another's free to carry). #}
+  {% set free_tag = rules.inventory.free_tags[0] if rules.inventory.free_tags else none %}
+  {% set free_label = _('Petty') if free_tag == 'petty' else (_(free_tag)|capitalize if free_tag else _('Petty')) %}
+  {% if (editable and free_tag) or layout.petty %}
+  <h4 class="slot-petty-heading">{{ free_label }} <small>({{_('no slot')}})</small></h4>
   <div class="slot-petty-items">
     {% for it in layout.petty %}<div class="slot-petty-item">{{item_content(it)}}</div>{% endfor %}
   </div>
@@ -151,7 +159,7 @@
     <button type="button" class="button smaller-font"
       hx-get="{{ url_for('ground.drop', character_id=character.id, kind='container', object_id=container.id) }}" hx-target="#modal-anchor">{{ _('Drop container') }}</button>
     {% endif %}
-    {% if rules.inventory.free_tags %}<button type="button" class="button smaller-font" hx-get="{{edit_base}}/item-edit/None?mode=create&container={{container.id}}&petty=1" hx-target="#modal-anchor">+ {{_('Petty item')}}</button>{% endif %}
+    {% if rules.inventory.free_tags %}<button type="button" class="button smaller-font" hx-get="{{edit_base}}/item-edit/None?mode=create&container={{container.id}}&petty=1" hx-target="#modal-anchor">+ {{ _('Petty item') if free_tag == 'petty' else free_label }}</button>{% endif %}
     {% if rules.fatigue %}<button type="button" class="button smaller-font" hx-post="{{edit_base}}/{{container.id}}/fatigue"
       hx-target="#inventory-container" {% if layout.used >= layout.capacity %}disabled{% endif %}>+ {{_(rules.fatigue)}}</button>{% endif %}
     <button type="button" class="button smaller-font" hx-get="{{edit_base}}/container-edit/{{container.id}}?mode=create"

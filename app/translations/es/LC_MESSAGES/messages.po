@@ -51869,3 +51869,58 @@ msgstr "Volver a tirar"
 #. Party storage, empty, in a game system without the Marketplace or Supply
 msgid "Storage holds gear the whole party shares. Items arrive from a character sheet, or add them here."
 msgstr "El almacén guarda el equipo que comparte todo el grupo. Los objetos llegan desde una hoja de personaje, o añádelos aquí."
+
+#. A check's difficulty class (DC; kettlewright #487)
+msgid "DC"
+msgstr "CD"
+
+#. Coins in the inventory, in a game system where every so many take a slot
+msgid "The first %(free)s coins are free to carry; then every %(per)s take a slot."
+msgstr "Las primeras %(free)s monedas no ocupan espacio; después, cada %(per)s ocupan un espacio."
+
+#. Character sheet: a weapon's attack roll, before damage (kettlewright)
+msgid "Attack roll"
+msgstr "Tirada de ataque"
+
+#. Character sheet: going up a level (kettlewright: Advancement)
+msgid "Level up"
+msgstr "Subir de nivel"
+
+msgid "Go up a level?"
+msgstr "¿Subir un nivel?"
+
+msgid "Level %(level)s."
+msgstr "Nivel %(level)s."
+
+msgid "Rolled d%(die)s: %(rolled)s. Max HP +%(gain)s."
+msgstr "Tirada de d%(die)s: %(rolled)s. PG máximo +%(gain)s."
+
+#. Character sheet: a rest that rolls for HP (kettlewright: Rest)
+msgid "Rolled %(dice)s: %(values)s. HP is now %(hp)s."
+msgstr "Tirada de %(dice)s: %(values)s. Ahora tienes %(hp)s PG."
+
+#. Character sheet: the sheet's lists (spells, talents; kettlewright: SheetList)
+msgid "Lost until you rest"
+msgstr "Perdido hasta que descanses"
+
+msgid "Remove %(name)s?"
+msgstr "¿Quitar %(name)s?"
+
+msgid "Spend a use"
+msgstr "Gastar un uso"
+
+msgid "Get a use back"
+msgstr "Recuperar un uso"
+
+msgid "Not lost"
+msgstr "No perdido"
+
+msgid "Check"
+msgstr "Prueba"
+
+#. Tools: a game system's own rolls (kettlewright)
+msgid "Rolls"
+msgstr "Tiradas"
+
+msgid "The rolls of %(system)s."
+msgstr "Las tiradas de %(system)s."

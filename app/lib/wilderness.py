@@ -121,8 +121,9 @@ def rest(participants):
         if not system().can_recover(system().active_conditions(character)):
             report['deprived'].append(character.name)
         elif character.hp_max is not None and (character.hp or 0) < character.hp_max:
-            report['restored'].append((character.name, character.hp or 0, character.hp_max))
-            character.hp = character.hp_max
+            before = character.hp or 0
+            character.take_rest()  # The game system's rest (kettlewright): all HP in Cairn.
+            report['restored'].append((character.name, before, character.hp))
         else:
             report['already_full'].append(character.name)
     return report

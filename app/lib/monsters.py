@@ -66,6 +66,11 @@ def parse_monsters(markdown):
     return templates
 
 
+def monster_default(stat):
+    """An attribute a monster's stat line leaves out: 10 (Cairn's average), or 0 when 10 is out of its bounds."""
+    return 10 if stat.minimum <= 10 <= stat.maximum else max(stat.minimum, 0)
+
+
 def parse_monster(markdown):
     if not isinstance(markdown, str) or len(markdown.encode('utf-8')) > 65536:
         raise ValueError('Choose a Markdown monster file smaller than 64 KB.')
@@ -76,24 +81,32 @@ def parse_monster(markdown):
         raise ValueError('Include a Markdown heading with the monster name.')
     name = re.sub(r'^#{1,6}\s+', '', lines[heading]).strip()
     stats_line = next((i for i in range(heading + 1, len(lines)) if re.search(r'\b\d+\s+HP\b', lines[i], re.I)), None)
-    if stats_line is None or not name or len(name) > 100:
-        raise ValueError('Include a monster name and a stat line such as 8 HP, 10 STR, 12 DEX, 2 WIL, vines (d4).')
-    stats = lines[stats_line]
-    # The stat line's labels are the game system's (kettlewright): HP, Armor, STR, DEX and WIL in Cairn. An attribute
-    # that isn't given is 10.
     rules = system()
-    result = dict(name=name, armor=0, **{stat.key: 10 for stat in rules.attributes})
-    fields = {rules.hit_points.abbr: rules.hit_points.key, 'Armor': 'armor',
+    if stats_line is None or not name or len(name) > 100:
+        example = ', '.join([f'8 {rules.hit_points.abbr}'] + [f'{monster_default(stat) + 1} {stat.abbr}'
+                                                                 for stat in rules.attributes if stat.save][:3])
+        raise ValueError(f'Include a monster name and a stat line such as {example}, vines (d4).')
+    stats = lines[stats_line]
+    # The stat line's labels are the game system's (kettlewright): HP, Armor, STR, DEX and WIL in Cairn; its armor's
+    # name too (AC). A number may be signed (a modifier: -1 SPD). An attribute that isn't given
+    # is its default (monster_default: 10 in Cairn, 0 for a modifier).
+    result = dict(name=name, armor=0, **{stat.key: monster_default(stat) for stat in rules.attributes})
+    fields = {rules.hit_points.abbr: rules.hit_points.key, 'Armor': 'armor', rules.armor_name: 'armor',
               **{stat.abbr: stat.key for stat in rules.attributes}}
+    seen = set()
     for label, field in fields.items():
-        matches = re.findall(r'\b(\d+)\s+' + label + r'\b', stats, re.I)
-        if len(matches) > 1:
+        matches = re.findall(r'(?<![\w+-])([+-]?\d+)\s+' + re.escape(label) + r'\b', stats, re.I)
+        if len(matches) > 1 or (matches and field in seen):
             raise ValueError('Each stat must appear only once.')
         if matches:
+            seen.add(field)
             result[field] = int(matches[0])
-        if result.get(field, 0) > ((rules.armor_max or 100000) if field == 'armor' else 100000):
+        stat = rules.stat(field)
+        lowest = stat.minimum if stat is not None else 0
+        if not lowest <= result.get(field, 0) <= ((rules.armor_max or 100000) if field == 'armor' else 100000):
             raise ValueError('Monster stats are outside the allowed range.')
-    attack = re.sub(r'\b\d+\s+(?:' + '|'.join(map(re.escape, fields)) + r')\b\s*,?\s*', '', stats, flags=re.I).strip(' ,')
+    attack = re.sub(r'(?<![\w+-])[+-]?\d+\s+(?:' + '|'.join(map(re.escape, fields)) + r')\b\s*,?\s*', '', stats,
+                    flags=re.I).strip(' ,')
     result['attack'] = attack
     result['notes'] = '\n'.join(lines[stats_line + 1:]).strip()
     if len(attack) > 200 or len(result['notes']) > 10000:

@@ -28,7 +28,7 @@
         {% for stat in game_system.attributes %}<div><dt>{{_(stat.abbr)}}</dt><dd>{% if stat.has_max %}{{character[stat.key]}}<small>/{{character[stat.key + '_max']}}</small>{% else %}{{ stat_text(character, stat.key) }}{% endif %}</dd></div>
         {% endfor %}
         <div><dt>{{_('HP')}}</dt><dd>{{hp[0]}}<small>/{{hp[1]}}</small></dd></div>
-        <div><dt>{{_('Armor')}}</dt><dd>{{ game_system.armor_label(character.armorValue()) }}</dd></div>
+        <div><dt>{{_(game_system.armor_name)}}</dt><dd>{{ game_system.armor_label(character.armorValue()) }}</dd></div>
         <div><dt>{{_(game_system.currency)}}</dt><dd>{{character.gold}}</dd></div>
       </dl>
       <p class="character-card-inventory">{{ ngettext('%(num)s slot free', '%(num)s slots free', character.freeMainSlots()) }}</p>

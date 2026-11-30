@@ -120,7 +120,7 @@ export function initializeCharacterStats() {
         }
         markEdited(change.form);
         conditionsChanged ||= conditionsWith(ZERO_HP).includes(field);  // Panicked in Cairn (kettlewright).
-        // Coins can take a slot (#507), and a capacity can come from a stat (Mörk Borg's Strength + 8, kettlewright).
+        // Coins can take a slot (#507), and a capacity can come from a stat (Strength + 8, kettlewright).
         goldChanged ||= field === 'gold' || field === gameSystem().inventory.capacity_from?.[0];
         status.textContent = '';
       } catch (error) {

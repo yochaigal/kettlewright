@@ -144,13 +144,24 @@ def import_system_stats(character, form):
     for stat in rules.stats:
         for field in (stat.key, stat.key + '_max'):
             if field in extra and not character.has_column(field):
-                # Within the stat's bounds: Mörk Borg's abilities go down to -3.
+                # Within the stat's bounds: a modifier may go below 0.
                 if type(extra[field]) is not int or not min(0, stat.minimum) <= extra[field] <= 9999:
                     return invalid
                 character.set_stat(field, extra[field])
     for key in rules.condition_keys:
         if key in extra and not character.has_column(key):
             character.set_stat(key, extra[key] is True)
+    # The creation choices (only the system's valid ones) and the sheet's lists (only its lists, sane entries).
+    try:
+        choices = json.loads(form.system_choices.data or '{}') if hasattr(form, 'system_choices') else {}
+        lists = json.loads(form.sheet_lists.data or '{}') if hasattr(form, 'sheet_lists') else {}
+    except ValueError:
+        return invalid
+    if not isinstance(choices, dict) or not isinstance(lists, dict):
+        return invalid
+    character.set_choices(choices)
+    from app.lib.sheet_lists import clean_lists
+    character.save_lists(clean_lists(lists))
     return None
 
 

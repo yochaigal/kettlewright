@@ -82,6 +82,23 @@
     </div>
     {# Reaction, weather and events, from any tab; rendered by tools-navigation.js. #}
     <div id="tools-quick-rolls" class="tools-quick-rolls"></div>
+    {# A system without Cairn's generator tables (kettlewright): its own rolls here, its procedures and every Warden
+       roll, rolled with the dice dialog (warden_dice.js), into a party's history when one is chosen. #}
+    {% if current_user.is_authenticated and not game_system.content.has('events') and game_system.warden_rolls %}
+    <section class="tools-system-rolls" aria-label="{{ _('Rolls') }}">
+      {% include 'partial/partyview/system_procedures.html' %}
+      <div class="wilderness-tile system-procedure" id="procedure-all-rolls">
+        <i class="fa-solid fa-dice wilderness-tile-icon" aria-hidden="true"></i>
+        <div class="wilderness-tile-text"><h4>{{ _('Rolls') }}</h4><p>{{ _('The rolls of %(system)s.', system=game_system.name) }}</p></div>
+        <div class="system-procedure-rolls">
+          {% for roll in game_system.warden_rolls %}
+          <button type="button" class="button" data-procedure-roll="{{ roll.key }}" data-dice="{{ roll.dice|map('string')|map('replace', '', 'd', 1)|join('+') }}">
+            <span>{{ _(roll.label) }}</span> <small>{{ roll.notation }}</small></button>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
     <div id="tab-content1" class="tools-panel" role="tabpanel" aria-labelledby="setting-tab">
       <section class="tools-island tools-tools-island" aria-labelledby="tools-intro">
         <p id="tools-intro" class="tools-intro"></p>

@@ -88,8 +88,9 @@ form.addEventListener("submit", (event) => {
   const {hp, attributes} = gameSystem();
   const numeric = [...[...attributes, hp].flatMap(stat => [stat.key, stat.key + "_max"]), "gold"];
   const text = ["name", "background", "custom_name", "custom_background", "description", "bonds", "omens", "scars", "notes", "image_url", "traits", "background_table1_question", "background_table1_answer", "background_table2_question", "background_table2_answer"];
-  for (const field of numeric) form.elements[field].value = data[field] ?? 0;
-  for (const field of text) form.elements[field].value = data[field] ?? "";
+  // A system's stats without a field of their own (kettlewright: an Speed) travel in system_stats below.
+  for (const field of numeric) if (form.elements[field]) form.elements[field].value = data[field] ?? 0;
+  for (const field of text) if (form.elements[field]) form.elements[field].value = data[field] ?? "";
   for (const field of ["custom_image", ...conditionKeys()]) {
     if (!form.elements[field]) continue;
     form.elements[field].value = [true, 1, "true", "True", "1"].includes(data[field]) ? "true" : "false";
@@ -102,6 +103,10 @@ form.addEventListener("submit", (event) => {
     const extra = Object.entries(data).filter(([field, value]) =>
       !form.elements[field] && ["number", "boolean"].includes(typeof value));
     form.elements.system_stats.value = JSON.stringify(Object.fromEntries(extra));
+  }
+  // The creation choices and the sheet's lists (kettlewright), kept as the file has them; the server checks them.
+  for (const field of ["system_choices", "sheet_lists"]) {
+    if (form.elements[field]) form.elements[field].value = JSON.stringify(data[field] ?? {});
   }
   form.elements.pets.value = JSON.stringify(data.pets ?? []);
   form.elements.items.value = JSON.stringify(data.items ?? []);

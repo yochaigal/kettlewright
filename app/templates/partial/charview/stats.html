@@ -2,11 +2,11 @@
      {% if not generated_preview %}data-stats-url="{{ url_for('character_edit.character_stats', username=username, url_name=url_name) }}"{% endif %}
      data-save-error="{{_('Unable to save this stat. Please try again.')}}"
      data-load-error="{{_('Unable to refresh character stats.')}}">
-{# A system whose tests have a difficulty (kettlewright: Mörk Borg's DR): the one the next test is against. #}
+{# A system whose tests have a difficulty (kettlewright: a DR or DC): the one the next test is against. #}
 {% if game_system.save_targets and is_owner and not generated_preview %}
 <div class="stats-heading">
 <h3>{{_('Stats')}}</h3>
-<label class="stat-test-target">{{ _('DR') }}
+<label class="stat-test-target">{{ _(game_system.difficulty_name) }}
   <select id="character-test-target" aria-label="{{ _('Difficulty of the next test') }}">
     {% for target in game_system.save_targets %}<option value="{{ target }}"{% if target == game_system.save_target %} selected{% endif %}>{{ target }}</option>{% endfor %}
   </select>
@@ -17,7 +17,7 @@
 {# Cairn's four stats sit in named grid areas (str dex wil hp); any other system's stats flow in an even grid. #}
 {% set flow = game_system.sheet_stats|map(attribute='abbr')|map('lower')|list != ['str', 'dex', 'wil', 'hp'] %}
 <div class="stats-stats-container character-stat-dashboard{% if flow %} is-flow{% endif %}">
-  {% for stat in game_system.sheet_stats %}{% set field, label, short = stat.key, _(stat.abbr), stat.abbr|lower %}
+  {% for stat in game_system.sheet_stats %}{% set field, label = stat.key, _(stat.abbr) %}{# Cairn's four keep their ids (its grid areas); any other stat's id is from its key, so it never meets a section's. #}{% set short = stat.abbr|lower if not flow else 'stat-' ~ stat.key %}
   <div class="character-stat-card" id="character-{{ short }}-container">
     <div class="stat-card-heading">
       {% if is_owner and stat.save and not generated_preview and character[field] is not none %}
@@ -32,7 +32,7 @@
     </div>
     {% if can_edit_sheet %}
     {# Bounds from the system (kettlewright): a stat with a maximum of its own stays within it; one without (a
-       Mörk Borg ability, -3..+3) has a single value. #}
+       modifier, -3..+3) has a single value. #}
     {% if stat.has_max %}
     <div class="stat-card-values">
       {% with control=field, caption=_('Current'), floor=stat.minimum, limit=character[field ~ '_max'] or 0 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}
@@ -47,6 +47,10 @@
     {% else %}
       <p class="stat-readonly" id="{{ field }}-view-text">{{ character.hpValue().0 if field == 'hp' else character[field] }}{% if stat.has_max %} <span>/ {{ character[field ~ '_max'] }}</span>{% endif %}</p>
     {% endif %}
+    {# A score's modifier (kettlewright: a score of 15 may be +1), what a test adds. #}
+    {% if game_system.score_modifiers and stat.save and character[field] is not none %}
+    <p class="stat-modifier">{{ '%+d' % game_system.stat_modifier(field, character[field]) }}</p>
+    {% endif %}
     {# HP counts as 0 with a full inventory or a condition that says so (Panicked in Cairn): the system's words for why. #}
     <div class="stat-warning">{% if field == 'hp' and can_edit_sheet and ((game_system.inventory.full_means_zero_hp and character.overburdened()) or game_system.has_effect(game_system.active_conditions(character), 'zero_hp')) %}
       <small>{{_('Available HP: 0')}}</small>
@@ -57,7 +61,7 @@
   {# Armor and Gold are cards too: the name, then the number. Direct children of the grid, so
      the stats refresh updates them like the others. #}
   <div class="character-stat-card character-resource-card" id="character-armor-container">
-    <div class="stat-card-heading"><h4>{{_('Armor')}}</h4></div>
+    <div class="stat-card-heading"><h4>{{_(game_system.armor_name)}}</h4></div>
     <p class="stat-readonly" id="armor-counter"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ game_system.armor_label(character.armorValue()) }}</p>
   </div>
   <div class="character-stat-card character-resource-card" id="character-gold-container">
@@ -83,6 +87,16 @@
       </div>
     </div>
     <div id="character-rest-container" class="character-stat-rest">
+      {# A new level, when XP has reached it (kettlewright: the system's Advancement). #}
+      {% if can_edit_sheet and game_system.advancement %}
+      {% set values = {} %}{% for s in game_system.stats %}{% set _x = values.update({s.key: character[s.key]}) %}{% if s.has_max %}{% set _y = values.update({s.key ~ '_max': character[s.key ~ '_max']}) %}{% endif %}{% endfor %}
+      {% if game_system.can_level_up(values) %}
+      <button class="button smaller-font character-level-up" hx-post="{{ url_for('character_edit.character_level_up', username=username, url_name=url_name) }}"
+        hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}' hx-target="#character-stats-container" hx-swap="innerHTML"
+        hx-confirm="{{ _('Go up a level?') }}" data-confirm-title="{{ _('Level up') }}" data-confirm-button="{{ _('Level up') }}">
+        <i class="fa-solid fa-arrow-up" aria-hidden="true"></i> {{ _('Level up') }}</button>
+      {% endif %}
+      {% endif %}
       {% if can_edit_sheet %}
       <button class="button smaller-font" hx-get="/charedit/rest/{{username}}/{{url_name}}" hx-swap="innerHTML"
         hx-target="#character-stats-container" hx-confirm="{{_('Do you want to restore all HP?')}}"

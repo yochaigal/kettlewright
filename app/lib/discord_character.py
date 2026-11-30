@@ -151,11 +151,12 @@ def act(name, values, character, characters, safe_name):
     if name == 'stat':
         field = stat_field(character, values.get('stat'))
         if not field or values.get('mode', 'change') not in ('change', 'set'):
-            raise ValueError('Choose HP, STR, DEX or WIL and a valid mode.')
+            names = ', '.join(stat.abbr for stat in system().stats)  # The system's stats (kettlewright).
+            raise ValueError(f'Choose one of {names} and a valid mode.')
         amount = number(values.get('value'), -9999)
         old = character.get_stat(field) or 0  # A column, or system_stats for a stat without one (#487).
         value = amount if values.get('mode') == 'set' else old + amount
-        # Within the stat's bounds (kettlewright): its maximum, or -3..+3 for a Mörk Borg ability.
+        # Within the stat's bounds (kettlewright): its maximum, or -3..+3 for a modifier.
         lowest, highest = system().stat_bounds(field, character.get_stat(field + '_max') or 0)
         if not lowest <= value <= highest:
             raise ValueError(f'The resulting {values["stat"].upper()} must be between {lowest} and {highest}. '

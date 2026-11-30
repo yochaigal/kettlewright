@@ -36,7 +36,7 @@
       {% endif %}
     </div>
     {% endfor %}
-    <div class="party-member-stat"><span class="party-stat-label">{{_('Armor')}}</span><span>{{ game_system.armor_label(character.armorValue()) }}</span></div>
+    <div class="party-member-stat"><span class="party-stat-label">{{_(game_system.armor_name)}}</span><span>{{ game_system.armor_label(character.armorValue()) }}</span></div>
     <div class="party-member-stat"><span class="party-stat-label">{{_(game_system.currency)}}</span><span>{{ character.gold or 0 }}</span></div>
   </div>
   <div class="party-member-inventory">

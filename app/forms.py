@@ -286,6 +286,9 @@ class CharacterJSONForm(FlaskForm):
     # The file's game system (an import of another is refused) and the stats and conditions kept without a column (kettlewright).
     game_system = HiddenField(validators=[Length(max=64)])
     system_stats = HiddenField(validators=[Length(max=10000)])
+    # The game system's creation choices and the sheet's lists (kettlewright), as the file has them.
+    system_choices = HiddenField(validators=[Optional(), Length(max=2000)])
+    sheet_lists = HiddenField(validators=[Optional(), Length(max=200000)])
 
     notes = HiddenField(_l('Notes'), validators=[Length(max=2000)])
     description = HiddenField(_l('Description'), validators=[Length(max=2000)])
