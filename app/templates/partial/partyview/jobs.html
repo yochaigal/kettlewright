@@ -1,0 +1,33 @@
+{# The party's Jobs tab (#465): its jobs, the campaign's job board (posted jobs: a player takes one for the party),
+   the jobs other parties took, and those done or failed. The Warden also acts here (done, failed, release). #}
+{% from 'partial/jobs/card.html' import job_card, job_status with context %}
+{% set campaign = party.campaign %}
+<div class="party-jobs-islands">
+  {% if jobs.mine %}
+  <section class="party-jobs-island" aria-labelledby="party-jobs-ours">
+    <h3 class="party-jobs-title" id="party-jobs-ours"><i class="fa-solid fa-flag" aria-hidden="true"></i> {{ _('Our jobs') }}</h3>
+    <div class="job-cards">{% for job in jobs.mine %}{{ job_card(job, campaign, warden=is_owner, party=party, known=known_ids) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+  <section class="party-jobs-island" aria-labelledby="party-jobs-board">
+    <div class="party-jobs-head">
+      <h3 class="party-jobs-title" id="party-jobs-board"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ _('Job board') }}</h3>
+      {% if is_owner %}<a class="kw-action" href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}#jobs"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Manage jobs') }}</a>{% endif %}
+    </div>
+    {% if jobs.posted %}
+    <div class="job-cards">{% for job in jobs.posted %}{{ job_card(job, campaign, party=party, known=known_ids) }}{% endfor %}</div>
+    {% else %}<p class="wiki-empty">{{ _('No jobs on the board right now.') }}</p>{% endif %}
+  </section>
+  {% if jobs.taken or jobs.completed %}
+  {# The rest of the campaign's story: who has what, and what was done. #}
+  <section class="party-jobs-island party-jobs-others" aria-labelledby="party-jobs-elsewhere">
+    <h3 class="party-jobs-title" id="party-jobs-elsewhere"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ _('Elsewhere in the campaign') }}</h3>
+    <ul class="job-list">
+      {% for job in jobs.taken + jobs.completed|reverse|list %}
+      <li><span class="job-list-title">{{ job.title|markdown_inline }}</span> <span class="job-pill is-{{ job.status }}">{{ job_status(job, party) }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% include 'partial/jobs/script.html' %}

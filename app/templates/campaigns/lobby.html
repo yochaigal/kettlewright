@@ -109,6 +109,37 @@
         {{ modal_close() }}
       </dialog>
 
+      {# The job board (#465): West Marches missions. Drafts are the Warden's; posted jobs are on every party's Jobs
+         tab, where a player takes one for their party (or the Warden assigns it here). The chips filter the cards. #}
+      {% from 'partial/jobs/card.html' import job_card with context %}
+      <section class="wiki-audience campaign-jobs job-board" id="jobs" aria-labelledby="campaign-jobs-title">
+        <div class="wiki-audience-head">
+          <h2 id="campaign-jobs-title"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ _('Job board') }}</h2>
+          <span class="section-actions">
+            <a class="section-button section-primary kw-add" href="{{ url_for('campaigns.job_editor', campaign_id=campaign.id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New job') }}</a>
+          </span>
+        </div>
+        {% if job_count %}
+        {% set open_count = jobs.posted|length + jobs.taken|length + jobs.draft|length %}
+        <div class="job-filters" role="group" aria-label="{{ _('Show jobs') }}">
+          {% for key, label, count in [('open', pgettext('job', 'Open'), open_count), ('posted', pgettext('job', 'Posted'), jobs.posted|length),
+                                       ('taken', pgettext('job', 'Taken'), jobs.taken|length), ('draft', pgettext('job', 'Drafts'), jobs.draft|length),
+                                       ('completed', pgettext('job', 'Completed'), jobs.completed|length)] %}
+          <button type="button" class="job-filter" data-job-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'open' else 'false' }}">{{ label }} <span class="job-filter-count">{{ count }}</span></button>
+          {% endfor %}
+        </div>
+        {# Open jobs first (posted, taken, drafts); the completed ones, newest first, show with their chip. #}
+        <div class="job-cards">
+          {% for job in jobs.posted + jobs.taken + jobs.draft %}{{ job_card(job, campaign, warden=true, parties=campaign.parties) }}{% endfor %}
+          {% for job in jobs.completed|reverse %}{{ job_card(job, campaign, warden=true, hidden=true) }}{% endfor %}
+        </div>
+        <p class="wiki-empty" data-job-empty {% if open_count %}hidden{% endif %}>{{ _('No jobs here.') }}</p>
+        {% else %}
+        <p class="wiki-empty">{{ _('No jobs yet. A job is a mission for a party: its pay, quest-giver, destination and details. Post it, and any party of this campaign can take it.') }}</p>
+        {% endif %}
+      </section>
+      {% include 'partial/jobs/script.html' %}
+
       {# The Adventure Library (#484): the campaign's modules (articles, notes, maps, backgrounds and items),
          written here, generated, uploaded or from the Marketplace. #}
       <section class="wiki-audience campaign-modules" id="modules" aria-labelledby="campaign-modules-title">

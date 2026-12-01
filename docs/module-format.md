@@ -1,6 +1,6 @@
 # Module format
 
-A module is a package of **parts**: maps, articles, backgrounds, items and monsters today, and
+A module is a package of **parts**: maps, articles, backgrounds, items, monsters and jobs today, and
 more later (missions…). Each part has its own section on the module page, its own
 folder in an archive and its own Markdown `type`. The parts are listed once, in
 `MODULE_PARTS` (`app/lib/modules.py`).
@@ -17,6 +17,7 @@ articles/mara-the-ferryman.md type: NPC
 backgrounds/tidewatcher.md   type: Background  character options
 items/relics.md              type: Items       items to send the party
 monsters/bestiary.md         type: Monsters    monsters to add to a party
+jobs/missions.md             type: Jobs        jobs for the campaign's job board
 ```
 
 The import page offers this example as a download (`/materials/import-example.zip`,
@@ -112,11 +113,39 @@ heading with a stat line right below it, or a list item such as `- **Bandit Lead
 and adds each one the module doesn't already have. Export writes every module's monsters to
 `monsters/monsters.md`. Names are unique in a module.
 
+**Jobs** (`type: Jobs`) are West Marches missions for the campaign's **job board**. One
+file holds several, each a `###` heading with its title, its fields as list items (each
+optional), then its details (Markdown). The quest-giver and destination are articles, by
+title: of the module, or else of the campaign it joins (one that matches neither is left
+out, and the preview says so).
+
+```markdown
+---
+layout: default
+title: Missions
+type: Jobs
+---
+### Raise the Abbey Bell
+- **Pay**: 150 gp
+- **Quest-giver**: [[Mara the Ferryman]]
+- **Destination**: [[The Sunken Abbey]]
+- **Travel**: A day along the Old Pilgrim Road, then by boat at low tide.
+
+Mara swears the drowned bell still rings on moonless nights.
+```
+
+Imported jobs are drafts. The Warden posts them on the job board (the campaign's page),
+where every party of the campaign sees them on its **Jobs** tab; a player takes one for
+their party, or the Warden assigns it. Taking a job shows the party its quest-giver and
+destination. The Warden can release it, or mark it done (its pay goes to the party's
+Stash) or failed. Export writes a module's jobs to `jobs/jobs.md`; their place on the
+board stays in the campaign.
+
 ## Importing
 
 Nothing is added until you review the preview and confirm. The preview lists the
 module's parts apart: its maps (points, paths, drawing elements), its articles as a
-tree, its backgrounds, its items and its monsters. Everything becomes one module of a campaign (or is added
+tree, its backgrounds, its items, its monsters and its jobs. Everything becomes one module of a campaign (or is added
 to an existing module with **Add files**), privately: nothing is revealed to a party.
 Ids never refer to existing records.
 

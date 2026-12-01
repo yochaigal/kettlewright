@@ -18,6 +18,7 @@ from app.lib.article_references import prepare_archive_references
 from app.lib.campaign_backgrounds import BackgroundError, add_backgrounds, background_from_markdown
 from app.lib.module_items import add_items, items_from_markdown
 from app.lib.module_monsters import MonsterError, add_monsters, article_monsters, monsters_from_markdown
+from app.lib.jobs import JobError, add_jobs, jobs_from_markdown
 
 MAX_ARCHIVE = 50 * 1024 * 1024
 MAX_TOTAL = 100 * 1024 * 1024
@@ -157,7 +158,7 @@ def parse_markdown(name, text):
     # A module's front page: type Campaign, or Module. Backgrounds are character options and Items things to
     # give the party, not articles. An old Item, Relic or Spellbook article is a Note.
     category = ('campaign' if kind in ('campaign', 'module') else 'background' if kind in ('background', 'backgrounds')
-                else 'items' if kind == 'items' else 'monsters' if kind == 'monsters'
+                else 'items' if kind == 'items' else 'monsters' if kind == 'monsters' else 'jobs' if kind == 'jobs'
                 else 'map' if kind in MAP_KINDS or kind == 'map' else aliases.get(kind))
     if category is None:
         raise ImportError(f'Unknown type: {metadata["type"]}')
@@ -192,7 +193,7 @@ def parse_markdown(name, text):
         # A background's or items file's body is its own small format (campaign_backgrounds, module_items), read
         # as written. A map file's body is its map: maps have no text of their own.
         body = '\n'.join(lines[end + 1:]).strip()
-        body = ('' if kind_is_map_file(metadata) else body if category in ('background', 'items', 'monsters')
+        body = ('' if kind_is_map_file(metadata) else body if category in ('background', 'items', 'monsters', 'jobs')
                 else normalize_content(body))
     except HTTPException as exc:
         raise ImportError(exc.description) from exc
@@ -271,7 +272,7 @@ def preview_archive(data, owner_id=None):
 def preview_files(entries, owner_id=None):
     """Stage (name, text) pairs; text is None for files that are skipped."""
     rows, errors, warnings, ignored, files = [], [], [], [], {}
-    backgrounds, items, monsters = {}, {}, {}
+    backgrounds, items, monsters, jobs = {}, {}, {}, {}
     for name, text in entries:
         files[name] = text
         if text is None:
@@ -303,7 +304,15 @@ def preview_files(entries, owner_id=None):
                     errors.append(f'{name}: monster "{title}" is defined twice.')
                 monsters.update(found)
                 continue
+            if row['category'] == 'jobs':  # Jobs (#465): the campaign's job board, as drafts.
+                found = jobs_from_markdown(row['body'], name)
+                for title in set(found) & set(jobs):
+                    errors.append(f'{name}: job "{title}" is defined twice.')
+                jobs.update(found)
+                continue
             rows.append(row)
+        except JobError as exc:
+            errors.append(f'{name}: {exc}' if not str(exc).startswith(name) else str(exc))
         except MonsterError as exc:
             errors.append(f'{name}: {exc}' if not str(exc).startswith(name) else str(exc))
         except BackgroundError as exc:
@@ -347,7 +356,15 @@ def preview_files(entries, owner_id=None):
     for title, monster in article_monsters((row['title'], row['body']) for row in rows
                                            if row['category'] not in ('campaign', 'map')).items():
         monsters.setdefault(title, monster)
-    if not rows and not backgrounds and not items and not monsters and not errors:
+    # A job's quest-giver and destination are articles: one this module doesn't have is left out, unless the campaign
+    # it joins has an article of that title.
+    imported_titles = {row['title'].casefold() for row in rows}
+    for title, job in jobs.items():
+        for key, label in (('giver', 'quest-giver'), ('destination', 'destination')):
+            if job[key] and job[key].casefold() not in imported_titles:
+                warnings.append(f'Job "{title}": no article titled "{job[key]}" in this module for its {label}; '
+                                'it is left out unless the campaign has one.')
+    if not rows and not backgrounds and not items and not monsters and not jobs and not errors:
         errors.append('No Markdown files found.')
     titles, ids = {}, {}
     for i, row in enumerate(rows):
@@ -416,7 +433,7 @@ def preview_files(entries, owner_id=None):
             if row['parent'] is None:
                 show(i)
     payload = {'rows': rows, 'order': order, 'display': display, 'errors': errors, 'warnings': warnings, 'ignored': ignored,
-               'backgrounds': backgrounds, 'items': items, 'monsters': monsters,
+               'backgrounds': backgrounds, 'items': items, 'monsters': monsters, 'jobs': jobs,
                # Links and [[link]] targets written in each file's front matter (format 2), by id.
                'front_links': [{'source': row['id'], 'target': target} for row in rows for target in row.get('links', [])],
                'front_references': [{'source': row['id'], 'token': token, 'target': target}
@@ -474,6 +491,7 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
     payload.setdefault('backgrounds', {})
     payload.setdefault('items', {})
     payload.setdefault('monsters', {})
+    payload.setdefault('jobs', {})
     title = module_title(payload, name or 'Imported module')
     created = 0
     if module is not None:
@@ -541,4 +559,7 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
         add_items(module, payload['items'])
     if payload['monsters']:
         add_monsters(module, payload['monsters'])
+    if payload['jobs']:  # After the articles: a job links to its quest-giver and destination.
+        db.session.flush()
+        add_jobs(module, payload['jobs'])
     return created, len(objects)

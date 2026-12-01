@@ -1845,7 +1845,7 @@ def test_module_parts_are_counted_apart(setup):
     with app.app_context():
         from app.models import Module
         counts = module_counts(Module.query.first())
-        assert counts == {'maps': 1, 'articles': 4, 'backgrounds': 0, 'items': 0, 'monsters': 0}  # The note, two rooms and their path.
+        assert counts == {'maps': 1, 'articles': 4, 'backgrounds': 0, 'items': 0, 'monsters': 0, 'jobs': 0}  # The note, two rooms and their path.
         assert part_badges(counts) == ['1 map', '4 articles']
     assert '1 map · 4 articles' in client.get('/campaigns/1/').text
 
