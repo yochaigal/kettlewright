@@ -773,7 +773,18 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .party-map-frame {width:100%;border:1px solid color-mix(in srgb,var(--fg) 20%,var(--bg));border-radius:6px;}
 .pointcrawl-canvas:fullscreen {height:100vh;border:0;border-radius:0;}
 /* Below the map: what is selected, and the pins. */
-.party-map-below {display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:1em;margin-top:1em;align-items:start;}
+/* A map and its Pins side by side (Discord feedback: the Pins were under the map, a scroll away): the editor's Pins
+   list, or a party map's details and Pins, in a column on the right that stays in view; a narrow screen stacks them. */
+.map-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(15em,20em);gap:1em;align-items:start;}
+.map-main {min-width:0;}
+.map-layout > .map-pins, .map-layout > .party-map-below {position:sticky;top:1em;max-height:calc(100vh - 2em);overflow-y:auto;min-width:0;}
+.map-layout > .map-pins h2 {margin-top:0;}
+.party-map-below {display:grid;grid-template-columns:minmax(0,1fr);gap:1em;align-items:start;}
+@media (max-width:800px) {
+  .map-layout {grid-template-columns:minmax(0,1fr);}
+  .map-layout > .map-pins, .map-layout > .party-map-below {position:static;max-height:none;overflow:visible;}
+  .party-map-below {grid-template-columns:repeat(auto-fit,minmax(18em,1fr));}
+}
 .campaign-workspace .party-map-side {margin:0;padding:1em;border:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));border-radius:10px;min-width:0;}
 .party-map-side > h3:first-child {margin-top:0;}
 .party-map-side h2 {font-size:1.15em;margin:0 0 .5em;}

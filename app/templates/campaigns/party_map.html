@@ -42,6 +42,8 @@
 
   <p class="campaign-status" role="status" x-text="status"></p>
 
+  {# The map, with its details and Pins beside it (Discord feedback: they were under it, a scroll away); a phone stacks them. #}
+  <div class="map-layout"><div class="map-main">
   {# The map's toolbar (Discord feedback), like the whiteboard's top bar; Full screen takes the bar and the map. #}
   <div class="map-frame" x-ref="frame">
   <div class="map-bar" role="toolbar" aria-label="{{ _('Map tools') }}">
@@ -80,6 +82,7 @@
   {% endif %}
   <iframe class="pointcrawl-canvas party-map-frame" x-ref="canvas" data-src="{{ url_for('static', filename='src/js/maps/editor.html') }}" title="{{ _('Map') }}" allowfullscreen></iframe>
   </div>
+  </div>
   <div class="party-map-below">
     <section class="party-map-side" aria-label="{{ _('Details') }}">
       <template x-if="selectedNode"><section class="party-map-detail">
@@ -114,6 +117,7 @@
       </ul>
       <p class="wiki-empty" x-show="!pinList.length">{{ _('No pins yet.') }}</p>
     </section>
+  </div>
   </div>
 
   <dialog class="create-dialog" x-ref="pinDialog" aria-labelledby="pin-dialog-title" @close="draft=null">
