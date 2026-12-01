@@ -1064,6 +1064,30 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
 .party-roster-conditions {display:flex;flex-wrap:wrap;gap:.3em;}
 @media (max-width:700px) {.party-overview {grid-template-columns:minmax(0,1fr);}}
+/* A party's card looks and moves like a campaign card (tokens in scss/cards.scss): rounded, soft border and shadow,
+   a small lift on hover, and the whole card opens the party. Its campaign link, Add to campaign and its characters
+   stay their own links, above the card's. Each character is a small card that lifts too. */
+.party-overview {position:relative;padding:1em;border:1px solid var(--card-border,color-mix(in srgb,var(--fg) 14%,var(--bg)));
+  border-radius:var(--card-radius,12px);background:var(--card-bg,var(--bg));box-shadow:var(--card-shadow,0 1px 3px rgba(0,0,0,.08));
+  transition:border-color .15s,box-shadow .15s,transform .15s;}
+.party-overview:hover, .party-overview:focus-within {border-color:var(--card-border-hover,color-mix(in srgb,var(--fg) 45%,var(--bg)));
+  box-shadow:var(--card-shadow-hover,0 10px 24px rgba(0,0,0,.14));transform:var(--card-lift,translateY(-2px));}
+.party-overview:has(dialog[open]) {transform:none;} /* A lifted card would carry its open dialog. */
+.party-overview-picture, .party-overview-icon {width:52px;height:52px;border-radius:10px;transition:transform .15s;}
+.party-overview-icon {font-size:1.15em;}
+.party-overview:hover :is(.party-overview-picture, .party-overview-icon) {transform:scale(1.06);}
+@media (prefers-reduced-motion:reduce) {.party-overview:hover :is(.party-overview-picture, .party-overview-icon) {transform:none;}}
+.party-overview-title {text-decoration:none;}
+.party-overview-title:hover {text-decoration:underline;}
+.party-overview-title::after {content:'';position:absolute;inset:0;border-radius:inherit;} /* Whole card opens it... */
+.party-overview-title:focus-visible {outline:none;}
+.party-overview:has(.party-overview-title:focus-visible) {outline:2px solid var(--fg);outline-offset:2px;}
+.party-overview-meta a, .party-overview .unassigned-add, .party-roster-row {position:relative;z-index:1;} /* ...except these. */
+.party-roster-row {border-radius:10px;transition:border-color .15s,box-shadow .15s,transform .15s;}
+.party-roster-row:hover, .party-roster-row:focus-within {border-color:var(--card-border-hover,color-mix(in srgb,var(--fg) 45%,var(--bg)));
+  box-shadow:0 4px 12px rgba(0,0,0,.1);transform:var(--card-lift,translateY(-2px));}
+.party-roster-name {text-decoration:none;}
+.party-roster-name:hover {text-decoration:underline;}
 
 /* The map's toolbar (Discord feedback): one bar attached to the top of the map, like the whiteboard's top bar, on the
    map editor, New map, sketches, maps being read and a party's map (with the Warden's fog as a second row).
