@@ -1,0 +1,82 @@
+{# A job's card (#465), on the Warden's job board (warden=true, in the campaign lobby) or a party's Jobs tab.
+   party: the party whose tab it is; known: the ids of the articles that party was shown (its links open them).
+   Minimal: its status and pay, its title, one line of facts, its details (three lines, Show more), one main action
+   and the rest in a ⋯ menu. Styles: campaigns.css (.job-*); behaviour: partial/jobs/script.html. #}
+{% macro job_link(article, campaign, party, known, warden) -%}
+{% if warden %}<a href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=article.id) }}">{{ article.title|markdown_inline }}</a>
+{%- elif party and article.id in known %}<a href="{{ url_for('campaigns.party_entry', party_id=party.id, entry_id=article.id) }}">{{ article.title|markdown_inline }}</a>
+{%- else %}{{ article.title|markdown_inline }}{% endif %}
+{%- endmacro %}
+
+{% macro job_status(job, party=none) -%}
+{% if job.status == 'taken' and party and job.party_id == party.id %}{{ _('Ours') }}
+{%- elif job.status == 'taken' %}{{ _('Taken by %(party)s', party=job.party.name if job.party else _('a party')) }}
+{%- elif job.status == 'done' %}{{ _('Done by %(party)s', party=job.party.name if job.party else _('a party')) }}
+{%- elif job.status == 'failed' %}{{ _('Failed by %(party)s', party=job.party.name if job.party else _('a party')) }}
+{%- elif job.status == 'posted' %}{{ pgettext('job', 'Posted') }}{% else %}{{ pgettext('job', 'Draft') }}{% endif %}
+{%- endmacro %}
+
+{% macro job_card(job, campaign, warden=false, party=none, known=(), parties=(), hidden=false) %}
+{% set csrf %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endset %}
+{% set back %}<input type="hidden" name="next" value="{{ party.id if party else '' }}">{% endset %}
+{% macro move(action, icon, label, danger=false) %}<form method="post" action="{{ url_for('campaigns.job_action', campaign_id=campaign.id, job_id=job.id, action=action) }}">{{ csrf }}{{ back }}
+      <button type="submit" class="{% if danger %}is-danger{% endif %}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i> {{ label }}</button></form>{% endmacro %}
+<article class="job-card is-{{ job.status }}" id="job-{{ job.id }}" data-job-status="{{ job.status }}"{% if hidden %} hidden{% endif %}>
+  <div class="job-card-top">
+    <span class="job-pill is-{{ job.status }}">{{ job_status(job, party) }}</span>
+    {% if job.pay %}<span class="job-pay" title="{{ _('Pay') }}"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ job.pay }}</span>{% endif %}
+  </div>
+  <h4 class="job-title">{{ job.title|markdown_inline }}</h4>
+  {% if job.giver or job.destination or job.travel %}
+  <ul class="job-facts">
+    {% if job.giver %}<li title="{{ _('Quest-giver') }}"><i class="fa-solid fa-user-tie" aria-hidden="true"></i><span class="sr-only">{{ _('Quest-giver') }}:</span> {{ job_link(job.giver, campaign, party, known, warden) }}</li>{% endif %}
+    {% if job.destination %}<li title="{{ _('Destination') }}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span class="sr-only">{{ _('Destination') }}:</span> {{ job_link(job.destination, campaign, party, known, warden) }}</li>{% endif %}
+    {% if job.travel %}<li class="job-travel" title="{{ pgettext('job', 'Travel') }}"><i class="fa-solid fa-route" aria-hidden="true"></i><span class="sr-only">{{ pgettext('job', 'Travel') }}:</span> {{ job.travel }}</li>{% endif %}
+  </ul>
+  {% endif %}
+  {% if job.details %}
+  {# The campaign pages render [[links]] (render_content); the party page, Markdown. #}
+  <div class="rich-content job-details" data-job-details>{% if render_content is defined %}{{ render_content(job.details) }}{% else %}{{ job.details|markdown }}{% endif %}</div>
+  <button type="button" class="job-more-text" data-job-more hidden aria-expanded="false" data-less="{{ _('Show less') }}">{{ _('Show more') }}</button>
+  {% endif %}
+
+  {# One main action, the rest in the ⋯ menu. Players: Take this job. The Warden: what comes next. #}
+  {% set main %}
+    {% if party and job.status == 'posted' %}
+    <form method="post" action="{{ url_for('campaigns.take_job', party_id=party.id, job_id=job.id) }}">{{ csrf }}
+      <button type="submit" class="job-main"><i class="fa-solid fa-hand" aria-hidden="true"></i> {{ _('Take this job') }}</button></form>
+    {% elif warden and job.status == 'draft' %}
+    <form method="post" action="{{ url_for('campaigns.job_action', campaign_id=campaign.id, job_id=job.id, action='post') }}">{{ csrf }}{{ back }}
+      <button type="submit" class="job-main"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> {{ pgettext('job', 'Post') }}</button></form>
+    {% elif warden and job.status == 'taken' %}
+    <form method="post" action="{{ url_for('campaigns.job_action', campaign_id=campaign.id, job_id=job.id, action='done') }}">{{ csrf }}{{ back }}
+      <button type="submit" class="job-main"><i class="fa-solid fa-check" aria-hidden="true"></i> {{ pgettext('job', 'Done') }}</button></form>
+    {% endif %}
+  {% endset %}
+  {% set menu %}
+    {% if warden %}
+    {% if job.status in ('draft', 'posted') and parties and not party %}
+    <form class="job-assign" method="post" action="{{ url_for('campaigns.job_action', campaign_id=campaign.id, job_id=job.id, action='assign') }}">{{ csrf }}
+      <label for="job-assign-{{ job.id }}">{{ _('Assign to') }}</label>
+      <span class="job-assign-row"><select id="job-assign-{{ job.id }}" name="party_id">{% for item in parties|sort(attribute='name') %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select>
+      <button type="submit" aria-label="{{ pgettext('job', 'Assign') }}"><i class="fa-solid fa-user-check" aria-hidden="true"></i></button></span></form>
+    {% endif %}
+    {% if job.status == 'posted' and not party %}{{ move('draft', 'fa-eye-slash', _('Back to draft')) }}{% endif %}
+    {% if job.status == 'taken' %}{{ move('release', 'fa-rotate-left', pgettext('job', 'Release')) }}{{ move('failed', 'fa-xmark', pgettext('job', 'Failed'), true) }}{% endif %}
+    {% if job.status in ('done', 'failed') %}{{ move('reopen', 'fa-rotate-left', pgettext('job', 'Reopen')) }}{% endif %}
+    {% if not party %}<a href="{{ url_for('campaigns.job_editor', campaign_id=campaign.id, id=job.id) }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</a>{% endif %}
+    {% endif %}
+  {% endset %}
+  {% if main|trim or menu|trim %}
+  <footer class="job-foot">
+    {{ main }}
+    {% if menu|trim %}
+    <details class="job-menu">
+      <summary title="{{ _('More actions') }}" aria-label="{{ _('More actions') }}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+      <div class="job-menu-list">{{ menu }}</div>
+    </details>
+    {% endif %}
+  </footer>
+  {% endif %}
+</article>
+{% endmacro %}

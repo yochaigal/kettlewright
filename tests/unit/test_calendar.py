@@ -2,7 +2,7 @@
 on the party page: a holiday, the moon, a tally of nights camped, a candle on the party's anniversary."""
 import json
 import random
-from datetime import date as day_of, datetime
+from datetime import date as day_of, datetime, timezone
 
 import pytest
 
@@ -98,7 +98,7 @@ def test_nights_camped_are_a_tally_and_only_the_warden_changes_the_day(table):
     with table.app_context():
         party = db.session.get(Party, 1)
         party.calendar_nights, party.members = 7, '[]'
-        party.created_at = datetime.now().replace(year=datetime.now().year - 1)
+        party.created_at = datetime.now(timezone.utc).replace(year=datetime.now(timezone.utc).year - 1)  # The app counts in UTC.
         line = calendar.advance(party, camped=True, rng=random.Random(1))
         assert party.calendar_nights == 8 and line.startswith('Garden Day, 2 Mourning 7728 · Harvest · ')
         db.session.commit()

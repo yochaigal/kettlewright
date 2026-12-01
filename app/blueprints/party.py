@@ -651,6 +651,8 @@ def party_view(ownername, party_url):
     party_url, characters, join_code, is_owner, is_subowner,ownername, inventory, party = get_party_data(ownername, party_url)
     from app.lib.monsters import localized_monster_catalog
     from app.lib.module_monsters import campaign_monsters
+    from app.lib.jobs import board
+    from app.lib.campaigns import known_entries
     from app.lib.campaign_backgrounds import background_panel
     from app.models import Star
     can_view_rolls = current_user.id in party_recipient_ids(party)
@@ -661,6 +663,9 @@ def party_view(ownername, party_url):
                            can_view_rolls=can_view_rolls, roll_form=FlaskForm(), stat_form=FlaskForm(),
                            templates=localized_monster_catalog(party.monster_art) if is_owner else {}, form=FlaskForm(),
                            module_monsters=campaign_monsters(party.campaign, party.monster_art) if is_owner else [],
+                           # The campaign's job board (#465), for everyone in the party; None outside a campaign.
+                           jobs=board(party.campaign, party) if can_view_rolls and party.campaign else None,
+                           known_ids=set(known_entries(party.id)) if can_view_rolls and party.campaign else set(),
                            campaign_enabled=campaign_enabled,
                            rolls=PartyRoll.latest(party.id, current_user.id) if can_view_rolls else [],
                            online=connected_owners(party, characters),

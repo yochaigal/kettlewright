@@ -29,6 +29,8 @@ MODULE_PARTS = (
      'folder': 'items', 'type': 'Items'},
     {'key': 'monsters', 'label': _l('Monsters'), 'one': _l('monster'), 'many': _l('monsters'), 'icon': 'fa-dragon',
      'folder': 'monsters', 'type': 'Monsters'},
+    {'key': 'jobs', 'label': _l('Jobs'), 'one': _l('job'), 'many': _l('jobs'), 'icon': 'fa-scroll',
+     'folder': 'jobs', 'type': 'Jobs'},
     {'key': 'articles', 'label': _l('Articles'), 'one': _l('article'), 'many': _l('articles'), 'icon': 'fa-file-lines',
      'folder': 'articles', 'type': None},
 )
@@ -66,7 +68,7 @@ def preview_counts(payload):
     return {'maps': sum(1 for row in rows if row.get('map') or row['category'] == 'map'),
             'articles': sum(1 for row in rows if row['category'] not in ('map', 'map_note')),
             'backgrounds': len(payload.get('backgrounds') or {}), 'items': len(payload.get('items') or {}),
-            'monsters': len(payload.get('monsters') or {})}
+            'monsters': len(payload.get('monsters') or {}), 'jobs': len(payload.get('jobs') or {})}
 
 
 @lru_cache(maxsize=None)
@@ -137,7 +139,7 @@ def module_counts(module):
     return {'maps': sum(1 for entry in entries if entry.pointcrawl),
             'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
             'backgrounds': len(module.backgrounds or {}), 'items': len(module.items or {}),
-            'monsters': len(module.monsters or {})}
+            'monsters': len(module.monsters or {}), 'jobs': len(module.jobs)}
 
 
 def part_badges(counts):

@@ -1,0 +1,42 @@
+{% extends 'campaigns/layout.html' %}
+{% from 'campaigns/forms.html' import token, page_header with context %}
+{# Write or edit one job of the campaign's job board (#465), in Markdown, as items and monsters are. #}
+{% block workspace %}
+<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ campaign.name }}</a></nav>
+{{ page_header(_('Edit job') if job else _('New job')) }}
+{% if error %}<p class="import-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="campaign-page-form background-editor" data-no-markdown>{{ token() }}
+<input type="hidden" name="action" value="save"><input type="hidden" name="next" value="{{ next }}">
+{% if job %}<input type="hidden" name="id" value="{{ job.id }}">
+{% elif modules|length > 1 %}
+{# A job belongs to one of the campaign's modules, as its articles do: it is exported with it. #}
+<label for="job-module">{{ _('Module') }}</label>
+<div class="select"><select id="job-module" name="module_id">
+  {% for module in modules %}<option value="{{ module.id }}" {% if module_id == module.id|string %}selected{% endif %}>{{ module.title }}</option>{% endfor %}
+</select></div>
+{% endif %}
+<label for="job-text">{{ _('Job') }}</label>
+<textarea id="job-text" name="text" rows="14" spellcheck="true" required>{{ text }}</textarea>
+<div class="campaign-actions">
+  <button type="submit" class="primary">{{ _('Save job') }}</button>
+  <a href="{{ back_url }}">{{ _('Cancel') }}</a>
+</div>
+</form>
+{% if job %}
+{# Remove is here, with the job open, not on its card. #}
+<form method="post" class="campaign-actions danger-zone"
+      data-confirm="{{ _('Remove the job %(title)s? It goes from every party\'s board.', title=job.title) }}" data-confirm-label="{{ _('Remove') }}">
+  {{ token() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ job.id }}"><input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="kw-action kw-action-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ _('Remove job') }}</button>
+</form>
+{% endif %}
+<details class="import-instructions" open><summary>{{ _('How to write a job') }}</summary>
+<ul>
+<li>{{ _('A ### heading with its title.') }}</li>
+<li>{{ _('Below it, its fields as list items: **Pay**, **Quest-giver**, **Destination** and **Travel**. Each is optional.') }}</li>
+<li>{{ _('The quest-giver and destination are articles of this campaign: write their titles as [[links]]. Taking the job shows them to the party.') }}</li>
+<li>{{ _('Then its details (Markdown): what the party is asked to do.') }}</li>
+<li>{{ _('A new job is a draft: post it on the job board for the parties to see. When it is done, its pay goes to the party\'s Stash.') }}</li>
+</ul>
+</details>
+{% endblock %}

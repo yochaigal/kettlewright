@@ -1,0 +1,41 @@
+{# The job board's behaviour (#465), once per page: Show more on long details, the ⋯ menus, and the board's filter. #}
+<script>
+(() => {
+  // Show more only when the details are cut (measured when they become visible: a hidden tab has no size).
+  const measure = details => {
+    const more = details.nextElementSibling;
+    if (!more || !more.matches('[data-job-more]') || details.classList.contains('is-open')) return;
+    const cut = details.scrollHeight > details.clientHeight + 2;
+    more.hidden = !cut;
+    details.classList.toggle('is-clamped', cut);
+  };
+  const watch = () => {
+    const observer = 'ResizeObserver' in window ? new ResizeObserver(entries => entries.forEach(entry => measure(entry.target))) : null;
+    document.querySelectorAll('[data-job-details]').forEach(details => { observer ? observer.observe(details) : measure(details); });
+  };
+  document.addEventListener('click', event => {
+    const more = event.target.closest('[data-job-more]');
+    if (more) {
+      const details = more.previousElementSibling, open = details.classList.toggle('is-open');
+      more.setAttribute('aria-expanded', String(open));
+      [more.textContent, more.dataset.less] = [more.dataset.less, more.textContent];
+    }
+    document.querySelectorAll('.job-menu[open]').forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
+    // The board's filter: open jobs (not done or failed), or one status, or the completed ones.
+    const chip = event.target.closest('[data-job-filter]');
+    if (chip) {
+      const board = chip.closest('.job-board'), filter = chip.dataset.jobFilter;
+      board.querySelectorAll('[data-job-filter]').forEach(other => other.setAttribute('aria-pressed', String(other === chip)));
+      let shown = 0;
+      board.querySelectorAll('.job-card').forEach(card => {
+        const status = card.dataset.jobStatus;
+        const show = filter === 'open' ? !['done', 'failed'].includes(status)
+                   : filter === 'completed' ? ['done', 'failed'].includes(status) : status === filter;
+        card.hidden = !show; shown += show;
+      });
+      board.querySelector('[data-job-empty]').hidden = shown > 0;
+    }
+  });
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', watch) : watch();
+})();
+</script>

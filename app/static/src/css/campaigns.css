@@ -1094,3 +1094,92 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-bar-show-label {padding:0 .5em 0 .6em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.55;}
 .map-bar-divider {align-self:stretch;width:1px;margin:4px 2px;background:color-mix(in srgb,var(--fg) 18%,var(--bg));}
 @media (max-width:900px) {.map-bar-show-label {display:none;} .map-bar .map-bar-show .map-bar-label {display:none;} .map-bar .map-bar-show .map-bar-button:has(> .map-bar-label) {width:36px;padding:0;}}
+
+/* Jobs (#465): West Marches missions. The board (campaign lobby) and a party's Jobs tab: islands of minimal cards
+   that lift on hover. Its parts: .job-filters (lobby), .job-card, .job-menu (⋯), .party-jobs-island (party tab). */
+.job-board, .party-jobs {--job-line:color-mix(in srgb,var(--fg) 14%,var(--bg));--job-muted:color-mix(in srgb,var(--fg) 60%,var(--bg));
+  --job-soft:color-mix(in srgb,var(--fg) 5%,var(--bg));--job-gold:#c9a227;--job-blue:#3d6fb0;--job-green:#3f8f4f;--job-red:#b3452f;}
+.job-filters {display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0 1rem;}
+.job-board .job-filter {display:inline-flex;align-items:center;gap:.45em;min-height:0;margin:0;padding:.3em .85em;border:1px solid var(--job-line);
+  border-radius:999px;background:none;color:inherit;font:inherit;font-size:.9em;cursor:pointer;transition:background .15s,color .15s,border-color .15s;}
+.job-board .job-filter:hover {border-color:var(--job-muted);}
+.job-board .job-filter[aria-pressed="true"] {background:var(--fg);border-color:var(--fg);color:var(--bg);}
+.job-filter-count {opacity:.65;font-variant-numeric:tabular-nums;}
+
+.job-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20em),1fr));gap:1rem;margin:0 0 1rem;}
+.job-card {position:relative;display:flex;flex-direction:column;gap:.55rem;min-width:0;box-sizing:border-box;padding:1rem 1.1rem .85rem;
+  border:1px solid var(--job-line);border-radius:12px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.05);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+.job-card[hidden] {display:none;}
+.job-card:hover, .job-card:focus-within {transform:translateY(-3px);border-color:color-mix(in srgb,var(--fg) 32%,var(--bg));box-shadow:0 10px 24px rgba(0,0,0,.12);}
+.job-card.is-draft {border-style:dashed;background:var(--job-soft);}
+.job-card.is-done, .job-card.is-failed {opacity:.78;}
+.job-card.is-done:hover, .job-card.is-failed:hover {opacity:1;}
+@media (prefers-reduced-motion: reduce) {.job-card, .job-card:hover, .job-card:focus-within {transition:none;transform:none;}}
+
+.job-card-top {display:flex;align-items:center;justify-content:space-between;gap:.5rem;}
+.job-pill {display:inline-flex;align-items:center;gap:.35em;max-width:100%;padding:.15em .65em;border-radius:999px;font-size:.75em;font-weight:700;
+  letter-spacing:.03em;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:color-mix(in srgb,var(--fg) 8%,var(--bg));color:var(--job-muted);}
+.job-pill.is-posted {background:color-mix(in srgb,var(--job-gold) 18%,var(--bg));color:color-mix(in srgb,var(--job-gold) 70%,var(--fg));}
+.job-pill.is-taken {background:color-mix(in srgb,var(--job-blue) 15%,var(--bg));color:color-mix(in srgb,var(--job-blue) 75%,var(--fg));}
+.job-pill.is-done {background:color-mix(in srgb,var(--job-green) 15%,var(--bg));color:color-mix(in srgb,var(--job-green) 75%,var(--fg));}
+.job-pill.is-failed {background:color-mix(in srgb,var(--job-red) 14%,var(--bg));color:color-mix(in srgb,var(--job-red) 75%,var(--fg));}
+.job-pay {flex:none;font-weight:700;white-space:nowrap;}
+.job-pay i {color:var(--job-gold);}
+.job-title {margin:0;font-size:1.15em;font-style:normal;font-weight:700;line-height:1.25;overflow-wrap:anywhere;}
+.job-facts {display:flex;flex-wrap:wrap;gap:.15rem 1rem;margin:0;padding:0;list-style:none;font-size:.9em;color:var(--job-muted);}
+.job-facts li {margin:0;}
+.job-facts i {margin-right:.35em;}
+.job-facts a {color:var(--fg);}
+.job-travel {flex-basis:100%;}
+.job-details {position:relative;max-height:4.5em;overflow:hidden;font-size:.95em;line-height:1.5;}
+/* Faded only when cut (partial/jobs/script.html adds is-clamped); open shows it all. */
+.job-details.is-clamped {-webkit-mask-image:linear-gradient(#000 calc(100% - 1.4em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.4em),transparent);}
+.job-details.is-open {max-height:none;-webkit-mask-image:none;mask-image:none;}
+.job-details > :first-child {margin-top:0;}
+.job-details > :last-child {margin-bottom:0;}
+.job-card .job-more-text {align-self:flex-start;min-height:0;margin:-.25rem 0 0;padding:0;border:0;background:none;color:var(--job-muted);
+  font:inherit;font-size:.85em;text-decoration:underline;cursor:pointer;}
+
+.job-foot {display:flex;align-items:center;gap:.5rem;margin-top:auto;padding-top:.65rem;border-top:1px solid var(--job-line);}
+.job-card form, .campaign-wiki .wiki-audience .job-card form {display:block;width:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;}
+.job-card .job-main {display:inline-flex;align-items:center;gap:.45em;min-height:0;margin:0;padding:.4em .95em;border:1px solid var(--fg);
+  border-radius:999px;background:var(--fg);color:var(--bg);font:inherit;font-size:.9em;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.job-card .job-main:hover {opacity:.85;}
+.job-menu {position:relative;margin-left:auto;}
+.job-menu > summary {display:grid;place-items:center;width:2.1em;height:2.1em;border-radius:999px;color:var(--job-muted);cursor:pointer;list-style:none;
+  transition:background .15s,color .15s;}
+.job-menu > summary::-webkit-details-marker {display:none;}
+.job-menu > summary::before, .job-menu > summary::after {display:none;}
+.job-menu > summary:hover, .job-menu[open] > summary {background:var(--job-soft);color:var(--fg);}
+.job-menu-list {position:absolute;right:0;bottom:calc(100% + .35rem);z-index:20;display:flex;flex-direction:column;min-width:13em;padding:.3rem;
+  border:1px solid var(--job-line);border-radius:10px;background:var(--bg);box-shadow:0 10px 28px rgba(0,0,0,.16);}
+.job-menu-list > a, .job-menu-list button {display:flex;align-items:center;gap:.55em;width:100%;min-height:0;margin:0;padding:.45em .7em;border:0;border-radius:6px;
+  background:none;color:inherit;font:inherit;font-size:.92em;text-align:left;text-decoration:none;cursor:pointer;}
+.job-menu-list > a:hover, .job-menu-list button:hover {background:var(--job-soft);}
+.job-menu-list button.is-danger {color:var(--job-red);}
+.job-menu-list i {width:1.1em;color:var(--job-muted);}
+.job-assign {padding:.35em .7em .5em !important;border-bottom:1px solid var(--job-line) !important;margin-bottom:.25rem !important;}
+.job-assign label {display:block;margin:0 0 .3em;font-size:.8em;color:var(--job-muted);}
+.job-assign-row {display:flex;gap:.35rem;}
+.job-assign-row select {flex:1 1 auto;min-width:0;margin:0;}
+.job-menu-list .job-assign-row button {width:auto;flex:none;border:1px solid var(--job-line);}
+
+/* A party's Jobs tab: islands. */
+.party-jobs-island {margin:0 0 1.2rem;padding:1rem 1.2rem .4rem;border:1px solid var(--job-line);border-radius:12px;background:var(--bg);
+  box-shadow:0 1px 3px rgba(0,0,0,.05);}
+.party-jobs-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;}
+.party-jobs-title::before {display:none;} /* Its own icon instead of the headings' ornament. */
+.party-jobs-title {margin:0 0 .8rem;font-size:.8em;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--job-muted);}
+.party-jobs-head .party-jobs-title {margin-bottom:.8rem;}
+.job-list {margin:0 0 .8rem;padding:0;list-style:none;}
+.job-list li {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .8rem;padding:.5rem 0;border-bottom:1px solid var(--job-line);}
+.job-list li:last-child {border-bottom:0;}
+.job-list-title {font-weight:600;}
+.party-tab-count {display:inline-block;min-width:1.3em;padding:0 .35em;border-radius:999px;background:#c9a227;color:#1b1b1f;font-size:.75em;text-align:center;}
+/* The lobby's list rows (.wiki-audience li: padded, bordered rows of bold links) stay out of a job card's facts. */
+.campaign-wiki .wiki-audience .job-card ul {margin:0;padding:0;border:0;}
+.campaign-wiki .wiki-audience .job-card li {display:list-item;margin:0;padding:0;border:0;gap:0;}
+.campaign-wiki .wiki-audience .job-card li::before, .campaign-wiki .wiki-audience .job-card li::after {display:none;}
+.campaign-wiki .wiki-audience .job-card li > a {font-weight:inherit;color:var(--fg);text-decoration:underline;}

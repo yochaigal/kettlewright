@@ -23,7 +23,8 @@ maps/the-ashen-marches.md type: Map         {{ _('a drawing with points and path
 articles/alderbridge.md   type: Settlement  {{ _('any article type') }}
 backgrounds/tidewatcher.md type: Background {{ _('character options') }}
 items/relics.md           type: Items       {{ _('items to send the party, each a ### heading') }}
-monsters/bestiary.md      type: Monsters    {{ _('monsters to add to a party, each a ### heading and a stat line') }}</code></pre>
+monsters/bestiary.md      type: Monsters    {{ _('monsters to add to a party, each a ### heading and a stat line') }}
+jobs/missions.md          type: Jobs        {{ _('jobs for the job board, each a ### heading and its fields') }}</code></pre>
 <h3>articles/mara-the-ferryman.md</h3>
 <pre><code>---
 layout: default
@@ -93,6 +94,10 @@ Mara knows the river paths.</code></pre>
 {% if module_items %}<h3 class="import-articles-title">{{ _('Items') }} ({{ module_items|length }})</h3>
 <ul>{% for name, item in module_items.items() %}<li><strong>{{ name }}</strong>{% if item.description %} · {{ content_excerpt(item.description, 160) }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 {# Monsters (#567): from Monsters files, and the stat blocks in the articles. #}
+{# Jobs (#465): they arrive as drafts on the campaign's job board. #}
+{% set module_jobs = preview['jobs'] or {} %}
+{% if module_jobs %}<h3 class="import-articles-title">{{ _('Jobs') }} ({{ module_jobs|length }})</h3>
+<ul>{% for title, job in module_jobs.items() %}<li><strong>{{ title }}</strong>{% if job.pay %} · {{ job.pay }}{% endif %}{% if job.giver %} · {{ job.giver }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 {% set module_monsters = preview['monsters'] or {} %}
 {% if module_monsters %}<h3 class="import-articles-title">{{ _('Monsters') }} ({{ module_monsters|length }})</h3>
 <ul>{% for name, monster in module_monsters.items() %}<li><strong>{{ name }}</strong> · {{ monster_line(monster) }}{% if monster.source %} · <small>{{ monster.source }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}

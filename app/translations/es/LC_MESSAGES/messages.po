@@ -52799,3 +52799,197 @@ msgstr "No hay monstruos en este módulo."
 
 msgid "monsters to add to a party, each a ### heading and a stat line"
 msgstr "monstruos para añadir a un grupo, cada uno un encabezado ### y una línea de estadísticas"
+
+#. West Marches jobs (#465)
+msgid "Job taken: %(job)s"
+msgstr "Trabajo aceptado: %(job)s"
+
+msgid "Job released: %(job)s"
+msgstr "Trabajo liberado: %(job)s"
+
+msgid "Job failed: %(job)s"
+msgstr "Trabajo fallido: %(job)s"
+
+msgid "Pay: %(job)s"
+msgstr "Paga: %(job)s"
+
+msgid "Job done: %(job)s. The pay (%(pay)s) is in the Stash."
+msgstr "Trabajo completado: %(job)s. La paga (%(pay)s) está en el almacén del grupo."
+
+msgid "Job done: %(job)s"
+msgstr "Trabajo completado: %(job)s"
+
+msgid "Quest-giver"
+msgstr "Quien lo encarga"
+
+msgid "Taken by %(party)s"
+msgstr "Aceptado por %(party)s"
+
+msgid "Done by %(party)s"
+msgstr "Completado por %(party)s"
+
+msgid "a party"
+msgstr "un grupo"
+
+msgid "Failed by %(party)s"
+msgstr "Fallido por %(party)s"
+
+msgid "Take this job"
+msgstr "Aceptar este trabajo"
+
+msgctxt "job"
+msgid "Post"
+msgstr "Publicar"
+
+msgid "Back to draft"
+msgstr "Volver a borrador"
+
+msgid "Assign to"
+msgstr "Asignar a"
+
+msgctxt "job"
+msgid "Assign"
+msgstr "Asignar"
+
+msgctxt "job"
+msgid "Failed"
+msgstr "Fallido"
+
+msgctxt "job"
+msgid "Release"
+msgstr "Liberar"
+
+msgctxt "job"
+msgid "Reopen"
+msgstr "Reabrir"
+
+msgctxt "job"
+msgid "Done"
+msgstr "Completado"
+
+msgctxt "job"
+msgid "Draft"
+msgstr "Borrador"
+
+msgctxt "job"
+msgid "Drafts"
+msgstr "Borradores"
+
+msgctxt "job"
+msgid "Posted"
+msgstr "Publicados"
+
+msgctxt "job"
+msgid "Taken"
+msgstr "Aceptados"
+
+msgctxt "job"
+msgid "Completed"
+msgstr "Terminados"
+
+msgctxt "job"
+msgid "Travel"
+msgstr "Viaje"
+
+
+msgid "Our jobs"
+msgstr "Nuestros trabajos"
+
+msgid "Job board"
+msgstr "Tablón de trabajos"
+
+msgid "No jobs on the board right now."
+msgstr "Ahora mismo no hay trabajos en el tablón."
+
+
+msgid "Edit job"
+msgstr "Editar trabajo"
+
+msgid "New job"
+msgstr "Nuevo trabajo"
+
+msgid "Job"
+msgstr "Trabajo"
+
+msgid "Save job"
+msgstr "Guardar trabajo"
+
+msgid "Remove the job %(title)s? It goes from every party's board."
+msgstr "¿Quitar el trabajo %(title)s? Desaparece del tablón de todos los grupos."
+
+msgid "Remove job"
+msgstr "Quitar trabajo"
+
+msgid "How to write a job"
+msgstr "Cómo escribir un trabajo"
+
+msgid "A ### heading with its title."
+msgstr "Un encabezado ### con su título."
+
+msgid "Below it, its fields as list items: **Pay**, **Quest-giver**, **Destination** and **Travel**. Each is optional."
+msgstr "Debajo, sus campos como elementos de lista: **Pay**, **Quest-giver**, **Destination** y **Travel**. Todos son opcionales."
+
+msgid "The quest-giver and destination are articles of this campaign: write their titles as [[links]]. Taking the job shows them to the party."
+msgstr "Quien lo encarga y el destino son artículos de esta campaña: escribe sus títulos como [[enlaces]]. Al aceptar el trabajo se le muestran al grupo."
+
+msgid "Then its details (Markdown): what the party is asked to do."
+msgstr "Luego sus detalles (Markdown): lo que se le pide al grupo."
+
+msgid "A new job is a draft: post it on the job board for the parties to see. When it is done, its pay goes to the party's Stash."
+msgstr "Un trabajo nuevo es un borrador: publícalo en el tablón para que lo vean los grupos. Cuando se completa, su paga va al almacén del grupo."
+
+msgid "No jobs yet. A job is a mission for a party: its pay, quest-giver, destination and details. Post it, and any party of this campaign can take it."
+msgstr "Aún no hay trabajos. Un trabajo es una misión para un grupo: su paga, quien lo encarga, su destino y sus detalles. Publícalo y cualquier grupo de esta campaña podrá aceptarlo."
+
+msgid "Jobs"
+msgstr "Trabajos"
+
+msgid "Missions for the job board: post one, and any party of this campaign can take it."
+msgstr "Misiones para el tablón de trabajos: publica una y cualquier grupo de esta campaña podrá aceptarla."
+
+msgid "Open the job board"
+msgstr "Abrir el tablón de trabajos"
+
+msgid "No jobs in this module."
+msgstr "No hay trabajos en este módulo."
+
+msgid "jobs"
+msgstr "trabajos"
+
+msgid "job"
+msgstr "trabajo"
+
+msgid "jobs for the job board, each a ### heading and its fields"
+msgstr "trabajos para el tablón, cada uno un encabezado ### y sus campos"
+
+#. The job board's cards and filters (#465)
+msgid "Ours"
+msgstr "Nuestro"
+
+msgid "Show more"
+msgstr "Ver más"
+
+msgid "Show less"
+msgstr "Ver menos"
+
+msgid "More actions"
+msgstr "Más acciones"
+
+msgid "Pay"
+msgstr "Paga"
+
+msgid "Show jobs"
+msgstr "Mostrar trabajos"
+
+msgctxt "job"
+msgid "Open"
+msgstr "Abiertos"
+
+msgid "No jobs here."
+msgstr "No hay trabajos aquí."
+
+msgid "Manage jobs"
+msgstr "Gestionar trabajos"
+
+msgid "Elsewhere in the campaign"
+msgstr "En el resto de la campaña"
