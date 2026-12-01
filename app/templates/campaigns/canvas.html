@@ -3,6 +3,9 @@
 {# The map's toolbar (Discord feedback): one bar attached to the top of the map, like the whiteboard's top bar.
    Full screen takes the bar and the map together, so every tool stays at hand. Excalidraw's own controls are
    shown or hidden from it (pressed = shown); an image map has no drawing tools, and a map being read only zoom. #}
+{# The map's Pins sit beside it (Discord feedback: they were under it, a scroll away); a phone stacks them under it. #}
+{% set pins_beside = not sketch and not pins_in_aside %}
+{% if pins_beside %}<div class="map-layout"><div class="map-main">{% endif %}
 <div class="map-frame" x-ref="frame">
 <div class="map-bar" role="toolbar" aria-label="{{ _('Map tools') }}">
 {% if editing and not sketch %}
@@ -46,8 +49,9 @@
   <p><a :href="playerPin.url">{{ _('Open on the party’s map') }} →</a> <button type="button" class="link-button" @click="selectedPlayerPin=''">{{ _('Close') }}</button></p>
 </section></template>
 {% endif %}
-{# The map's Pins, under it; a page that lists them beside the map (the wiki, #528) sets pins_in_aside. #}
-{% if not sketch and not pins_in_aside %}
+{# The map's Pins; a page that lists them in its own aside (the wiki, #528) sets pins_in_aside. #}
+{% if pins_beside %}
+</div>
 <section class="map-pins" aria-labelledby="map-pins-title">
 <h2 id="map-pins-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Pins') }} <small x-text="graph.nodes.length"></small></h2>
 <p class="wiki-empty" x-show="!graph.nodes.length">{% if editing %}{{ _('No pins yet. Add pin, then click the map where it goes.') }}{% else %}{{ _('No pins on this map.') }}{% endif %}</p>
@@ -58,4 +62,5 @@
 </details>
 </li></template></ol>
 </section>
+</div>
 {% endif %}
