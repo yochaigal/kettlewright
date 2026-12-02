@@ -984,7 +984,10 @@ body.board-embedded .monster-add-modal {
 .calendar-note-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .calendar-note-by { display: flex; align-items: center; justify-content: space-between; gap: .6rem; color: $kw-muted;
   font-size: 1.2rem; span { white-space: nowrap; }
-  .party-calendar-page & .button { min-height: 0; height: auto; padding: .2rem .5rem; font-size: 1.1rem; } }
+  // The X that removes an item elsewhere (inventory's item-edit-button), on a bare button.
+  .calendar-note-remove { width: auto; min-height: 0; height: auto; margin: 0; padding: .2rem .4rem; border: 0;
+    background: none; box-shadow: none; font-size: 1.6rem; line-height: 1; cursor: pointer;
+    &:hover .item-edit-button, &:focus-visible .item-edit-button { color: var(--fg); } } }
 .calendar-note-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem;
   textarea { flex: 1 1 20em; min-width: 0; margin: 0; } }
 .calendar-history li { padding: .3rem 0; border-bottom: 1px solid $kw-hairline; overflow-wrap: anywhere; }
