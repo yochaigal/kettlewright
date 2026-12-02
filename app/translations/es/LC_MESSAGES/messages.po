@@ -53080,3 +53080,45 @@ msgid "%(num)d computer is trusted."
 msgid_plural "%(num)d computers are trusted."
 msgstr[0] "%(num)d equipo es de confianza."
 msgstr[1] "%(num)d equipos son de confianza."
+#. Sign in with Google: the login page, the account page and their messages
+msgid "Sign in with Google"
+msgstr "Iniciar sesión con Google"
+
+msgid "Link Google from your account page first."
+msgstr "Primero vincula Google desde la página de tu cuenta."
+
+msgid "Linked to %(email)s. You can sign in with Google or with your password."
+msgstr "Vinculada a %(email)s. Puedes iniciar sesión con Google o con tu contraseña."
+
+msgid "your Google account"
+msgstr "tu cuenta de Google"
+
+msgid "Unlink Google"
+msgstr "Desvincular Google"
+
+msgid "Link your Google account to sign in with it. Your password keeps working."
+msgstr "Vincula tu cuenta de Google para iniciar sesión con ella. Tu contraseña sigue funcionando."
+
+msgid "Link Google"
+msgstr "Vincular Google"
+
+msgid "Google unlinked. Sign in with your password."
+msgstr "Google desvinculado. Inicia sesión con tu contraseña."
+
+msgid "A Google account is already linked. Unlink it before linking another."
+msgstr "Ya hay una cuenta de Google vinculada. Desvincúlala antes de vincular otra."
+
+msgid "Google sign-in was cancelled. Please try again."
+msgstr "Se canceló el inicio de sesión con Google. Inténtalo de nuevo."
+
+msgid "Unable to reach Google. Please try again."
+msgstr "No se pudo conectar con Google. Inténtalo de nuevo."
+
+msgid "That Google account is linked to another Kettlewright account."
+msgstr "Esa cuenta de Google está vinculada a otra cuenta de Kettlewright."
+
+msgid "Google linked. You can now sign in with Google."
+msgstr "Google vinculado. Ya puedes iniciar sesión con Google."
+
+msgid "No Kettlewright account is linked to that Google account. Sign in with your password, then link Google from your account page."
+msgstr "Ninguna cuenta de Kettlewright está vinculada a esa cuenta de Google. Inicia sesión con tu contraseña y luego vincula Google desde la página de tu cuenta."

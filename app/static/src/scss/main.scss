@@ -725,6 +725,15 @@ button,
   display: inline-block;
 }
 
+// Sign in with Google, below the password form: its own small card.
+.auth-card.google-sign-in {
+  margin-top: -2em;
+  padding-top: 0;
+  text-align: center;
+  .google-sign-in-button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; }
+  .google-sign-in-help { margin-top: .75rem; font-size: .9em; opacity: .75; }
+}
+
 
 /* --- layout -- */
 

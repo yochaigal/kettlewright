@@ -51,10 +51,10 @@ def login():
                         nonce = issue_challenge(user, 'login')
                     except ValueError as error:
                         flash(_(str(error)), 'error')
-                        return render_template('auth/login.html', form=form), 503
+                        return _login_page(form), 503
                     if nonce is None:
                         flash(_('Please wait a minute before requesting another code.'), 'error')
-                        return render_template('auth/login.html', form=form), 429
+                        return _login_page(form), 429
                     session['mfa_pending'] = dict(nonce=nonce, remember=bool(form.remember_me.data),
                                                   next=safe_next(request.args.get('next')))
                     return redirect(url_for('auth.mfa_verify'))
@@ -65,7 +65,13 @@ def login():
             flash(Markup(
                 'Invalid email or password.'), 'error')
 
-    return render_template('auth/login.html', form=form)
+    return _login_page(form)
+
+
+def _login_page(form):
+    """The login page, with Sign in with Google when it is set up."""
+    from app.blueprints.google import enabled as google_enabled
+    return render_template('auth/login.html', form=form, google=google_enabled(), google_form=FlaskForm())
 
 
 @auth.route('/logout')
@@ -226,7 +232,9 @@ def password_reset(token):
 @auth.route('/account', methods=['GET', 'POST'])
 @login_required
 def account():
-    return render_template('auth/account.html', username=current_user.username, email=current_user.email)
+    from app.blueprints.google import enabled as google_enabled
+    return render_template('auth/account.html', username=current_user.username, email=current_user.email,
+                           google=google_enabled(), google_form=FlaskForm())
 
 
 @auth.route('/change_password', methods=['GET', 'POST'])

@@ -28,6 +28,14 @@
       <a href="/reset" class="alert-link forgot-password-link">{{_('Forgot Password?')}}</a>
     </div>
   </form>
+  {% if google %}
+  {# For an account that linked Google from its account page. #}
+  <form class="auth-card google-sign-in" method="post" action="{{ url_for('google.login', next=request.args.get('next')) }}">
+    {{ google_form.hidden_tag() }}
+    <button class="button google-sign-in-button" type="submit"><i class="fa-brands fa-google" aria-hidden="true"></i> {{ _('Sign in with Google') }}</button>
+    <p class="google-sign-in-help">{{ _('Link Google from your account page first.') }}</p>
+  </form>
+  {% endif %}
 </div>
 
 {% endblock %}
