@@ -192,7 +192,10 @@ def add_pet(character_id):
             carry(pet, parent)
         db.session.commit()
         return redirect(url_for('companions.sheet', companion_id=pet.id))
-    return render_template('main/companion_add.html', kind='pet', parent=parent, templates=catalog('pet'), form=FlaskForm())
+    # The pets in alphabetical order, as the reader reads their names; Custom stays last (#582).
+    from flask_babel import gettext
+    templates = dict(sorted(catalog('pet').items(), key=lambda entry: gettext(entry[0]).casefold()))
+    return render_template('main/companion_add.html', kind='pet', parent=parent, templates=templates, form=FlaskForm())
 
 
 @companions.route('/parties/<int:party_id>/hirelings/add', methods=['GET', 'POST'])

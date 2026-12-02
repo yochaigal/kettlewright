@@ -92,13 +92,9 @@ def known_pets():
 
 
 def _pet(name, where):
-    """Pets come from the pet catalog (the system's pets table), which holds their stats."""
-    name = _text(name, where, 100, True)
-    pets = known_pets()
-    if name not in pets:
-        shown = [_shown_pet(pet) for pet in pets] if _localized() else list(pets)
-        raise BackgroundError(f'{where}: unknown pet "{name}". Use one of: {", ".join(shown)}.')
-    return name
+    """A pet from the pet catalog (the system's pets table) comes with its stats; any other name (a Dog, a Beast
+    Hound, #579) is a custom pet whose stats are filled in on its sheet."""
+    return _text(name, where, 100, True)
 
 
 def _option(option, where):
@@ -251,7 +247,7 @@ def has_custom_options(party):
 #   - Your sister. Take her Locket.                 (an option; its rewards as a nested list:)
 #     - Locket [petty]                              an item,
 #     - 5 gold                                      bonus gold,
-#     - pet: Raven Familiar                         a pet from the pet catalog,
+#     - pet: Raven Familiar                         a pet (from the pet catalog, or any name),
 #     - container: Donkey [4 slots]                 a container,
 #     - gear table: 20
 

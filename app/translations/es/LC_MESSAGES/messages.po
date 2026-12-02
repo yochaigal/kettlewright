@@ -53183,3 +53183,15 @@ msgstr "Google vinculado. Ya puedes iniciar sesión con Google."
 
 msgid "No Kettlewright account is linked to that Google account. Sign in with your password, then link Google from your account page."
 msgstr "Ninguna cuenta de Kettlewright está vinculada a esa cuenta de Google. Inicia sesión con tu contraseña y luego vincula Google desde la página de tu cuenta."
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Dog: 5 HP, 8 STR, 12 DEX, 5 WIL, bite (d6)."
+msgstr "Perro: PG 5, FUE 8, DES 12, VOL 5, mordisco (d6)."
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Cat: 4 HP, 4 STR, 15 DEX, 16 WIL, claws (d4)."
+msgstr "Gato: PG 4, FUE 4, DES 15, VOL 16, garras (d4)."
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
+msgstr "Pájaro: PG 2, FUE 3, DES 14, VOL 12, pico (d4)."

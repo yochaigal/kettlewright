@@ -75,7 +75,6 @@ def test_validation_keeps_only_what_creation_reads():
     ({'Tableless': {k: v for k, v in TIDEWATCHER.items() if k != 'table2'}}, 'table2 is missing'),
     ({'Bad gear': dict(TIDEWATCHER, starting_gear=[{'tags': []}])}, 'expected text'),
     ({'Bad gold': dict(TIDEWATCHER, table1={'question': 'Q', 'options': [{'description': 'x', 'bonus_gold': -1}]})}, 'whole number'),
-    ({'Petless': dict(TIDEWATCHER, table2={'question': 'Q', 'options': [{'description': 'x', 'pets': ['Gull']}]})}, 'unknown pet "Gull"'),
     ({'Not an object': []}, 'expected an object'),
 ])
 def test_invalid_backgrounds_are_rejected(broken, message):
@@ -129,13 +128,25 @@ def test_markdown_is_the_only_background_format_and_round_trips():
 
 @pytest.mark.parametrize('text, message', [
     (TIDEWATCHER_MD.replace('## Who still writes to you?', 'Who still writes?'), 'exactly two tables'),
-    (TIDEWATCHER_MD.replace('pet: Raven Familiar', 'pet: Gull'), 'unknown pet'),
     (TIDEWATCHER_MD.replace('type: Background', 'type: Note'), 'type: Background'),
     (TIDEWATCHER_MD.replace('Mara, Oskel', ''), 'at least one character name'),
 ])
 def test_markdown_background_errors_say_what_to_fix(text, message):
     with pytest.raises(BackgroundError, match=message):
         parse_background_text(text)
+
+
+def test_a_background_pet_can_be_any_creature(app_with_babel):
+    """A pet the catalog doesn't have (a Beast Hound) is a custom pet with its name (#579)."""
+    from types import SimpleNamespace
+    from app.lib.companions import starting_pets
+    hound = parse_background_text(TIDEWATCHER_MD.replace('pet: Raven Familiar', 'pet: Beast Hound'))
+    option = hound['Tidewatcher']['table2']['options'][0]
+    assert option['pets'] == ['Beast Hound']
+    assert parse_background_text(background_markdown('Tidewatcher', hound['Tidewatcher'])) == hound
+    with app_with_babel.test_request_context('/'):
+        pet, = starting_pets(SimpleNamespace(), [option])
+        assert (pet.name, pet.role, pet.hp, pet.strength, pet.notes) == ('Beast Hound', 'Beast Hound', None, None, '')
 
 
 def test_party_offers_official_and_module_backgrounds_or_only_module_ones(warden):
@@ -251,9 +262,10 @@ def test_backgrounds_only_module(warden):
     bad = module_zip({'backgrounds.json': json.dumps({'Tidewatcher': TIDEWATCHER})})  # JSON is not imported.
     with app.app_context():
         assert any('Markdown' in error for error in preview_archive(bad, 1)['errors'])
-    bad = module_zip({'x.md': TIDEWATCHER_MD.replace('pet: Raven Familiar', 'pet: Gull')})
+    # A pet the catalog doesn't know is a custom pet, not an error (#579).
+    gull = module_zip({'x.md': TIDEWATCHER_MD.replace('pet: Raven Familiar', 'pet: Gull')})
     with app.app_context():
-        assert any('unknown pet' in error for error in preview_archive(bad, 1)['errors'])
+        assert preview_archive(gull, 1)['errors'] == []
 
 
 def creation_form(**values):
