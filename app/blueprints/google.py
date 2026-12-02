@@ -3,7 +3,7 @@
 A signed-in user links Google from the account page (and can unlink it). After that, "Sign in with Google" on the login
 page signs in that account. A Google account that no Kettlewright account linked is refused: nobody signs up through
 Google, and no account is matched by its email address, so a Google account with someone's address can't take over
-their account. Google's sign-in is the second step itself, so it skips Kettlewright's email code.
+their account. Google's sign-in is the second step itself, so it skips Kettlewright's verification code (email or app).
 
 OAuth 2.0 authorization code flow with PKCE; `state` and the verifier wait in the session for 10 minutes. The identity
 comes from Google's userinfo endpoint (`sub` is the account's stable id). Off unless GOOGLE_CLIENT_ID and

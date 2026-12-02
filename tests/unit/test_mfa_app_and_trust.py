@@ -1,15 +1,26 @@
 """#583: computers a user trusts skip the code, and codes from an authenticator app instead of email."""
 import time
+from unittest.mock import patch
+
+import pytest
 
 from app.models import db, User, MFAChallenge, TrustedDevice
 from app.lib.mfa import STEP, app_code, open_key, seal_key
 from tests.unit.test_email_mfa import code, login, mfa  # noqa: F401
 
 KEY = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+# The middle of a 30-second step, frozen: a test never sees the code change under it.
+NOW = (int(time.time()) // STEP) * STEP + STEP // 2
+
+
+@pytest.fixture(autouse=True)
+def frozen_clock():
+    with patch('app.lib.mfa.time.time', return_value=NOW):
+        yield
 
 
 def now_code(key=KEY, shift=0):
-    return app_code(key, int(time.time()) // STEP + shift)
+    return app_code(key, NOW // STEP + shift)
 
 
 def signed_in(client):

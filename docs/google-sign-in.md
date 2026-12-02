@@ -11,7 +11,7 @@ Optional. When it is set up, the login page has a **Sign in with Google** button
 
 Only an account that linked Google can sign in with it. Nobody signs up through Google, and accounts are never matched
 by email address. A Google account that isn't linked is refused, with a message to link it first. Signing in with
-Google skips Kettlewright's email code, because Google's sign-in is already the second step. **Unlink Google** on the
+Google skips Kettlewright's verification code (from email or an authenticator app), because Google's sign-in is already the second step. **Unlink Google** on the
 account page removes the link.
 
 Only Google's account id (`sub`) and its email address (to show on the account page) are kept. Access tokens are not

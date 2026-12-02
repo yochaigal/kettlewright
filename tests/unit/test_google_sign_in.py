@@ -103,6 +103,19 @@ def test_google_skips_the_email_code(site):
     assert signed_in(client) == '2'
 
 
+def test_google_skips_the_app_code_too(site):
+    """bob uses an authenticator app: Google's sign-in still needs no code from it."""
+    from app.lib.mfa import seal_key
+    client = site.test_client()
+    with site.app_context():
+        bob = db.session.get(User, 2)
+        bob.google_sub, bob.totp_secret = 'google-bob', seal_key('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')
+        db.session.commit()
+    params = go_to_google(client, '/login/google')
+    response, _ = come_back(client, params, sub='google-bob')
+    assert '/mfa/verify' not in response.location and signed_in(client) == '2'
+
+
 def test_state_must_match_and_is_used_once(site):
     client = site.test_client()
     params = go_to_google(client, '/login/google')
