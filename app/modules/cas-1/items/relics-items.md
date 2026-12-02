@@ -23,3 +23,10 @@ Very warm and highly weather resistant. When held in moonlight, it can be woven 
 
 ### Curved Dagger [d6]
 Used by overseers to control their unruly “pets.” When used against a **Suraru Imperator**, its damage is enhanced. Acts as a key to open the door at **T10a**.
+
+### Watersnatch [charges 1/1]
+A cylindrical object that can absorb up to a wagon’s load of water (or roughly 1000 gallons). Found in a small tube of scaled leather in the Columbarium (T2).
+- **Recharge**: Remove from moisture of any kind for a month and a day.
+
+### Memory Prism [bulky]
+A large blue prism, worth 1000gp, inside the block in the Interrogation Room (T10b). Exposure to it raised Vuk to unlife as an ash phantom.
