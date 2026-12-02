@@ -156,7 +156,7 @@
   },
   "Mule": {
     "name": "Mule",
-    "slots": 4,
+    "slots": 6,
     "notes": "Slow.",
     "hp": 11,
     "strength": 9,

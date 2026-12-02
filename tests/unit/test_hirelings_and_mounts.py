@@ -77,7 +77,7 @@ def test_a_horse_added_to_carry_is_a_container_of_its_owner(world):
         hero = db.session.get(Character, 1)
         horse, mule = (Companion.query.filter_by(character_id=1, name=name).one() for name in ('Horse', 'Mule'))
         assert [(c['name'], c['slots'], c.get('mount')) for c in containers(hero)[1:]] == [('Horse', 4, horse.id)]
-        assert containers(horse)[0]['slots'] == 0 and containers(mule)[0]['slots'] == 4
+        assert containers(horse)[0]['slots'] == 0 and containers(mule)[0]['slots'] == 6
         horse_id = horse.id
     page = clients[2].get(f'/companions/{horse_id}').get_data(as_text=True)
     assert 'Carries for Hero1: Horse, 4 slots.' in page and '/users/keeper2/characters/hero1/' in page
