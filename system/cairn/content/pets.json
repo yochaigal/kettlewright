@@ -1,13 +1,15 @@
 {
   "Dematerialized Pet": {
     "name": "Dematerialized Pet",
-    "notes": "You dematerialized a beloved pet. Now it follows you around, invisible but always present. Although it cannot interact with the physical realm, you are able to share its senses. (Add a Fatigue each time.) It follows basic commands."
+    "notes": "You dematerialized a beloved pet. Now it follows you around, invisible but always present. Although it cannot interact with the physical realm, you are able to share its senses. (Add a Fatigue each time.) It follows basic commands.",
+    "image_url": "undead/undead15.png"
   },
   "Living Nightmare": {
     "name": "Living Nightmare",
     "mirror": true,
     "attack": "Claws (d8+d8)",
-    "notes": "A Living Nightmare that dwells within you but manifests whenever you are in danger. It has your same Attributes and HP and attacks with claws (d8+d8). It disappears on Critical Damage (take 1d4 WIL damage), re-appearing again on the next full moon."
+    "notes": "A Living Nightmare that dwells within you but manifests whenever you are in danger. It has your same Attributes and HP and attacks with claws (d8+d8). It disappears on Critical Damage (take 1d4 WIL damage), re-appearing again on the next full moon.",
+    "image_url": "large/large13.png"
   },
   "Raven Familiar": {
     "name": "Raven Familiar",
@@ -16,15 +18,53 @@
     "dexterity": 11,
     "willpower": 13,
     "attack": "Beak (d6)",
-    "notes": "A Raven Familiar [8 HP, 3 STR, 11 DEX, 13 WIL, beak, (d6)]. It speaks as an intelligent being and is entirely devoted to you."
+    "notes": "A Raven Familiar [8 HP, 3 STR, 11 DEX, 13 WIL, beak, (d6)]. It speaks as an intelligent being and is entirely devoted to you.",
+    "image_url": "beast/beast39.png"
   },
   "Carrion Cat": {
     "name": "Carrion Cat",
-    "notes": "A clever pet, small enough to hide in your pack (bulky), but strong enough to scare off smaller predators. Requires one Ration a day, and it must be meat."
+    "notes": "A clever pet, small enough to hide in your pack (bulky), but strong enough to scare off smaller predators. Requires one Ration a day, and it must be meat.",
+    "hp": 3,
+    "strength": 5,
+    "dexterity": 15,
+    "willpower": 12,
+    "image_url": "beast/beast9.png"
   },
   "Alchemical Tattoo": {
     "name": "Alchemical Tattoo",
-    "notes": "Alchemical Tattoo: A dog, cat, or bird that can leave your body on demand. It follows your commands to the best of its abilities and can pass its injuries (as STR loss) back onto you. Petty."
+    "notes": "Alchemical Tattoo: A dog, cat, or bird that can leave your body on demand. It follows your commands to the best of its abilities and can pass its injuries (as STR loss) back onto you. Petty.",
+    "roll": [
+      {
+        "name": "Dog",
+        "hp": 5,
+        "strength": 8,
+        "dexterity": 12,
+        "willpower": 5,
+        "attack": "Bite (d6)",
+        "image_url": "beast/beast11.png",
+        "notes": "Dog: 5 HP, 8 STR, 12 DEX, 5 WIL, bite (d6)."
+      },
+      {
+        "name": "Cat",
+        "hp": 4,
+        "strength": 4,
+        "dexterity": 15,
+        "willpower": 16,
+        "attack": "Claws (d4)",
+        "image_url": "beast/beast26.png",
+        "notes": "Cat: 4 HP, 4 STR, 15 DEX, 16 WIL, claws (d4)."
+      },
+      {
+        "name": "Bird",
+        "hp": 2,
+        "strength": 3,
+        "dexterity": 14,
+        "willpower": 12,
+        "attack": "Beak (d4)",
+        "image_url": "beast/beast38.png",
+        "notes": "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
+      }
+    ]
   },
   "Heavy Destrier": {
     "name": "Heavy Destrier",
@@ -32,37 +72,66 @@
     "slots": 2,
     "armor": 1,
     "attack": "Hooves (d10+d10)",
-    "notes": "Heavy Destrier: A beast built for war, an imposing creature. 8 HP, 1 Armor, hooves (d10+d10), +2 slots."
+    "notes": "Heavy Destrier: A beast built for war, an imposing creature. 8 HP, 1 Armor, hooves (d10+d10), +2 slots.",
+    "strength": 14,
+    "dexterity": 9,
+    "willpower": 8,
+    "image_url": "beast/beast1.png"
   },
   "Blacklegged Dandy": {
     "name": "Blacklegged Dandy",
     "hp": 6,
     "slots": 4,
-    "notes": "Blacklegged Dandy: Hardy and adaptable. Tough or Perilous terrain are one step easier. 6 HP. +4 slots."
+    "notes": "Blacklegged Dandy: Hardy and adaptable. Tough or Perilous terrain are one step easier. 6 HP. +4 slots.",
+    "strength": 12,
+    "dexterity": 13,
+    "willpower": 10,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Rivertooth": {
     "name": "Rivertooth",
     "hp": 4,
     "slots": 6,
-    "notes": "Rivertooth: Impressively strong, capable of carrying heavy loads. 4 HP. +6 slots (only +2 slots if carrying two people)."
+    "notes": "Rivertooth: Impressively strong, capable of carrying heavy loads. 4 HP. +6 slots (only +2 slots if carrying two people).",
+    "strength": 15,
+    "dexterity": 6,
+    "willpower": 11,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Piebald Cob": {
     "name": "Piebald Cob",
     "hp": 6,
     "slots": 4,
-    "notes": "Piebald Cob: Intelligent, it can understand simple commands, and even has an instinct for danger. 6 HP. +4 slots."
+    "notes": "Piebald Cob: Intelligent, it can understand simple commands, and even has an instinct for danger. 6 HP. +4 slots.",
+    "strength": 10,
+    "dexterity": 12,
+    "willpower": 13,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Linden White": {
     "name": "Linden White",
     "hp": 4,
     "slots": 3,
-    "notes": "Linden White: Highly trained and agile, it can perform intricate maneuvers in a time of need (no DEX save to flee). 4 HP. +3 slots."
+    "notes": "Linden White: Highly trained and agile, it can perform intricate maneuvers in a time of need (no DEX save to flee). 4 HP. +3 slots.",
+    "strength": 12,
+    "dexterity": 14,
+    "willpower": 12,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Stray Fogger": {
     "name": "Stray Fogger",
     "hp": 4,
     "slots": 2,
-    "notes": "Stray Fogger: Wild but very fast (even in Tough terrain). Rides light. 4 HP. +2 slots."
+    "notes": "Stray Fogger: Wild but very fast (even in Tough terrain). Rides light. 4 HP. +2 slots.",
+    "strength": 10,
+    "dexterity": 15,
+    "willpower": 14,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Hollow Wolf": {
     "name": "Hollow Wolf",
@@ -71,17 +140,30 @@
     "dexterity": 13,
     "willpower": 8,
     "attack": "Teeth (d6)",
-    "notes": "A hollow wolf that had been frightening travelers. You took pity on the half-starved creature and nursed it back to health. Now it is loyal to you unto death. It is also a great tunneler. 5 HP, 11 STR, 13 DEX, 8 WIL, teeth (d6)."
+    "notes": "A hollow wolf that had been frightening travelers. You took pity on the half-starved creature and nursed it back to health. Now it is loyal to you unto death. It is also a great tunneler. 5 HP, 11 STR, 13 DEX, 8 WIL, teeth (d6).",
+    "image_url": "beast/beast12.png"
   },
   "Horse": {
     "name": "Horse",
     "slots": 4,
-    "notes": ""
+    "notes": "",
+    "hp": 6,
+    "strength": 11,
+    "dexterity": 10,
+    "willpower": 12,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast1.png"
   },
   "Mule": {
     "name": "Mule",
-    "slots": 6,
-    "notes": "Slow."
+    "slots": 4,
+    "notes": "Slow.",
+    "hp": 11,
+    "strength": 9,
+    "dexterity": 10,
+    "willpower": 9,
+    "attack": "Hooves (d6+d6)",
+    "image_url": "beast/beast2.png"
   },
   "Homunculus": {
     "name": "Homunculus",
@@ -89,7 +171,8 @@
     "hp": 3,
     "strength": 4,
     "dexterity": 13,
-    "willpower": 5
+    "willpower": 5,
+    "image_url": "green/green3.png"
   },
   "Raised Servant": {
     "name": "Raised Servant",
@@ -99,12 +182,14 @@
     "strength": 13,
     "dexterity": 11,
     "willpower": 4,
-    "attack": "Shard fists (d8+d8)"
+    "attack": "Shard fists (d8+d8)",
+    "image_url": "undead/undead11.png"
   },
   "Donkey": {
     "name": "Donkey",
     "notes": "A burial wagon (+6 slots, slow) from your last job. It came with a stubborn old donkey (+4 slots, only +2 slots if pulling wagon).",
-    "slots": 4
+    "slots": 4,
+    "image_url": "beast/beast2.png"
   },
   "Hawk": {
     "name": "Hawk",
@@ -113,6 +198,7 @@
     "dexterity": 16,
     "willpower": 5,
     "attack": "Claws (d4+d4)",
-    "notes": "An Animal Handler's hawk [2 HP, 5 STR, 16 DEX, 5 WIL, claws (d4+d4)]."
+    "notes": "An Animal Handler's hawk [2 HP, 5 STR, 16 DEX, 5 WIL, claws (d4+d4)].",
+    "image_url": "beast/beast35.png"
   }
 }

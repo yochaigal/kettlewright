@@ -27916,3 +27916,15 @@ msgstr "Лава"
 #. Also a pet's or mount's description (system/cairn/content/backgrounds)
 msgid "Arcane"
 msgstr "Магія"
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Dog: 5 HP, 8 STR, 12 DEX, 5 WIL, bite (d6)."
+msgstr "Пес: 5 ПЗ, 8 СИЛ, 12 СПР, 5 ВОЛ, укус (к6)."
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Cat: 4 HP, 4 STR, 15 DEX, 16 WIL, claws (d4)."
+msgstr "Кіт: 4 ПЗ, 4 СИЛ, 15 СПР, 16 ВОЛ, пазурі (к4)."
+
+#. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
+msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
+msgstr "Птах: 2 ПЗ, 3 СИЛ, 14 СПР, 12 ВОЛ, дзьоб (к4)."

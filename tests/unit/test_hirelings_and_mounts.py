@@ -77,12 +77,25 @@ def test_a_horse_added_to_carry_is_a_container_of_its_owner(world):
         hero = db.session.get(Character, 1)
         horse, mule = (Companion.query.filter_by(character_id=1, name=name).one() for name in ('Horse', 'Mule'))
         assert [(c['name'], c['slots'], c.get('mount')) for c in containers(hero)[1:]] == [('Horse', 4, horse.id)]
-        assert containers(horse)[0]['slots'] == 0 and containers(mule)[0]['slots'] == 6
+        assert containers(horse)[0]['slots'] == 0 and containers(mule)[0]['slots'] == 4
         horse_id = horse.id
     page = clients[2].get(f'/companions/{horse_id}').get_data(as_text=True)
     assert 'Carries for Hero1: Horse, 4 slots.' in page and '/users/keeper2/characters/hero1/' in page
     page = clients[2].get('/characters/1/pets/add').get_data(as_text=True)
     assert 'name="carries"' in page and '&#34;Horse&#34;: 4' in page and 'Raven Familiar&#34;' not in page.split('slots: ')[1][:400]
+
+
+def test_the_pet_list_is_alphabetical_and_a_pet_gets_its_portrait_and_stats(world):
+    import re
+    app, clients = world
+    page = clients[2].get('/characters/1/pets/add').get_data(as_text=True)
+    options = re.findall(r'<option value="([^"]+)"', page[page.index('id="template"'):page.index('</select>', page.index('id="template"'))])
+    assert options[-1] == 'Custom' and options[:-1] == sorted(options[:-1], key=str.casefold)  # #582
+    assert add_pet(clients[2], 'Horse', carries=False).status_code == 302
+    with app.app_context():
+        horse = Companion.query.filter_by(character_id=1, name='Horse').one()
+        assert (horse.image_url, horse.hp, horse.strength, horse.dexterity, horse.willpower, horse.attack) == (
+            'beast/beast1.png', 6, 11, 10, 12, 'Hooves (d6+d6)')
 
 
 def test_a_mount_and_its_container_stay_in_sync(world):

@@ -62,9 +62,17 @@ def companion_party(companion):
 
 def pet_data(template, parent):
     notes = template.get('notes', '')
-    result = dict(name=template['name'], role=template['name'], notes=_(notes) if notes else '',
+    notes = _(notes) if notes else ''
+    # A pet that is one of several animals (the Alchemical Tattoo: a dog, a cat or a bird, #582) rolls which one:
+    # its stats, attack and portrait, and a line saying which it is.
+    if template.get('roll'):
+        animal = choice(template['roll'])
+        notes = '\n\n'.join(filter(None, [notes, _(animal['notes']) if animal.get('notes') else '']))
+        template = dict(template, **{key: value for key, value in animal.items() if key not in ('name', 'notes')})
+    result = dict(name=template['name'], role=template['name'], notes=notes,
                   armor=template.get('armor', 0), attack=template.get('attack', ''), gold=0,
-                  items=[], containers=[dict(id=0, name='Main', slots=template.get('slots', 0))])
+                  items=[], containers=[dict(id=0, name='Main', slots=template.get('slots', 0))],
+                  image_url=template.get('image_url', ''), custom_image=False)  # Its portrait (#582).
     # The game system's stats (kettlewright, #487). A generator's preview parent is no record: plain attributes.
     rules = system()
     read = parent.get_stat if hasattr(parent, 'get_stat') else lambda field: getattr(parent, field, None)
@@ -84,7 +92,8 @@ def starting_pets(parent, options):
     """Resolve explicit background rewards before descriptions are translated."""
     templates = catalog('pet')
     keys = dict.fromkeys(key for option in options if option for key in option.get('pets', []))
-    return [import_pet(pet_data(templates[key], parent)) for key in keys]
+    # A pet the catalog doesn't know (a campaign background's Dog, #579) is a custom pet: its name, stats to fill in.
+    return [import_pet(pet_data(templates.get(key) or dict(name=key), parent)) for key in keys]
 
 
 def import_pet(data):
