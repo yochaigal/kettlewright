@@ -4,8 +4,10 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from markupsafe import Markup
 from flask_login import login_user, login_required, fresh_login_required, confirm_login, logout_user, current_user
 from flask_wtf import FlaskForm
-from app.forms import MFASettingsForm, MFACodeForm
-from app.lib.mfa import issue_challenge, pending_challenge, consume_challenge
+from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
+from app.lib.mfa import (issue_challenge, issue_app_challenge, pending_challenge, consume_challenge, device_trusted,
+                         trust_device, trusted_count, forget_devices, new_app_key, seal_key, open_key, code_step,
+                         app_link, qr_svg)
 from app.models import db, User
 from app.forms import LoginForm, RegistrationForm, PasswordResetRequestForm, PasswordResetForm, ResendConfirmationForm, PasswordUpdateForm, EmailUpdateForm, DeleteAccountForm
 from app.email import send_email
@@ -36,6 +38,14 @@ def login():
         elif user is not None and user.verify_password(form.password.data):
             if user.confirmed:
                 session.pop('mfa_pending', None)
+                # A computer the user trusts skips the code (#583).
+                if user.mfa_enabled and device_trusted(user):
+                    return finish_login(user, form.remember_me.data, request.args.get('next'))
+                if user.mfa_enabled and user.totp_secret and open_key(user.totp_secret):
+                    # An authenticator app's code (#583): nothing to send.
+                    session['mfa_pending'] = dict(nonce=issue_app_challenge(user), remember=bool(form.remember_me.data),
+                                                  next=safe_next(request.args.get('next')))
+                    return redirect(url_for('auth.mfa_verify'))
                 if user.mfa_enabled:
                     try:
                         nonce = issue_challenge(user, 'login')
@@ -379,12 +389,71 @@ def mfa_settings():
                 nonce = issue_challenge(current_user, 'disable' if current_user.mfa_enabled else 'enable')
             except ValueError as error:
                 flash(_(str(error)), 'error')
-                return render_template('auth/mfa_settings.html', form=form), 503
+                return render_template('auth/mfa_settings.html', form=form, **_mfa_extras()), 503
             if nonce:
                 session['mfa_pending'] = dict(nonce=nonce)
                 return redirect(url_for('auth.mfa_verify'))
             flash(_('Please wait a minute before requesting another code.'), 'error')
-    return render_template('auth/mfa_settings.html', form=form)
+    return render_template('auth/mfa_settings.html', form=form, **_mfa_extras())
+
+
+def _mfa_extras():
+    """What the settings page shows besides the email codes (#583): the app, and the trusted computers."""
+    return dict(app_form=FlaskForm(), forget_form=FlaskForm(), trusted=trusted_count(current_user),
+                remove_form=MFASettingsForm())
+
+
+@auth.route('/account/mfa/app', methods=['GET', 'POST'])
+@fresh_login_required
+def mfa_app():
+    """Set up an authenticator app (#583): scan the QR code or type the key, then enter a code from the app.
+    The key waits in the session, encrypted, until a code shows the app has it."""
+    key = open_key(session['mfa_app_setup']) if session.get('mfa_app_setup') else None
+    if key is None:
+        key = new_app_key()
+        session['mfa_app_setup'] = seal_key(key)
+    form = MFAAppForm()
+    if form.validate_on_submit():
+        step = code_step(key, form.code.data)
+        if not current_user.verify_password(form.password.data):
+            flash(_('Invalid password.'), 'error')
+        elif step is None:
+            flash(_('That code does not match. Check the time on your phone, then try the newest code.'), 'error')
+        else:
+            current_user.totp_secret, current_user.totp_last_step = seal_key(key), step
+            current_user.mfa_enabled = True
+            db.session.commit()
+            session.pop('mfa_app_setup', None)
+            flash(_('Your authenticator app is set up. Sign-in now asks for its code.'), 'success')
+            return redirect(url_for('auth.mfa_settings'))
+    link = app_link(current_user, key)
+    return render_template('auth/mfa_app.html', form=form, qr=Markup(qr_svg(link)), link=link,
+                           key=[key[i:i + 4] for i in range(0, len(key), 4)])
+
+
+@auth.post('/account/mfa/app/remove')
+@fresh_login_required
+def mfa_app_remove():
+    """Stop using the app (#583): codes come by email again."""
+    form = MFASettingsForm()
+    if form.validate_on_submit():
+        if current_user.verify_password(form.password.data):
+            current_user.totp_secret = current_user.totp_last_step = None
+            db.session.commit()
+            flash(_('Authenticator app removed. Sign-in codes come by email again.'), 'success')
+        else:
+            flash(_('Invalid password.'), 'error')
+    return redirect(url_for('auth.mfa_settings'))
+
+
+@auth.post('/account/mfa/forget')
+@fresh_login_required
+def mfa_forget():
+    """Forget every trusted computer (#583): each asks for a code at its next sign-in."""
+    if FlaskForm().validate_on_submit():
+        forget_devices(current_user)
+        flash(_('No computer is trusted any more. Each one asks for a code at its next sign-in.'), 'success')
+    return redirect(url_for('auth.mfa_settings'))
 
 
 @auth.route('/mfa/verify', methods=['GET', 'POST'])
@@ -395,7 +464,7 @@ def mfa_verify():
         session.pop('mfa_pending', None)
         flash(_('Code expired or too many attempts. Please start again.'), 'error')
         return redirect(url_for('auth.mfa_settings' if current_user.is_authenticated else 'auth.login'))
-    if challenge.purpose != 'login' and (not current_user.is_authenticated or current_user.id != challenge.user_id):
+    if challenge.purpose not in ('login', 'app') and (not current_user.is_authenticated or current_user.id != challenge.user_id):
         session.pop('mfa_pending', None)
         return redirect(url_for('auth.login'))
     form = MFACodeForm()
@@ -405,7 +474,8 @@ def mfa_verify():
             user, purpose = result
             session.pop('mfa_pending', None)
             if purpose == 'login':
-                return finish_login(user, pending.get('remember', False), pending.get('next'))
+                response = finish_login(user, pending.get('remember', False), pending.get('next'))
+                return trust_device(user, response) if form.trust.data else response
             flash(_('Email verification enabled.') if purpose == 'enable' else _('Email verification disabled.'), 'success')
             return redirect(url_for('auth.account'))
         flash(_('Invalid verification code.'), 'error')
@@ -420,16 +490,17 @@ def mfa_resend():
     challenge = pending_challenge(pending.get('nonce'))
     if challenge is None:
         return redirect(url_for('auth.mfa_verify'))
-    if challenge.purpose != 'login' and (not current_user.is_authenticated or current_user.id != challenge.user_id):
+    if challenge.purpose not in ('login', 'app') and (not current_user.is_authenticated or current_user.id != challenge.user_id):
         return '', 403
     try:
-        nonce = issue_challenge(challenge.user, challenge.purpose)
+        # Instead of the app's code (#583): a code by email, for a phone that's lost or not at hand.
+        nonce = issue_challenge(challenge.user, 'login' if challenge.purpose == 'app' else challenge.purpose)
     except ValueError as error:
         flash(_(str(error)), 'error')
         return redirect(url_for('auth.mfa_verify'))
     if nonce:
         session['mfa_pending'] = dict(pending, nonce=nonce)
-        flash(_('A new verification code has been sent.'), 'success')
+        flash(_('We emailed you a code.') if challenge.purpose == 'app' else _('A new verification code has been sent.'), 'success')
     else:
         flash(_('Please wait a minute before requesting another code.'), 'error')
     return redirect(url_for('auth.mfa_verify'))
