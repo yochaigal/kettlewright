@@ -52994,6 +52994,67 @@ msgstr "Gestionar trabajos"
 msgid "Elsewhere in the campaign"
 msgstr "En el resto de la campaña"
 
+#. The calendar page (#581): a page of the day count, and a month's title.
+msgid "Days %(first)d–%(last)d"
+msgstr "Días %(first)d–%(last)d"
+
+msgid "%(month)s %(year)s"
+msgstr "%(month)s de %(year)s"
+
+#. The calendar page (#581): its header, toolbar and legend.
+msgid "Today:"
+msgstr "Hoy:"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Today"
+msgstr "Hoy"
+
+msgid "%(num)d note"
+msgid_plural "%(num)d notes"
+msgstr[0] "%(num)d nota"
+msgstr[1] "%(num)d notas"
+
+msgid "%(num)d history entry"
+msgid_plural "%(num)d history entries"
+msgstr[0] "%(num)d entrada en el historial"
+msgstr[1] "%(num)d entradas en el historial"
+
+msgid "Holiday"
+msgstr "Festividad"
+
+msgid "History"
+msgstr "Historial"
+
+#. The calendar page (#581): a day's notes and history.
+msgid "Make it today"
+msgstr "Hacer que sea hoy"
+
+msgid "by %(name)s"
+msgstr "por %(name)s"
+
+msgid "Delete note"
+msgstr "Borrar nota"
+
+msgid "No notes on this day yet."
+msgstr "Aún no hay notas en este día."
+
+msgid "Add a note"
+msgstr "Añadir una nota"
+
+msgid "What is to come?"
+msgstr "¿Qué está por venir?"
+
+msgid "What happened on this day?"
+msgstr "¿Qué pasó este día?"
+
+msgid "Nothing in the roll history on this day."
+msgstr "No hay nada en el historial de tiradas de este día."
+
 #. Sign-in verification (#583): trusted computers and authenticator apps
 msgid "A computer you trust skips the code for 30 days. Changing your password or email, or turning verification off, ends the trust."
 msgstr "Un equipo de confianza no pide el código durante 30 días. Cambiar tu contraseña o tu correo, o desactivar la verificación, acaba con la confianza."
