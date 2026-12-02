@@ -16,6 +16,13 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(100))
     username = db.Column(db.String(1000), unique=True)
     mfa_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
+    # An authenticator app's key (#583), encrypted (app/lib/mfa.py); NULL means codes come by email.
+    totp_secret = db.Column(db.String(200), nullable=True)
+    # The last app code's time step used, so a code can't sign in twice.
+    totp_last_step = db.Column(db.Integer, nullable=True)
+    # The Google account linked for "Sign in with Google": its stable id (`sub`), and its email to show.
+    google_sub = db.Column(db.String(255), unique=True, nullable=True)
+    google_email = db.Column(db.String(255), nullable=True)
     confirmed = db.Column(db.Boolean, default=False)
     characters = db.relationship('Character', backref='character_owner', cascade='all, delete-orphan')
     parties = db.relationship('Party', backref='party_owner', cascade='all, delete-orphan')

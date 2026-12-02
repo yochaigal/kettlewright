@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="body-container auth-container">
+  {# #583: set up an authenticator app (Bitwarden, Google Authenticator...) for sign-in codes. #}
+  <form class="auth-card mfa-card" method="post">
+    {{ form.hidden_tag() }}
+    <h1>{{ _('Set up an authenticator app') }}</h1>
+    <p>{{ _('In your app, add an account and scan this code. On this phone, open the link instead.') }}</p>
+    <div class="mfa-qr">{{ qr }}</div>
+    <p class="mfa-key-help">{{ _('Or type this key in the app:') }}</p>
+    <p class="mfa-key"><code>{% for group in key %}<span>{{ group }}</span>{% if not loop.last %} {% endif %}{% endfor %}</code></p>
+    <p><a href="{{ link }}">{{ _('Open in an authenticator app') }}</a></p>
+    <div class="field">
+      {{ form.code.label }}
+      {{ form.code(class='input', aria_describedby='mfa-app-code-help') }}
+      <p id="mfa-app-code-help" class="help">{{ _('The six-digit code the app now shows for Kettlewright.') }}</p>
+    </div>
+    <div class="field">
+      {{ form.password.label }}
+      {{ form.password(class='input', autocomplete='current-password') }}
+    </div>
+    {% include 'auth/mfa_messages.html' %}
+    <div class="footer-button-container mfa-actions">
+      <a class="button" href="{{ url_for('auth.mfa_settings') }}">{{ _('Back') }}</a>
+      <button class="button" type="submit">{{ _('Turn on') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

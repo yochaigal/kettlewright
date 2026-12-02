@@ -341,4 +341,13 @@ class MFASettingsForm(FlaskForm):
 class MFACodeForm(FlaskForm):
     code = StringField(_l('Verification code'), validators=[DataRequired(), Regexp(r'^[0-9]{6}$')],
                        render_kw={'inputmode': 'numeric', 'autocomplete': 'one-time-code', 'maxlength': 6})
+    # #583: this browser skips the code for a while (app/lib/mfa.py, TRUST_DAYS).
+    trust = BooleanField(_l('Trust this computer for 30 days'))
     submit = SubmitField(_l('Verify'))
+
+
+class MFAAppForm(FlaskForm):
+    """Setting up an authenticator app (#583): the password, and a code from the app to show it works."""
+    password = PasswordField(_l('Current Password'), validators=[DataRequired()])
+    code = StringField(_l('Code from the app'), validators=[DataRequired(), Regexp(r'^[0-9]{6}$')],
+                       render_kw={'inputmode': 'numeric', 'autocomplete': 'one-time-code', 'maxlength': 6})

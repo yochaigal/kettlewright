@@ -53054,3 +53054,132 @@ msgstr "¿Qué pasó este día?"
 
 msgid "Nothing in the roll history on this day."
 msgstr "No hay nada en el historial de tiradas de este día."
+
+#. Sign-in verification (#583): trusted computers and authenticator apps
+msgid "A computer you trust skips the code for 30 days. Changing your password or email, or turning verification off, ends the trust."
+msgstr "Un equipo de confianza no pide el código durante 30 días. Cambiar tu contraseña o tu correo, o desactivar la verificación, acaba con la confianza."
+
+msgid "Authenticator app removed. Sign-in codes come by email again."
+msgstr "App de autenticación eliminada. Los códigos para iniciar sesión vuelven a llegar por correo."
+
+msgid "Authenticator app"
+msgstr "App de autenticación"
+
+msgid "Email me a code instead"
+msgstr "Envíame un código por correo"
+
+msgid "Enter the six-digit code your authenticator app shows for Kettlewright."
+msgstr "Escribe el código de seis dígitos que tu app de autenticación muestra para Kettlewright."
+
+msgid "Enter your app code"
+msgstr "Escribe el código de tu app"
+
+msgid "Forget all trusted computers"
+msgstr "Olvidar todos los equipos de confianza"
+
+msgid "No access to your app?"
+msgstr "¿No tienes tu app a mano?"
+
+msgid "No computer is trusted any more. Each one asks for a code at its next sign-in."
+msgstr "Ya no hay equipos de confianza. Cada uno pedirá un código la próxima vez que inicies sesión."
+
+msgid "No computer is trusted."
+msgstr "No hay equipos de confianza."
+
+msgid "Remove the app"
+msgstr "Quitar la app"
+
+msgid "Set up an app"
+msgstr "Configurar una app"
+
+msgid "Sign-in asks for a code from your authenticator app. If you lose your phone, you can ask for a code by email instead."
+msgstr "Al iniciar sesión se pide un código de tu app de autenticación. Si pierdes el teléfono, puedes pedir un código por correo."
+
+msgid "Sign-in verification (MFA)"
+msgstr "Verificación al iniciar sesión (MFA)"
+
+msgid "That code does not match. Check the time on your phone, then try the newest code."
+msgstr "Ese código no coincide. Revisa la hora de tu teléfono y prueba con el código más reciente."
+
+msgid "Trusted computers"
+msgstr "Equipos de confianza"
+
+msgid "Use an app such as Bitwarden, Google Authenticator or 1Password for your codes instead of email. Setting one up turns verification on."
+msgstr "Usa una app como Bitwarden, Google Authenticator o 1Password para tus códigos en lugar del correo. Configurarla activa la verificación."
+
+msgid "We emailed you a code."
+msgstr "Te enviamos un código por correo."
+
+msgid "Your authenticator app is set up. Sign-in now asks for its code."
+msgstr "Tu app de autenticación está configurada. Ahora el inicio de sesión pide su código."
+
+msgid "Code from the app"
+msgstr "Código de la app"
+
+msgid "Trust this computer for 30 days"
+msgstr "Confiar en este equipo durante 30 días"
+
+msgid "In your app, add an account and scan this code. On this phone, open the link instead."
+msgstr "En tu app, añade una cuenta y escanea este código. Si estás en el teléfono, abre el enlace."
+
+msgid "Open in an authenticator app"
+msgstr "Abrir en una app de autenticación"
+
+msgid "Or type this key in the app:"
+msgstr "O escribe esta clave en la app:"
+
+msgid "Set up an authenticator app"
+msgstr "Configurar una app de autenticación"
+
+msgid "The six-digit code the app now shows for Kettlewright."
+msgstr "El código de seis dígitos que la app muestra ahora para Kettlewright."
+
+msgid "Turn on"
+msgstr "Activar"
+
+msgid "%(num)d computer is trusted."
+msgid_plural "%(num)d computers are trusted."
+msgstr[0] "%(num)d equipo es de confianza."
+msgstr[1] "%(num)d equipos son de confianza."
+#. Sign in with Google: the login page, the account page and their messages
+msgid "Sign in with Google"
+msgstr "Iniciar sesión con Google"
+
+msgid "Link Google from your account page first."
+msgstr "Primero vincula Google desde la página de tu cuenta."
+
+msgid "Linked to %(email)s. You can sign in with Google or with your password."
+msgstr "Vinculada a %(email)s. Puedes iniciar sesión con Google o con tu contraseña."
+
+msgid "your Google account"
+msgstr "tu cuenta de Google"
+
+msgid "Unlink Google"
+msgstr "Desvincular Google"
+
+msgid "Link your Google account to sign in with it. Your password keeps working."
+msgstr "Vincula tu cuenta de Google para iniciar sesión con ella. Tu contraseña sigue funcionando."
+
+msgid "Link Google"
+msgstr "Vincular Google"
+
+msgid "Google unlinked. Sign in with your password."
+msgstr "Google desvinculado. Inicia sesión con tu contraseña."
+
+msgid "A Google account is already linked. Unlink it before linking another."
+msgstr "Ya hay una cuenta de Google vinculada. Desvincúlala antes de vincular otra."
+
+msgid "Google sign-in was cancelled. Please try again."
+msgstr "Se canceló el inicio de sesión con Google. Inténtalo de nuevo."
+
+msgid "Unable to reach Google. Please try again."
+msgstr "No se pudo conectar con Google. Inténtalo de nuevo."
+
+msgid "That Google account is linked to another Kettlewright account."
+msgstr "Esa cuenta de Google está vinculada a otra cuenta de Kettlewright."
+
+msgid "Google linked. You can now sign in with Google."
+msgstr "Google vinculado. Ya puedes iniciar sesión con Google."
+
+msgid "No Kettlewright account is linked to that Google account. Sign in with your password, then link Google from your account page."
+msgstr "Ninguna cuenta de Kettlewright está vinculada a esa cuenta de Google. Inicia sesión con tu contraseña y luego vincula Google desde la página de tu cuenta."

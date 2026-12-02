@@ -104,6 +104,10 @@ def create_app():
     for key in ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BOT_TOKEN'):
         app.config['DISCORD_' + key] = os.environ.get('DISCORD_' + key, '')
     app.config['DISCORD_BASE_URL'] = os.environ.get('DISCORD_BASE_URL', base_url.split(',')[0])
+    # Sign in with Google (app/blueprints/google.py): off unless both are set.
+    app.config['GOOGLE_CLIENT_ID'] = os.environ.get('GOOGLE_CLIENT_ID', '')
+    app.config['GOOGLE_CLIENT_SECRET'] = os.environ.get('GOOGLE_CLIENT_SECRET', '')
+    app.config['GOOGLE_BASE_URL'] = os.environ.get('GOOGLE_BASE_URL', base_url.split(',')[0])
     app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
         'SQLALCHEMY_DATABASE_URI')
     # The whiteboard's Load map waits until there are maps worth loading (#438).
@@ -192,6 +196,8 @@ def create_app():
 
     from app.blueprints.discord import discord
     app.register_blueprint(discord)
+    from app.blueprints.google import google
+    app.register_blueprint(google)
     from app.blueprints.activity import activity
     app.register_blueprint(activity)
     from app.blueprints.ground import ground

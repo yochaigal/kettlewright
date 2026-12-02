@@ -14,10 +14,11 @@
 </div>
 {% else %}<h3>{{_('Stats')}}</h3>{% endif %}
 <template data-dead-badge>{% include 'partial/dead_badge.html' %}</template>
-{# Cairn's four stats sit in named grid areas (str dex wil hp); any other system's stats flow in an even grid. #}
-{% set flow = game_system.sheet_stats|map(attribute='abbr')|map('lower')|list != ['str', 'dex', 'wil', 'hp'] %}
+{# HP first, as in a stat block (#584), then the attributes. Cairn's four stats sit in named grid areas
+   (hp str dex wil); any other system's stats flow in an even grid, in the same order. #}
+{% set flow = game_system.stats|map(attribute='abbr')|map('lower')|list != ['hp', 'str', 'dex', 'wil'] %}
 <div class="stats-stats-container character-stat-dashboard{% if flow %} is-flow{% endif %}">
-  {% for stat in game_system.sheet_stats %}{% set field, label = stat.key, _(stat.abbr) %}{# Cairn's four keep their ids (its grid areas); any other stat's id is from its key, so it never meets a section's. #}{% set short = stat.abbr|lower if not flow else 'stat-' ~ stat.key %}
+  {% for stat in game_system.stats %}{% set field, label = stat.key, _(stat.abbr) %}{# Cairn's four keep their ids (its grid areas); any other stat's id is from its key, so it never meets a section's. #}{% set short = stat.abbr|lower if not flow else 'stat-' ~ stat.key %}
   <div class="character-stat-card" id="character-{{ short }}-container">
     <div class="stat-card-heading">
       {% if is_owner and stat.save and not generated_preview and character[field] is not none %}

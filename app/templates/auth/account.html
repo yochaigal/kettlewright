@@ -16,10 +16,26 @@
       <div class="account-actions">
         <a class="account-action" href="{{ url_for('auth.change_email') }}"><span>{{_('Change Email')}}</span><span aria-hidden="true">→</span></a>
         <a class="account-action" href="{{ url_for('auth.change_password') }}"><span>{{_('Change Password')}}</span><span aria-hidden="true">→</span></a>
-        <a class="account-action" href="{{ url_for('auth.mfa_settings') }}"><span>{{_('Email verification (MFA)')}}</span><span aria-hidden="true">→</span></a>
+        <a class="account-action" href="{{ url_for('auth.mfa_settings') }}"><span>{{_('Sign-in verification (MFA)')}}</span><span aria-hidden="true">→</span></a>
         <button class="account-action" type="button" data-preview-toggle aria-pressed="true">{{ _('Hover previews: on') }}</button>
       </div>
     </section>
+    {% if google or current_user.google_sub %}
+    {# Sign in with Google, once it is linked here (app/blueprints/google.py). #}
+    <section aria-labelledby="account-google-title" class="account-google">
+      <h2 id="account-google-title">{{ _('Sign in with Google') }}</h2>
+      <form method="post" action="{{ url_for('google.link') }}">
+        {{ google_form.hidden_tag() }}
+        {% if current_user.google_sub %}
+        <p>{{ _('Linked to %(email)s. You can sign in with Google or with your password.', email=current_user.google_email or _('your Google account')) }}</p>
+        <button class="account-button" type="submit" name="action" value="unlink">{{ _('Unlink Google') }}</button>
+        {% else %}
+        <p>{{ _('Link your Google account to sign in with it. Your password keeps working.') }}</p>
+        <button class="account-button" type="submit" name="action" value="link"><i class="fa-brands fa-google" aria-hidden="true"></i> {{ _('Link Google') }}</button>
+        {% endif %}
+      </form>
+    </section>
+    {% endif %}
     <div class="account-session">
       <a class="account-button" href="{{ url_for('auth.logout') }}">{{_('Logout')}}</a>
     </div>

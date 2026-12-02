@@ -604,7 +604,7 @@
   .character-stat-dashboard {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "str dex wil hp";
+    grid-template-areas: "hp str dex wil";  // HP first, as in a stat block (#584).
     gap: 1.2rem;
     margin-bottom: 1rem;
   }
@@ -712,7 +712,7 @@
 @media (max-width: 760px) {
   #character-quick-stats .character-stat-dashboard {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "str dex" "wil hp";
+    grid-template-areas: "hp str" "dex wil";
   }
 }
 @media (max-width: 650px) {
