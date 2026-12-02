@@ -1257,7 +1257,107 @@ def party_calendar(party_id):
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
     db.session.commit()
     notify_roll_history_changed(target)
+    if request.form.get('back') == 'calendar':  # "Make it today" on the calendar page (#581).
+        return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
+
+
+def _calendar_party(party_id):
+    """The calendar page's party (#581), for everyone in it; 404 when its calendar is off."""
+    from app.lib import calendar
+    target = _board_party(party_id)
+    if calendar.mode(target) == 'off':
+        abort(404)
+    return target
+
+
+def _number(name):
+    value = request.args.get(name, '')
+    return int(value) if value.isdigit() and len(value) < 8 else None
+
+
+MAX_CALENDAR_DAY = 9_999_999
+
+
+@party.get('/party/<int:party_id>/calendar')
+@login_required
+def calendar_page(party_id):
+    """The party's calendar (#581), a month (or a year) at a time, for its Warden and players: each day's history and
+    notes, today and the days to come. ?year=&month= (or ?page= for a day count) picks the month, ?view=year a year,
+    ?day= a day (a calendar_day) to read."""
+    from app.lib import calendar
+    from app.models import CalendarNote
+    target = _calendar_party(party_id)
+    selected = _number('day')
+    if selected is not None and selected > MAX_CALENDAR_DAY:
+        selected = None
+    show = 'year' if request.args.get('view') == 'year' else 'month'
+    month = request.args.get('month', '')
+    month = int(month) if month.isdigit() and len(month) < 3 else None
+    shown = calendar.page(target, year=_number('year'), month=month, number=_number('page'), selected=selected,
+                          show=show)
+    if shown is None:
+        abort(404)
+    cells = shown['cells'] if shown['show'] == 'month' else [c for m in shown['months'] for c in m['cells']]
+    first, last = cells[0]['day'], cells[-1]['day']
+    if selected is None and shown['show'] == 'month' and first <= shown['today'] <= last:
+        selected = shown['today']
+    visible = db.or_(PartyRoll.private_user_id.is_(None), PartyRoll.private_user_id == current_user.id)
+    in_view = PartyRoll.calendar_day.between(first, last)
+    history = dict(db.session.query(PartyRoll.calendar_day, db.func.count()).filter(
+        PartyRoll.party_id == target.id, visible, in_view).group_by(PartyRoll.calendar_day))
+    notes = dict(db.session.query(CalendarNote.day, db.func.count()).filter(
+        CalendarNote.party_id == target.id, CalendarNote.day.between(first, last)).group_by(CalendarNote.day))
+    day = None
+    if selected is not None:
+        day = {'day': selected, 'title': calendar.heading(target, selected),
+               'notes': CalendarNote.query.filter_by(party_id=target.id, day=selected).order_by(CalendarNote.id).all(),
+               'history': PartyRoll.query.filter(PartyRoll.party_id == target.id, visible,
+                                                 PartyRoll.calendar_day == selected).order_by(PartyRoll.id).limit(100).all()}
+        if calendar.mode(target) == 'system':
+            day['when'] = calendar.date(selected)
+            day['holidays'] = [{'name': calendar.name(h['name']), 'when': calendar.name(h['when']),
+                                'description': calendar.name(h['description'])} for h in day['when']['holidays']]
+    response = make_response(render_template('main/party_calendar.html', party=target, cal=shown, day=day,
+                                             history=history, notes=notes, is_owner=target.owner == current_user.id,
+                                             form=FlaskForm()))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@party.post('/party/<int:party_id>/calendar/notes')
+@login_required
+def calendar_note_add(party_id):
+    """A note on a day of the party's calendar (#581), by anyone in the party."""
+    from app.models import CalendarNote
+    target = _calendar_party(party_id)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    day, text = request.form.get('day', ''), (request.form.get('text') or '').strip()[:500]
+    if not day.isdigit() or int(day) > MAX_CALENDAR_DAY or not text:
+        abort(400)
+    db.session.add(CalendarNote(party_id=target.id, day=int(day), user_id=current_user.id, text=text))
+    db.session.commit()
+    return redirect(url_for('party.calendar_page', party_id=target.id, day=int(day)) + '#calendar-day')
+
+
+@party.post('/party/<int:party_id>/calendar/notes/<int:note_id>/delete')
+@login_required
+def calendar_note_delete(party_id, note_id):
+    """Its writer or the Warden takes a note off the calendar (#581)."""
+    from app.models import CalendarNote
+    target = _calendar_party(party_id)
+    note = db.get_or_404(CalendarNote, note_id)
+    if note.party_id != target.id:
+        abort(404)
+    if current_user.id not in (note.user_id, target.owner):
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    day = note.day
+    db.session.delete(note)
+    db.session.commit()
+    return redirect(url_for('party.calendar_page', party_id=target.id, day=day) + '#calendar-day')
 
 
 def procedure_or_404(feature):

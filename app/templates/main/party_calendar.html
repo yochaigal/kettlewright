@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{# The party's calendar (#581): a month (or a year) at a time, for the Warden and the players. Each day says what
+   happened on it (the roll history since days were counted) and holds the notes anyone in the party leaves on it,
+   past or to come. The Warden can make a day today. #}
+{% macro cal_url(target) %}{{ url_for('party.calendar_page', party_id=party.id, **target) }}{% endmacro %}
+{% block content %}
+<section class="body-container"><div class="sheet box party-calendar-page">
+  <nav class="party-campaign-crumb" aria-label="{{ _('Party') }}">
+    <a href="{{ url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) }}">← {{ party.name|markdown_inline|striptags }}</a>
+  </nav>
+  <header class="calendar-head">
+    <h1 class="title">{{ _('Calendar') }}</h1>
+    <p class="calendar-today"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
+      {{ _('Today:') }} <a href="{{ cal_url({'day': cal.today}) }}#calendar-day">{{ party_calendar(party).text }}</a>
+      {% if cal.calendar_name %}<span class="calendar-system">· {{ cal.calendar_name }}</span>{% endif %}</p>
+  </header>
+
+  <div class="calendar-toolbar">
+    <div class="calendar-nav">
+      {% if cal.previous %}<a class="button calendar-step" id="calendar-previous" href="{{ cal_url(dict(cal.previous, view='year') if cal.show == 'year' else cal.previous) }}"
+        title="{{ _('Previous') }}" aria-label="{{ _('Previous') }}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+      {% else %}<span class="button calendar-step" aria-hidden="true" disabled><i class="fa-solid fa-chevron-left"></i></span>{% endif %}
+      <h2 class="calendar-title" id="calendar-title">{{ cal.title }}</h2>
+      <a class="button calendar-step" id="calendar-next" href="{{ cal_url(dict(cal.next, view='year') if cal.show == 'year' else cal.next) }}"
+        title="{{ _('Next') }}" aria-label="{{ _('Next') }}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="calendar-views">
+      <a class="button" href="{{ cal_url({'day': cal.today}) }}">{{ _('Today') }}</a>
+      {% if not cal.days %}
+      <a class="button{% if cal.show == 'month' %} is-selected{% endif %}" href="{{ cal_url({'year': cal.year, 'month': cal.month if cal.show == 'month' else 1}) }}"
+        {% if cal.show == 'month' %}aria-current="page"{% endif %}>{{ _('Month') }}</a>
+      <a class="button{% if cal.show == 'year' %} is-selected{% endif %}" href="{{ cal_url({'year': cal.year, 'view': 'year'}) }}"
+        {% if cal.show == 'year' %}aria-current="page"{% endif %}>{{ _('Year') }}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% macro marks(c) %}{% if notes.get(c.day) %}<span class="calendar-mark is-note" title="{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}</span></span>{% endif %}
+    {%- if history.get(c.day) %}<span class="calendar-mark is-history" title="{{ ngettext('%(num)d history entry', '%(num)d history entries', history[c.day]) }}"><i class="fa-solid fa-scroll" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d history entry', '%(num)d history entries', history[c.day]) }}</span></span>{% endif %}{% endmacro %}
+  {% macro classes(c) %}calendar-cell{% if c.today %} is-today{% endif %}{% if c.future %} is-future{% endif %}{% if day and day.day == c.day %} is-selected{% endif %}{% if c.holidays %} has-holiday{% endif %}{% if c.moon.full %} has-full-moon{% endif %}{% endmacro %}
+
+  {% if cal.show == 'month' %}
+  <div class="calendar-month" id="calendar-month" style="--calendar-columns: {{ cal.columns }}">
+    {% if cal.weekdays and cal.month != 0 %}{% for weekday in cal.weekdays %}<div class="calendar-weekday" aria-hidden="true">{{ weekday }}</div>{% endfor %}{% endif %}
+    {% for c in cal.cells %}
+    <a class="{{ classes(c) }}" href="{{ cal_url({'day': c.day}) }}#calendar-day" aria-label="{{ c.label }}"{% if c.today %} aria-current="date"{% endif %}>
+      <span class="calendar-cell-top"><span class="calendar-number">{{ c.number }}</span>
+        <i class="fa-solid {{ c.moon.icon }} calendar-moon phase-{{ c.moon.phase }}" aria-hidden="true"></i></span>
+      {% if cal.month == 0 %}<span class="calendar-cell-weekday">{{ c.weekday }}</span>{% endif %}
+      {% if c.today %}<span class="calendar-today-tag">{{ _('Today') }}</span>{% endif %}
+      {% for holiday in c.holidays %}<span class="calendar-holiday"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> <span class="calendar-holiday-name">{{ holiday }}</span></span>{% endfor %}
+      {% if c.season_begins %}<span class="calendar-season">{{ _('%(season)s season begins', season=c.season_begins) }}</span>{% endif %}
+      <span class="calendar-marks">{{ marks(c) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="calendar-year" id="calendar-year">
+    {% for m in cal.months %}
+    <section class="calendar-mini{% if m.leap %} is-leap{% endif %}">
+      <h3><a href="{{ cal_url({'year': cal.year, 'month': m.month}) }}">{{ m.name }}</a></h3>
+      <div class="calendar-mini-days" style="--calendar-columns: {{ cal.columns }}">
+        {% for c in m.cells %}<a class="{{ classes(c) }}{% if notes.get(c.day) %} has-notes{% endif %}{% if history.get(c.day) %} has-history{% endif %}"
+          href="{{ cal_url({'day': c.day}) }}#calendar-day" title="{{ c.label }}{% for holiday in c.holidays %} · {{ holiday }}{% endfor %}"
+          aria-label="{{ c.label }}"{% if c.today %} aria-current="date"{% endif %}>{{ c.number }}</a>{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="calendar-legend">
+    <span><span class="calendar-key is-today"></span> {{ _('Today') }}</span>
+    <span><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{ _('Holiday') }}</span>
+    <span><i class="fa-solid fa-note-sticky" aria-hidden="true"></i> {{ _('Notes') }}</span>
+    <span><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ _('History') }}</span>
+  </p>
+
+  {% if day %}
+  <section class="calendar-day" id="calendar-day" aria-labelledby="calendar-day-title">
+    <div class="calendar-day-head">
+      <h2 id="calendar-day-title">{{ day.title }}</h2>
+      {% if day.day == cal.today %}<span class="calendar-today-tag">{{ _('Today') }}</span>
+      {% elif is_owner %}
+      <form method="post" action="{{ url_for('party.party_calendar', party_id=party.id) }}">
+        {{ form.hidden_tag() }}<input type="hidden" name="action" value="set"><input type="hidden" name="back" value="calendar">
+        {% if cal.days %}<input type="hidden" name="number" value="{{ day.day + 1 }}">
+        {% else %}<input type="hidden" name="year" value="{{ day.when.year }}"><input type="hidden" name="month" value="{{ day.when.month }}"><input type="hidden" name="day" value="{{ day.when.day }}">{% endif %}
+        <button type="submit" class="button" id="calendar-make-today"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Make it today') }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% for holiday in day.holidays %}
+    <p class="party-holiday"><span class="party-holiday-name"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{ holiday.name }}</span>
+      <span class="party-holiday-text">{{ holiday.when }} · {{ holiday.description }}</span></p>
+    {% endfor %}
+
+    <h3>{{ _('Notes') }}</h3>
+    {% if day.notes %}
+    <ul class="calendar-notes">
+      {% for note in day.notes %}
+      <li class="calendar-note" id="calendar-note-{{ note.id }}">
+        <p class="calendar-note-text">{{ note.text }}</p>
+        <div class="calendar-note-by"><span>{{ _('by %(name)s', name=note.user.username) }}</span>
+          {% if note.user_id == current_user.id or is_owner %}
+          <form method="post" action="{{ url_for('party.calendar_note_delete', party_id=party.id, note_id=note.id) }}" class="calendar-note-delete">
+            {{ form.hidden_tag() }}<button type="submit" class="button is-small" aria-label="{{ _('Delete note') }}" title="{{ _('Delete note') }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+          </form>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="calendar-empty">{{ _('No notes on this day yet.') }}</p>{% endif %}
+    <form method="post" action="{{ url_for('party.calendar_note_add', party_id=party.id) }}" class="calendar-note-form" data-no-markdown>
+      {{ form.hidden_tag() }}<input type="hidden" name="day" value="{{ day.day }}">
+      <label class="sr-only" for="calendar-note-text">{{ _('Add a note') }}</label>
+      <textarea id="calendar-note-text" name="text" maxlength="500" rows="2" required
+        placeholder="{{ _('What is to come?') if day.day > cal.today else _('What happened on this day?') }}"></textarea>
+      <button type="submit" class="button">{{ _('Add note') }}</button>
+    </form>
+
+    <h3>{{ _('History') }}</h3>
+    {% if day.history %}
+    <ul class="calendar-history">
+      {% for roll in day.history %}<li><strong>{{ roll.character_name }}</strong> {{ roll.result }}</li>{% endfor %}
+    </ul>
+    {% else %}<p class="calendar-empty">{{ _('Nothing in the roll history on this day.') }}</p>{% endif %}
+  </section>
+  {% endif %}
+</div></section>
+{% endblock %}
