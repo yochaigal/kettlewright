@@ -924,3 +924,80 @@ body.board-embedded .monster-add-modal {
   input[name=note] { flex: 1 1 14em; min-width: 0; padding: .3rem .5rem; border: 1px solid $kw-hairline; border-radius: 3px;
     background: var(--form-bg); color: var(--fg); }
   .button { @include kw-button(compact); } }
+
+// The calendar page (#581): a month as a grid of days (a year as twelve small ones), each day with its moon, a
+// holiday, notes and history marked; the chosen day's notes and history below. Today is outlined, the days to come
+// are fainter.
+.party-cal-open { color: var(--fg); text-decoration: none; &:hover, &:focus-visible { border-color: currentColor; } }
+.party-calendar-page { box-sizing: border-box; width: 100%; max-width: 78rem;
+  .calendar-head { margin-bottom: 1rem; h1 { margin-bottom: .2rem; } }
+  .calendar-today { margin: 0; color: $kw-muted; i { margin-right: .2rem; } a { color: var(--fg); font-weight: 600; } }
+  .calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+    margin: 1rem 0 .8rem; }
+  .calendar-nav { display: flex; align-items: center; gap: .6rem; }
+  .calendar-title { min-width: 9em; margin: 0; font-size: 2rem; text-align: center; }
+  .calendar-views { display: flex; gap: .4rem; }
+  .button { @include kw-button(compact); margin: 0; text-decoration: none; }
+  .calendar-views .is-selected { border-color: currentColor; font-weight: 700; }
+  .calendar-step[disabled] { opacity: .35; pointer-events: none; }
+}
+.calendar-month { display: grid; grid-template-columns: repeat(var(--calendar-columns, 6), minmax(0, 1fr)); gap: .4rem; }
+.calendar-weekday { overflow: hidden; padding: 0 .3rem; color: $kw-muted; font-size: 1.2rem; font-weight: 600;
+  text-overflow: ellipsis; white-space: nowrap; }
+.calendar-cell { position: relative; display: flex; flex-direction: column; gap: .2rem; min-height: 8.5rem; min-width: 0;
+  padding: .4rem .5rem; border: 1px solid $kw-hairline; border-radius: 6px; color: var(--fg); font-size: 1.2rem;
+  line-height: 1.3; text-decoration: none;
+  &:hover, &:focus-visible { border-color: color-mix(in srgb, var(--fg) 45%, transparent); }
+  &.is-future { color: $kw-muted; background: color-mix(in srgb, var(--fg) 3%, transparent); }
+  &.is-today { border: 2px solid #c0612b; }
+  &.is-selected { box-shadow: 0 0 0 3px color-mix(in srgb, #c0612b 30%, transparent); }
+  &.has-holiday { background: color-mix(in srgb, #c9a227 9%, transparent); } }
+.calendar-cell-top { display: flex; align-items: center; justify-content: space-between; }
+.calendar-number { font-size: 1.5rem; font-weight: 700; }
+.calendar-moon { opacity: .45; font-size: 1rem;
+  .has-full-moon & { color: #c9a227; opacity: 1; } }
+.calendar-cell-weekday, .calendar-season { color: $kw-muted; font-style: italic; }
+.calendar-holiday { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; i { color: #c9a227; } }
+.calendar-today-tag { align-self: flex-start; padding: 0 .5rem; border-radius: 999px; background: #c0612b; color: #fff;
+  font-size: 1.1rem; font-weight: 700; }
+.calendar-marks { display: flex; gap: .5rem; margin-top: auto; color: $kw-muted; }
+.calendar-mark.is-note { color: #c0612b; }
+.calendar-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; }
+.calendar-mini { h3 { margin: 0 0 .3rem; font-size: 1.5rem; a { color: var(--fg); } }
+  &.is-leap h3 a { color: #c0612b; } }
+.calendar-mini-days { display: grid; grid-template-columns: repeat(var(--calendar-columns, 6), 1fr); gap: .2rem;
+  .calendar-cell { position: relative; display: block; min-height: 0; padding: .15rem 0 .45rem; border-radius: 4px; text-align: center;
+    font-size: 1.2rem; }
+  .has-notes::after, .has-history::before { content: ""; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; }
+  .has-notes::after { right: calc(50% - 6px); background: #c0612b; }
+  .has-history::before { left: calc(50% - 6px); background: $kw-muted; } }
+.calendar-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .8rem 0 0; color: $kw-muted; font-size: 1.2rem;
+  i.fa-wand-sparkles { color: #c9a227; } i.fa-note-sticky { color: #c0612b; } }
+.calendar-key { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; border: 2px solid #c0612b; border-radius: 3px; }
+.calendar-day { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid $kw-hairline;
+  h3 { margin: 1.2rem 0 .4rem; font-size: 1.5rem; }
+  form { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } }
+.calendar-day-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; h2 { margin: 0; font-size: 1.9rem; } }
+.calendar-notes, .calendar-history { margin: 0; padding: 0; list-style: none; }
+.calendar-note { margin-bottom: .6rem; padding: .5rem .8rem; border-left: 3px solid #c0612b; border-radius: 4px;
+  background: color-mix(in srgb, #c0612b 6%, transparent); }
+.calendar-note-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.calendar-note-by { display: flex; align-items: center; justify-content: space-between; gap: .6rem; color: $kw-muted;
+  font-size: 1.2rem; span { white-space: nowrap; }
+  // The X that removes an item elsewhere (inventory's item-edit-button), on a bare button.
+  .calendar-note-remove { width: auto; min-height: 0; height: auto; margin: 0; padding: .2rem .4rem; border: 0;
+    background: none; box-shadow: none; font-size: 1.6rem; line-height: 1; cursor: pointer;
+    &:hover .item-edit-button, &:focus-visible .item-edit-button { color: var(--fg); } } }
+.calendar-note-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem;
+  textarea { flex: 1 1 20em; min-width: 0; margin: 0; } }
+.calendar-history li { padding: .3rem 0; border-bottom: 1px solid $kw-hairline; overflow-wrap: anywhere; }
+.calendar-empty { color: $kw-muted; font-style: italic; }
+@media (max-width: 600px) {
+  .party-calendar-page .calendar-title { min-width: 0; font-size: 1.7rem; }
+  .calendar-month { gap: .2rem; }
+  .calendar-weekday { padding: 0; font-size: 1rem; }
+  .calendar-cell { min-height: 5.5rem; padding: .2rem .3rem; }
+  .calendar-holiday-name, .calendar-season, .calendar-cell-weekday { display: none; }
+  .calendar-today-tag { display: none; }
+  .calendar-day .calendar-today-tag { display: inline; }
+}

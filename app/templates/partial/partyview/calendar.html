@@ -25,6 +25,11 @@
       <i class="fa-solid fa-cake-candles" aria-hidden="true"></i>
       {{ ngettext('Anniversary: %(num)d year', 'Anniversary: %(num)d years', cal.anniversary) }}</span>
     {% endif %}
+  {% if can_view_rolls %}
+  {# The whole calendar (#581): a month or a year at a time, each day's history and notes. #}
+  <a class="party-cal-item party-cal-open" id="party-calendar-open" href="{{ url_for('party.calendar_page', party_id=party.id) }}">
+    <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> {{ _('Calendar') }}</a>
+  {% endif %}
   {% if is_owner %}
   <details class="party-calendar-edit">
     <summary><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Change date') }}</summary>

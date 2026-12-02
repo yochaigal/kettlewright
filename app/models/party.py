@@ -74,6 +74,21 @@ class Party(db.Model):
 
 
 
+class CalendarNote(db.Model):
+    """A note on a day of the party's calendar (#581), by its Warden or a player: what happened, or what's to come.
+    day is the party's calendar_day it is on (Party.calendar_day counts the same way)."""
+    __tablename__ = 'calendar_notes'
+    id = db.Column(db.Integer, primary_key=True)
+    party_id = db.Column(db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), nullable=False, index=True)
+    day = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    text = db.Column(db.String(500), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
+    user = db.relationship('User', backref=db.backref('calendar_notes', cascade='all, delete-orphan'))
+    party = db.relationship('Party', backref=db.backref('calendar_notes', cascade='all, delete-orphan',
+                                                        passive_deletes=True))
+
+
 class Star(db.Model):
     """Something someone starred (#476): a bookmark, listed first on their Campaigns page.
 

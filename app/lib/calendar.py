@@ -205,3 +205,103 @@ def view(party):
         'months': [(index, name(month)) for index, month in enumerate(data['months'], 1)],
         'leap_name': name((data.get('leap') or {}).get('name')), 'month_days': data['month_days'], 'first_year': data['year'],
     }
+
+
+# The calendar page (#581): the party's calendar a month or a year at a time, what happened on each day (the roll
+# history since it began counting days) and the notes the Warden and players leave on a day, past or to come.
+PAGE_DAYS = MOON_DAYS  # The day count's "month": a moon of 28 days, a week of 7 to a row.
+
+
+def months_of(data, year):
+    """The months of a year, in order: 1 to 12, then the leap week (0) in a leap year."""
+    months = list(range(1, len(data['months']) + 1))
+    return months + [0] if year_length(data, year) > len(data['months']) * data['month_days'] else months
+
+
+def month_of(data, year, month):
+    """The calendar_days of a month (or of the leap week), in order; [] if it isn't one."""
+    first = day_number(data, year, month, 1)
+    if first is None:
+        return []
+    length = len(data['leap']['days']) if month == 0 else data['month_days']
+    return list(range(first, first + length))
+
+
+def neighbours(data, year, month):
+    """The months before and after this one, as (year, month); None before the calendar's first."""
+    order = [(year - 1, m) for m in months_of(data, year - 1)] if year > data['year'] else []
+    order += [(year, m) for m in months_of(data, year)] + [(year + 1, m) for m in months_of(data, year + 1)]
+    index = order.index((year, month))
+    return (order[index - 1] if index else None), order[index + 1]
+
+
+def month_name(data, month):
+    return name(data['leap']['name'] if month == 0 else data['months'][month - 1])
+
+
+def cell(day, data, today):
+    """One day in the grid: its number, the moon, holidays, a season beginning, and whether it's today or still to
+    come."""
+    when = date(day, data)
+    return {'day': day, 'number': when['day'], 'today': day == today, 'future': day > today,
+            'label': describe(when), 'weekday': name(when['leap_day'] or when['weekday']),
+            'moon': when['moon'], 'holidays': [name(h['name']) for h in when['holidays']],
+            'season_begins': name(when.get('season_begins'))}
+
+
+def count_cell(day, today):
+    sky = moon(day % MOON_DAYS + 1, MOON_DAYS)
+    return {'day': day, 'number': day + 1, 'today': day == today, 'future': day > today, 'label': day_count(day),
+            'weekday': None, 'moon': sky, 'holidays': [], 'season_begins': None}
+
+
+def page(party, year=None, month=None, number=None, selected=None, show='month'):
+    """What the calendar page shows (main/party_calendar.html): a month of the game system's calendar (or a year of
+    them), or a moon of the day count. year/month (or number, the day count's page) pick it; else the selected day's,
+    else today's. None when the calendar is off or the month isn't one."""
+    kind = mode(party)
+    if kind == 'off':
+        return None
+    today = party.calendar_day or 0
+    if kind == 'days':
+        if number is None:
+            number = (selected if selected is not None else today) // PAGE_DAYS
+        if number < 0:
+            return None
+        days = list(range(number * PAGE_DAYS, (number + 1) * PAGE_DAYS))
+        return {'days': True, 'show': 'month', 'today': today, 'number': number, 'columns': 7,
+                'title': _('Days %(first)d–%(last)d', first=days[0] + 1, last=days[-1] + 1),
+                'previous': {'page': number - 1} if number else None, 'next': {'page': number + 1},
+                'cells': [count_cell(day, today) for day in days], 'weekdays': []}
+    data = calendar()
+    if year is None or (month is None and show == 'month'):
+        when = date(selected if selected is not None else today, data)
+        year = when['year'] if year is None else year
+        month = when['month'] if month is None else month
+    if year < data['year']:
+        return None
+    weekdays = [name(day) for day in data['weekdays']]
+    if show == 'year':
+        months = [{'month': m, 'name': month_name(data, m), 'leap': m == 0,
+                   'cells': [cell(day, data, today) for day in month_of(data, year, m)]} for m in months_of(data, year)]
+        return {'days': False, 'show': 'year', 'today': today, 'year': year, 'title': str(year),
+                'calendar_name': name(data.get('name')), 'weekdays': weekdays, 'columns': len(weekdays),
+                'previous': {'year': year - 1} if year > data['year'] else None, 'next': {'year': year + 1},
+                'months': months}
+    days = month_of(data, year, month)
+    if not days:
+        return None
+    before, after = neighbours(data, year, month)
+    return {'days': False, 'show': 'month', 'today': today, 'year': year, 'month': month,
+            'title': _('%(month)s %(year)s', month=month_name(data, month), year=year),
+            'calendar_name': name(data.get('name')), 'weekdays': weekdays, 'columns': len(weekdays),
+            'previous': {'year': before[0], 'month': before[1]} if before else None,
+            'next': {'year': after[0], 'month': after[1]},
+            'cells': [cell(day, data, today) for day in days]}
+
+
+def heading(party, day):
+    """A day's heading on the calendar page: 'Song Day, 3 Silence 7728' or 'Day 4'."""
+    if mode(party) == 'system':
+        return describe(date(day))
+    return day_count(day)

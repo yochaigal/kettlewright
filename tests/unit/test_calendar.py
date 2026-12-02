@@ -151,3 +151,106 @@ def test_the_warden_chooses_a_day_count_or_no_calendar(table):
         party = db.session.get(Party, 1)
         assert calendar.advance(party, camped=True) is None and party.calendar_day == 38
     assert warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'moon'}).status_code == 400
+
+
+# The calendar page (#581): a month or a year at a time, each day's history and notes.
+
+def test_months_years_and_the_leap_week_on_the_calendar_page():
+    assert calendar.months_of(VALD, 7728) == list(range(1, 13)) and calendar.months_of(VALD, 7730)[-1] == 0
+    assert calendar.month_of(VALD, 7728, 2) == list(range(24, 48)) and calendar.month_of(VALD, 7729, 0) == []
+    assert calendar.month_of(VALD, 7730, 0) == list(range(288 * 3, 288 * 3 + 6))
+    assert calendar.neighbours(VALD, 7728, 1) == (None, (7728, 2))
+    assert calendar.neighbours(VALD, 7730, 12) == ((7730, 11), (7730, 0))      # Sunset, then Reclamation.
+    assert calendar.neighbours(VALD, 7731, 1) == ((7730, 0), (7731, 2))
+    assert calendar.neighbours(VALD, 7729, 12) == ((7729, 11), (7730, 1))
+
+
+def test_each_new_history_entry_is_dated_with_the_partys_day(table):
+    warden = login(table.test_client(), 1)
+    warden.post('/party/1/calendar', data={'action': 'note', 'note': 'Set out'})
+    warden.post('/party/1/calendar', data={'action': 'next'})
+    with table.app_context():
+        assert [roll.calendar_day for roll in PartyRoll.query.order_by(PartyRoll.id)] == [0, 1]
+
+
+def test_the_calendar_page_shows_a_month_today_and_each_days_history(table):
+    warden = login(table.test_client(), 1)
+    assert 'id="party-calendar-open"' in warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    warden.post('/party/1/calendar', data={'action': 'set', 'year': '7728', 'month': '2', 'day': '11'})
+    with table.app_context():
+        db.session.add(PartyRoll(party_id=1, character_name='ann', result='Secret roll', private_user_id=2))
+        db.session.commit()
+    page = warden.get('/party/1/calendar').get_data(as_text=True)
+    assert 'Silence 7728' in page and page.count('<a class="calendar-cell') == 24
+    assert 'aria-current="date"' in page and 'Whisper' in page                       # 11 Silence: a holiday.
+    day = page[page.index('id="calendar-day"'):]
+    assert 'Bathing Day, 11 Silence 7728' in day and 'The date is now' in day and 'Secret roll' not in day
+    assert 'calendar-make-today' not in day                                          # Already today.
+    other = warden.get('/party/1/calendar?day=3').get_data(as_text=True)
+    assert 'Mourning 7728' in other and 'calendar-make-today' in other and 'Dead season begins' in other
+    year = warden.get('/party/1/calendar?view=year&year=7730').get_data(as_text=True)
+    assert year.count('<section class="calendar-mini') == 13 and 'Reclamation' in year       # A leap year: 12 months and a week.
+    assert 'id="calendar-previous"' not in warden.get('/party/1/calendar?year=7728&month=1').get_data(as_text=True)
+    assert warden.get('/party/1/calendar?year=7728&month=13').status_code == 404
+    assert warden.get('/party/1/calendar?year=7700&month=1').status_code == 404
+    assert warden.get('/party/1/calendar?year=7729&month=0').status_code == 404      # No leap week that year.
+
+
+def test_the_warden_makes_a_day_today_from_the_calendar_page(table):
+    warden = login(table.test_client(), 1)
+    response = warden.post('/party/1/calendar', data={'action': 'set', 'year': '7728', 'month': '3', 'day': '5',
+                                                      'back': 'calendar'})
+    assert response.status_code == 302 and response.headers['Location'].endswith('/party/1/calendar?day=52')
+
+
+def _join(app, user_id=2):
+    from app.models import Character
+    with app.app_context():
+        db.session.add(Character(id=1, name='Ada', background='Scout', owner=user_id, party_id=1, items='[]', containers='[]'))
+        db.session.get(Party, 1).members = '[1]'
+        db.session.commit()
+
+
+def test_players_and_the_warden_leave_notes_on_a_day(table):
+    from app.models import CalendarNote
+    _join(table)
+    with table.app_context():
+        db.session.add(User(id=3, username='cara', email='c@example.com'))
+        db.session.commit()
+    warden, ann, cara = (login(table.test_client(), i) for i in (1, 2, 3))
+    assert ann.post('/party/1/calendar/notes', data={'day': '40', 'text': 'Festival in town?'}).status_code == 302
+    assert warden.post('/party/1/calendar/notes', data={'day': '40', 'text': '<b>Yes</b>'}).status_code == 302
+    page = ann.get('/party/1/calendar?day=40').get_data(as_text=True)
+    day = page[page.index('id="calendar-day"'):]
+    assert 'Festival in town?' in day and '&lt;b&gt;Yes&lt;/b&gt;' in day and 'by warden' in day
+    assert day.count('calendar-note-delete') == 1                                     # Only her own.
+    assert 'calendar-make-today' not in day and 'is-note' in page
+    year = ann.get('/party/1/calendar?view=year&year=7728').get_data(as_text=True)
+    assert 'has-notes' in year
+    # Not in the party: no calendar, no notes.
+    assert cara.get('/party/1/calendar').status_code == 403
+    assert cara.post('/party/1/calendar/notes', data={'day': '1', 'text': 'Hi'}).status_code == 403
+    assert ann.post('/party/1/calendar/notes', data={'day': '-1', 'text': 'Hi'}).status_code == 400
+    assert ann.post('/party/1/calendar/notes', data={'day': '2', 'text': '  '}).status_code == 400
+    with table.app_context():
+        notes = {note.user_id: note.id for note in CalendarNote.query}
+    # The writer or the Warden takes a note off; another player can't.
+    assert ann.post(f'/party/1/calendar/notes/{notes[1]}/delete').status_code == 403
+    assert warden.post(f'/party/1/calendar/notes/{notes[2]}/delete').status_code == 302
+    assert ann.post(f'/party/1/calendar/notes/{notes[1]}/delete').status_code == 403
+    assert warden.post(f'/party/1/calendar/notes/{notes[1]}/delete').status_code == 302
+    with table.app_context():
+        assert CalendarNote.query.count() == 0
+
+
+def test_a_day_count_calendar_page_and_none_when_off(table):
+    warden = login(table.test_client(), 1)
+    warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'days'})
+    warden.post('/party/1/calendar', data={'action': 'set', 'number': '30'})
+    page = warden.get('/party/1/calendar').get_data(as_text=True)
+    assert 'Days 29–56' in page and page.count('<a class="calendar-cell') == 28 and 'view=year' not in page
+    assert 'Day 30' in page[page.index('id="calendar-day"'):]
+    assert 'Days 1–28' in warden.get('/party/1/calendar?page=0').get_data(as_text=True)
+    warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'off'})
+    assert warden.get('/party/1/calendar').status_code == 404
+    assert warden.post('/party/1/calendar/notes', data={'day': '1', 'text': 'Hi'}).status_code == 404
