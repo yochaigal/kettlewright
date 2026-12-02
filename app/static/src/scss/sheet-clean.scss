@@ -158,7 +158,7 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
   #character-quick-stats {
     .character-stat-dashboard {
       grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(10rem, .8fr);
-      grid-template-areas: "str dex wil hp armor" "str dex wil hp gld" "bar bar bar bar bar";
+      grid-template-areas: "hp str dex wil armor" "hp str dex wil gld" "bar bar bar bar bar";
     }
     // Another system's stats (kettlewright): an even grid, Armor and money after them, the toolbar underneath.
     .character-stat-dashboard.is-flow {
@@ -192,7 +192,7 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
   @media (max-width: 760px) {
     #character-quick-stats .character-stat-dashboard {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas: "str dex" "wil hp" "armor gld" "bar bar";
+      grid-template-areas: "hp str" "dex wil" "armor gld" "bar bar";
     }
   }
 
