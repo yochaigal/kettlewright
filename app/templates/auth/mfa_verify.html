@@ -6,19 +6,29 @@
     <h1>{{ _('Enable email verification') }}</h1>
     {% elif purpose == 'disable' %}
     <h1>{{ _('Disable email verification') }}</h1>
+    {% elif purpose == 'app' %}
+    <h1>{{ _('Enter your app code') }}</h1>
     {% else %}
     <h1>{{ _('Check your email') }}</h1>
     {% endif %}
+    {% if purpose == 'app' %}
+    <p id="mfa-code-help">{{ _('Enter the six-digit code your authenticator app shows for Kettlewright.') }}</p>
+    {% else %}
     <p id="mfa-code-help">{{ _('Enter the six-digit code we sent to your email. It expires in 10 minutes.') }}</p>
+    {% endif %}
     <form class="mfa-form" method="post">
       {{ form.hidden_tag() }}
       <div class="field">
         {{ form.code.label }}
         {{ form.code(class='input', autofocus=true, aria_describedby='mfa-code-help') }}
       </div>
+      {% if purpose in ('login', 'app') %}
+      {# #583: this browser skips the code for 30 days. #}
+      <label class="mfa-trust">{{ form.trust() }} <span>{{ form.trust.label.text }}</span></label>
+      {% endif %}
       {% include 'auth/mfa_messages.html' %}
       <div class="footer-button-container mfa-actions">
-        <a class="button" href="{{ url_for('auth.login') if purpose == 'login' else url_for('auth.mfa_settings') }}">{{ _('Back') }}</a>
+        <a class="button" href="{{ url_for('auth.login') if purpose in ('login', 'app') else url_for('auth.mfa_settings') }}">{{ _('Back') }}</a>
         <button class="button" type="submit">
           {% if purpose == 'enable' %}{{ _('Enable verification') }}
           {% elif purpose == 'disable' %}{{ _('Disable verification') }}
@@ -28,8 +38,14 @@
     </form>
     <form class="mfa-form mfa-resend" method="post" action="{{ url_for('auth.mfa_resend') }}">
       {{ resend_form.hidden_tag() }}
+      {% if purpose == 'app' %}
+      {# The phone is lost or not at hand (#583). #}
+      <span>{{ _('No access to your app?') }}</span>
+      <button class="mfa-resend-button" type="submit">{{ _('Email me a code instead') }}</button>
+      {% else %}
       <span>{{ _('Did not receive a code?') }}</span>
       <button class="mfa-resend-button" type="submit">{{ _('Resend code') }}</button>
+      {% endif %}
     </form>
   </div>
 </div>

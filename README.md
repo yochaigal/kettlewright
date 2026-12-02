@@ -186,6 +186,11 @@ See [Campaigns and party knowledge](docs/campaigns.md) for private preparation,
 independent party versions, Tools results and pointcrawl maps. Apply the database
 migrations (`flask db upgrade`) before serving the updated application.
 
+## Sign in with Google
+
+Optional: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Google OAuth client to let
+users link Google to their account and sign in with it. See [Sign in with Google](docs/google-sign-in.md).
+
 ## Public API
 
 Read-only JSON endpoints for the public Tools (random characters, monsters and

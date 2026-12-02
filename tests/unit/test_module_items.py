@@ -124,11 +124,28 @@ def test_module_export_brings_its_items_back(warden):
 
 
 def test_bundled_modules_bring_their_relics():
-    assert bundle_contents('cas-1')['items'] == 5 and bundle_contents('cas-2')['items'] == 1
+    assert bundle_contents('cas-1')['items'] == 7 and bundle_contents('cas-2')['items'] == 2
     payload = preview_archive(bundle_archive(BUNDLES / 'cas-1'))
     assert payload['errors'] == []
     assert payload['items']["Fletcher’s Ire"]['tags'] == ['bulky', 'charges']
     assert payload['items']['Curved Dagger']['tags'] == ['d6']
+    assert payload['items']['Watersnatch']['max_charges'] == 1
+
+
+@pytest.mark.parametrize('slug', ['cas-1', 'cas-2', 'cas-3', 'cas-4'])
+def test_every_bundled_adventure_brings_maps_items_and_monsters(slug):
+    """#585: each CAS adventure added from the Marketplace has its map, its items and its monsters."""
+    contents = bundle_contents(slug)
+    assert contents['maps'] >= 1 and contents['items'] >= 1 and contents['monsters'] >= 1
+    assert preview_archive(bundle_archive(BUNDLES / slug))['errors'] == []
+
+
+def test_lockwood_manor_items():
+    """#585: CAS-4's ichors, poultices, books and necklaces are items, with their uses."""
+    items = preview_archive(bundle_archive(BUNDLES / 'cas-4'))['items']
+    assert (items['Void Ichor']['uses'], items['Dried Poultice']['uses'], items['Survive']['uses']) == (1, 2, 5)
+    assert {'Field Guide to Natural Wonders', 'Isobel’s Ruby Necklace', 'Ornate Necklace'} <= set(items)
+    assert items['The Prism']['tags'] == ['bulky']
 
 
 def test_warden_writes_edits_and_removes_items(warden):

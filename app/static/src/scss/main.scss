@@ -295,6 +295,9 @@ button,
   width: 100%;
 }
 
+// The settings page's further sections (#583): close below the first card.
+.auth-card.mfa-more { padding-top: 0; padding-bottom: 2em; h2 { font-size: 1.4em; } }
+
 .mfa-card {
   .mfa-form {
     padding: 0;
@@ -338,6 +341,14 @@ button,
     gap: .25rem .5rem;
     margin-top: 1.5rem;
   }
+
+  // #583: trust this computer; the app's QR code and key.
+  .mfa-trust {
+    display: flex; align-items: center; gap: .6rem; margin-top: 1rem; cursor: pointer;
+    input { width: auto; margin: 0; }
+  }
+  .mfa-qr { width: 220px; max-width: 100%; margin: 1rem auto; svg { display: block; width: 100%; height: auto; } }
+  .mfa-key { text-align: center; code { font-size: 1.1em; letter-spacing: .05em; span { white-space: nowrap; } } }
 
   .mfa-resend-button {
     min-width: 0;
@@ -712,6 +723,15 @@ button,
 .forgot-password-link {
   margin-top: 1em;
   display: inline-block;
+}
+
+// Sign in with Google, below the password form: its own small card.
+.auth-card.google-sign-in {
+  margin-top: -2em;
+  padding-top: 0;
+  text-align: center;
+  .google-sign-in-button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; }
+  .google-sign-in-help { margin-top: .75rem; font-size: .9em; opacity: .75; }
 }
 
 

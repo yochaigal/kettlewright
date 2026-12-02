@@ -265,19 +265,24 @@ function mount(data) {
     initialData: {elements: restoreElements(data.drawing.elements, null), files: data.drawing.files,
       libraryItems: library.then(result => result.items),
       appState: {...data.drawing.appState, theme, gridModeEnabled: true}},
+    // Ctrl+Z and the other shortcuts also work after a click on the page's own bar (#578).
+    handleKeyboardGlobally: true,
     isCollaborating: true, onChange, onPointerUpdate: laser.pointerUpdate, validateEmbeddable: () => false,
   };
   renderEditor();
   library.then(result => {if (!stopped && result.failed) api?.setToast({message: config.messages.libraryFailed});});
 }
-function applyDrawing(drawing) {
+// Another player's change keeps this tab's undo (#578): it arrives with CaptureUpdateAction.NEVER, so
+// Excalidraw leaves it out of the history and Ctrl+Z undoes only this tab's own changes. A board
+// replaced, or a refused change put back, starts the history over.
+function applyDrawing(drawing, {keepHistory = false} = {}) {
   applying = true;
   try {
     const elements = restoreElements(structuredClone(drawing.elements), null);
     lastDrawing = snapshot(elements, drawing.files, drawing.appState || {});
     api.addFiles(structuredClone(Object.values(drawing.files)));
     api.updateScene({elements, appState: drawing.appState, captureUpdate: CaptureUpdateAction.NEVER});
-    api.history.clear();
+    if (!keepHistory) api.history.clear();
   } finally {applying = false; layer.redraw();}
 }
 function preserveDraft() {
@@ -311,7 +316,7 @@ function acceptState(data) {
     const drawing = pending ? mergeDrawings(baseDrawing, pending, remote) : remote;
     baseDrawing = remote; version = data.version;
     if (pending) pending = drawing;
-    applyDrawing(drawing);
+    applyDrawing(drawing, {keepHistory: true});
   }
   if (data.fog && data.fog_version >= fogVersion) {
     fog = data.fog; fogVersion = data.fog_version;

@@ -21,5 +21,42 @@
       <button class="button" type="submit">{{ _('Send code') }}</button>
     </div>
   </form>
+  {# #583: codes from an authenticator app instead of email, and computers that skip the code. #}
+  <section class="auth-card mfa-card mfa-more" aria-labelledby="mfa-app-title">
+    <h2 id="mfa-app-title">{{ _('Authenticator app') }}</h2>
+    {% if current_user.totp_secret %}
+    <p>{{ _('Sign-in asks for a code from your authenticator app. If you lose your phone, you can ask for a code by email instead.') }}</p>
+    <form class="mfa-form" method="post" action="{{ url_for('auth.mfa_app_remove') }}">
+      {{ remove_form.hidden_tag() }}
+      <div class="field">
+        <label for="mfa-app-remove-password">{{ _('Current Password') }}</label>
+        {{ remove_form.password(class='input', id='mfa-app-remove-password', autocomplete='current-password') }}
+      </div>
+      <div class="footer-button-container mfa-actions">
+        <button class="button" type="submit">{{ _('Remove the app') }}</button>
+      </div>
+    </form>
+    {% else %}
+    <p>{{ _('Use an app such as Bitwarden, Google Authenticator or 1Password for your codes instead of email. Setting one up turns verification on.') }}</p>
+    <div class="footer-button-container mfa-actions">
+      <a class="button" href="{{ url_for('auth.mfa_app') }}">{{ _('Set up an app') }}</a>
+    </div>
+    {% endif %}
+  </section>
+  {% if current_user.mfa_enabled %}
+  <section class="auth-card mfa-card mfa-more" aria-labelledby="mfa-trusted-title">
+    <h2 id="mfa-trusted-title">{{ _('Trusted computers') }}</h2>
+    <p>{{ _('A computer you trust skips the code for 30 days. Changing your password or email, or turning verification off, ends the trust.') }}</p>
+    <p>{{ ngettext('%(num)d computer is trusted.', '%(num)d computers are trusted.', trusted) if trusted else _('No computer is trusted.') }}</p>
+    {% if trusted %}
+    <form class="mfa-form" method="post" action="{{ url_for('auth.mfa_forget') }}">
+      {{ forget_form.hidden_tag() }}
+      <div class="footer-button-container mfa-actions">
+        <button class="button" type="submit">{{ _('Forget all trusted computers') }}</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
 </div>
 {% endblock %}
