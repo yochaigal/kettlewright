@@ -53,7 +53,7 @@ def test_home_opens_with_the_campaign_front_page(setup):
     intro = page[page.index('wiki-intro'):]
     assert 'Welcome.' in intro
     assert 'Welcome.' not in client.get('/campaigns/1/').get_data(as_text=True)  # Not in the lobby.
-    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/"[^>]*>Ash Guild</a>', intro)
+    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/"[^>]*>Ash Guild</a>', intro[:intro.index('</div>')])
     assert 'href="/campaigns/1/wiki/900/"' in intro
     assert '<h2>Notes' not in page  # The front page is not listed again as a card.
 
@@ -65,7 +65,8 @@ def test_article_page_links_breadcrumbs_and_backlinks(setup):
     assert '<h1>Ash Guild<' in page
     # The [[Mira]] link opens Mira's wiki page, not her editor.
     text = page[page.index('class="rich-content"'):page.index('In this article')]
-    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{mira}/"[^>]*>Mira</a>', page)
+    # In the text itself, not only the sidebar (#591: the cleaner dropped wiki hrefs).
+    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{mira}/"[^>]*>Mira</a>', text)
     assert f'href="/materials/{mira}/edit"' not in text  # Her card below has Edit; the link in the text reads.
     # Mira is a sub-article; the Bell links here.
     assert 'In this article' in page
@@ -500,7 +501,9 @@ def test_module_cards_open_the_module_as_a_wiki(setup):
     assert 'Ash Guild' in page and 'Other lore' not in page and 'Edit module' in page  # Only this module.
     assert f'href="/campaigns/1/modules/{first}/"' in page and '← Secret campaign' in page
     article = client.get(f'/campaigns/1/modules/{first}/wiki/{guild}/').get_data(as_text=True)
-    assert '<h1>Ash Guild<' in article and f'href="/campaigns/1/modules/{first}/wiki/{mira}/"' in article
+    assert '<h1>Ash Guild<' in article
+    text = article[article.index('class="rich-content"'):article.index('In this article')]
+    assert re.search(rf'<a [^>]*href="/campaigns/1/modules/{first}/wiki/{mira}/"[^>]*>Mira</a>', text)
     assert client.get(f'/campaigns/1/modules/5/wiki/{guild}/').status_code == 404  # Not in that module.
     everything = client.get('/campaigns/1/wiki/').get_data(as_text=True)
     assert 'Ash Guild' in everything and 'Other lore' in everything  # The campaign's wiki, by its address.
@@ -528,3 +531,14 @@ def test_reveal_module_reveals_all_its_articles_to_one_party(setup):
     assert client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 3}).status_code == 403  # Not my party.
     login(client, 2)
     assert client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 1}).status_code == 403
+
+
+def test_heading_links_in_the_text_open_the_wiki_page_at_the_heading(setup):
+    app, client = setup
+    guild = build(app, client)[0]
+    note = create_entry(client, category='note', title='Notes', body='See [[Ash Guild#History]] and [[Nowhere]].')
+    page = wiki(client, note).get_data(as_text=True)
+    text = page[page.index('class="rich-content"'):]
+    text = text[:text.index('</div>')]
+    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/#kw-h-history"', text)
+    assert 'Nowhere' in text and 'href="/campaigns/1/wiki/"' not in text  # Unresolved stays plain text.
