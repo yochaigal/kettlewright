@@ -3,6 +3,8 @@ import {Excalidraw, convertToExcalidrawElements, restoreElements, CaptureUpdateA
 import {drawingFromScene, emptyDrawing, graphShapes, movedLocations, isManaged, graphHit, editableGeography, shapeGeometry,
   pinShapes, pinHit, pinDiameter, pinTooltip} from './scene.js';
 import {createFogLayer} from './whiteboard_fog.js';
+import {createHexLayer} from './hex_layer.js';
+import {fogCovers, gridBounds, keyAt, traceHexes} from './hexes.js';
 import {loadLibraries} from './libraries.js';
 import {fittedViewport, imageViewport, clampToImage, wheelScrollsPage} from './viewport.js';
 import {editorLocale} from './locale.js';
@@ -12,6 +14,11 @@ let api, state, applying = false, lastDrawing = '', inputDrawingKey = '', graphK
 let waterTarget=null, brushStartIds=null;
 // Party map view only: the party's fog (Warden uncovers it) and pins (click to place one).
 let fogLayer=null, picking=false;
+// A hex map (#520): its grid under the drawing, and the marks over it (maps/hex_layer.js).
+let hexLayer=null;
+const isHexMap = () => state?.graph?.kind === 'hex' && Boolean(state.graph.hex_grid);
+const hexHelpers = () => isHexMap() ? {trace: (ctx, keys) => traceHexes(ctx, state.graph.hex_grid, keys),
+  keyAt: (x, y) => keyAt(state.graph.hex_grid, x, y)} : null;
 const send = (type, detail = {}) => parent.postMessage({channel: 'kw-map', type, ...detail}, location.origin);
 const managedElements = graph => restoreElements(convertToExcalidrawElements(
   [...graphShapes(graph, state.selected, state.selectedEdge), ...pinShapes(state.pins, state.selectedPin, pinDiameter(graph))], {regenerateIds:false}), null);
@@ -21,8 +28,16 @@ const sceneKey = () => JSON.stringify([state.graph.nodes, state.graph.edges, sta
 function syncFog() {
   if (!state?.fog || !api) return;
   if (!fogLayer) fogLayer = createFogLayer({editor: document.getElementById('editor'), getApi: () => api,
-    warden: Boolean(state.fogWarden), onOperation: operation => send('fog-operation', {operation})});
+    warden: Boolean(state.fogWarden), onOperation: operation => send('fog-operation', {operation}), getHexes: hexHelpers});
   fogLayer.setState(state.fog);
+}
+function syncHexes() {
+  if (!api || !isHexMap()) return;
+  if (!hexLayer) hexLayer = createHexLayer({editor: document.getElementById('editor'), getApi: () => api,
+    onPaint: paint => send('hex-paint', paint)});
+  hexLayer.setState({grid: state.graph.hex_grid, dark: Boolean(state.dark), selected: state.selectedHex || '',
+    party: state.party || ''});
+  hexLayer.setTool(state.editing && typeof state.hexTool === 'string' ? state.hexTool : null);
 }
 const orderedScene = (free, managed) => [
   ...managed.filter(e=>e.customData?.nodeId && state.graph.nodes.some(n=>String(n.id)===e.customData.nodeId && n.category==='terrain')),
@@ -46,6 +61,7 @@ function imageMapLook() {
   // Clean view (Discord feedback): the page's toggles hide Excalidraw's controls (css/canvas_ui.css).
   document.body.classList.toggle('canvas-reading', !state.editing);
   applyCanvasUI(document.body, state.ui);
+  if (isHexMap()) return {gridModeEnabled: false, viewBackgroundColor: 'transparent'};  // The hexes are the grid.
   return image ? {gridModeEnabled: false, viewBackgroundColor: 'transparent', zenModeEnabled: !state.editing}
     : {gridModeEnabled: true};
 }
@@ -53,11 +69,17 @@ function imageMapLook() {
 function fitDrawing() {
   if (!api) return;
   const elements = api.getSceneElements();
-  if (!elements.length) return;
+  if (!elements.length && !isHexMap()) return;
   const {width, height} = api.getAppState();
   const image = isImageMap() && mapImage();
+  // A hex map fits its grid and whatever is drawn beyond it.
+  let bounds = elements.length ? getCommonBounds(elements) : null;
+  if (isHexMap()) {
+    const grid = gridBounds(state.graph.hex_grid);
+    bounds = bounds ? [Math.min(bounds[0], grid[0]), Math.min(bounds[1], grid[1]), Math.max(bounds[2], grid[2]), Math.max(bounds[3], grid[3])] : grid;
+  }
   api.updateScene({appState: image ? imageViewport(imageBounds(image), width, height)
-    : fittedViewport(getCommonBounds(elements), width, height),
+    : fittedViewport(bounds, width, height),
     captureUpdate: CaptureUpdateAction.NEVER});
 }
 
@@ -121,7 +143,13 @@ function applyState(next) {
       lastDrawing = JSON.stringify(drawingFromScene(api.getSceneElements(), api.getFiles()));
     }
     syncFog();
+    syncHexes();
     applyCanvasUI(document.body, state.ui);
+    if (isHexMap() !== document.body.classList.contains('hex-map')) {
+      document.body.classList.toggle('hex-map', isHexMap());
+      api.updateScene({appState: imageMapLook(), captureUpdate: CaptureUpdateAction.NEVER});
+      if (isHexMap()) setTimeout(() => {if (!disposed) fitDrawing();}, 0);  // New map > Hex: the whole grid in view.
+    }
     if (isImageMap() !== document.body.classList.contains('image-map')) {
       api.updateScene({appState: imageMapLook(), captureUpdate: CaptureUpdateAction.NEVER});
     }
@@ -134,6 +162,7 @@ function applyState(next) {
 
 function onChange(elements, appState, files) {
   fogLayer?.redraw();  // Fog follows panning and zooming.
+  hexLayer?.redraw();
   if (!api || !state || applying || disposed) return;
   if (initialized) keepInsideImage(appState);
   if (!initialized) {
@@ -316,8 +345,20 @@ document.getElementById('editor').addEventListener('pointerup',event=>{
   const pin=pinHit(state.pins,sceneX,sceneY,pinReach(zoom));
   if(pin){send('select-pin',{id:String(pin.id)});return;}
   const hit=graphHit(state.graph,sceneX,sceneY,10/zoom);
-  if(hit)send('select',hit);
+  if(hit){send('select',hit);return;}
+  // A hex map (#520): a click on the map chooses the hex there, and says whether the party's fog hides it.
+  if(isHexMap() && (!state.editing || ['selection','hand'].includes(api.getAppState().activeTool.type))) {
+    const key=keyAt(state.graph.hex_grid,sceneX,sceneY);
+    send('select-hex',{key,covered:Boolean(key) && fogCovers(state.fog,state.graph.hex_grid,sceneX,sceneY)});
+  }
 },true);
+// The hex under the pointer, outlined (#520).
+document.getElementById('editor').addEventListener('pointermove',event=>{
+  if(!hexLayer || !api || !isHexMap() || event.buttons || event.target.tagName!=='CANVAS')return;
+  const point=scenePoint(event.clientX,event.clientY);
+  hexLayer.setHover(keyAt(state.graph.hex_grid,point.x,point.y));
+});
+document.getElementById('editor').addEventListener('pointerleave',()=>hexLayer?.setHover(''));
 
 // A pin's title on hover (#494): pins are drawn without it. Touch screens tap the pin to open it instead.
 const tooltip=document.createElement('div');

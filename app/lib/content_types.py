@@ -40,6 +40,10 @@ POINT_TYPES = {'settlement', 'waypoint', 'curiosity', 'lair', 'dungeon', 'forest
                'terrain', 'landmark', 'water', 'room', 'monster', 'ruins', 'shelter', 'hazard',
                'trap', 'special', 'lore', 'custom', 'map_note'}
 
+# Articles a hex of a hex map can hold besides map points (#520): people, encounters, rumours. Not maps, paths or party notes.
+HEX_ARTICLE_TYPES = {'npc', 'faction', 'note', 'lore', 'bestiary', 'monster', 'people', 'culture', 'resources',
+                     'weather', 'overview', 'special'}
+
 
 def legacy_point_type(title):
     """Only classify explicit generated prefixes; preserve unknown user content."""

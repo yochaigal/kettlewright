@@ -5,6 +5,9 @@
    shown or hidden from it (pressed = shown); an image map has no drawing tools, and a map being read only zoom. #}
 {# The map's Pins sit beside it (Discord feedback: they were under it, a scroll away); a phone stacks them under it. #}
 {% set pins_beside = not sketch and not pins_in_aside %}
+{# A hex map's terrains (#520), each with its symbol on the map: colour is never the only cue. #}
+{% set terrain_names = {'plains': _('Plains'), 'forest': _('Forest'), 'hills': _('Hills'), 'mountains': _('Mountains'),
+  'swamp': _('Swamp'), 'water': _('Water'), 'desert': _('Desert'), 'tundra': _('Tundra')} %}
 {% if pins_beside %}<div class="map-layout"><div class="map-main">{% endif %}
 <div class="map-frame" x-ref="frame">
 <div class="map-bar" role="toolbar" aria-label="{{ _('Map tools') }}">
@@ -37,6 +40,33 @@
   :title="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"
   :aria-label="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"><i class="fa-solid" :class="isFullscreen ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i></button>
 </div>
+{% if editing and not sketch %}
+{# A hex map (#520): paint terrain by dragging across hexes, clear it, and set the grid. Without a terrain chosen,
+   a click chooses a hex: its name, terrain and articles are beside the map. #}
+<div class="map-bar map-bar-hex" role="toolbar" aria-label="{{ _('Hexes') }}" x-show="kind === 'hex'" x-cloak>
+  <strong title="{{ _('Paint terrain') }}"><i class="fa-solid fa-paintbrush" aria-hidden="true"></i><span class="map-bar-label">{{ _('Terrain') }}</span></strong>
+  <template x-for="terrain in terrains" :key="terrain"><button type="button" class="map-bar-button hex-terrain" :data-terrain="terrain"
+    :aria-pressed="String(hexTool === terrain)" @click="setHexTool(terrain)" :disabled="!canvasReady"
+    :title="{{ terrain_names|tojson|forceescape }}[terrain]"><span class="hex-swatch" aria-hidden="true"></span><span class="map-bar-label" x-text="{{ terrain_names|tojson|forceescape }}[terrain]"></span><span class="sr-only" x-text="{{ terrain_names|tojson|forceescape }}[terrain]"></span></button></template>
+  <button type="button" class="map-bar-button" :aria-pressed="String(hexTool === '')" @click="setHexTool('')" :disabled="!canvasReady"
+    title="{{ _('Clear terrain') }}"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span class="map-bar-label">{{ _('Clear') }}</span></button>
+  <span class="map-bar-spacer"></span>
+  {# The grid's size and shape, rarely changed: a small panel. #}
+  <details class="hex-grid-settings" @keydown.escape="$el.open = false">
+    <summary class="map-bar-button" title="{{ _('Grid') }}"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span class="map-bar-label">{{ _('Grid') }}</span></summary>
+    <div class="hex-grid-panel">
+      <label>{{ _('Columns') }}<input type="number" min="1" :max="maxSide" :value="hexGrid.cols" @change="setGrid('cols', $event.target.value)"></label>
+      <label>{{ _('Rows') }}<input type="number" min="1" :max="maxSide" :value="hexGrid.rows" @change="setGrid('rows', $event.target.value)"></label>
+      <label>{{ _('Hex size') }}<input type="range" :min="hexSizes[0]" :max="hexSizes[1]" step="5" :value="hexGrid.size" @change="setGrid('size', $event.target.value)"></label>
+      <fieldset class="kw-switch"><legend class="sr-only">{{ _('Hexes') }}</legend>
+        <label><input type="radio" value="flat" :checked="hexGrid.orientation === 'flat'" @change="setGrid('orientation', 'flat')"><span>{{ _('Flat top') }}</span></label>
+        <label><input type="radio" value="pointy" :checked="hexGrid.orientation === 'pointy'" @change="setGrid('orientation', 'pointy')"><span>{{ _('Pointy top') }}</span></label>
+      </fieldset>
+      <p class="import-hint">{{ _('Pins stay in their hexes when the size or shape changes. The drawing stays where it is.') }}</p>
+    </div>
+  </details>
+</div>
+{% endif %}
 <iframe class="pointcrawl-canvas" x-ref="canvas"
  data-src="{{ url_for('static', filename='src/js/maps/editor.html') }}"
  data-library-error="{{ _('Some map libraries could not load. Reload the editor to retry.') }}"
@@ -53,6 +83,35 @@
 {% if pins_beside %}
 </div>
 <section class="map-pins" aria-labelledby="map-pins-title">
+{% if editing %}
+{# A hex map's chosen hex (#520): its name and terrain, and what is in it. #}
+<template x-if="kind === 'hex'"><section class="map-hex" aria-live="polite">
+  <p class="wiki-empty" x-show="!selectedHex">{{ _('Choose a terrain and drag across hexes to paint them. Click a hex to name it or put a pin or an article in it.') }}</p>
+  <template x-if="selectedHex"><div>
+    <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }} <span x-text="hexTitle"></span></h2>
+    <label>{{ _('Name') }}<input type="text" maxlength="80" :value="hexCell.name || ''" @change="setHexCell('name', $event.target.value.trim())"></label>
+    <label>{{ _('Terrain') }}<select :value="hexCell.terrain || ''" @change="setHexCell('terrain', $event.target.value)">
+      <option value="">{{ _('None') }}</option>
+      <template x-for="terrain in terrains" :key="terrain"><option :value="terrain" :selected="hexCell.terrain === terrain" x-text="{{ terrain_names|tojson|forceescape }}[terrain]"></option></template>
+    </select></label>
+    <h3>{{ _('In this hex') }}</h3>
+    <ul class="map-hex-items"><template x-for="node in hexNodes" :key="node.id"><li>
+      <button type="button" class="link-button" @click="chooseNode(node)" x-html="$markdownInline(node.title)"></button>
+    </li></template></ul>
+    <p class="wiki-empty" x-show="!hexNodes.length">{{ _('Nothing yet.') }}</p>
+    <div class="campaign-actions">
+      <button type="button" class="kw-action" @click="addPinInHex()"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Add pin here') }}</button>
+    </div>
+    <template x-if="linkableArticles.length"><div class="map-hex-link">
+      <label>{{ _('Article') }}<select x-model="hexArticle"><option value="">{{ _('Choose an article') }}</option>
+        <template x-for="article in linkableArticles" :key="article.id"><option :value="article.id" x-text="article.title"></option></template>
+      </select></label>
+      <button type="button" class="kw-action" @click="linkArticle()" :disabled="!hexArticle"><i class="fa-solid fa-link" aria-hidden="true"></i> {{ _('Put in this hex') }}</button>
+      <p class="import-hint">{{ _('Parties see an article here once it is revealed to them.') }}</p>
+    </div></template>
+  </div></template>
+</section></template>
+{% endif %}
 <h2 id="map-pins-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Pins') }} <small x-text="graph.nodes.length"></small></h2>
 <p class="wiki-empty" x-show="!graph.nodes.length">{% if editing %}{{ _('No pins yet. Add pin, then click the map where it goes.') }}{% else %}{{ _('No pins on this map.') }}{% endif %}</p>
 <ol class="map-pin-list"><template x-for="item in graph.nodes" :key="item.id"><li>

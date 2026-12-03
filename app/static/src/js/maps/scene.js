@@ -61,10 +61,14 @@ export function pinFontSize(graph) {return [16,24,34].includes(graph?.pin_size) 
 // Pins are markers without their titles on the map (#494): a title on a busy map image is unreadable.
 // Hovering shows it (pinTooltip) and clicking opens the pin, as before. The size sets the marker's diameter.
 export function pinDiameter(graph) {return {16:18,24:26,34:38}[pinFontSize(graph)];}
-const isPin = node => node?.category==='map_note';
+// On a hex map (#520) every point is a marker in its hex, as small as a pin: a hex holds its number and name too.
+// An article there is a diamond, a pin's note a circle.
+const isPin = (node, graph) => node?.category==='map_note' || graph?.kind==='hex';
 function nodeStyle(node, graph) {
   const style=nodeAppearance(node,graph.kind);
-  return isPin(node) ? {...style,width:pinDiameter(graph),height:pinDiameter(graph)} : style;
+  if(graph.kind==='hex' && node.category!=='map_note')
+    return {type:'diamond',width:pinDiameter(graph)+4,height:pinDiameter(graph)+4,stroke:'#5f3dc4',fill:'#b197fc',label:''};
+  return isPin(node, graph) ? {...style,width:pinDiameter(graph),height:pinDiameter(graph)} : style;
 }
 
 export function graphShapes(graph, selected='', selectedEdge='') {
@@ -97,7 +101,7 @@ export function graphShapes(graph, selected='', selectedEdge='') {
       if(node.category==='water' && shape.type==='line')shape.backgroundColor='transparent';
     }
     shapes.push(shape);
-    if(isPin(node))continue;
+    if(isPin(node, graph))continue;
     const typeLabel=node.is_heart?'Heart · Settlement':style.label;
     const shortTitle=style.label ? node.title.replace(new RegExp('^'+style.label+':\\s*','i'),'').split(',')[0] : node.title;
     const label=`${node.number}. ${typeLabel ? typeLabel+' · ' : ''}${unnumbered(shortTitle,node.number)}`;
@@ -212,6 +216,6 @@ export function pinTooltip(graph, pins=[], x, y, slack=4) {
   const reach=pinDiameter(graph)/2+slack;
   const pin=pinHit(pins,x,y,reach);
   if(pin)return String(pin.title || '');
-  const note=[...(graph?.nodes || [])].reverse().find(node=>isPin(node) && Math.hypot(node.x-x,node.y-y)<=reach);
+  const note=[...(graph?.nodes || [])].reverse().find(node=>isPin(node, graph) && Math.hypot(node.x-x,node.y-y)<=reach);
   return note ? `${note.number}. ${unnumbered(note.title,note.number)}` : '';
 }

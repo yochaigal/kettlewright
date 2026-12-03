@@ -20,11 +20,13 @@
      data-state-url="{{ url_for('campaigns.party_map_state', party_id=party.id, map_id=pointcrawl.id) }}"
      data-fog-url="{{ url_for('campaigns.party_map_fog', party_id=party.id, map_id=pointcrawl.id) }}"
      data-pins-url="{{ url_for('campaigns.add_map_pin', party_id=party.id, map_id=pointcrawl.id) }}"
+     data-travel-url="{{ url_for('campaigns.party_map_travel', party_id=party.id, map_id=pointcrawl.id) }}"
      data-labels="{{ {'pick': _('Click the map where the pin goes.'), 'pinSaved': _('Pin added.'),
                       'pinMoved': _('Pin moved.'), 'pinOne': _('pin'), 'pinMany': _('pins'),
                       'error': _('Could not save. Reload the page and try again.'),
                       'fogChanged': _('The fog changed in another tab; it is up to date now.'),
-                      'deletePin': _('Delete this pin and its note? The party will no longer see it.')}|tojson|forceescape }}">
+                      'deletePin': _('Delete this pin and its note? The party will no longer see it.'),
+                      'moved': _('The party moved.'), 'clearLog': _('Clear the travel log? The party stays where it is.')}|tojson|forceescape }}">
   <header class="wiki-header">
     <div>
       <h1>{{ row.title|markdown_inline }}</h1>
@@ -69,6 +71,11 @@
     {# The brushes first, then the whole map, as on the whiteboard (same words: Reveal, Cover, Reveal all, Cover all). #}
     <button type="button" class="map-bar-button" :aria-pressed="fogTool === 'reveal'" @click="setFogTool('reveal')" :disabled="!fog?.enabled" title="{{ _('Reveal') }}: {{ _('Drag to reveal part of the map') }}"><i class="fa-solid fa-eye" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Reveal') }}</span></button>
     <button type="button" class="map-bar-button" :aria-pressed="fogTool === 'cover'" @click="setFogTool('cover')" :disabled="!fog?.enabled" title="{{ _('Cover') }}: {{ _('Drag to cover part of the map') }}"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Cover') }}</span></button>
+    {# A hex map (#520): whole hexes, a tap or a drag at a time, beside the brushes. #}
+    {% if pointcrawl.kind == 'hex' %}<template x-if="isHex"><span class="map-bar-group">
+      <button type="button" class="map-bar-button" :aria-pressed="fogTool === 'reveal_hex'" @click="setFogTool('reveal_hex')" :disabled="!fog?.enabled" title="{{ _('Reveal hexes') }}: {{ _('Tap or drag across hexes to reveal them') }}"><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> <span class="map-bar-label">{{ _('Reveal hexes') }}</span></button>
+      <button type="button" class="map-bar-button" :aria-pressed="fogTool === 'cover_hex'" @click="setFogTool('cover_hex')" :disabled="!fog?.enabled" title="{{ _('Cover hexes') }}: {{ _('Tap or drag across hexes to cover them') }}"><svg class="hex-icon is-covered" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> <span class="map-bar-label">{{ _('Cover hexes') }}</span></button>
+    </span></template>{% endif %}
     <label class="fog-size" title="{{ _('Brush size') }}"><i class="fa-solid fa-circle-dot" aria-hidden="true"></i><span class="sr-only">{{ _('Brush size') }}</span> <input type="range" min="15" max="250" step="5" x-model="fogRadius" @change="setRadius()"></label>
     <button type="button" class="map-bar-button" :aria-pressed="preview" @click="togglePreview()" :disabled="!fog?.enabled" title="{{ _('Player view') }}" aria-label="{{ _('Player view') }}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Player view') }}</span></button>
     <span class="map-bar-divider" aria-hidden="true"></span>
@@ -102,8 +109,45 @@
           {% if warden %}<button type="button" class="kw-action kw-action-danger" @click="deletePin(pin)"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ _('Delete') }}</button>{% endif %}
         </span>
       </section></template>
-      <template x-if="!selectedNode && !selectedPath && !pin"><p class="wiki-empty">{{ _('Click a pin to read it. Add pin marks a place with a note the whole party can read and edit. Drag your own pins to move them.') }}</p></template>
+      {# A hex map's chosen hex (#520): its name, terrain and what is in it, unless the fog still hides it from players. #}
+      {% if pointcrawl.kind == 'hex' %}<template x-if="isHex && selectedHex"><section class="party-map-detail party-map-hex">
+        <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }} <span x-text="hexTitle"></span>
+          <span x-show="hexCell.name" x-text="'· ' + hexCell.name"></span></h2>
+        <p x-show="hexHidden" class="wiki-empty">{{ _('Unexplored.') }}</p>
+        {% set terrain_names = {'plains': _('Plains'), 'forest': _('Forest'), 'hills': _('Hills'), 'mountains': _('Mountains'),
+          'swamp': _('Swamp'), 'water': _('Water'), 'desert': _('Desert'), 'tundra': _('Tundra')} %}
+        <p x-show="hexCell.terrain" class="hex-terrain-name" :data-terrain="hexCell.terrain"><span class="hex-swatch" aria-hidden="true"></span> <span x-text="{{ terrain_names|tojson|forceescape }}[hexCell.terrain]"></span></p>
+        {% if warden %}<p x-show="fog?.enabled" class="wiki-empty" x-text="hexCovered ? {{ _('Covered for this party.')|tojson|forceescape }} : {{ _('Revealed to this party.')|tojson|forceescape }}"></p>{% endif %}
+        <ul class="party-map-pins" x-show="hexNodes.length || hexPins.length">
+          <template x-for="node in hexNodes" :key="'n' + node.id"><li class="is-map"><button type="button" class="link-button" @click="selectListed({kind: 'map', id: String(node.id), x: node.x, y: node.y})" x-html="$markdownInline(node.title)"></button></li></template>
+          <template x-for="item in hexPins" :key="'p' + item.id"><li><button type="button" class="link-button" @click="selectListed({kind: 'party', id: String(item.id), x: item.x, y: item.y})" x-text="item.title"></button></li></template>
+        </ul>
+        <span class="kw-actions">
+          <button type="button" class="kw-action" @click="addPinInHex()"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Add pin here') }}</button>
+          <button type="button" class="kw-action" x-show="canTravel" @click="moveParty()" :disabled="saving"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }}</button>
+          <span class="wiki-badge" x-show="partyHere"><i class="fa-solid fa-flag" aria-hidden="true"></i> {{ _('The party is here') }}</span>
+          {% if warden %}<template x-if="fog?.enabled"><span class="kw-actions">
+            <button type="button" class="kw-action" x-show="hexCovered" @click="hexFog('reveal_hex')"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal hex') }}</button>
+            <button type="button" class="kw-action" x-show="!hexCovered" @click="hexFog('cover_hex')"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> {{ _('Cover hex') }}</button>
+          </span></template>{% endif %}
+        </span>
+        <p class="import-hint" x-show="!warden && !travel?.hex">{{ _('The Warden places the party on the map; then you move it one hex at a time.') }}</p>
+      </section></template>{% endif %}
+      <template x-if="!selectedNode && !selectedPath && !pin && !(isHex && selectedHex)"><p class="wiki-empty">{{ _('Click a pin to read it. Add pin marks a place with a note the whole party can read and edit. Drag your own pins to move them.') }}</p></template>
     </section>
+    {# A hex map's travel (#520): where the party is and the hexes it went through, newest first. #}
+    {% if pointcrawl.kind == 'hex' %}<template x-if="isHex"><section class="party-map-side party-map-travel" aria-labelledby="party-map-travel-title">
+      <h3 id="party-map-travel-title">{{ _('Travel') }}</h3>
+      <p x-show="travel?.hex"><button type="button" class="link-button" @click="showHex(travel.hex)">{{ _('The party is in hex') }} <strong x-text="partyHexLabel"></strong></button></p>
+      <p class="wiki-empty" x-show="!travel?.hex">{% if warden %}{{ _('Click a hex, then Move the party here.') }}{% else %}{{ _('The Warden has not placed the party yet.') }}{% endif %}</p>
+      <ol class="travel-log" x-show="travelLog.length">
+        <template x-for="move in travelLog.slice(0, 30)" :key="move.key"><li>
+          <button type="button" class="link-button" @click="showHex(move.hex)" x-text="move.label"></button>
+          <small x-text="[when(move.at), move.by].filter(Boolean).join(' · ')"></small>
+        </li></template>
+      </ol>
+      {% if warden %}<button type="button" class="kw-action" x-show="travelLog.length" @click="clearTravel()"><i class="fa-solid fa-broom" aria-hidden="true"></i> {{ _('Clear log') }}</button>{% endif %}
+    </section></template>{% endif %}
     <section class="party-map-side" aria-labelledby="party-map-pins-title">
       <h3 id="party-map-pins-title">{{ _('Pins') }}</h3>
       {# Every pin (#525): the map's own (the Warden's, shown to the party), then the party's. #}

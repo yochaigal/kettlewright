@@ -5,6 +5,7 @@ import {emptyDrawing} from '../../maps/scene.js';
 import {encodeImage} from '../../maps/whiteboard_images.js';
 import {imageAspect} from '../../maps/viewport.js';
 import {readCanvasUI, writeCanvasUI} from '../../maps/canvas_ui.js';
+import {HEX_SIZES, MAX_SIDE, TERRAINS, defaultGrid, hexLabel, inHex, remapPoint, spotInHex} from '../../maps/hexes.js';
 
 // An image map's picture (#506) leaves room in the 12 MB drawing for pins' notes and the rest.
 const IMAGE_MAP_LIMIT = 10 * 1024 * 1024;
@@ -20,6 +21,8 @@ export default function pointcrawl() {
     mapResult:null, mapTitle:'', missing:false,
     // The players' pins (#482): read only in the map editor, with a show/hide toggle.
     playerPins:[], showPlayerPins:true, selectedPlayerPin:'',
+    // A hex map (#520): the terrain being painted (null: none, '': clearing), the chosen hex, articles to put in it.
+    hexTool:null, selectedHex:'', hexArticles:[], hexArticle:'', terrains:TERRAINS, hexSizes:HEX_SIZES, maxSide:MAX_SIDE,
     // Clean view (Discord feedback): Excalidraw's drawing tools and its zoom and undo, shown or hidden on every map.
     canvasUI:readCanvasUI('kw-map-ui'), isFullscreen:false,
     edgeSource:'', edgeTarget:'', kind:'dungeon', tables:null, labels:{}, locationId:'', draftBody:'', poiCount:'', generateChildren:true, forestChance:50, dungeonChance:25,
@@ -36,11 +39,17 @@ export default function pointcrawl() {
       this.creating=this.$el.dataset.creating === 'true';
       this.labels=JSON.parse(this.$el.dataset.labels || '{}');
       this.playerPins=JSON.parse(this.$el.dataset.playerPins || '[]');
+      this.hexArticles=JSON.parse(this.$el.dataset.hexArticles || '[]');
+      if(this.kind==='hex' && !this.graph.hex_grid)this.graph.hex_grid=defaultGrid();
       // Pin labels size (#482): the map form's choice, previewed before Save map.
       this.onPinSize=event=>{if(this.editing){this.graph.pin_size=event.detail;}};
       window.addEventListener('kw-pin-size',this.onPinSize);
       this.$watch('graph', () => {this.dirty=true;if(!this.receivingCanvas)this.syncCanvas();});
-      this.$watch('kind', () => this.syncCanvas());  // New map: Drawing or Image (#506).
+      this.$watch('kind', () => {  // New map: Drawing, Image (#506) or Hex (#520).
+        if(this.kind==='hex' && !this.graph.hex_grid)this.graph.hex_grid=defaultGrid();
+        if(this.kind!=='hex'){this.hexTool=null;this.selectedHex='';}
+        this.syncCanvas();
+      });
       this.$nextTick(() => this.shapeFrame());
       this.$watch('selected', () => {
         this.nestedKind=suggestedMapKind(this.selectedNode || {}) || 'dungeon';
@@ -137,6 +146,12 @@ export default function pointcrawl() {
         if (data.type === 'mounted') {this.canvasReady=true;clearTimeout(this.canvasTimer);this.status='';}
         if (data.type === 'picked' && this.picking) {this.picking=false;this.status='';this.placePin(data.x,data.y);}
         if (data.type === 'select-pin') {this.selectedPlayerPin=String(data.id);this.syncCanvas();}
+        if (data.type === 'select-hex' && this.kind==='hex') {
+          this.selectedHex=data.key===this.selectedHex ? '' : String(data.key || '');
+          if(this.selectedHex){this.selected='';this.selectedEdge='';}
+          this.syncCanvas();
+        }
+        if (data.type === 'hex-paint' && this.editing && this.graph.hex_grid) this.paintHexes(data.hexes, data.terrain);
         if (data.type === 'select') {
           if(data.kind==='path' && this.graph.edges.some(edge=>String(edge.id)===String(data.id))) {
             this.selected='';this.selectedEdge=String(data.id);this.syncCanvas();
@@ -218,11 +233,78 @@ export default function pointcrawl() {
       graph.kind||=this.kind;
       this.sendCanvas('state',{graph,editing:this.editing,ui:{...this.canvasUI},
         selected:this.selected,selectedEdge:this.selectedEdge,dark:document.body.classList.contains('dark-mode'),
+        selectedHex:this.selectedHex,hexTool:this.hexTool,
         pins:this.editing && this.showPlayerPins ? this.playerPins.map(({id,x,y,title})=>({id,x,y,title})) : [],
         selectedPin:this.selectedPlayerPin,
         lang:this.$el.dataset.lang || document.documentElement.lang || 'en',
         libraryError:this.$refs.canvas?.dataset.libraryError});
     },
+    // ----- A hex map (#520) -----
+    get hexGrid() {return this.graph.hex_grid || defaultGrid();},
+    // Paint a terrain (again to stop), or clear terrain ('').
+    setHexTool(terrain) {
+      this.hexTool=this.hexTool===terrain ? null : terrain;
+      if(this.picking)this.startPin();
+      this.syncCanvas();
+    },
+    paintHexes(hexes, terrain) {
+      const cells={...this.hexGrid.cells};
+      for(const key of hexes || []) {
+        const cell={...(cells[key] || {})};
+        if(terrain && TERRAINS.includes(terrain))cell.terrain=terrain; else delete cell.terrain;
+        if(cell.terrain || cell.name)cells[key]=cell; else delete cells[key];
+      }
+      this.graph.hex_grid={...this.hexGrid,cells};
+    },
+    // Columns, rows, hex size or orientation. The map's pins stay in their hexes; the drawing stays where it is.
+    setGrid(field, value) {
+      const old=this.hexGrid, next={...old};
+      if(field==='orientation') {if(!['flat','pointy'].includes(value))return; next.orientation=value;}
+      else {
+        const [low,high]=field==='size' ? HEX_SIZES : [1,MAX_SIDE], number=Math.round(Number(value));
+        if(!Number.isFinite(number))return;
+        next[field]=Math.min(high,Math.max(low,number));
+      }
+      if(next.size!==old.size || next.orientation!==old.orientation) {
+        for(const node of this.graph.nodes) {
+          if(!Number.isFinite(node.x) || !Number.isFinite(node.y))continue;
+          [node.x,node.y]=remapPoint(old,next,node.x,node.y);
+        }
+      }
+      this.graph.hex_grid=next;
+    },
+    get hexCell() {return this.hexGrid.cells[this.selectedHex] || {};},
+    get hexTitle() {return hexLabel(this.selectedHex);},
+    setHexCell(field, value) {
+      if(!this.selectedHex)return;
+      const cells={...this.hexGrid.cells}, cell={...(cells[this.selectedHex] || {})};
+      if(value)cell[field]=value; else delete cell[field];
+      if(cell.terrain || cell.name)cells[this.selectedHex]=cell; else delete cells[this.selectedHex];
+      this.graph.hex_grid={...this.hexGrid,cells};
+    },
+    get hexNodes() {return this.selectedHex ? this.graph.nodes.filter(node=>inHex(this.hexGrid,this.selectedHex,node)) : [];},
+    get linkableArticles() {
+      const used=new Set(this.graph.nodes.map(node=>String(node.entry_id)));
+      return this.hexArticles.filter(item=>!used.has(String(item.id)));
+    },
+    // A pin with its note in the chosen hex: at its centre, or beside the pins already there.
+    addPinInHex() {
+      if(!this.selectedHex)return;
+      this.placePin(...spotInHex(this.hexGrid,this.selectedHex,this.hexNodes.length));
+    },
+    // One of the campaign's articles in the chosen hex: a place, an encounter, a person, a rumour. Parties see it
+    // once it is revealed to them, as anywhere else.
+    linkArticle() {
+      const article=this.hexArticles.find(item=>String(item.id)===String(this.hexArticle));
+      if(!article || !this.selectedHex)return;
+      if(this.graph.nodes.some(node=>String(node.entry_id)===String(article.id))){this.status=this.labels.duplicate;return;}
+      const number=Math.max(0,...this.graph.nodes.map(n=>Number(n.number)))+1;
+      const [x,y]=spotInHex(this.hexGrid,this.selectedHex,this.hexNodes.length);
+      this.graph.nodes.push({id:this.newId('node'),entry_id:article.id,number,title:article.title,body:'',
+        category:article.category,is_heart:false,x,y,nested_map_id:null,reveal:false});
+      this.hexArticle='';
+    },
+    chooseNode(node) {this.selectedHex='';this.selectedEdge='';this.selected=String(node.id);this.openListed(String(node.id));},
     childrenPreview(){return draftPreview({body:'',children:this.graph.children || []});},
     node(id) {return this.graph.nodes.find(node => String(node.id)===String(id));},
     get selectedNode() {return this.node(this.selected);},
@@ -263,6 +345,7 @@ export default function pointcrawl() {
     // A pin: click the map, then write its note (a map note, saved with the map).
     startPin() {
       if(!this.canvasReady)return;
+      if(this.hexTool!==null){this.hexTool=null;this.syncCanvas();}  // The brush would take the click (#520).
       this.picking=!this.picking;
       this.sendCanvas('pick-point',{value:this.picking});
       this.status=this.picking?this.labels.pick:'';

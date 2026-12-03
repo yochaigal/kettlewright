@@ -113,6 +113,8 @@ class PartyPresentation(Versioned, db.Model):
     # For a map: this party's fog over the drawing (whiteboard format), uncovered by the Warden.
     fog = db.Column(db.JSON, nullable=True)
     fog_version = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    # For a hex map (#520): where this party is and the hexes it went through, {'hex': 'c,r', 'log': [...]}.
+    travel = db.Column(db.JSON, nullable=True)
     party = db.relationship('Party', backref=db.backref('content_presentations', cascade='all, delete-orphan'))
     __table_args__ = (db.UniqueConstraint('entry_id', 'party_id', name='uq_presentation_entry_party'),)
 
@@ -145,6 +147,8 @@ class PointcrawlMap(Versioned, db.Model):
     world_map = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     # How big pin labels are drawn (#482): 'small', 'medium' or 'large' (PIN_SIZES); the Warden sets it.
     pin_size = db.Column(db.String(10), nullable=False, default='medium', server_default='medium')
+    # A hex map's grid (#520): orientation, hex size, columns, rows and its painted hexes (app/lib/hexes.py).
+    hex_grid = db.Column(db.JSON, nullable=True)
     entry = db.relationship('ContentEntry', backref=db.backref('pointcrawl', uselist=False, cascade='all, delete-orphan'))
     nodes = db.relationship('MapNode', foreign_keys='MapNode.map_id', cascade='all, delete-orphan', backref='map')
     edges = db.relationship('MapEdge', cascade='all, delete-orphan', backref='map')

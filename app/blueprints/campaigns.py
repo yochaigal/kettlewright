@@ -1703,6 +1703,9 @@ def create_map_entry(campaign, kind, title, body, draft, module=None):
                          category=kind if kind in ('realm', 'dungeon', 'forest') else 'topography',
                          title=text_value(title, 200, True), body=content_value(body or ''))
     pointcrawl = PointcrawlMap(entry=entry, kind=kind)
+    if kind == 'hex':
+        from app.lib.hexes import default_grid
+        pointcrawl.hex_grid = default_grid()
     db.session.add(pointcrawl)
     db.session.flush()
     if draft:
@@ -1813,8 +1816,17 @@ def map_edit(map_id):
     # Fog is per party, on each party's own map (#514): the parties shown this map, to open there.
     fog_parties = sorted((row.party for row in PartyPresentation.query.filter_by(entry_id=entry.id, published=True)
                           if row.party.owner == current_user.id), key=lambda party: party.name.casefold())
+    # A hex map's articles to put in a hex (#520): the campaign's places, encounters, people and notes.
+    hex_articles = []
+    if pointcrawl.kind == 'hex' and entry.campaign_id is not None:
+        from app.lib.content_types import HEX_ARTICLE_TYPES
+        types = (POINT_TYPES - {'map_note'}) | HEX_ARTICLE_TYPES
+        hex_articles = [{'id': item.id, 'title': item.title, 'category': item.category}
+                        for item in ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=entry.campaign_id)
+                        .filter(ContentEntry.category.in_(types), ContentEntry.id != entry.id)
+                        .order_by(ContentEntry.title).all()]
     return render_template('campaigns/map.html', entry=entry, pointcrawl=pointcrawl, campaign=entry.campaign,
-        player_pins=player_pins, pin_sizes=PIN_SIZES, fog_parties=fog_parties,
+        player_pins=player_pins, pin_sizes=PIN_SIZES, fog_parties=fog_parties, hex_articles=hex_articles,
         module=entry.module, party=None, graph=map_projection(pointcrawl), editing=True, embedded=True,
         module_groups=module_choices(), inside=maps_showing(entry), article_url=None if map_only(entry) else
         url_for('campaigns.edit_entry', entry_id=entry.id), reveal_parties=reveal_choices(entry),
@@ -1914,7 +1926,8 @@ def map_state(party, pointcrawl, row):
     """Fog and pins of a party map, for its page and its refreshes."""
     from app.lib.whiteboard import empty_fog
     pins = MapPin.query.filter_by(map_id=pointcrawl.id, party_id=party.id).order_by(MapPin.id).all()
-    return {'fog': row.fog or empty_fog(), 'fog_version': row.fog_version,
+    extra = {'travel': row.travel or {'hex': None, 'log': []}} if pointcrawl.kind == 'hex' else {}
+    return {**extra, 'fog': row.fog or empty_fog(), 'fog_version': row.fog_version,
             'pins': [{'id': pin.id, 'x': pin.x, 'y': pin.y, 'title': pin.entry.title, 'note_id': pin.entry_id,
                       'color': pin_color(pin.color),
                       'movable': can_move_pin(party, pin),  # Its maker or the Warden drags it (#482).
@@ -2020,6 +2033,34 @@ def party_map_fog(party_id, map_id):
     db.session.commit()
     notify_parties([party.id])
     return jsonify(fog=row.fog, fog_version=row.fog_version)
+
+
+@campaigns.route('/party/<int:party_id>/map/<int:map_id>/travel', methods=['POST'])
+def party_map_travel(party_id, map_id):
+    """The party moves on a hex map (#520): the Warden to any hex, a member one hex at a time.
+
+    The hex it enters is uncovered when the party's fog is on: it explored it. The Warden can also clear the log."""
+    from app.lib.hexes import default_grid, travel_clear, travel_move
+    from app.lib.whiteboard import empty_fog
+    party = party_access(party_id)
+    pointcrawl = db.get_or_404(PointcrawlMap, map_id)
+    row = map_presentation(party, pointcrawl)
+    if pointcrawl.kind != 'hex':
+        abort(400, 'Only a hex map has a party marker.')
+    warden = party.owner == current_user.id
+    if request.form.get('clear') == '1':
+        if not warden:
+            abort(403)
+        row.travel = travel_clear(row.travel)
+    else:
+        fog = row.fog or empty_fog()
+        row.travel, row.fog = travel_move(pointcrawl.hex_grid or default_grid(), row.travel, fog,
+                                          request.form.get('hex'), warden=warden, by=current_user.username)
+        if row.fog is not fog:
+            row.fog_version += 1
+    db.session.commit()
+    notify_parties([party.id])
+    return jsonify(map_state(party, pointcrawl, row))
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/pins', methods=['POST'])

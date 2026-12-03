@@ -4,6 +4,13 @@
 import {imageAspect} from '../../maps/viewport.js';
 import {readCanvasUI, writeCanvasUI} from '../../maps/canvas_ui.js';
 import {PIN_COLORS} from '../../maps/scene.js';
+import {adjacent, hexCovered, hexLabel, inHex, spotInHex} from '../../maps/hexes.js';
+
+// A hex map's travel log (#520), newest first: each move with its hex's number and name.
+export function travelEntries(travel, grid) {
+  return (travel?.log || []).map((move, i) => ({key: `${i}-${move.hex}`, hex: move.hex, label: hexLabel(move.hex),
+    name: grid?.cells?.[move.hex]?.name || '', at: move.at, by: move.by}));
+}
 
 // Every pin on the map in one list (#525): the map's own pins (placed by the Warden, and shown to this party),
 // in the map's order, then the party's pins.
@@ -20,6 +27,8 @@ export default function partyMap() {
     graph: {nodes: [], edges: []}, pins: [], fog: null, fogVersion: 0, warden: false, labels: {},
     selected: '', selectedEdge: '', selectedPin: '', canvasReady: false, status: '',
     picking: false, draft: null, saving: false, fogTool: '', fogRadius: 60, preview: false,
+    // A hex map (#520): the chosen hex, and where the party is with the hexes it went through.
+    selectedHex: '', travel: {hex: null, log: []},
     // Clean view (Discord feedback): the map's own controls, shown or hidden, as on every map.
     canvasUI: readCanvasUI('kw-map-ui'), isFullscreen: false,
     init() {
@@ -27,9 +36,10 @@ export default function partyMap() {
       this.graph = JSON.parse(data.graph);
       const state = JSON.parse(data.state);
       this.pins = state.pins; this.fog = state.fog; this.fogVersion = state.fog_version;
+      if (state.travel) this.travel = state.travel;
       this.warden = data.warden === 'true';
       this.labels = JSON.parse(data.labels || '{}');
-      this.urls = {state: data.stateUrl, fog: data.fogUrl, pins: data.pinsUrl};
+      this.urls = {state: data.stateUrl, fog: data.fogUrl, pins: data.pinsUrl, travel: data.travelUrl};
       this.csrf = data.csrf;
       this.onMessage = event => this.receive(event);
       window.addEventListener('message', this.onMessage);
@@ -55,6 +65,7 @@ export default function partyMap() {
         selected: this.selected, selectedEdge: this.selectedEdge, selectedPin: this.selectedPin,
         pins: this.pins.map(({id, x, y, title, movable, color}) => ({id, x, y, title, movable, color})),
         fog: this.fog && JSON.parse(JSON.stringify(this.fog)), fogWarden: this.warden, dark: document.body.classList.contains('dark-mode'),
+        selectedHex: this.selectedHex, party: this.travel?.hex || '',
         lang: document.documentElement.lang || 'en'});
     },
     receive(event) {
@@ -64,12 +75,17 @@ export default function partyMap() {
       if (data.type === 'scroll') window.scrollBy(Number(data.x) || 0, Number(data.y) || 0);  // An image map's wheel (#533).
       if (data.type === 'mounted') this.canvasReady = true;
       if (data.type === 'select') {
-        this.selectedPin = '';
+        this.selectedPin = ''; this.selectedHex = '';
         if (data.kind === 'path') {this.selected = ''; this.selectedEdge = String(data.id);}
         else {this.selectedEdge = ''; this.selected = String(data.id);}
         this.sync();
       }
       if (data.type === 'select-pin') {this.selected = ''; this.selectedEdge = ''; this.selectedPin = String(data.id); this.sync();}
+      if (data.type === 'select-hex' && this.isHex) {
+        this.selected = ''; this.selectedEdge = ''; this.selectedPin = '';
+        this.selectedHex = data.key === this.selectedHex ? '' : String(data.key || '');
+        this.sync();
+      }
       if (data.type === 'picked') {
         this.picking = false;
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});  // The pin dialog is on the page.
@@ -108,6 +124,7 @@ export default function partyMap() {
     },
     apply(state) {
       this.pins = state.pins;
+      if (state.travel) this.travel = state.travel;
       if ('fog' in state) {this.fog = state.fog; this.fogVersion = state.fog_version;}
       if (this.selectedPin && !this.pin) this.selectedPin = '';
       this.sync();
@@ -135,7 +152,7 @@ export default function partyMap() {
     // A pin chosen in the list opens like a pin clicked on the map, and the map shows where it is (#533): the map
     // comes into view, centred on the pin.
     selectListed(item) {
-      this.selectedEdge = '';
+      this.selectedEdge = ''; this.selectedHex = '';
       if (item.kind === 'map') {this.selectedPin = ''; this.selected = item.id;}
       else {this.selected = ''; this.selectedPin = item.id;}
       this.sync();
@@ -164,13 +181,67 @@ export default function partyMap() {
         if (result.status === 409) this.status = this.labels.fogChanged;
       } else this.status = this.labels.error;
     },
+    // ----- A hex map (#520) -----
+    get isHex() {return this.graph.kind === 'hex' && Boolean(this.graph.hex_grid);},
+    get hexTitle() {return hexLabel(this.selectedHex);},
+    // A hex under the fog shows players nothing of itself: not its name, terrain or what is in it.
+    get hexHidden() {return !this.warden && hexCovered(this.fog, this.graph.hex_grid, this.selectedHex);},
+    get hexCell() {return this.hexHidden ? {} : this.graph.hex_grid?.cells?.[this.selectedHex] || {};},
+    get hexCovered() {return hexCovered(this.fog, this.graph.hex_grid, this.selectedHex);},
+    get hexNodes() {return this.hexHidden ? [] : this.graph.nodes.filter(node => inHex(this.graph.hex_grid, this.selectedHex, node));},
+    get hexPins() {return this.hexHidden ? [] : this.pins.filter(pin => inHex(this.graph.hex_grid, this.selectedHex, pin));},
+    get partyHere() {return Boolean(this.selectedHex) && this.travel?.hex === this.selectedHex;},
+    // The Warden moves the party anywhere; a member one hex at a time, once the Warden placed it.
+    get canTravel() {
+      if (!this.selectedHex || this.partyHere) return false;
+      return this.warden || adjacent(this.graph.hex_grid, this.travel?.hex, this.selectedHex);
+    },
+    get travelLog() {return travelEntries(this.travel, this.graph.hex_grid);},
+    get partyHexLabel() {
+      const key = this.travel?.hex;
+      if (!key) return '';
+      const name = this.graph.hex_grid?.cells?.[key]?.name;
+      return name && !(!this.warden && hexCovered(this.fog, this.graph.hex_grid, key)) ? `${hexLabel(key)} · ${name}` : hexLabel(key);
+    },
+    async moveParty() {
+      if (!this.canTravel || this.saving) return;
+      this.saving = true;
+      try {
+        const result = await this.post(this.urls.travel, {hex: this.selectedHex});
+        if (!result.ok) throw new Error(result.status);
+        this.status = this.labels.moved || ''; this.apply(result.data);
+      } catch {this.status = this.labels.error;} finally {this.saving = false;}
+    },
+    async clearTravel() {
+      if (!confirm(this.labels.clearLog)) return;
+      const result = await this.post(this.urls.travel, {clear: '1'});
+      if (result.ok) this.apply(result.data); else this.status = this.labels.error;
+    },
+    // A pin with its note in the chosen hex, beside what is already there.
+    addPinInHex() {
+      if (!this.selectedHex) return;
+      const taken = this.pins.filter(pin => inHex(this.graph.hex_grid, this.selectedHex, pin)).length
+        + this.graph.nodes.filter(node => inHex(this.graph.hex_grid, this.selectedHex, node)).length;
+      const [x, y] = spotInHex(this.graph.hex_grid, this.selectedHex, taken);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      this.draft = {x, y, title: '', body: '', color: 'red'};
+      this.$nextTick(() => {this.$refs.pinDialog.showModal(); this.$refs.pinTitle?.focus();});
+    },
+    showHex(key) {this.selected = ''; this.selectedEdge = ''; this.selectedPin = ''; this.selectedHex = key; this.sync();},
+    // The Warden uncovers or covers the chosen hex for this party.
+    hexFog(type) {if (this.selectedHex && this.fog?.enabled) this.fogOperation({id: crypto.randomUUID(), type, hexes: [this.selectedHex]});},
+    when(at) {
+      const date = new Date(at);
+      return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'});
+    },
     async refresh() {
       if (this.saving || this.picking || document.hidden) return;
       try {
         const response = await fetch(this.urls.state, {headers: {'Accept': 'application/json'}});
         if (!response.ok) return;
         const state = await response.json();
-        const changed = JSON.stringify(state) !== JSON.stringify({fog: this.fog, fog_version: this.fogVersion, pins: this.pins});
+        const known = {...(this.isHex ? {travel: this.travel} : {}), fog: this.fog, fog_version: this.fogVersion, pins: this.pins};
+        const changed = JSON.stringify(state) !== JSON.stringify(known);
         if (changed) this.apply(state);
       } catch {/* Offline for a moment: try again on the next tick. */}
     },
