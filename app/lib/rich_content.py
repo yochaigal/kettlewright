@@ -83,7 +83,10 @@ def safe_link(attrs, new=False):
 
 
 def internal_article_url(value):
-    return bool(re.fullmatch(r'(?:/materials/[1-9]\d*/edit|/party/[1-9]\d*/materials/[1-9]\d*)(?:#kw-h-[\w-]+)?', value))
+    # The editor, a party's page, and the Warden's wiki pages (campaign, module, unfiled; #591).
+    return bool(re.fullmatch(r'(?:/materials/[1-9]\d*/edit|/party/[1-9]\d*/materials/[1-9]\d*'
+                             r'|/campaigns/[1-9]\d*(?:/modules/[1-9]\d*)?/wiki/[1-9]\d*/|/materials/wiki/[1-9]\d*/)'
+                             r'(?:#kw-h-[\w-]+)?', value))
 
 
 def clean_html(html, internal_urls=()):
