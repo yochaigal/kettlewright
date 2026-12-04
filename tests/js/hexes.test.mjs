@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {adjacent, center, defaultGrid, fogCovers, gridBounds, hexCovered, hexLabel, inHex, keyAt, remapPoint,
+import {adjacent, center, defaultGrid, fogCovers, gridBounds, hexCovered, hexLabel, inHex, keyAt, keysAlong, remapPoint,
   spotInHex} from '../../app/static/src/js/maps/hexes.js';
 import {travelEntries} from '../../app/static/src/js/alpine/components/party-map.js';
 
@@ -90,4 +90,20 @@ test('the travel log lists moves newest first, with each hex\'s number and name'
     {hex: '1,3', at: '2026-12-03T09:00:00+00:00', by: 'warden'}]}, grid);
   assert.deepEqual(entries.map(({label, name, by}) => [label, name, by]), [['0304', 'Barrows', 'ann'], ['0204', '', 'warden']]);
   assert.deepEqual(travelEntries(null, grid), []);
+});
+
+test('a quick drag paints every hex it crosses, in order, and none outside the grid', () => {
+  for (const orientation of ['flat', 'pointy']) {
+    const grid = {...defaultGrid(), orientation};
+    const [a, b] = [center(grid, 1, 4), center(grid, 9, 4)];
+    const keys = keysAlong(grid, a, b);
+    assert.equal(keys[0], '1,4');
+    assert.equal(keys.at(-1), '9,4');
+    // Neighbours all the way: no hex skipped between two pointer events.
+    for (let i = 1; i < keys.length; i++) {
+      assert.ok(adjacent(grid, keys[i - 1], keys[i]), `${keys[i - 1]} -> ${keys[i]}`);
+    }
+    assert.deepEqual(keysAlong(grid, a, a), ['1,4']);
+    assert.deepEqual(keysAlong(grid, [-900, -900], [-800, -900]), []);
+  }
 });

@@ -65,6 +65,16 @@ export function keyAt(grid, x, y) {
   const [col, row] = hexAt(grid, x, y);
   return inside(grid, col, row) ? hexKey(col, row) : '';
 }
+// The hexes a drag crossed between two pointer events, in order: a quick drag skips none of them.
+export function keysAlong(grid, [x0, y0], [x1, y1]) {
+  const steps = Math.min(400, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (grid.size / 4))));
+  const keys = [];
+  for (let i = 0; i <= steps; i++) {
+    const key = keyAt(grid, x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
+    if (key && !keys.includes(key)) keys.push(key);
+  }
+  return keys;
+}
 export function distance(grid, a, b) {
   const [aq, ar] = axial(grid, ...a), [bq, br] = axial(grid, ...b);
   return (Math.abs(aq - bq) + Math.abs(ar - br) + Math.abs(aq + ar - bq - br)) / 2;

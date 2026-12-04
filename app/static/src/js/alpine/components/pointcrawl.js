@@ -262,7 +262,8 @@ export default function pointcrawl() {
       if(field==='orientation') {if(!['flat','pointy'].includes(value))return; next.orientation=value;}
       else {
         const [low,high]=field==='size' ? HEX_SIZES : [1,MAX_SIDE], number=Math.round(Number(value));
-        if(!Number.isFinite(number))return;
+        // An emptied field is not a 1: it would drop every hex past the first column or row on save.
+        if(String(value).trim()==='' || !Number.isFinite(number)){this.graph.hex_grid={...old};return;}
         next[field]=Math.min(high,Math.max(low,number));
       }
       if(next.size!==old.size || next.orientation!==old.orientation) {

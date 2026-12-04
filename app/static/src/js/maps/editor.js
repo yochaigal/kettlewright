@@ -4,7 +4,7 @@ import {drawingFromScene, emptyDrawing, graphShapes, movedLocations, isManaged, 
   pinShapes, pinHit, pinDiameter, pinTooltip} from './scene.js';
 import {createFogLayer} from './whiteboard_fog.js';
 import {createHexLayer} from './hex_layer.js';
-import {fogCovers, gridBounds, keyAt, traceHexes} from './hexes.js';
+import {fogCovers, gridBounds, keyAt, keysAlong, traceHexes} from './hexes.js';
 import {loadLibraries} from './libraries.js';
 import {fittedViewport, imageViewport, clampToImage, wheelScrollsPage} from './viewport.js';
 import {editorLocale} from './locale.js';
@@ -18,7 +18,7 @@ let fogLayer=null, picking=false;
 let hexLayer=null;
 const isHexMap = () => state?.graph?.kind === 'hex' && Boolean(state.graph.hex_grid);
 const hexHelpers = () => isHexMap() ? {trace: (ctx, keys) => traceHexes(ctx, state.graph.hex_grid, keys),
-  keyAt: (x, y) => keyAt(state.graph.hex_grid, x, y)} : null;
+  keyAt: (x, y) => keyAt(state.graph.hex_grid, x, y), along: (a, b) => keysAlong(state.graph.hex_grid, a, b)} : null;
 const send = (type, detail = {}) => parent.postMessage({channel: 'kw-map', type, ...detail}, location.origin);
 const managedElements = graph => restoreElements(convertToExcalidrawElements(
   [...graphShapes(graph, state.selected, state.selectedEdge), ...pinShapes(state.pins, state.selectedPin, pinDiameter(graph))], {regenerateIds:false}), null);
@@ -32,7 +32,12 @@ function syncFog() {
   fogLayer.setState(state.fog);
 }
 function syncHexes() {
-  if (!api || !isHexMap()) return;
+  if (!api) return;
+  if (!isHexMap()) {  // New map: Hex, then Drawing or Image. The grid goes with it.
+    hexLayer?.destroy();
+    hexLayer = null;
+    return;
+  }
   if (!hexLayer) hexLayer = createHexLayer({editor: document.getElementById('editor'), getApi: () => api,
     onPaint: paint => send('hex-paint', paint)});
   hexLayer.setState({grid: state.graph.hex_grid, dark: Boolean(state.dark), selected: state.selectedHex || '',

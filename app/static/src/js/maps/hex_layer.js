@@ -1,6 +1,6 @@
 // A hex map's grid in the map iframe (#520): one canvas under Excalidraw's drawing (the hexes and their terrain),
 // one over it and over the fog (the hex under the pointer, the chosen hex, the party, and painting terrain).
-import {keyAt, paintGrid, paintMarks} from './hexes.js';
+import {keyAt, keysAlong, paintGrid, paintMarks} from './hexes.js';
 
 export function createHexLayer({editor, getApi, onPaint}) {
   const under = document.createElement('canvas'), over = document.createElement('canvas');
@@ -34,9 +34,16 @@ export function createHexLayer({editor, getApi, onPaint}) {
       {hover, selected: state.selected, party: state.party, dark: state.dark, ratio});
   }
   function redraw() {if (frame === null) frame = requestAnimationFrame(draw);}
-  function keyFor(event) {
+  function scenePoint(event) {
     const view = getApi().getAppState(), rect = host.getBoundingClientRect(), zoom = view.zoom.value;
-    return keyAt(state.grid, (event.clientX - rect.left) / zoom - view.scrollX, (event.clientY - rect.top) / zoom - view.scrollY);
+    return [(event.clientX - rect.left) / zoom - view.scrollX, (event.clientY - rect.top) / zoom - view.scrollY];
+  }
+  const keyFor = event => keyAt(state.grid, ...scenePoint(event));
+  // Every hex between the last pointer event and this one, so a quick drag leaves no gaps.
+  function paintTo(event) {
+    const point = scenePoint(event);
+    for (const key of keysAlong(state.grid, painting.last || point, point)) if (!(key in painting.cells)) painting.cells[key] = tool || null;
+    painting.last = point;
   }
   // Painting terrain: drag across hexes; they are sent together when the button is released.
   over.addEventListener('pointerdown', event => {
@@ -45,9 +52,8 @@ export function createHexLayer({editor, getApi, onPaint}) {
     event.preventDefault(); event.stopPropagation();
     over.setPointerCapture(event.pointerId);
     if (event.button === 1) {pan = [event.clientX, event.clientY]; return;}
-    painting = {cells: {}};
-    const key = keyFor(event);
-    if (key) painting.cells[key] = tool || null;
+    painting = {cells: {}, last: null};
+    paintTo(event);
     redraw();
   });
   over.addEventListener('pointermove', event => {
@@ -60,7 +66,7 @@ export function createHexLayer({editor, getApi, onPaint}) {
     }
     const key = keyFor(event);
     if (key !== hover) {hover = key; redraw();}
-    if (painting && key && !(key in painting.cells)) {painting.cells[key] = tool || null; redraw();}
+    if (painting) {paintTo(event); redraw();}
   });
   const end = event => {
     if (over.hasPointerCapture(event.pointerId)) over.releasePointerCapture(event.pointerId);

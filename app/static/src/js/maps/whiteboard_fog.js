@@ -87,14 +87,20 @@ export function createFogLayer({editor, getApi, warden, onOperation, getHexes = 
   function redraw() {if (frame === null) frame = requestAnimationFrame(draw);}
   function point(event) {return fogPoint(event.clientX, event.clientY, host.getBoundingClientRect(), getApi().getAppState());}
   const hexTool = () => tool === 'reveal_hex' || tool === 'cover_hex';
-  // The hex under the pointer, added to the stroke once.
+  // The hexes under the pointer since the last event (all of them on a quick drag), each added once.
   function addHex(event) {
-    const key = getHexes()?.keyAt(...point(event));
-    if (key && !active.hexes.includes(key)) active.hexes.push(key);
+    const hexes = getHexes(), next = point(event);
+    if (!hexes) return;
+    const keys = hexes.along ? hexes.along(active.last || next, next) : [hexes.keyAt(...next)];
+    for (const key of keys) if (key && !active.hexes.includes(key)) active.hexes.push(key);
+    active.last = next;
   }
   function end(event) {
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    if (active) {const stroke = active; active = null; if (!stroke.hexes || stroke.hexes.length) onOperation(stroke);}
+    if (active) {
+      const {last, ...stroke} = active; active = null;  // last is the drag's place, not part of the operation.
+      if (!stroke.hexes || stroke.hexes.length) onOperation(stroke);
+    }
     pan = null; redraw();
   }
   canvas.addEventListener('pointerdown', event => {
