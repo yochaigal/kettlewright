@@ -52,7 +52,8 @@
     title="{{ _('Clear terrain') }}"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span class="map-bar-label">{{ _('Clear') }}</span></button>
   <span class="map-bar-spacer"></span>
   {# The grid's size and shape, rarely changed: a small panel. #}
-  <details class="hex-grid-settings" @keydown.escape="$el.open = false">
+  <details class="hex-grid-settings" @keydown.escape="$el.open = false"
+    @toggle="$el.classList.toggle('opens-right', $el.open && $el.getBoundingClientRect().right - $el.querySelector('.hex-grid-panel').offsetWidth < 8)">
     <summary class="map-bar-button" title="{{ _('Grid') }}"><i class="fa-solid fa-border-all" aria-hidden="true"></i><span class="map-bar-label">{{ _('Grid') }}</span></summary>
     <div class="hex-grid-panel">
       <label>{{ _('Columns') }}<input type="number" min="1" :max="maxSide" :value="hexGrid.cols" @change="setGrid('cols', $event.target.value)"></label>

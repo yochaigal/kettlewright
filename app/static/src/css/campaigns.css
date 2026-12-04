@@ -1142,6 +1142,8 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 @media (min-width:601px) {.map-bar .hex-terrain .sr-only {display:none;}}
 @media (max-width:600px) {.map-bar .hex-terrain {padding:0;width:36px;}}
 .hex-grid-settings {position:relative;}
+/* Grid wrapped to the start of a row (a narrow map): the panel opens to the right of it, not off screen. */
+.hex-grid-settings.opens-right .hex-grid-panel {left:0;right:auto;}
 .hex-grid-settings > summary {list-style:none;}
 .hex-grid-settings > summary::-webkit-details-marker {display:none;}
 .hex-grid-settings > summary::before, .hex-grid-settings > summary::after {display:none;content:none;}
