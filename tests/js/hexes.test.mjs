@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {adjacent, center, defaultGrid, fogCovers, gridBounds, hexCovered, hexLabel, inHex, keyAt, keysAlong, remapPoint,
+import {adjacent, center, neighbours, defaultGrid, fogCovers, gridBounds, hexCovered, hexLabel, inHex, keyAt, keysAlong, remapPoint,
   spotInHex} from '../../app/static/src/js/maps/hexes.js';
 import {travelEntries} from '../../app/static/src/js/alpine/components/party-map.js';
 
@@ -105,5 +105,16 @@ test('a quick drag paints every hex it crosses, in order, and none outside the g
     }
     assert.deepEqual(keysAlong(grid, a, a), ['1,4']);
     assert.deepEqual(keysAlong(grid, [-900, -900], [-800, -900]), []);
+  }
+});
+
+test('the hexes next to one are its six neighbours, fewer at the edge', () => {
+  for (const orientation of ['flat', 'pointy']) {
+    const grid = {...defaultGrid(), orientation};
+    const around = neighbours(grid, '5,5');
+    assert.equal(around.length, 6);
+    assert.ok(around.every(key => adjacent(grid, '5,5', key)));
+    assert.equal(neighbours(grid, '0,0').length, 2);  // A corner.
+    assert.deepEqual(neighbours(grid, 'nowhere'), []);
   }
 });

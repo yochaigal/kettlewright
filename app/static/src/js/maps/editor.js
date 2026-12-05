@@ -4,7 +4,7 @@ import {drawingFromScene, emptyDrawing, graphShapes, movedLocations, isManaged, 
   pinShapes, pinHit, pinDiameter, pinTooltip} from './scene.js';
 import {createFogLayer} from './whiteboard_fog.js';
 import {createHexLayer} from './hex_layer.js';
-import {fogCovers, gridBounds, keyAt, keysAlong, traceHexes} from './hexes.js';
+import {center, fogCovers, gridBounds, keyAt, keysAlong, neighbours, parseKey, traceHexes} from './hexes.js';
 import {loadLibraries} from './libraries.js';
 import {fittedViewport, imageViewport, clampToImage, wheelScrollsPage} from './viewport.js';
 import {editorLocale} from './locale.js';
@@ -40,8 +40,11 @@ function syncHexes() {
   }
   if (!hexLayer) hexLayer = createHexLayer({editor: document.getElementById('editor'), getApi: () => api,
     onPaint: paint => send('hex-paint', paint)});
+  // A party's map: the grid shows through the fog, and the hexes the party can go to next are marked.
+  const partyMap = !state.editing && Boolean(state.fog);
   hexLayer.setState({grid: state.graph.hex_grid, dark: Boolean(state.dark), selected: state.selectedHex || '',
-    party: state.party || ''});
+    party: state.party || '', outlines: partyMap && Boolean(state.fog.enabled),
+    reach: partyMap && state.party ? neighbours(state.graph.hex_grid, state.party) : []});
   hexLayer.setTool(state.editing && typeof state.hexTool === 'string' ? state.hexTool : null);
 }
 const orderedScene = (free, managed) => [
@@ -71,6 +74,7 @@ function imageMapLook() {
     : {gridModeEnabled: true};
 }
 
+const HEX_MARGIN = 56;  // Screen pixels kept clear at the top and bottom of a fitted hex map.
 function fitDrawing() {
   if (!api) return;
   const elements = api.getSceneElements();
@@ -80,8 +84,19 @@ function fitDrawing() {
   // A hex map fits its grid and whatever is drawn beyond it.
   let bounds = elements.length ? getCommonBounds(elements) : null;
   if (isHexMap()) {
-    const grid = gridBounds(state.graph.hex_grid);
-    bounds = bounds ? [Math.min(bounds[0], grid[0]), Math.min(bounds[1], grid[1]), Math.max(bounds[2], grid[2]), Math.max(bounds[3], grid[3])] : grid;
+    const grid = gridBounds(state.graph.hex_grid), party = parseKey(state.party || '');
+    if (!state.editing && state.fog && party) {
+      // A party's map opens on the party and the hexes around it, not on a grid that is mostly fog.
+      const [x, y] = center(state.graph.hex_grid, ...party), reach = state.graph.hex_grid.size * 4.5;
+      bounds = [Math.max(grid[0], x - reach), Math.max(grid[1], y - reach), Math.min(grid[2], x + reach), Math.min(grid[3], y + reach)];
+    } else {
+      bounds = bounds ? [Math.min(bounds[0], grid[0]), Math.min(bounds[1], grid[1]), Math.max(bounds[2], grid[2]), Math.max(bounds[3], grid[3])] : grid;
+    }
+    // The drawing tools above and the zoom bar below sit over the map: the hexes fit between them.
+    const view = fittedViewport(bounds, width, Math.max(120, height - 2 * HEX_MARGIN));
+    view.scrollY += HEX_MARGIN / view.zoom.value;
+    api.updateScene({appState: view, captureUpdate: CaptureUpdateAction.NEVER});
+    return;
   }
   api.updateScene({appState: image ? imageViewport(imageBounds(image), width, height)
     : fittedViewport(bounds, width, height),

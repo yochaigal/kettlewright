@@ -79,6 +79,16 @@ export function distance(grid, a, b) {
   const [aq, ar] = axial(grid, ...a), [bq, br] = axial(grid, ...b);
   return (Math.abs(aq - bq) + Math.abs(ar - br) + Math.abs(aq + ar - bq - br)) / 2;
 }
+// The hexes next to one, inside the grid: where the party can go from there.
+export function neighbours(grid, key) {
+  const place = parseKey(key);
+  if (!place) return [];
+  const [col, row] = place, keys = [];
+  for (let c = col - 1; c <= col + 1; c++) for (let r = row - 1; r <= row + 1; r++) {
+    if (inside(grid, c, r) && distance(grid, place, [c, r]) === 1) keys.push(hexKey(c, r));
+  }
+  return keys;
+}
 export function adjacent(grid, a, b) {
   const from = parseKey(a), to = parseKey(b);
   return Boolean(from && to) && distance(grid, from, to) === 1;
@@ -202,7 +212,9 @@ export function paintGrid(ctx, width, height, grid, view, {dark = false, paint =
   const left = -view.scrollX - grid.size, top = -view.scrollY - grid.size;
   const right = left + width / zoom + 2 * grid.size, bottom = top + height / zoom + 2 * grid.size;
   const [c0, r0] = hexAt({...grid, orientation: grid.orientation}, left, top), [c1, r1] = hexAt(grid, right, bottom);
-  const lineWidth = 1 / zoom, legible = grid.size * zoom >= 26;
+  const lineWidth = 1 / zoom, legible = grid.size * zoom >= 26, named = grid.size * zoom >= 14;
+  // A hex's name stays readable when zoomed out: at least 11px on screen, never wider than its hex.
+  const nameSize = Math.min(grid.size * 0.42, Math.max(grid.size * 0.22, 11 / zoom));
   for (let row = Math.max(0, Math.min(r0, r1) - 1); row <= Math.min(grid.rows - 1, Math.max(r0, r1) + 1); row++) {
     for (let col = Math.max(0, Math.min(c0, c1) - 1); col <= Math.min(grid.cols - 1, Math.max(c0, c1) + 1); col++) {
       const key = hexKey(col, row), cell = grid.cells?.[key] || {};
@@ -223,18 +235,26 @@ export function paintGrid(ctx, width, height, grid, view, {dark = false, paint =
         ctx.fillStyle = dark ? '#9a9aa6' : '#6b665a';
         ctx.font = `${grid.size * 0.2}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.fillText(hexLabel(key), x, y - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
-        if (cell.name) {
-          ctx.font = `600 ${grid.size * 0.2}px system-ui, sans-serif`; ctx.textBaseline = 'bottom';
-          ctx.fillStyle = dark ? '#e9ecef' : '#2b2a26';
-          ctx.fillText(cell.name.length > 18 ? `${cell.name.slice(0, 17)}…` : cell.name, x, y + grid.size * 0.8, grid.size * 1.5);
-        }
+      }
+      if (named && cell.name) {
+        // On a halo of the hex's own colour, so it reads over the terrain symbol and the neighbours' lines.
+        const name = cell.name.length > 18 ? `${cell.name.slice(0, 17)}…` : cell.name;
+        ctx.font = `600 ${nameSize}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.lineJoin = 'round'; ctx.lineWidth = 3 / zoom;
+        ctx.strokeStyle = style ? (dark ? style.dark : style.fill) : (dark ? '#1d1d23' : '#fbf9f3');
+        ctx.strokeText(name, x, y + grid.size * 0.82, grid.size * 1.7);
+        ctx.fillStyle = dark ? '#f1f3f5' : '#1f1e1b';
+        ctx.fillText(name, x, y + grid.size * 0.82, grid.size * 1.7);
       }
     }
   }
 }
 
 // Over the drawing (and the fog): the hex under the pointer, the chosen hex and the party.
-export function paintMarks(ctx, width, height, grid, view, {hover = '', selected = '', party = '', dark = false, ratio = 1} = {}) {
+// outlines: the grid's lines, faint, so the hexes under the fog can still be told apart and chosen.
+// reach: the hexes the party can go to next, marked in its colour.
+export function paintMarks(ctx, width, height, grid, view, {hover = '', selected = '', party = '', dark = false, ratio = 1,
+  outlines = false, reach = []} = {}) {
   const zoom = view.zoom.value;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -247,6 +267,26 @@ export function paintMarks(ctx, width, height, grid, view, {hover = '', selected
     ctx.closePath(); ctx.setLineDash(dash.map(n => n / zoom));
     ctx.strokeStyle = color; ctx.lineWidth = widthPx / zoom; ctx.stroke(); ctx.setLineDash([]);
   };
+  if (outlines) {
+    const left = -view.scrollX - grid.size, top = -view.scrollY - grid.size;
+    const [c0, r0] = hexAt(grid, left, top), [c1, r1] = hexAt(grid, left + width / zoom + 2 * grid.size, top + height / zoom + 2 * grid.size);
+    ctx.beginPath();
+    for (let row = Math.max(0, Math.min(r0, r1) - 1); row <= Math.min(grid.rows - 1, Math.max(r0, r1) + 1); row++) {
+      for (let col = Math.max(0, Math.min(c0, c1) - 1); col <= Math.min(grid.cols - 1, Math.max(c0, c1) + 1); col++) {
+        corners(grid, col, row).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+      }
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.lineWidth = 1 / zoom; ctx.stroke();
+  }
+  for (const key of reach) {
+    const place = parseKey(key);
+    if (!place || !inside(grid, ...place) || key === selected) continue;
+    ctx.beginPath();
+    corners(grid, ...place, grid.size * 0.9).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fillStyle = 'rgba(232, 89, 12, 0.16)'; ctx.fill();
+    outline(key, '#e8590c', 2, [6, 4]);
+  }
   if (hover && hover !== selected) outline(hover, dark ? '#ced4da' : '#495057', 2, [6, 4]);
   if (selected) outline(selected, '#e67700', 4);
   const place = parseKey(party);

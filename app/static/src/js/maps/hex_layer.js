@@ -6,7 +6,7 @@ export function createHexLayer({editor, getApi, onPaint}) {
   const under = document.createElement('canvas'), over = document.createElement('canvas');
   under.className = 'hex-grid'; over.className = 'hex-marks';
   for (const canvas of [under, over]) canvas.setAttribute('aria-hidden', 'true');
-  let state = {grid: null, dark: false, selected: '', party: ''}, tool = null, hover = '';
+  let state = {grid: null, dark: false, selected: '', party: '', outlines: false, reach: []}, tool = null, hover = '';
   let painting = null, pan = null, frame = null, host = null;
   function size(canvas, rect, ratio) {
     if (canvas.width !== Math.round(rect.width * ratio) || canvas.height !== Math.round(rect.height * ratio)) {
@@ -31,7 +31,7 @@ export function createHexLayer({editor, getApi, onPaint}) {
     paintGrid(under.getContext('2d'), rect.width, rect.height, state.grid, view,
       {dark: state.dark, ratio, paint: painting?.cells});
     paintMarks(over.getContext('2d'), rect.width, rect.height, state.grid, view,
-      {hover, selected: state.selected, party: state.party, dark: state.dark, ratio});
+      {hover, selected: state.selected, party: state.party, dark: state.dark, ratio, outlines: state.outlines, reach: state.reach});
   }
   function redraw() {if (frame === null) frame = requestAnimationFrame(draw);}
   function scenePoint(event) {

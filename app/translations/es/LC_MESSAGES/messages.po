@@ -53277,8 +53277,11 @@ msgid "Choose an article"
 msgstr "Elige un artículo"
 
 #. Hex map editor: put the chosen article in the hex (#520)
-msgid "Put in this hex"
-msgstr "Poner en este hexágono"
+msgid "Put an article here"
+msgstr "Poner un artículo aquí"
+
+msgid "The party has moved since. Choose a hex next to where it is now."
+msgstr "El grupo se ha movido. Elige un hexágono junto a donde está ahora."
 
 #. Hex map editor: under the article picker (#520)
 msgid "Parties see an article here once it is revealed to them."

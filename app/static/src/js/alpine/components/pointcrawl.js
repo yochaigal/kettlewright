@@ -305,6 +305,7 @@ export default function pointcrawl() {
         category:article.category,is_heart:false,x,y,nested_map_id:null,reveal:false});
       this.hexArticle='';
     },
+    selectHex(key) {this.selectedHex=key;if(key){this.selected='';this.selectedEdge='';}this.syncCanvas();},
     chooseNode(node) {this.selectedHex='';this.selectedEdge='';this.selected=String(node.id);this.openListed(String(node.id));},
     childrenPreview(){return draftPreview({body:'',children:this.graph.children || []});},
     node(id) {return this.graph.nodes.find(node => String(node.id)===String(id));},

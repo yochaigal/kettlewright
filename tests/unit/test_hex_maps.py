@@ -171,6 +171,18 @@ def test_the_party_travels_hex_by_hex(setup):
     assert travel(client, map_id, hex='5,7').status_code in (403, 404)
 
 
+def test_undo_takes_back_the_wardens_stroke_not_the_partys_explored_hexes(setup):
+    app, client = setup
+    map_id = hex_map(app, client)
+    assert fog(client, map_id, {'id': 'cover', 'type': 'hide_all'}).status_code == 200
+    assert fog(client, map_id, {'id': 'warden-1', 'type': 'reveal_hex', 'hexes': ['0,0']}).status_code == 200
+    assert travel(client, map_id, hex='5,5').status_code == 200  # Uncovers 5,5: the party is there.
+    undone = fog(client, map_id, {'id': 'undo-1', 'type': 'undo'}).json['fog']['strokes']
+    assert [(s['hexes'], s.get('travel', False)) for s in undone] == [(['5,5'], True)]
+    # Nothing of the Warden's left: undo changes nothing.
+    assert fog(client, map_id, {'id': 'undo-2', 'type': 'undo'}).json['fog']['strokes'] == undone
+
+
 def test_only_a_hex_map_has_a_party_marker(setup):
     app, client = setup
     map_id, _ = create_map(client, nodes=0, kind='freeform')

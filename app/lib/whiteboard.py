@@ -170,14 +170,17 @@ def fog_operation(current, operation):
         hexes = fog_hexes(operation.get('hexes'))
         if not fog['enabled']:
             abort(400, 'Enable fog before painting.')
-        fog['strokes'].append({'id': op_id, 'type': kind, 'hexes': hexes})
+        fog['strokes'].append({'id': op_id, 'type': kind, 'hexes': hexes, **({'travel': True} if operation.get('travel') is True else {})})
     elif kind in ('hide_all', 'reveal_all'):
         fog.update(enabled=True, base='covered' if kind == 'hide_all' else 'clear', strokes=[])
     elif kind == 'disable':
         fog['enabled'] = False
     elif kind == 'undo':
-        if fog['strokes']:
-            fog['strokes'].pop()
+        # The Warden's last stroke. A hex the party uncovered by entering it (#520) is not one: it stays explored.
+        for index in range(len(fog['strokes']) - 1, -1, -1):
+            if not fog['strokes'][index].get('travel'):
+                del fog['strokes'][index]
+                break
     else:
         abort(400, 'Invalid fog operation.')
     if len(json.dumps(fog)) > 2 * 1024 * 1024:

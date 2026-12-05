@@ -181,7 +181,7 @@ def travel_move(grid, travel, fog, key, *, warden, by):
     at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     travel = {'hex': key, 'log': ([{'hex': key, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT]}
     if fog.get('enabled'):
-        fog, _changed = fog_operation(fog, {'id': uuid4().hex, 'type': 'reveal_hex', 'hexes': [key]})
+        fog, _changed = fog_operation(fog, {'id': uuid4().hex, 'type': 'reveal_hex', 'hexes': [key], 'travel': True})
     return travel, fog
 
 

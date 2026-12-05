@@ -26,7 +26,7 @@
                       'error': _('Could not save. Reload the page and try again.'),
                       'fogChanged': _('The fog changed in another tab; it is up to date now.'),
                       'deletePin': _('Delete this pin and its note? The party will no longer see it.'),
-                      'moved': _('The party moved.'), 'clearLog': _('Clear the travel log? The party stays where it is.')}|tojson|forceescape }}">
+                      'moved': _('The party moved.'), 'moveStale': _('The party has moved since. Choose a hex next to where it is now.'), 'clearLog': _('Clear the travel log? The party stays where it is.')}|tojson|forceescape }}">
   <header class="wiki-header">
     <div>
       <h1>{{ row.title|markdown_inline }}</h1>
@@ -81,13 +81,18 @@
     <span class="map-bar-divider" aria-hidden="true"></span>
     <button type="button" class="map-bar-button" @click="fogAction('hide_all')" title="{{ _('Cover all') }}"><i class="fa-solid fa-cloud" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Cover all') }}</span></button>
     <button type="button" class="map-bar-button" @click="fogAction('reveal_all')" title="{{ _('Reveal all') }}"><i class="fa-solid fa-sun" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Reveal all') }}</span></button>
-    <button type="button" class="map-bar-button" @click="fogAction('undo')" :disabled="!fog?.enabled || !fog?.strokes?.length" title="{{ _('Undo fog stroke') }}" aria-label="{{ _('Undo fog stroke') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+    <button type="button" class="map-bar-button" @click="fogAction('undo')" :disabled="!canUndoFog" title="{{ _('Undo fog stroke') }}" aria-label="{{ _('Undo fog stroke') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
     <button type="button" class="map-bar-button" @click="fogAction('disable')" :disabled="!fog?.enabled" title="{{ _('Turn off fog') }}" aria-label="{{ _('Turn off fog') }}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button>
     <span class="map-bar-spacer"></span>
     <button type="button" class="map-bar-button" @click="toggleCanvasUI('fog'); $nextTick(() => $refs.fogToggle?.focus())" title="{{ _('Hide fog tools') }}" aria-label="{{ _('Hide fog tools') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
   </div>
   {% endif %}
+  <div class="party-map-stage">
   <iframe class="pointcrawl-canvas party-map-frame" x-ref="canvas" data-src="{{ url_for('static', filename='src/js/maps/editor.html') }}" title="{{ _('Map') }}" allowfullscreen></iframe>
+  {# A hex map (#520): a hex the party can go to is chosen; moving is one tap, on the map itself. #}
+  {% if pointcrawl.kind == 'hex' %}<button type="button" class="kw-action hex-move-here" x-show="isHex && canTravel" x-cloak @click="moveParty()" :disabled="saving">
+    <i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }} <span x-text="hexTitle"></span></button>{% endif %}
+  </div>
   </div>
   </div>
   <div class="party-map-below">
@@ -112,7 +117,8 @@
       {# A hex map's chosen hex (#520): its name, terrain and what is in it, unless the fog still hides it from players. #}
       {% if pointcrawl.kind == 'hex' %}<template x-if="isHex && selectedHex"><section class="party-map-detail party-map-hex">
         <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }} <span x-text="hexTitle"></span>
-          <span x-show="hexCell.name" x-text="'· ' + hexCell.name"></span></h2>
+          <span x-show="hexCell.name" x-text="'· ' + hexCell.name"></span>
+          <button type="button" class="hex-close" @click="showHex('')" title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></h2>
         <p x-show="hexHidden" class="wiki-empty">{{ _('Unexplored.') }}</p>
         {% set terrain_names = {'plains': _('Plains'), 'forest': _('Forest'), 'hills': _('Hills'), 'mountains': _('Mountains'),
           'swamp': _('Swamp'), 'water': _('Water'), 'desert': _('Desert'), 'tundra': _('Tundra')} %}
@@ -142,7 +148,7 @@
       <p class="wiki-empty" x-show="!travel?.hex">{% if warden %}{{ _('Click a hex, then Move the party here.') }}{% else %}{{ _('The Warden has not placed the party yet.') }}{% endif %}</p>
       <ol class="travel-log" x-show="travelLog.length">
         <template x-for="move in travelLog.slice(0, 30)" :key="move.key"><li>
-          <button type="button" class="link-button" @click="showHex(move.hex)" x-text="move.label"></button>
+          <button type="button" class="link-button" @click="showHex(move.hex)" x-text="move.name ? `${move.label} · ${move.name}` : move.label"></button>
           <small x-text="[when(move.at), move.by].filter(Boolean).join(' · ')"></small>
         </li></template>
       </ol>

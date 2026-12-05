@@ -183,6 +183,8 @@ export default function partyMap() {
     },
     // ----- A hex map (#520) -----
     get isHex() {return this.graph.kind === 'hex' && Boolean(this.graph.hex_grid);},
+    // Undo takes back the Warden's strokes, not the hexes the party uncovered by entering them.
+    get canUndoFog() {return Boolean(this.fog?.enabled && this.fog.strokes?.some(stroke => !stroke.travel));},
     get hexTitle() {return hexLabel(this.selectedHex);},
     // A hex under the fog shows players nothing of itself: not its name, terrain or what is in it.
     get hexHidden() {return !this.warden && hexCovered(this.fog, this.graph.hex_grid, this.selectedHex);},
@@ -196,7 +198,11 @@ export default function partyMap() {
       if (!this.selectedHex || this.partyHere) return false;
       return this.warden || adjacent(this.graph.hex_grid, this.travel?.hex, this.selectedHex);
     },
-    get travelLog() {return travelEntries(this.travel, this.graph.hex_grid);},
+    // Each move with its hex's name, unless the Warden covered that hex again (players only).
+    get travelLog() {
+      return travelEntries(this.travel, this.graph.hex_grid).map(move => !this.warden && move.name
+        && hexCovered(this.fog, this.graph.hex_grid, move.hex) ? {...move, name: ''} : move);
+    },
     get partyHexLabel() {
       const key = this.travel?.hex;
       if (!key) return '';
@@ -208,6 +214,10 @@ export default function partyMap() {
       this.saving = true;
       try {
         const result = await this.post(this.urls.travel, {hex: this.selectedHex});
+        if (result.status === 403) {  // Someone moved the party a moment ago: show where it is now.
+          this.saving = false; await this.refresh();
+          this.status = this.labels.moveStale || this.labels.error; return;
+        }
         if (!result.ok) throw new Error(result.status);
         this.status = this.labels.moved || ''; this.apply(result.data);
       } catch {this.status = this.labels.error;} finally {this.saving = false;}

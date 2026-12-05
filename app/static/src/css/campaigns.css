@@ -1262,3 +1262,14 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .campaign-wiki .wiki-audience .job-card li {display:list-item;margin:0;padding:0;border:0;gap:0;}
 .campaign-wiki .wiki-audience .job-card li::before, .campaign-wiki .wiki-audience .job-card li::after {display:none;}
 .campaign-wiki .wiki-audience .job-card li > a {font-weight:inherit;color:var(--fg);text-decoration:underline;}
+
+/* A hex map's party (#520): Move the party here, on the map, once a hex it can go to is chosen. */
+.party-map-stage {position:relative;display:flex;flex:1;min-height:0;flex-direction:column;}
+.hex-move-here.kw-action {position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:4;white-space:nowrap;
+  background:var(--fg);color:var(--bg);border-color:var(--fg);box-shadow:0 4px 14px rgb(0 0 0/.25);}
+.map-frame:fullscreen .party-map-stage {flex:1 1 auto;}
+.hex-move-here span {font-variant-numeric:tabular-nums;}
+.map-hex h2, .party-map-hex h2 {display:flex;align-items:center;gap:.35em;}
+.hex-close {margin-left:auto;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;
+  border-radius:4px;background:none;color:inherit;font-size:1rem;cursor:pointer;}
+.hex-close:hover, .hex-close:focus-visible {border-color:currentColor;}
