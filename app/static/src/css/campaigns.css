@@ -1128,6 +1128,50 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-bar .map-bar-show .map-bar-button[aria-pressed="false"] {opacity:.65;}
 .map-bar-show-label {padding:0 .5em 0 .6em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.55;}
 .map-bar-divider {align-self:stretch;width:1px;margin:4px 2px;background:color-mix(in srgb,var(--fg) 18%,var(--bg));}
+/* A hex map (#520): the terrain row (a swatch of each terrain's colour, named beside it where there is room), the grid's
+   settings in a small panel, and the chosen hex beside the map. The swatches match maps/hexes.js TERRAIN_STYLES. */
+.hex-icon {width:1em;height:1em;fill:currentColor;vertical-align:-.125em;}
+.map-bar .hex-swatch {display:inline-block;width:16px;height:14px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  background:var(--swatch,#ccc);box-shadow:inset 0 0 0 1px rgb(0 0 0/.25);}
+.hex-terrain[data-terrain="plains"] {--swatch:#c9de8c;} .hex-terrain[data-terrain="forest"] {--swatch:#5f9e57;}
+.hex-terrain[data-terrain="hills"] {--swatch:#d1b26a;} .hex-terrain[data-terrain="mountains"] {--swatch:#9c9288;}
+.hex-terrain[data-terrain="swamp"] {--swatch:#7f9e7a;} .hex-terrain[data-terrain="water"] {--swatch:#6fb2e0;}
+.hex-terrain[data-terrain="desert"] {--swatch:#ecd08a;} .hex-terrain[data-terrain="tundra"] {--swatch:#d5e2ea;}
+.map-bar .hex-terrain:has(> .map-bar-label) {padding:0 .6em;}
+.map-bar .hex-terrain .sr-only, .map-bar-hex strong .sr-only {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+@media (min-width:601px) {.map-bar .hex-terrain .sr-only {display:none;}}
+@media (max-width:600px) {.map-bar .hex-terrain {padding:0;width:36px;}}
+.hex-grid-settings {position:relative;}
+/* Grid wrapped to the start of a row (a narrow map): the panel opens to the right of it, not off screen. */
+.hex-grid-settings.opens-right .hex-grid-panel {left:0;right:auto;}
+.hex-grid-settings > summary {list-style:none;}
+.hex-grid-settings > summary::-webkit-details-marker {display:none;}
+.hex-grid-settings > summary::before, .hex-grid-settings > summary::after {display:none;content:none;}
+.hex-grid-settings[open] > summary {border-color:var(--fg);background:color-mix(in srgb,var(--fg) 14%,var(--bg));}
+.hex-grid-panel {position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:grid;gap:.6em;width:min(22rem,86vw);padding:.8em;
+  border:1px solid var(--fg);border-radius:4px;background:var(--bg);box-shadow:0 6px 18px rgb(0 0 0/.18);font-weight:400;}
+.hex-grid-panel label {display:grid;gap:.25em;margin:0;}
+.hex-grid-panel input[type=number] {width:6em;}
+.hex-grid-panel .import-hint {margin:0;}
+.hex-grid-panel .kw-switch > label > span {padding:0 .9em;min-height:36px;}
+.map-bar .map-bar-group {display:inline-flex;gap:6px;}
+.hex-icon.is-covered {opacity:.5;}
+.hex-terrain-name {display:flex;align-items:center;gap:.4em;margin:.3em 0;}
+.hex-terrain-name .hex-swatch {display:inline-block;width:16px;height:14px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:var(--swatch,#ccc);}
+.hex-terrain-name[data-terrain="plains"] {--swatch:#c9de8c;} .hex-terrain-name[data-terrain="forest"] {--swatch:#5f9e57;}
+.hex-terrain-name[data-terrain="hills"] {--swatch:#d1b26a;} .hex-terrain-name[data-terrain="mountains"] {--swatch:#9c9288;}
+.hex-terrain-name[data-terrain="swamp"] {--swatch:#7f9e7a;} .hex-terrain-name[data-terrain="water"] {--swatch:#6fb2e0;}
+.hex-terrain-name[data-terrain="desert"] {--swatch:#ecd08a;} .hex-terrain-name[data-terrain="tundra"] {--swatch:#d5e2ea;}
+.party-map-travel .link-button {min-height:0;height:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;cursor:pointer;}
+.travel-log {margin:.3em 0 .8em;padding-left:1.4em;max-height:16em;overflow-y:auto;}
+.travel-log li {margin:.15em 0;}
+.travel-log small {margin-left:.5em;opacity:.65;}
+.map-hex {margin-bottom:1em;padding-bottom:1em;border-bottom:1px solid color-mix(in srgb,var(--fg) 18%,var(--bg));}
+.map-hex label {display:grid;gap:.25em;margin:.5em 0;}
+.map-hex h3 {margin:.8em 0 .3em;font-size:1em;}
+.map-hex-items {margin:0 0 .5em;padding-left:1.2em;}
+.map-hex-items .link-button {min-height:0;height:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;cursor:pointer;}
+.map-hex-link {margin-top:.6em;}
 @media (max-width:900px) {.map-bar-show-label {display:none;} .map-bar .map-bar-show .map-bar-label {display:none;} .map-bar .map-bar-show .map-bar-button:has(> .map-bar-label) {width:36px;padding:0;}}
 
 /* Jobs (#465): West Marches missions. The board (campaign lobby) and a party's Jobs tab: islands of minimal cards
@@ -1218,3 +1262,14 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .campaign-wiki .wiki-audience .job-card li {display:list-item;margin:0;padding:0;border:0;gap:0;}
 .campaign-wiki .wiki-audience .job-card li::before, .campaign-wiki .wiki-audience .job-card li::after {display:none;}
 .campaign-wiki .wiki-audience .job-card li > a {font-weight:inherit;color:var(--fg);text-decoration:underline;}
+
+/* A hex map's party (#520): Move the party here, on the map, once a hex it can go to is chosen. */
+.party-map-stage {position:relative;display:flex;flex:1;min-height:0;flex-direction:column;}
+.hex-move-here.kw-action {position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:4;white-space:nowrap;
+  background:var(--fg);color:var(--bg);border-color:var(--fg);box-shadow:0 4px 14px rgb(0 0 0/.25);}
+.map-frame:fullscreen .party-map-stage {flex:1 1 auto;}
+.hex-move-here span {font-variant-numeric:tabular-nums;}
+.map-hex h2, .party-map-hex h2 {display:flex;align-items:center;gap:.35em;}
+.hex-close {margin-left:auto;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;
+  border-radius:4px;background:none;color:inherit;font-size:1rem;cursor:pointer;}
+.hex-close:hover, .hex-close:focus-visible {border-color:currentColor;}

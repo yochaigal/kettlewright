@@ -113,6 +113,7 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
             nodes = {node.id: f'point-{i:04d}' for i, node in enumerate(
                 sorted(pointcrawl.nodes, key=lambda node: node.id), 1) if node.entry_id in ids}
             return {'article_id': ids[entry.id], 'kind': pointcrawl.kind, 'drawing': pointcrawl.drawing,
+                **({'hex_grid': pointcrawl.hex_grid} if pointcrawl.kind == 'hex' else {}),
                 'nodes': [{'id': nodes[node.id], 'article_id': ids[node.entry_id], 'number': node.number,
                            'x': node.x, 'y': node.y, 'geometry': node.geometry,
                            'nested_map': canvases.get(node.nested_map_id)}

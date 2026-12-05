@@ -10,16 +10,17 @@ from app.socket_events import party_recipient_ids
 from app.lib.map_drawing import EMPTY_DRAWING, validate_drawing, validate_node_geometry
 from app.lib.rich_content import normalize_content, render_content, RICH_PREFIX
 from app.lib.article_references import private_reference_urls, reference_urls
-
-from app.lib.content_types import CATEGORIES, POINT_TYPES, ARTICLE_MAP_KINDS, legacy_point_type, accepts_article_parent
+from app.lib.hexes import default_grid, remap, validate_grid
+from app.lib.content_types import CATEGORIES, HEX_ARTICLE_TYPES, POINT_TYPES, ARTICLE_MAP_KINDS, legacy_point_type, accepts_article_parent
 PATH_TYPES = ('standard', 'hidden', 'conditional')
 # An image map (#506) is a picture with pins: its drawing is one locked image (maps/editor.js).
-MAP_KINDS = ('realm', 'dungeon', 'forest', 'freeform', 'image')
+# A hex map (#520) is a drawing over a grid of hexes painted with terrain (app/lib/hexes.py).
+MAP_KINDS = ('realm', 'dungeon', 'forest', 'freeform', 'image', 'hex')
 
 
 def article_map_kind(kind):
-    """The map kind an article's type gives: an image map is a freeform map with a picture."""
-    return 'freeform' if kind == 'image' else kind
+    """The map kind an article's type gives: image and hex maps are freeform maps with a picture or a grid."""
+    return 'freeform' if kind in ('image', 'hex') else kind
 
 
 def owned(model, object_id):
@@ -347,6 +348,8 @@ def map_projection(pointcrawl, party_id=None):
     # A party that was shown the map sees its current drawing (there are no drawing snapshots).
     result['drawing'] = pointcrawl.drawing or EMPTY_DRAWING
     result['pin_size'] = PIN_SIZES.get(pointcrawl.pin_size, PIN_SIZES['medium'])  # Everyone sees the Warden's choice.
+    if pointcrawl.kind == 'hex':  # Its grid and terrain (#520), like its drawing: what the fog covers is only hidden.
+        result['hex_grid'] = pointcrawl.hex_grid or default_grid()
     if known is None:
         result.update(version=pointcrawl.version, kind=pointcrawl.kind)
         result['has_contents'] = bool(pointcrawl.entry.children or pointcrawl.nodes or pointcrawl.edges
@@ -413,6 +416,8 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
     check_version(pointcrawl, data.get('version'))
     if 'drawing' in data:
         pointcrawl.drawing = validate_drawing(data['drawing'])
+    if pointcrawl.kind == 'hex' and 'hex_grid' in data:
+        save_hex_grid(pointcrawl, data['hex_grid'])
     nodes, edges = data.get('nodes'), data.get('edges')
     if not isinstance(nodes, list) or not isinstance(edges, list) or len(nodes) > 200 or len(edges) > 800:
         abort(400, 'A map supports up to 200 locations and 800 paths.')
@@ -427,7 +432,7 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
         check_version(entry, item.get('entry_version'))
         entry.title = text_value(item.get('title', ''), 200, True)
         entry.body = content_value(item.get('body', ''))
-        if entry.category != 'path':
+        if entry.category != 'path' and entry.category in POINT_TYPES:  # A hex's NPC or rumour keeps its type (#520).
             category = point_category(item, entry.category)
             if entry.pointcrawl and ARTICLE_MAP_KINDS.get(category) != article_map_kind(entry.pointcrawl.kind):
                 abort(400, 'Keep the map type for this article.')
@@ -449,7 +454,9 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
         if key.startswith('new-'):
             if item.get('entry_id'):
                 entry = owned(ContentEntry, integer(item['entry_id']))
-                if entry.category not in POINT_TYPES | {'location'} or entry.campaign_id != pointcrawl.entry.campaign_id:
+                # A hex holds any article of the campaign (#520): a place, an encounter, a rumour.
+                linkable = POINT_TYPES | {'location'} | (HEX_ARTICLE_TYPES if pointcrawl.kind == 'hex' else set())
+                if entry.category not in linkable or entry.campaign_id != pointcrawl.entry.campaign_id:
                     abort(400, 'Choose a location from this campaign.')
             else:
                 entry = ContentEntry(owner_id=current_user.id, campaign_id=pointcrawl.entry.campaign_id,
@@ -569,6 +576,18 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
         if own_map and not node.nested_map:
             node.nested_map = own_map
     pointcrawl.version += 1
+
+
+def save_hex_grid(pointcrawl, value):
+    """A hex map's grid (#520). When its hexes change size or orientation, the parties' pins stay in their hexes.
+
+    The map's own pins come in the saved graph, already moved by the editor. The caller saves the rest."""
+    grid = validate_grid(value)
+    old = pointcrawl.hex_grid or default_grid()
+    if (old['size'], old['orientation']) != (grid['size'], grid['orientation']):
+        for pin in pointcrawl.pins:
+            pin.x, pin.y = remap(old, grid, pin.x, pin.y)
+    pointcrawl.hex_grid = grid
 
 
 def point_category(item, fallback='custom'):

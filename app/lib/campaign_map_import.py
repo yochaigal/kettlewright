@@ -6,8 +6,9 @@ from pathlib import PurePosixPath
 from werkzeug.exceptions import HTTPException
 
 from app.lib.campaigns import coordinate
-from app.lib.content_types import ARTICLE_MAP_KINDS, POINT_TYPES
+from app.lib.content_types import ARTICLE_MAP_KINDS, HEX_ARTICLE_TYPES, POINT_TYPES
 from app.lib.map_drawing import validate_drawing, validate_node_geometry
+from app.lib.hexes import default_grid, validate_grid
 
 
 def read_json(text, name):
@@ -127,6 +128,11 @@ def prepare_maps(payload, files):
         if scene:
             warnings.append(f'{name}: imported as an editable drawing; shapes do not automatically become article points or paths. Obsidian links and canvas settings are not imported.')
         row['map'] = {'file': name, 'kind': kind, 'drawing': clean_drawing, 'nodes': [], 'edges': []}
+        if kind == 'hex':  # A hex map's grid and terrain (#520).
+            try:
+                row['map']['hex_grid'] = validate_grid(raw.get('hex_grid') or default_grid())
+            except HTTPException as exc:
+                raise ValueError(f'{name}: {exc.description}') from exc
         used.add(name)
 
     used_path_articles = set()
@@ -149,7 +155,8 @@ def prepare_maps(payload, files):
             target = article(item.get('article_id'))
             same_campaign(i, target)
             target_category = rows[target]['kind'] if rows[target]['category'] == 'map' and rows[target]['kind'] != 'freeform' else rows[target]['category']
-            if target in entries or target_category not in POINT_TYPES | {'location'}:
+            linkable = POINT_TYPES | {'location'} | (HEX_ARTICLE_TYPES if graph['kind'] == 'hex' else set())
+            if target in entries or target_category not in linkable:
                 raise ValueError(f'{name}: each point must refer to a unique point article.')
             nested = item.get('nested_map')
             nested = article(nested) if nested is not None else None

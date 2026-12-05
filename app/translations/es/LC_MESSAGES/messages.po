@@ -53195,3 +53195,166 @@ msgstr "Gato: PG 4, FUE 4, DES 15, VOL 16, garras (d4)."
 #. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
 msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
 msgstr "Pájaro: PG 2, FUE 3, DES 14, VOL 12, pico (d4)."
+
+#. Map kind in the campaign wiki's Maps list (#520)
+msgid "Hex map"
+msgstr "Mapa hexagonal"
+
+#. New map: the Hex choice; a hex map: the chosen hex's heading, before its number (#520)
+msgid "Hex"
+msgstr "Hexágono"
+
+#. New map: what a hex map is (#520)
+msgid "A hex map is a grid of hexes for a hexcrawl. Paint them with terrain, name them, put pins and articles in them, and draw on top. Each party explores it hex by hex under its own fog, with a marker for where it is."
+msgstr "Un mapa hexagonal es una cuadrícula de hexágonos para una exploración hexagonal. Píntalos con terreno, ponles nombre, coloca en ellos marcadores y artículos, y dibuja encima. Cada grupo lo explora hexágono a hexágono bajo su propia niebla, con una ficha que muestra dónde está."
+
+#. Hex map editor: the toolbar row of hex tools (#520)
+msgid "Hexes"
+msgstr "Hexágonos"
+
+#. Hex map editor: the terrain brushes' label (#520)
+msgid "Paint terrain"
+msgstr "Pintar terreno"
+
+#. Hex map editor: a terrain (#520)
+msgid "Swamp"
+msgstr "Pantano"
+
+#. Hex map editor: a terrain (#520)
+msgid "Desert"
+msgstr "Desierto"
+
+#. Hex map editor: the eraser's tooltip (#520)
+msgid "Clear terrain"
+msgstr "Borrar terreno"
+
+#. Hex map editor: the grid settings button (#520)
+msgid "Grid"
+msgstr "Cuadrícula"
+
+#. Hex map editor: grid settings (#520)
+msgid "Columns"
+msgstr "Columnas"
+
+#. Hex map editor: grid settings (#520)
+msgid "Rows"
+msgstr "Filas"
+
+#. Hex map editor: grid settings (#520)
+msgid "Hex size"
+msgstr "Tamaño del hexágono"
+
+#. Hex map editor: grid settings, hexes with a flat side on top (#520)
+msgid "Flat top"
+msgstr "Lado plano arriba"
+
+#. Hex map editor: grid settings, hexes with a corner on top (#520)
+msgid "Pointy top"
+msgstr "Vértice arriba"
+
+#. Hex map editor: grid settings (#520)
+msgid "Pins stay in their hexes when the size or shape changes. The drawing stays where it is."
+msgstr "Las marcadores se quedan en sus hexágonos al cambiar el tamaño o la forma. El dibujo se queda donde está."
+
+#. Hex map editor: the hint beside the map before a hex is chosen (#520)
+msgid "Choose a terrain and drag across hexes to paint them. Click a hex to name it or put a pin or an article in it."
+msgstr "Elige un terreno y arrastra sobre los hexágonos para pintarlos. Haz clic en un hexágono para ponerle nombre o colocar en él una marcador o un artículo."
+
+#. Hex map editor: the pins and articles in the chosen hex (#520)
+msgid "In this hex"
+msgstr "En este hexágono"
+
+#. Hex map editor: a hex with nothing in it (#520)
+msgid "Nothing yet."
+msgstr "Nada todavía."
+
+#. Hex map: add a pin in the chosen hex (#520)
+msgid "Add pin here"
+msgstr "Añadir marcador aquí"
+
+#. Hex map editor: the article picker's first option (#520)
+msgid "Choose an article"
+msgstr "Elige un artículo"
+
+#. Hex map editor: put the chosen article in the hex (#520)
+msgid "Put an article here"
+msgstr "Poner un artículo aquí"
+
+msgid "The party has moved since. Choose a hex next to where it is now."
+msgstr "El grupo se ha movido. Elige un hexágono junto a donde está ahora."
+
+#. Hex map editor: under the article picker (#520)
+msgid "Parties see an article here once it is revealed to them."
+msgstr "Los grupos ven aquí un artículo cuando se les revela."
+
+#. Party map, fog tools: whole hexes (#520)
+msgid "Reveal hexes"
+msgstr "Revelar hexágonos"
+
+#. Party map, fog tools: whole hexes (#520)
+msgid "Cover hexes"
+msgstr "Cubrir hexágonos"
+
+#. Party map, fog tools: tooltip (#520)
+msgid "Tap or drag across hexes to reveal them"
+msgstr "Toca o arrastra sobre los hexágonos para revelarlos"
+
+#. Party map, fog tools: tooltip (#520)
+msgid "Tap or drag across hexes to cover them"
+msgstr "Toca o arrastra sobre los hexágonos para cubrirlos"
+
+#. Party map: a hex the party has not explored, to players (#520)
+msgid "Unexplored."
+msgstr "Sin explorar."
+
+#. Party map, the Warden: the chosen hex under this party's fog (#520)
+msgid "Covered for this party."
+msgstr "Cubierto para este grupo."
+
+#. Party map, the Warden: the chosen hex uncovered for this party (#520)
+msgid "Revealed to this party."
+msgstr "Revelado a este grupo."
+
+#. Party map: move the party's marker to the chosen hex (#520)
+msgid "Move the party here"
+msgstr "Mover el grupo aquí"
+
+#. Party map: the party's marker is in the chosen hex (#520)
+msgid "The party is here"
+msgstr "El grupo está aquí"
+
+#. Party map, the Warden: uncover the chosen hex (#520)
+msgid "Reveal hex"
+msgstr "Revelar hexágono"
+
+#. Party map, the Warden: cover the chosen hex (#520)
+msgid "Cover hex"
+msgstr "Cubrir hexágono"
+
+#. Party map, players: before the Warden placed the party (#520)
+msgid "The Warden places the party on the map; then you move it one hex at a time."
+msgstr "El Guardián coloca al grupo en el mapa; después lo mueves hexágono a hexágono."
+
+#. Party map, Travel: before the hex number (#520)
+msgid "The party is in hex"
+msgstr "El grupo está en el hexágono"
+
+#. Party map, Travel, the Warden: no place yet (#520)
+msgid "Click a hex, then Move the party here."
+msgstr "Haz clic en un hexágono y luego en Mover el grupo aquí."
+
+#. Party map, Travel, players: no place yet (#520)
+msgid "The Warden has not placed the party yet."
+msgstr "El Guardián aún no ha colocado al grupo."
+
+#. Party map, Travel, the Warden: empty the travel log (#520)
+msgid "Clear log"
+msgstr "Borrar registro"
+
+#. Party map: after moving the party (#520)
+msgid "The party moved."
+msgstr "El grupo se ha movido."
+
+#. Party map: confirm clearing the travel log (#520)
+msgid "Clear the travel log? The party stays where it is."
+msgstr "¿Borrar el registro de viaje? El grupo se queda donde está."

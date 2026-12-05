@@ -525,7 +525,8 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
         graph = row.get('map')
         if graph or row['category'] == 'map':
             db.session.add(PointcrawlMap(entry=entry, kind=graph['kind'] if graph else row['kind'],
-                                         drawing=graph['drawing'] if graph else None))
+                                         drawing=graph['drawing'] if graph else None,
+                                         hex_grid=graph.get('hex_grid') if graph else None))
             if row['kind'] in ('realm', 'dungeon', 'forest'):
                 entry.category = row['kind']
             elif row['category'] == 'map':

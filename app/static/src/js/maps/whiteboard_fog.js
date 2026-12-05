@@ -20,7 +20,9 @@ export const FOG_COLOR = '#171923', WARDEN_DARK_FOG_COLOR = '#c3c6d4';
 export const fogColor = ({seeThrough, dark}) => seeThrough && dark ? WARDEN_DARK_FOG_COLOR : FOG_COLOR;
 
 // Paint an opaque logical mask first, then apply role opacity to the whole layer.
-export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_COLOR) {
+// hexes (a hex map's, #520): {trace(ctx, keys)} draws whole hexes uncovered or covered with reveal_hex and cover_hex;
+// without it (the whiteboard) those strokes are skipped. It is passed in: this module imports nothing.
+export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_COLOR, hexes = null) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
   if (!fog.enabled) return;
@@ -32,6 +34,13 @@ export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_
   ctx.setTransform(ratio * zoom, 0, 0, ratio * zoom, state.scrollX * zoom * ratio, state.scrollY * zoom * ratio);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const stroke of fog.strokes) {
+    if (stroke.type === 'reveal_hex' || stroke.type === 'cover_hex') {
+      if (!hexes) continue;
+      ctx.globalCompositeOperation = stroke.type === 'reveal_hex' ? 'destination-out' : 'source-over';
+      hexes.trace(ctx, stroke.hexes || []);
+      ctx.fill();
+      continue;
+    }
     ctx.globalCompositeOperation = stroke.type === 'reveal' ? 'destination-out' : 'source-over';
     ctx.lineWidth = stroke.radius * 2;
     ctx.beginPath();
@@ -44,7 +53,8 @@ export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_
   ctx.globalCompositeOperation = 'source-over';
 }
 
-export function createFogLayer({editor, getApi, warden, onOperation}) {
+// getHexes (a hex map, #520): {trace, keyAt(x, y)}. Its tools reveal_hex and cover_hex take whole hexes, a drag at a time.
+export function createFogLayer({editor, getApi, warden, onOperation, getHexes = () => null}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'whiteboard-fog';
   canvas.setAttribute('aria-hidden', 'true');
@@ -71,13 +81,26 @@ export function createFogLayer({editor, getApi, warden, onOperation}) {
     const state = getApi().getAppState();
     paintFog(canvas.getContext('2d'), rect.width, rect.height,
       active ? {...fog, strokes: [...fog.strokes, active]} : fog, state, ratio,
-      fogColor({seeThrough, dark: state.theme === 'dark'}));
+      fogColor({seeThrough, dark: state.theme === 'dark'}), getHexes());
+    cursor.style.borderRadius = hexTool() ? '0' : '50%';
   }
   function redraw() {if (frame === null) frame = requestAnimationFrame(draw);}
   function point(event) {return fogPoint(event.clientX, event.clientY, host.getBoundingClientRect(), getApi().getAppState());}
+  const hexTool = () => tool === 'reveal_hex' || tool === 'cover_hex';
+  // The hexes under the pointer since the last event (all of them on a quick drag), each added once.
+  function addHex(event) {
+    const hexes = getHexes(), next = point(event);
+    if (!hexes) return;
+    const keys = hexes.along ? hexes.along(active.last || next, next) : [hexes.keyAt(...next)];
+    for (const key of keys) if (key && !active.hexes.includes(key)) active.hexes.push(key);
+    active.last = next;
+  }
   function end(event) {
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    if (active) {const stroke = active; active = null; onOperation(stroke);}
+    if (active) {
+      const {last, ...stroke} = active; active = null;  // last is the drag's place, not part of the operation.
+      if (!stroke.hexes || stroke.hexes.length) onOperation(stroke);
+    }
     pan = null; redraw();
   }
   canvas.addEventListener('pointerdown', event => {
@@ -86,19 +109,25 @@ export function createFogLayer({editor, getApi, warden, onOperation}) {
     event.preventDefault(); event.stopPropagation();
     canvas.setPointerCapture(event.pointerId);
     if (event.button === 1 || space) pan = [event.clientX, event.clientY];
+    else if (hexTool()) {
+      if (!getHexes()) return;
+      active = {id: crypto.randomUUID(), type: tool, hexes: []}; addHex(event);
+    }
     else active = {id: crypto.randomUUID(), type: tool, radius, points: [point(event)]};
     redraw();
   });
   canvas.addEventListener('pointermove', event => {
     if (!host || !getApi()) return;
     const state = getApi().getAppState(), rect = host.getBoundingClientRect();
-    const size = radius * state.zoom.value * 2;
+    const size = hexTool() ? 10 : radius * state.zoom.value * 2;
     Object.assign(cursor.style, {display: tool && !preview ? 'block' : 'none', width: `${size}px`, height: `${size}px`,
       left: `${event.clientX - rect.left}px`, top: `${event.clientY - rect.top}px`});
     if (pan) {
       getApi().updateScene({appState: {scrollX: state.scrollX + (event.clientX-pan[0])/state.zoom.value,
         scrollY: state.scrollY + (event.clientY-pan[1])/state.zoom.value}});
       pan = [event.clientX, event.clientY];
+    } else if (active?.hexes) {
+      if (active.hexes.length < 1600) addHex(event);
     } else if (active && active.points.length < 5000) {
       const next = point(event), last = active.points.at(-1);
       if (Math.hypot(next[0]-last[0], next[1]-last[1]) > Math.max(1, radius/8)) active.points.push(next);
