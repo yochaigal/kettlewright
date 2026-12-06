@@ -13,9 +13,11 @@
 <legend class="sr-only">{{ _('Kind of map') }}</legend>
 <label><input type="radio" name="map_choice" value="freeform" x-model="kind"><span><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> {{ _('Drawing') }}</span></label>
 <label><input type="radio" name="map_choice" value="image" x-model="kind"><span><i class="fa-solid fa-image" aria-hidden="true"></i> {{ _('Image') }}</span></label>
+<label><input type="radio" name="map_choice" value="hex" x-model="kind"><span><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }}</span></label>
 </fieldset>
 {% endif %}
-<p class="import-hint" x-show="kind !== 'image'">{{ _('A map is a drawing with pins, private until you reveal it to a party. Draw on it, add images, then add pins with notes.') }}</p>
+<p class="import-hint" x-show="kind !== 'image' && kind !== 'hex'">{{ _('A map is a drawing with pins, private until you reveal it to a party. Draw on it, add images, then add pins with notes.') }}</p>
+<p class="import-hint" x-show="kind === 'hex'" x-cloak>{{ _('A hex map is a grid of hexes for a hexcrawl. Paint them with terrain, name them, put pins and articles in them, and draw on top. Each party explores it hex by hex under its own fog, with a marker for where it is.') }}</p>
 <p class="import-hint" x-show="kind === 'image'" x-cloak>{{ _('An image map is a picture you already have (a scan, an export from a map tool, an adventure’s map). The party sees the picture alone. Choose image, then add pins with notes; fog and reveals work as on any map.') }}</p>
 {{ token() }}
 <input type="hidden" name="kind" :value="kind" value="{{ kind if generator else 'freeform' }}">

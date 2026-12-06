@@ -8,6 +8,9 @@
   <style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}
   /* Party map fog (the whiteboard's layer). */
   .excalidraw canvas.whiteboard-fog{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;cursor:crosshair;filter:none!important}
+  /* A hex map (#520): its hexes under the drawing, and the hex marks and the party over it and over the fog. */
+  .excalidraw canvas.hex-grid{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;filter:none!important}
+  .excalidraw canvas.hex-marks{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;cursor:crosshair;filter:none!important}
   .fog-brush-cursor{display:none;position:absolute;z-index:3;pointer-events:none;border-radius:50%;border:1px solid white;box-shadow:0 0 0 1px #171923;transform:translate(-50%,-50%);box-sizing:border-box}
   /* A pin's title on hover (#494). */
   .pin-tooltip{position:fixed;z-index:10;max-width:16rem;padding:.3rem .55rem;border-radius:6px;pointer-events:none;

@@ -93,6 +93,12 @@ def source_snapshot(pointcrawl):
                 'fillStyle': 'solid', 'strokeWidth': 2, 'strokeStyle': 'solid',
                 'roughness': 0, 'opacity': 100, 'groupIds': [], 'seed': 1, 'version': 1,
                 'versionNonce': 1, 'isDeleted': False, 'locked': False, **values}
+    if pointcrawl.kind == 'hex':
+        # A hex map's grid is the board's background (#520): locked hexes under the drawing, in their terrain.
+        from app.lib.hexes import default_grid, snapshot_shapes
+        room = 2000 - len(elements) - 3 * len(nodes) - len(pointcrawl.edges)
+        elements[:0] = [shape(item.pop('id'), item.pop('type'), item.pop('x'), item.pop('y'), **item)
+                        for item in snapshot_shapes(pointcrawl.hex_grid or default_grid(), room)]
     for edge in sorted(pointcrawl.edges, key=lambda edge: edge.id):
         a, b = nodes.get(edge.source_id), nodes.get(edge.target_id)
         if a is None or b is None:
@@ -158,13 +164,23 @@ def fog_operation(current, operation):
         if not fog['enabled']:
             abort(400, 'Enable fog before painting.')
         fog['strokes'].append({'id': op_id, 'type': kind, 'radius': radius, 'points': points})
+    elif kind in ('reveal_hex', 'cover_hex'):
+        # A hex map (#520): whole hexes, uncovered or covered in their turn with the brush strokes.
+        from app.lib.hexes import fog_hexes
+        hexes = fog_hexes(operation.get('hexes'))
+        if not fog['enabled']:
+            abort(400, 'Enable fog before painting.')
+        fog['strokes'].append({'id': op_id, 'type': kind, 'hexes': hexes, **({'travel': True} if operation.get('travel') is True else {})})
     elif kind in ('hide_all', 'reveal_all'):
         fog.update(enabled=True, base='covered' if kind == 'hide_all' else 'clear', strokes=[])
     elif kind == 'disable':
         fog['enabled'] = False
     elif kind == 'undo':
-        if fog['strokes']:
-            fog['strokes'].pop()
+        # The Warden's last stroke. A hex the party uncovered by entering it (#520) is not one: it stays explored.
+        for index in range(len(fog['strokes']) - 1, -1, -1):
+            if not fog['strokes'][index].get('travel'):
+                del fog['strokes'][index]
+                break
     else:
         abort(400, 'Invalid fog operation.')
     if len(json.dumps(fog)) > 2 * 1024 * 1024:
