@@ -53440,3 +53440,23 @@ msgstr "Quitar la versión para los jugadores"
 #. Image map editor: the players' version, shown by a party's fog (#519)
 msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
 msgstr "El mismo mapa para los jugadores, sin tus secretos. Donde la niebla de un grupo cubre, ven esta versión; al descubrir se ve la tuya."
+
+#. Campaign page: Adventure Library button and dialog title (was Create New Adventure)
+msgid "New adventure"
+msgstr "Nueva aventura"
+
+#. Campaigns list: a campaign card's count of its adventures ("2 adventures")
+msgid "adventures"
+msgstr "aventuras"
+
+#. Characters page: empty state, first line
+msgid "No characters yet. Create one, or import a character from a file."
+msgstr "Aún no hay personajes. Crea uno o importa un personaje desde un archivo."
+
+#. Characters page: empty state, second line
+msgid "Have a join code from your Warden? Enter it when you create your character."
+msgstr "¿Tienes un código de acceso de tu Guardián? Escríbelo al crear tu personaje."
+
+#. Campaigns list: empty state
+msgid "No campaigns yet. A campaign holds your parties, adventures and World Map: start one with New campaign."
+msgstr "Aún no hay campañas. Una campaña reúne tus grupos, aventuras y Mapa del mundo: empieza una con Nueva campaña."

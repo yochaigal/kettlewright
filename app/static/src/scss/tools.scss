@@ -179,8 +179,10 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
 .tools-sheet .tools-roll {
   flex: 1 0 auto;
   padding: .3rem 1.6rem;
-  background: var(--fg);
-  color: var(--bg);
+  // Outlined: nine solid buttons in a row gave the page no hierarchy. It fills on hover, as a primary would.
+  background: transparent;
+  color: var(--fg);
+  &:hover:not(:disabled), &:focus-visible { background: var(--fg); color: var(--bg); }
   &:active:not(:disabled) { background: transparent; color: var(--fg); }
 }
 .tools-sheet .tools-browse {

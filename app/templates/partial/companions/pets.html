@@ -3,6 +3,6 @@
   <h3>{{_('Pets')}}</h3>
   {{ cards(character.pets, companion_cards_editable|default(true)) }}
   {% if can_manage_pets(character) %}
-  <a class="button" href="{{ url_for('companions.add_pet', character_id=character.id) }}">{{_('Add pet')}}</a>
+  <a class="button" href="{{ url_for('companions.add_pet', character_id=character.id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{_('Add pet')}}</a>
   {% endif %}
 </section>

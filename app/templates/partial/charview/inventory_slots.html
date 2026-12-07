@@ -159,11 +159,11 @@
     <button type="button" class="button smaller-font"
       hx-get="{{ url_for('ground.drop', character_id=character.id, kind='container', object_id=container.id) }}" hx-target="#modal-anchor">{{ _('Drop container') }}</button>
     {% endif %}
-    {% if rules.inventory.free_tags %}<button type="button" class="button smaller-font" hx-get="{{edit_base}}/item-edit/None?mode=create&container={{container.id}}&petty=1" hx-target="#modal-anchor">+ {{ _('Petty item') if free_tag == 'petty' else free_label }}</button>{% endif %}
+    {% if rules.inventory.free_tags %}<button type="button" class="button smaller-font" hx-get="{{edit_base}}/item-edit/None?mode=create&container={{container.id}}&petty=1" hx-target="#modal-anchor"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Petty item') if free_tag == 'petty' else free_label }}</button>{% endif %}
     {% if rules.fatigue %}<button type="button" class="button smaller-font" hx-post="{{edit_base}}/{{container.id}}/fatigue"
-      hx-target="#inventory-container" {% if layout.used >= layout.capacity %}disabled{% endif %}>+ {{_(rules.fatigue)}}</button>{% endif %}
+      hx-target="#inventory-container" {% if layout.used >= layout.capacity %}disabled{% endif %}><i class="fa-solid fa-plus" aria-hidden="true"></i> {{_(rules.fatigue)}}</button>{% endif %}
     <button type="button" class="button smaller-font" hx-get="{{edit_base}}/container-edit/{{container.id}}?mode=create"
-      hx-target="#modal-anchor">+ {{_('Container')}}</button>
+      hx-target="#modal-anchor"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{_('Container')}}</button>
   </div>
   {% endif %}
   <p class="slot-status" role="status" aria-live="polite"></p>

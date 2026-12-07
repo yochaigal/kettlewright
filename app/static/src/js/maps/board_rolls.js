@@ -28,7 +28,9 @@ export function createBoardRolls({config, getApi, updates, canRoll, isPlayerPrev
   // Hide (Discord feedback; it was Minimize, #385): × hides the roller, Dice in the top bar shows it again.
   // Rolls still show on the board while it is hidden (board-roll-osd).
   const hiding = hideablePanel({panel, hide: document.getElementById('board-roll-hide'), toggle: document.getElementById('board-dice-toggle'),
-    key: 'board-rolls-hidden', legacy: 'board-rolls-minimized', storage: () => localStorage});
+    key: 'board-rolls-hidden', legacy: 'board-rolls-minimized', storage: () => localStorage,
+    // On a phone the roller covered a third of the board: it starts hidden there; Dice in the top bar opens it.
+    hiddenByDefault: Boolean(globalThis.matchMedia?.('(max-width: 768px)')?.matches)});
 
   // 3D dice on the whiteboard only (#436): dice3d keeps this page's choice apart from the site-wide one.
   const show3d = () => {if (toggle3d) toggle3d.setAttribute('aria-pressed', String(dice3d.isEnabled()));};

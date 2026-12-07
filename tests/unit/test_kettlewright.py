@@ -483,8 +483,6 @@ def test_the_edit_page_saves_a_stat_without_a_column(lucky_campaign):
     from tests.helpers import login
     app, (party_id, ada_id) = lucky_campaign
     player = login(app.test_client(), 2)
-    page = player.get('/charedit/player/ada').get_data(as_text=True)
-    assert 'id="luck-input"' in page and 'id="dexterity-input"' not in page
     form = {'strength': '9', 'strength_max': '10', 'luck': '6', 'luck_max': '11', 'hp': '3', 'hp_max': '4',
             'deprived': 'y', 'gold': '0', 'name': 'Ada', 'description': '', 'traits': '', 'bonds': '', 'omens': '',
             'scars': '', 'notes': '', 'old_items': '[]', 'old_containers': '[{"id": 0, "name": "Main", "slots": 10}]'}

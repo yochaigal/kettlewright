@@ -93,10 +93,10 @@ def test_clear_party_err_route_is_gone(setup):
     assert client.get('/charedit/clear-party-err/owner/hero').status_code == 404
 
 
-def test_legacy_editor_leave_button_posts_with_csrf(setup):
+def test_retired_editor_opens_the_sheet(setup):
     app, client = setup
     login(client, 1)
-    app.config['WTF_CSRF_ENABLED'] = True
-    page = client.get('/charedit/owner/hero').get_data(as_text=True)
-    assert 'hx-post="/charedit/leave-party/owner/hero"' in page
-    assert '"csrf_token": ""' not in page
+    response = client.get('/charedit/owner/hero')
+    assert response.status_code == 302 and response.location.endswith('/users/owner/characters/hero/')
+    assert client.get('/charedit/owner/nobody').status_code == 404
+

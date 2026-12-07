@@ -191,7 +191,7 @@ def test_party_page_shows_whiteboard_and_campaign_for_all_members(shared):
         assert response.status_code == 200
         html = response.get_data(as_text=True)
         assert 'href="/party/1/shared-map"' in html
-        assert 'href="/campaigns/"' in html
+        assert 'href="/campaigns/?view=campaigns"' in html
         assert 'href="/party/1/wiki/"' in html  # Party notes and revealed articles live in the party wiki (#440).
         assert 'Add party note' not in html
         wiki = clients[user_id].get('/party/1/wiki/').get_data(as_text=True)

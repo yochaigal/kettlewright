@@ -600,6 +600,10 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .campaign-wiki .wiki-audience .campaign-party-cards > li + li {border-top:1px solid color-mix(in srgb,var(--fg) 15%,var(--bg));}
 .campaign-party-name {font-weight:700;color:inherit;text-decoration:none;}
 .campaign-party-name:hover {text-decoration:underline;}
+/* A lobby party row opens the party: its name reads as the link. */
+.campaign-lobby .campaign-party-row .campaign-party-name {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;}
+/* A cover without a picture shows the initial, never underlined like a link. */
+.campaign-card-cover, .campaign-module-cover, .campaign-card-placeholder {text-decoration:none;}
 .campaign-party-members {display:flex;flex-wrap:wrap;gap:.3em;min-height:2.4em;align-items:center;}
 .campaign-party-members img {width:2.4em;height:2.4em;border-radius:50%;object-fit:cover;border:1px solid color-mix(in srgb,var(--fg) 20%,var(--bg));}
 .campaign-party-meta {font-size:.85em;color:color-mix(in srgb,var(--fg) 62%,var(--bg));}
@@ -747,7 +751,11 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 @media (max-width:640px) {
   .campaign-lobby .campaign-party-row {grid-template-columns:minmax(0,1fr) auto;}
   .campaign-lobby .campaign-party-members {grid-column:1 / -1;grid-row:2;}
-  .campaign-lobby .section-actions {margin-left:auto;flex-wrap:nowrap;}  /* Beside the title: the Marketplace is its icon. */
+  /* The actions keep their labels: under the title, full width, when they don't fit beside it. */
+  .campaign-lobby .section-actions {margin-left:0;flex:1 1 100%;}
+  .campaign-lobby .section-actions {flex-wrap:nowrap;}
+  .campaign-lobby .section-actions > * {flex:1 1 0;min-width:0;justify-content:center;}
+  .campaign-lobby .lobby-header-actions {justify-content:flex-start;}
 }
 /* Manage revealed: compact Hide per article; one footer row. */
 .revealed-dialog .revealed-list li {gap:.4em .75em;padding:.6em 0;}
@@ -861,6 +869,8 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .map-pins h2 {margin:1em 0 .5em;} /* The section label: components.scss. */
 .map-pin-actions {margin:.5em 0;}
 /* Campaign lobby: the name centred, no badges or divider; parties and modules as islands. */
+/* As wide as a party page or a sheet, centred: the same page width across the app. */
+.campaign-lobby {max-width:1100px;margin-left:auto;margin-right:auto;}
 .campaign-lobby .lobby-header {justify-content:center;text-align:center;border-bottom:0;padding-bottom:0;margin-bottom:1em;}
 .campaign-lobby .lobby-header h1 {justify-content:center;}
 .campaign-lobby .campaign-parties, .campaign-lobby .campaign-modules {margin:0 0 1.5em;padding:1em 1.25em;
@@ -977,7 +987,7 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .campaign-lobby .campaign-party-row .campaign-party-name:focus-visible {outline:none;}
 .campaign-lobby .campaign-party-row:has(.campaign-party-name:focus-visible) {outline:2px solid var(--fg);outline-offset:2px;}
 .campaign-lobby .campaign-party-remove {position:relative;z-index:1;margin:0;}
-.campaign-lobby .campaign-party-remove button {display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;margin:0;padding:0;
+.campaign-lobby .campaign-party-remove button {display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-width:36px;min-height:36px;margin:0;padding:0 .6em;font:inherit;font-size:.85em;
   border:0;border-radius:4px;background:none;color:color-mix(in srgb,var(--fg) 55%,var(--bg));cursor:pointer;}
 .campaign-lobby .campaign-party-remove button:hover, .campaign-lobby .campaign-party-remove button:focus-visible {color:#a33b3b;background:color-mix(in srgb,#a33b3b 10%,var(--bg));}
 @media (max-width:640px) {
@@ -1097,6 +1107,15 @@ body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
   background:color-mix(in srgb,var(--fg) 4%,var(--bg));font-size:.9em;}
 .map-bar + .map-bar {border-top:1px solid color-mix(in srgb,var(--fg) 18%,var(--bg));}
 .map-bar-spacer {flex:1 1 0;min-width:0;}
+/* The fog bar's More menu: Cover all, Reveal all, Turn off fog, under a "⋯". */
+.map-bar-more {position:relative;margin:0;}
+.map-bar-more > summary {list-style:none;cursor:pointer;}
+.map-bar-more > summary::-webkit-details-marker {display:none;}
+.map-bar-more > summary::before, .map-bar-more > summary::after {display:none !important;}
+.map-bar .map-bar-more > summary.map-bar-button {padding:0;width:36px;}
+.map-bar-menu {position:absolute;z-index:30;top:calc(100% + 4px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:12em;padding:6px;
+  border:1px solid color-mix(in srgb,var(--fg) 25%,var(--bg));border-radius:6px;background:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.15);}
+.map-bar .map-bar-menu .map-bar-button {justify-content:flex-start;width:auto;}
 .map-bar > strong {display:inline-flex;align-items:center;gap:.4em;margin-right:.25em;}
 .map-bar .map-bar-button {display:inline-flex;align-items:center;justify-content:center;gap:.4em;box-sizing:border-box;flex:none;min-width:36px;max-width:none;
   height:36px;margin:0;padding:0 .75em;border:1px solid color-mix(in srgb,var(--fg) 30%,var(--bg));border-radius:2px;background:var(--bg);

@@ -160,7 +160,7 @@
   </a>
   <div class="campaign-card-body">
     <a class="campaign-card-title" href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}">{{ campaign.name }}</a>
-    <span class="campaign-card-meta">{{ campaign.modules|length }} {{ _('modules') }} · {{ entries|length }} {{ _('articles') }}</span>
+    <span class="campaign-card-meta">{{ campaign.modules|length }} {{ _('adventures') }} · {{ entries|length }} {{ _('articles') }}</span>
     {% if campaign_parties %}<span class="campaign-card-meta">{{ _('Parties') if campaign_parties|length > 1 else _('Party') }}: {% for item in campaign_parties %}<a href="{{ url_for('party.party_view', ownername=item.owner_username, party_url=item.party_url) }}">{{ item.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
     {# Read the campaign from here (#570): its wiki, and its World Map when it has one. #}
     <span class="kw-actions campaign-card-read">
@@ -173,7 +173,7 @@
 {% endfor %}
 </ul>
 {% else %}
-<p class="gallery-empty">{{ _('No campaigns yet.') }}</p>{# New campaign is the button at the top. #}
+<p class="gallery-empty">{{ _('No campaigns yet. A campaign holds your parties, adventures and World Map: start one with New campaign.') }}</p>{# New campaign is the button at the top. #}
 {% endif %}
 </div>
 {% endif %}

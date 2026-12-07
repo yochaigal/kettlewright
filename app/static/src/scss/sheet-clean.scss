@@ -33,6 +33,13 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
     }
   }
   .character-inline-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  // Touch screens have no hover: the name and the section titles show a faint pencil all the time.
+  @media (hover: none) {
+    h3.character-inline-trigger::after, h1.character-inline-trigger::after {
+      content: "\f303"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .6em;
+      margin-left: .5em; opacity: .3;
+    }
+  }
   // An empty section reads as a quiet placeholder.
   .character-text-field.is-empty, #character-no-party-description { color: $muted; font-style: italic; font-size: .92em; }
 
@@ -52,11 +59,14 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
       position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
     // Current is the number you play with: large, with − / +. Max is small and quiet (click to edit).
-    .stat-card-values { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .2rem; }
-    .stat-value-divider { line-height: 1; align-self: center; font-size: 1.6rem; opacity: .3; }
+    // Current with its − / + on one row; "/ max" under it, so the + never reads as part of "+ / 11".
+    .stat-card-values { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1rem .3rem; }
+    .stat-card-values > .sheet-stat-form:first-child { flex: 1 1 100%; }
+    .stat-card-values:not(.is-single) > .sheet-stat-form:last-child { flex: 0 0 auto; width: auto; }
+    .stat-value-divider { line-height: 1; font-size: 1.4rem; opacity: .45; }
     .stat-card-values:not(.is-single) .sheet-stat-form:last-child .stat-stepper button { display: none; }
     // A site-wide rule sizes every input with !important; these numbers need theirs.
-    .stat-card-values:not(.is-single) .sheet-stat-form:last-child input[type="number"] { width: 3.6rem; height: 3rem; font-size: 1.7rem !important; font-weight: 400; color: $muted; }
+    .stat-card-values:not(.is-single) .sheet-stat-form:last-child input[type="number"] { width: 3.6rem; height: 2.6rem; padding: 0; font-size: 1.5rem !important; font-weight: 400; color: $muted; text-align: left; }
     .stat-stepper { gap: .1rem; }
     .stat-stepper input[type="number"] { height: 4.4rem; font-size: 3rem !important; border-color: transparent; background: transparent; border-radius: 6px; }
     .stat-stepper input[type="number"]:hover, .stat-stepper input[type="number"]:focus { border-color: $hairline; background: var(--form-bg); }

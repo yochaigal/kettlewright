@@ -78,11 +78,16 @@
     </span></template>{% endif %}
     <label class="fog-size" title="{{ _('Brush size') }}"><i class="fa-solid fa-circle-dot" aria-hidden="true"></i><span class="sr-only">{{ _('Brush size') }}</span> <input type="range" min="15" max="250" step="5" x-model="fogRadius" @change="setRadius()"></label>
     <button type="button" class="map-bar-button" :aria-pressed="preview" @click="togglePreview()" :disabled="!fog?.enabled" title="{{ _('Player view') }}" aria-label="{{ _('Player view') }}"><i class="fa-solid fa-user" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Player view') }}</span></button>
-    <span class="map-bar-divider" aria-hidden="true"></span>
-    <button type="button" class="map-bar-button" @click="fogAction('hide_all')" title="{{ _('Cover all') }}"><i class="fa-solid fa-cloud" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Cover all') }}</span></button>
-    <button type="button" class="map-bar-button" @click="fogAction('reveal_all')" title="{{ _('Reveal all') }}"><i class="fa-solid fa-sun" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Reveal all') }}</span></button>
-    <button type="button" class="map-bar-button" @click="fogAction('undo')" :disabled="!canUndoFog" title="{{ _('Undo fog stroke') }}" aria-label="{{ _('Undo fog stroke') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
-    <button type="button" class="map-bar-button" @click="fogAction('disable')" :disabled="!fog?.enabled" title="{{ _('Turn off fog') }}" aria-label="{{ _('Turn off fog') }}"><i class="fa-solid fa-power-off" aria-hidden="true"></i></button>
+    <button type="button" class="map-bar-button" @click="fogAction('undo')" :disabled="!canUndoFog" title="{{ _('Undo fog stroke') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> <span class="map-bar-label">{{ _('Undo') }}</span></button>
+    {# The whole-map actions are rarer and sweeping: in a menu, so the row holds only the brushes. #}
+    <details class="map-bar-more" @click.outside="$el.open = false">
+      <summary class="map-bar-button" title="{{ _('More fog actions') }}" aria-label="{{ _('More fog actions') }}"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></summary>
+      <div class="map-bar-menu" role="group" aria-label="{{ _('More fog actions') }}">
+        <button type="button" class="map-bar-button" @click="fogAction('hide_all'); $el.closest('details').open = false"><i class="fa-solid fa-cloud" aria-hidden="true"></i> {{ _('Cover all') }}</button>
+        <button type="button" class="map-bar-button" @click="fogAction('reveal_all'); $el.closest('details').open = false"><i class="fa-solid fa-sun" aria-hidden="true"></i> {{ _('Reveal all') }}</button>
+        <button type="button" class="map-bar-button" @click="fogAction('disable'); $el.closest('details').open = false" :disabled="!fog?.enabled"><i class="fa-solid fa-power-off" aria-hidden="true"></i> {{ _('Turn off fog') }}</button>
+      </div>
+    </details>
     <span class="map-bar-spacer"></span>
     <button type="button" class="map-bar-button" @click="toggleCanvasUI('fog'); $nextTick(() => $refs.fogToggle?.focus())" title="{{ _('Hide fog tools') }}" aria-label="{{ _('Hide fog tools') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
   </div>

@@ -56,6 +56,11 @@ def test_original_join_code_button_and_warden_label(party_setup):
     assert 'id="party-invitation"' not in page
     assert 'Warden' in page
     assert page.index('id="inventory-container"') < page.index('id="party-roll-history"')
+    # The party's actions say what they do on every screen: no label hidden on phones, no bare icons.
+    actions = page[page.index('class="party-header-actions"'):page.index('id="party-tabs"')]
+    assert 'mobile-hidden' not in actions
+    for label in ('Join Code', 'Edit', 'Roll'):
+        assert f'>{label}</span>' in actions, label
     assert 'Latest 20 rolls' in page
     assert 'id="clear-roll-history"' in page
     login(client, 2)

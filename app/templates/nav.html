@@ -33,8 +33,11 @@
    menu is a panel over the page, every entry labelled; the ☰ becomes ✕ and Escape or the backdrop close it. #}
 {% set endpoint = request.endpoint or '' %}
 {% set blueprint = request.blueprint or '' %}
+{# Parties are a section of their own: a player's way in, beside the Warden's campaigns. #}
 {% set nav_section = 'tools' if endpoint in ('main.tools', 'main.party_tools') or blueprint == 'generator' or endpoint.endswith('tools_map')
-   else 'campaigns' if blueprint in ('campaigns', 'party') or endpoint in ('main.parties', 'main.delete_party')
+   else 'parties' if blueprint == 'party' or endpoint in ('main.parties', 'main.delete_party') or endpoint.startswith('campaigns.party_')
+        or (endpoint == 'campaigns.index' and view is defined and view == 'parties')
+   else 'campaigns' if blueprint == 'campaigns'
    else 'characters' if blueprint in ('charedit', 'charcreo', 'charcreo_barebones', 'companions')
         or endpoint.startswith('main.character') or endpoint.startswith('main.new_') or endpoint == 'main.print_character'
    else '' %}
@@ -50,7 +53,9 @@
             {% if current_user.is_authenticated %}
             <a href="{{ url_for('main.characters', username=current_user.username) }}" class="navbar-item navbar-section"
                {% if nav_section == 'characters' %}aria-current="page"{% endif %}>{{_('characters')}}</a>
-            <a href="{{ url_for('campaigns.index') }}" class="navbar-item navbar-section"
+            <a href="{{ url_for('campaigns.index', view='parties') }}" class="navbar-item navbar-section"
+               {% if nav_section == 'parties' %}aria-current="page"{% endif %}>{{_('Parties')|lower}}</a>
+            <a href="{{ url_for('campaigns.index', view='campaigns') }}" class="navbar-item navbar-section"
                {% if nav_section == 'campaigns' %}aria-current="page"{% endif %}>{{_('Campaigns')|lower}}</a>
             {% endif %}
             <a href="{{ url_for('main.tools')}}" class="navbar-item navbar-section"
