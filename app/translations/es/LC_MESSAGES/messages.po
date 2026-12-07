@@ -53369,6 +53369,42 @@ msgstr "%(week)s llega una vez cada %(every)d años, después de %(month)s: %(ye
 msgid "%(week)s has %(num)d days."
 msgstr "%(week)s tiene %(num)d días."
 
+#. Account page, Font (#580)
+msgid "Font"
+msgstr "Fuente"
+
+#. Account page, Font (#580)
+msgid "How text and headings look on this device."
+msgstr "Cómo se ven el texto y los títulos en este dispositivo."
+
+#. Account page, Font (#580)
+msgid "Classic"
+msgstr "Clásica"
+
+#. Account page, Font (#580)
+msgid "Plain"
+msgstr "Sencilla"
+
+#. Account page, Font (#580)
+msgid "Readable"
+msgstr "Legible"
+
+#. Account page, Font (#580)
+msgid "Averia, the Kettlewright look."
+msgstr "Averia, el estilo de Kettlewright."
+
+#. Account page, Font (#580)
+msgid "Vollkorn and Alegreya, like a printed book."
+msgstr "Vollkorn y Alegreya, como un libro impreso."
+
+#. Account page, Font (#580)
+msgid "A clean sans-serif."
+msgstr "Una sans serif limpia."
+
+#. Account page, Font (#580)
+msgid "Atkinson Hyperlegible, made to tell letters apart."
+msgstr "Atkinson Hyperlegible, hecha para distinguir bien las letras."
+
 #. Whiteboard, Fog menu: the players' map as the fog (#519)
 msgid "Use selected image as fog"
 msgstr "Usar la imagen seleccionada como niebla"

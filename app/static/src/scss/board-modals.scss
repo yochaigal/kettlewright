@@ -4,6 +4,6 @@
 #dice-modal {
   font-size: 18px;
   line-height: 1.4;
-  .modal-card-title { font-family: "Averia Libre", Alegreya, serif; font-weight: 600; }
+  .modal-card-title { font-family: var(--kw-heading-font, "Averia Libre", Alegreya, serif); font-weight: 600; }
   select { font: inherit; color: var(--fg); background: var(--form-bg); border: 1px solid var(--board-border); border-radius: 2px; }
 }

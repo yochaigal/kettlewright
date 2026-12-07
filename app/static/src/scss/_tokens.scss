@@ -13,7 +13,7 @@ $kw-tint: color-mix(in srgb, var(--fg) 7%, transparent);
 $kw-muted: color-mix(in srgb, var(--fg) 62%, transparent);
 $kw-danger: #a33b3b;
 $kw-danger-dark: #e08080;
-$kw-heading-font: "Averia Libre", Alegreya, serif;
+$kw-heading-font: var(--kw-heading-font);  // The reader's heading font (main.scss, Fonts).
 
 @mixin kw-label {
   display: flex;

@@ -24959,6 +24959,46 @@ msgstr "Gato: 4 PV, 4 FOR, 15 DES, 16 VON, garras (d4)."
 msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
 msgstr "Pássaro: 2 PV, 3 FOR, 14 DES, 12 VON, bico (d4)."
 
+#. Account page, Font (#580)
+msgid "Font"
+msgstr "Fonte"
+
+#. Account page, Font (#580)
+msgid "How text and headings look on this device."
+msgstr "Como o texto e os títulos aparecem neste dispositivo."
+
+#. Account page, Font (#580)
+msgid "Classic"
+msgstr "Clássica"
+
+#. Account page, Font (#580)
+msgid "Book"
+msgstr "Livro"
+
+#. Account page, Font (#580)
+msgid "Plain"
+msgstr "Simples"
+
+#. Account page, Font (#580)
+msgid "Readable"
+msgstr "Legível"
+
+#. Account page, Font (#580)
+msgid "Averia, the Kettlewright look."
+msgstr "Averia, o visual do Kettlewright."
+
+#. Account page, Font (#580)
+msgid "Vollkorn and Alegreya, like a printed book."
+msgstr "Vollkorn e Alegreya, como um livro impresso."
+
+#. Account page, Font (#580)
+msgid "A clean sans-serif."
+msgstr "Uma fonte sem serifa limpa."
+
+#. Account page, Font (#580)
+msgid "Atkinson Hyperlegible, made to tell letters apart."
+msgstr "Atkinson Hyperlegible, feita para distinguir bem as letras."
+
 #. Whiteboard, Fog menu: the players' map as the fog (#519)
 msgid "Use selected image as fog"
 msgstr "Usar a imagem selecionada como névoa"
