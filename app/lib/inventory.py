@@ -23,6 +23,37 @@ def bring_fatigue_to_end(item):
         return item["name"]
     
 
+def _int_or_none(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _json_list(text):
+    try:
+        data = json.loads(text or '[]')
+    except (TypeError, ValueError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def tidy_item(item):
+    """Fill in what a stored item may lack (#600): its name, its tags as a list, its location as a number, and the
+    counts its 'uses' or 'charges' tag needs (0 when missing)."""
+    if not isinstance(item.get('name'), str):
+        item['name'] = '' if item.get('name') is None else str(item['name'])
+    if not isinstance(item.get('tags'), list):
+        item['tags'] = []
+    item['location'] = _int_or_none(item.get('location')) or 0
+    if 'uses' in item['tags']:
+        item['uses'] = _int_or_none(item.get('uses')) or 0
+    if 'charges' in item['tags']:
+        item['charges'] = _int_or_none(item.get('charges')) or 0
+        item['max_charges'] = max(item['charges'], _int_or_none(item.get('max_charges')) or 0)
+    return item
+
+
 def carrying_items(carrier_id, container_id, name, load):
     """Reservation items that make a carried container take `load` slots in its carrier.
 
@@ -74,28 +105,31 @@ class Inventory:
         self.itemsWithRolls = value
         
     def parse(self, character):
-        containers = []
-        if character.containers:
-            containers = json.loads(character.containers)
+        # Stored inventories can be older or odder than the editor makes them today (#600): a container without
+        # an id or with blank slots, an item tagged 'charges' with no count. They are tidied here, as they are
+        # read, so the sheet still opens.
+        containers = [c for c in _json_list(character.containers) if isinstance(c, dict) and _int_or_none(c.get('id')) is not None]
+        if isinstance(character, Character) and not any(_int_or_none(c.get('id')) == 0 for c in containers):
+            containers.insert(0, system().inventory.default_containers()[0])  # A character always has its main one.
         cdict = {}
         # A capacity from a stat (kettlewright: Strength + 8) sizes the main inventory on every load.
         capacity = character.mainCapacity() if system().inventory.capacity_from and hasattr(character, 'mainCapacity') else None
         for c in containers:
+            c['id'] = _int_or_none(c['id'])
+            slots = _int_or_none(c.get('slots'))
+            c['slots'] = slots if slots is not None else (system().inventory.main_slots if c['id'] == 0 else 0)
             if c.get('on_the_ground'):
                 c['name'] = 'on the ground'
-            if not "items" in c:
+            if not isinstance(c.get('items'), list):
                 c["items"] = []
             if capacity is not None and c.get('id') == 0:
                 c['slots'] = capacity
             cdict[c["id"]] = c
-        items = json.loads(character.items or '[]')
-        for i in items:
-            if not "location" in i or not int(i["location"]) in cdict:
+        for i in _json_list(character.items):
+            if not isinstance(i, dict) or _int_or_none(i.get('location')) not in cdict:
                 continue
-            c = cdict[int(i["location"])]
-            if c == None:
-                print("Unknown container for item",i)
-                continue
+            tidy_item(i)
+            c = cdict[i["location"]]
             i["is_empty"] = False
             c["items"].append(i)
         containers.sort(key=lambda x: x["id"])
@@ -600,8 +634,8 @@ class Inventory:
     def get_item(self, item_id):
         items = json.loads(self.character.items)
         for it in items:
-            if str(it["id"]) == str(item_id):
-                return it
+            if isinstance(it, dict) and str(it.get("id")) == str(item_id):
+                return tidy_item(it)
         return None
     
     # create item

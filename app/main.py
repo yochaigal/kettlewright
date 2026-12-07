@@ -87,7 +87,7 @@ def characters(username):
     user = User.query.filter_by(username=username).first_or_404()
     characters = Character.query.filter_by(owner=user.id).all()
     characters_sorted = sorted(
-        characters, key=lambda x: x.created_at, reverse=True)
+        characters, key=lambda x: (x.created_at is not None, x.created_at or 0, x.id), reverse=True)
     for character in characters_sorted:
         if character.custom_image == False and character.image_url != None:
             character.portrait_src = url_for(
