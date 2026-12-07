@@ -126,7 +126,7 @@ main {
 
 textarea,
 select {
-  font-family: "Averia Serif Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  font-family: var(--kw-text-font);
   font-size: 13pt;
 }
 
@@ -181,7 +181,7 @@ details[open] > summary::before { content: "\f078"; }
 
 
 input {
-  font-family: "Averia Serif Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif !important;
+  font-family: var(--kw-text-font) !important;
   font-size: 13pt !important;
 }
 
@@ -1063,33 +1063,46 @@ body.dark-mode .discord-guide {
   }
 }
 
-// Cyrillic locales: Averia has no Cyrillic glyphs, so the browser mixes
-// Averia for Latin with a system fallback for Cyrillic. Lead with faces
-// that cover both scripts: Vollkorn for text, Alegreya for headings.
-html[lang="ru"],
-html[lang="uk"] {
+// Fonts (#580): the text and heading fonts. The reader chooses them on the Account page (Font), and the browser
+// keeps the choice like dark mode; base.html puts data-font on <html> before the page is drawn. Classic (Averia)
+// is the default. Each choice is also drawn on its own sample (.font-sample) on the Account page. (Plain CSS values:
+// Sass would drop the quotes that "Source Sans 3" needs.)
+:root, .font-sample[data-font="classic"] {
+  --kw-text-font: "Averia Serif Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-heading-font: "Averia Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-text-weight: 300;  // Averia Serif Libre's light face.
+}
 
-  body,
-  textarea,
-  select {
-    font-family: Vollkorn, "Averia Serif Libre", 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
-  }
+// Cyrillic locales: Averia has no Cyrillic glyphs, so the browser would mix Averia for Latin with a system fallback
+// for Cyrillic. Lead with faces that cover both scripts: Vollkorn for text (from 400; 300 would be faux-rendered),
+// Alegreya for headings.
+html[lang="ru"], html[lang="uk"],
+html[lang="ru"] .font-sample[data-font="classic"], html[lang="uk"] .font-sample[data-font="classic"] {
+  --kw-text-font: Vollkorn, "Averia Serif Libre", 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-heading-font: Alegreya, "Averia Libre", 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-text-weight: 400;
+}
 
-  body {
-    // Vollkorn starts at 400; the default 300 would be faux-rendered
-    font-weight: 400;
-  }
+// The other choices cover Cyrillic, or fall back to a face that does. :root[data-font] outweighs html[lang].
+:root[data-font="book"], .font-sample[data-font="book"] {
+  --kw-text-font: Vollkorn, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-heading-font: Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-text-weight: 400;
+  // Lining figures: Alegreya's and Vollkorn's old-style ones read 10 as "IO" in stats and dice. A feature setting,
+  // so that the tabular-nums of a stat or counter doesn't turn them off.
+  font-feature-settings: "lnum" 1;
+}
 
-  input {
-    font-family: Vollkorn, "Averia Serif Libre", 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif !important;
-  }
+:root[data-font="plain"], .font-sample[data-font="plain"] {
+  --kw-text-font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kw-heading-font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kw-text-weight: 400;
+}
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: Alegreya, "Averia Libre", 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
-  }
+:root[data-font="readable"], .font-sample[data-font="readable"] {
+  --kw-text-font: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kw-heading-font: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --kw-text-weight: 400;
 }
 
 /* Terms of Service and Privacy Policy (#455) */

@@ -23649,3 +23649,43 @@ msgstr "Lava"
 #. Also a pet's or mount's description (system/cairn/content/backgrounds)
 msgid "Arcane"
 msgstr "Arkan"
+
+#. Account page, Font (#580)
+msgid "Font"
+msgstr "Schrift"
+
+#. Account page, Font (#580)
+msgid "How text and headings look on this device."
+msgstr "Wie Text und Überschriften auf diesem Gerät aussehen."
+
+#. Account page, Font (#580)
+msgid "Classic"
+msgstr "Klassisch"
+
+#. Account page, Font (#580)
+msgid "Book"
+msgstr "Buch"
+
+#. Account page, Font (#580)
+msgid "Plain"
+msgstr "Schlicht"
+
+#. Account page, Font (#580)
+msgid "Readable"
+msgstr "Gut lesbar"
+
+#. Account page, Font (#580)
+msgid "Averia, the Kettlewright look."
+msgstr "Averia, der Kettlewright-Look."
+
+#. Account page, Font (#580)
+msgid "Vollkorn and Alegreya, like a printed book."
+msgstr "Vollkorn und Alegreya, wie ein gedrucktes Buch."
+
+#. Account page, Font (#580)
+msgid "A clean sans-serif."
+msgstr "Eine klare serifenlose Schrift."
+
+#. Account page, Font (#580)
+msgid "Atkinson Hyperlegible, made to tell letters apart."
+msgstr "Atkinson Hyperlegible, gemacht, um Buchstaben leicht zu unterscheiden."

@@ -27928,3 +27928,39 @@ msgstr "Кіт: 4 ПЗ, 4 СИЛ, 15 СПР, 16 ВОЛ, пазурі (к4)."
 #. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
 msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
 msgstr "Птах: 2 ПЗ, 3 СИЛ, 14 СПР, 12 ВОЛ, дзьоб (к4)."
+
+#. Account page, Font (#580)
+msgid "Font"
+msgstr "Шрифт"
+
+#. Account page, Font (#580)
+msgid "How text and headings look on this device."
+msgstr "Як виглядають текст і заголовки на цьому пристрої."
+
+#. Account page, Font (#580)
+msgid "Classic"
+msgstr "Класичний"
+
+#. Account page, Font (#580)
+msgid "Plain"
+msgstr "Простий"
+
+#. Account page, Font (#580)
+msgid "Readable"
+msgstr "Розбірливий"
+
+#. Account page, Font (#580)
+msgid "Averia, the Kettlewright look."
+msgstr "Averia, звичний вигляд Kettlewright."
+
+#. Account page, Font (#580)
+msgid "Vollkorn and Alegreya, like a printed book."
+msgstr "Vollkorn і Alegreya, як у друкованій книжці."
+
+#. Account page, Font (#580)
+msgid "A clean sans-serif."
+msgstr "Чистий шрифт без засічок."
+
+#. Account page, Font (#580)
+msgid "Atkinson Hyperlegible, made to tell letters apart."
+msgstr "Atkinson Hyperlegible, щоб літери легко розрізнялися."

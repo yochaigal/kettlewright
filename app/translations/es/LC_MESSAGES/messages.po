@@ -53358,3 +53358,39 @@ msgstr "El grupo se ha movido."
 #. Party map: confirm clearing the travel log (#520)
 msgid "Clear the travel log? The party stays where it is."
 msgstr "¿Borrar el registro de viaje? El grupo se queda donde está."
+
+#. Account page, Font (#580)
+msgid "Font"
+msgstr "Fuente"
+
+#. Account page, Font (#580)
+msgid "How text and headings look on this device."
+msgstr "Cómo se ven el texto y los títulos en este dispositivo."
+
+#. Account page, Font (#580)
+msgid "Classic"
+msgstr "Clásica"
+
+#. Account page, Font (#580)
+msgid "Plain"
+msgstr "Sencilla"
+
+#. Account page, Font (#580)
+msgid "Readable"
+msgstr "Legible"
+
+#. Account page, Font (#580)
+msgid "Averia, the Kettlewright look."
+msgstr "Averia, el estilo de Kettlewright."
+
+#. Account page, Font (#580)
+msgid "Vollkorn and Alegreya, like a printed book."
+msgstr "Vollkorn y Alegreya, como un libro impreso."
+
+#. Account page, Font (#580)
+msgid "A clean sans-serif."
+msgstr "Una sans serif limpia."
+
+#. Account page, Font (#580)
+msgid "Atkinson Hyperlegible, made to tell letters apart."
+msgstr "Atkinson Hyperlegible, hecha para distinguir bien las letras."

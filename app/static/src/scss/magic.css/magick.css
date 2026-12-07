@@ -52,17 +52,17 @@ html {
 /*
     1) Set the base font-size to 18px with a normal weight.
     2) Set the text and background colors to match the theme.
-    3) Use the 'Averia Serif Libre' font for the body text.
+    3) Use the reader's text font (Averia Serif Libre unless they chose another: main.scss, Fonts).
     4) Reset the counter for sidenotes.
 */
 body {
     font-size: 1.8rem; /* 1 */
     background-color: var(--bg); /* 2 */
     color: var(--fg); /* 2 */
-    font-family: "Averia Serif Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif; /* 3 */
+    font-family: var(--kw-text-font); /* 3 */
     font-style: normal; /* 3 */
     line-height: 2.2rem; /* 3 */
-    font-weight: 300; /* 3 */
+    font-weight: var(--kw-text-weight); /* 3 */
 
     counter-reset: sidenote-counter; /* 4 */
 }
@@ -176,7 +176,7 @@ h1,
 h2,
 h3,
 h4 {
-    font-family: "Averia Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif; /* 1 */
+    font-family: var(--kw-heading-font); /* 1 */
     color: var(--fg); /* 1 */
     font-style: normal; /* 1 */
     font-weight: 600; /* 1 */

@@ -490,7 +490,7 @@ img.edit-portrait-modal-thumbnail.highlighted {
 .dice-modal-tray:not([data-state="idle"]) .dice-modal-hint { display: none; }
 
 #dice-modal-roll-result {
-  font-family: "Averia Libre", Alegreya, serif;
+  font-family: var(--kw-heading-font);
   font-size: 34px;
   font-weight: 700;
   line-height: 1.15;
@@ -622,7 +622,7 @@ img.edit-portrait-modal-thumbnail.highlighted {
 }
 
 .die-num {
-  font-family: "Averia Libre", Alegreya, serif;
+  font-family: var(--kw-heading-font);
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
