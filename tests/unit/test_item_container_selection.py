@@ -145,12 +145,9 @@ def test_owner_inventory_fragments_keep_marketplace_and_dice(editor, suffix):
 
 def test_full_character_editor_stays_in_edit_mode_through_inventory_actions(editor):
     _, client, data = editor
+    # The full-page editor is retired: its address opens the sheet, which edits in place.
     page = client.get('/charedit/player/test')
-    assert page.status_code == 200
-    html = page.get_data(as_text=True)
-    assert '"inventory_context": "character"' in html
-    assert '>Done</button>' not in html
-    assert html.count('id="modal-anchor"') == 1
+    assert page.status_code == 302 and page.location.endswith('/users/player/characters/test/')
     context = {'inventory_context': 'character'}
     fragments = [
         client.get('/charedit/inplace-inventory/player/test/3', query_string=context),

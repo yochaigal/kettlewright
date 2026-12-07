@@ -408,14 +408,14 @@ def test_companion_shared_modal_enforces_csrf(world):
     assert clients[2].post(path,data=data).status_code == 200
 
 
-def test_character_edit_keeps_pet_cards_and_links(world):
+def test_character_edit_opens_the_sheet_with_its_pets(world):
     _, clients = world
-    page = clients[2].get('/charedit/keeper2/hero1').get_data(as_text=True)
+    # The retired full-page editor sends its owner to the sheet, where the pets are.
+    response = clients[2].get('/charedit/keeper2/hero1')
+    assert response.status_code == 302 and response.location.endswith('/users/keeper2/characters/hero1/')
+    page = clients[2].get(response.location).get_data(as_text=True)
     assert 'id="character-pets"' in page
     assert 'href="/companions/2"' in page
-    assert 'character-inventory-pets' in page
-    # The enclosing character form must not contain nested quick-stat forms.
-    assert 'class="companion-stat-form ' not in page
 
 
 def test_companion_has_one_name_field_and_keeps_its_role_on_save(world):

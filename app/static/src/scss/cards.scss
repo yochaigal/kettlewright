@@ -62,7 +62,12 @@ body.dark-mode {
   width: 96px; height: 96px; margin: 0 0 .65em; object-fit: cover;
   box-shadow: 0 0 0 3px var(--card-bg), 0 0 0 4px var(--card-border);
 }
-.character-card-name { max-width: 100%; margin: 0; font-size: 1.35em; line-height: 1.2; overflow-wrap: anywhere; }
+.character-card-name { max-width: 100%; margin: 0; font-size: 1.35em; line-height: 1.2; overflow-wrap: anywhere;
+  a { color: inherit; text-decoration: none; } }
+.character-card:hover .character-card-name a, .character-card-name a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.character-card:hover { border-color: color-mix(in srgb, var(--fg) 35%, var(--bg)); }
+.characters-empty { grid-column: 1 / -1; padding: 2em 0; color: color-mix(in srgb, var(--fg) 65%, var(--bg)); text-align: center;
+  p { margin: 0 0 .4em; } p:first-child { color: var(--fg); font-size: 1.1em; } }
 .character-card-background { margin: .2em 0 0; font-size: .95em; color: color-mix(in srgb, var(--fg) 65%, var(--bg)); }
 .character-card .character-dead-badge { margin-top: .4em; }
 .character-card-stats {
@@ -80,8 +85,10 @@ body.dark-mode {
   width: calc(100% + 2.5em); margin: auto -1.25em 0; padding: .65em 1em .75em;
   border-top: 1px solid var(--card-border);
   // A card's buttons are chips (_tokens.scss); Delete in red.
-  button { @include kw-chip; }
-  .card-delete-character-button { color: $kw-danger; }
+  button, .card-open-link { @include kw-chip; }
+  // Open is the card's main action; Delete is there but quiet (it asks first).
+  .card-open-link { background: var(--fg); border-color: var(--fg); color: var(--bg); text-decoration: none; }
+  .card-delete-character-button { color: $kw-danger; border-color: transparent; background: transparent; }
   .card-delete-character-button:hover:not(:disabled) { border-color: $kw-danger; background: $kw-danger; color: #fff; }
 }
 body.dark-mode .character-card-footer .card-delete-character-button { color: $kw-danger-dark; }

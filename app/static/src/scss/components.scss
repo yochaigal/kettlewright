@@ -64,18 +64,11 @@
   }
 }
 
-// Phones: one row that scrolls sideways; the right edge fades to say there is more.
+// Phones: the tabs wrap onto a second line, so every section is in sight (a sideways scroll hid the last ones).
 @media (max-width: 600px) {
   .kw-tabs.kw-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, #000 85%, transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
-
-    &::-webkit-scrollbar { display: none; }
-    > button, > a { padding: .7rem .9rem; }
+    flex-wrap: wrap;
+    > button, > a { padding: .6rem .7rem; font-size: .9em; }
   }
 }
 

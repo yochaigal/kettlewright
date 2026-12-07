@@ -104,10 +104,6 @@ def test_edit_keeps_old_notes_and_new_answers_independent(background_character):
                       items='[]', containers='[{"id":0,"name":"Main","slots":10}]')
         db.session.add(c)
         db.session.commit()
-    html = client.get('/charedit/answers/old').get_data(as_text=True)
-    assert 'Existing notes with a familiar.' in html
-    for field in BACKGROUND_FIELDS:
-        assert f'name="{field}"' in html
     response = client.post('/charedit/answers/old/save', data=dict(
         party_code='', name='Old Hero', notes='My updated notes.',
         background_table1_question='A question?', background_table1_answer='My answer.',

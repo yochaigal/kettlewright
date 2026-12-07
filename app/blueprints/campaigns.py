@@ -958,7 +958,7 @@ def lobby(campaign_id):
         others.setdefault(party.campaign, []).append(party)
     from app.lib.jobs import board
     jobs = board(campaign)
-    return render_template('campaigns/lobby.html', campaign=campaign, article_count=len(entries),
+    return render_template('campaigns/lobby.html', campaign=campaign, article_count=len(entries), world=world_map(campaign),
         jobs=jobs, job_count=sum(len(column) for column in jobs.values()),
         parties=party_cards(campaign.parties), other_parties=others,
         # Parties of other campaigns that were shown something from this one (say, after they moved).

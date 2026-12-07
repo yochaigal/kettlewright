@@ -182,6 +182,21 @@ def test_a_campaign_card_opens_its_wiki_and_world_map(user):
     assert f'href="/campaigns/7/wiki/{entry_id}/"' in page
 
 
+def test_the_campaign_page_opens_its_wiki_and_world_map(user):
+    """The campaign page reads its campaign as its card does (#603): the wiki, and the World Map once it has one."""
+    app, client = user
+    page = client.get('/campaigns/7/').get_data(as_text=True)
+    header = page[page.index('lobby-header-actions'):page.index('</header>', page.index('lobby-header-actions'))]
+    assert 'href="/campaigns/7/wiki/"' in header and 'World Map' not in header
+    assert add(client, 'cas-1').status_code == 302  # Its map becomes the World Map (#573).
+    with app.app_context():
+        from app.lib.campaigns import world_map
+        entry_id = world_map(db.session.get(Campaign, 7)).entry_id
+    page = client.get('/campaigns/7/').get_data(as_text=True)
+    header = page[page.index('lobby-header-actions'):page.index('</header>', page.index('lobby-header-actions'))]
+    assert f'href="/campaigns/7/wiki/{entry_id}/"' in header and 'World Map</a>' in header
+
+
 def test_a_cover_that_cannot_be_used_says_why(user):
     app, client = user
     with app.app_context():

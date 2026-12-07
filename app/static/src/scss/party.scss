@@ -408,7 +408,7 @@ pointer-events: none;
   gap: 1rem;
 }
 .party-heading {
-  flex: 1 1 18rem;
+  flex: 1 1 100%;  // The name and the day on their own; the actions as a toolbar row under them.
   min-width: 0;
   overflow-wrap: anywhere;
   h1 { margin: 0; text-align: left; }
@@ -432,9 +432,11 @@ pointer-events: none;
   .dice-button { padding: .35em .6em; }
   .dice-button i { font-size: 1.1em; }
 }
+// Every action keeps its label (phones too): a grid of equal buttons on narrow screens.
 @media (max-width: 600px) {
-  .party-header-actions { width: 100%; gap: .4rem; }
-  .party-header-actions .button { padding: .35em .6em; }
+  .party-header-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .4rem; }
+  .party-header-actions .button { padding: .35em .4em; font-size: 1.4rem; min-width: 0; }
+  .party-header-actions .button i { display: none; }  // The words say it; the icons crowded them out.
 }
 
 // The Roll history tab already names this section.
@@ -887,11 +889,13 @@ body.board-embedded .monster-add-modal {
 .party-cal-item { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .7rem; border: 1px solid $kw-hairline;
   border-radius: 999px; color: $kw-muted; white-space: nowrap;
   i { opacity: .85; } strong { color: var(--fg); font-weight: 600; } }
-.party-date { color: var(--fg); }
+.party-date { color: var(--fg); text-decoration: none; white-space: normal; flex-wrap: wrap; border-radius: 1rem; }
+a.party-date:hover, a.party-date:focus-visible { border-color: var(--fg); }
+.party-cal-part { display: inline-flex; align-items: center; gap: .35rem; color: $kw-muted; }
 .party-moon { font-size: 1.05em;
   &.phase-0 { opacity: .35; }
   &.is-full { color: #c9a227; opacity: 1; filter: drop-shadow(0 0 4px rgba(201, 162, 39, .9)); animation: party-moon-glow 3s ease-in-out infinite; } }
-.party-moon-item:has(.is-full) { border-color: color-mix(in srgb, #c9a227 55%, transparent); color: var(--fg); cursor: help; }
+.party-moon-item:has(.is-full) { color: var(--fg); cursor: help; }
 @keyframes party-moon-glow { 50% { filter: drop-shadow(0 0 9px rgba(201, 162, 39, .95)); } }
 .party-holiday { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; max-width: 44em; margin: .5rem 0 0;
   padding: .5rem .8rem; border-left: 3px solid #c9a227; border-radius: 4px; background: color-mix(in srgb, #c9a227 9%, transparent);
@@ -909,7 +913,7 @@ body.board-embedded .monster-add-modal {
 .party-anniversary { color: var(--fg); cursor: help; i { color: #c0612b; animation: party-sparkle 2s ease-in-out infinite; } }
 .party-calendar-edit { position: static;
   summary { display: inline-flex; align-items: center; gap: .4rem; width: auto; height: auto; margin: 0;
-    padding: .15rem .7rem; border: 1px dashed $kw-hairline; border-radius: 999px; background: none !important; box-shadow: none;
+    padding: .15rem .3rem; border: 0; border-radius: 4px; background: none !important; box-shadow: none;
     list-style: none; color: $kw-muted; font-size: 1.3rem; font-weight: 600; cursor: pointer; white-space: nowrap;
     &::-webkit-details-marker { display: none; } &::before, &::after { display: none !important; }
     &:hover, &:focus-visible { color: var(--fg); } }
@@ -928,7 +932,7 @@ body.board-embedded .monster-add-modal {
 // The calendar page (#581): a month as a grid of days (a year as twelve small ones), each day with its moon, a
 // holiday, notes and history marked; the chosen day's notes and history below. Today is outlined, the days to come
 // are fainter.
-.party-cal-open { color: var(--fg); text-decoration: none; &:hover, &:focus-visible { border-color: currentColor; } }
+
 .party-calendar-page { box-sizing: border-box; width: 100%; max-width: 78rem;
   .calendar-head { margin-bottom: 1rem; h1 { margin-bottom: .2rem; } }
   .calendar-today { margin: 0; color: $kw-muted; i { margin-right: .2rem; } a { color: var(--fg); font-weight: 600; } }

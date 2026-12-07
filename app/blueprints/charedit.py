@@ -207,26 +207,15 @@ def scar_delete(username, url_name, effect_id):
         _('Its text was removed from your Scars.') if text_removed else _('Its text was edited, so it stays in your Scars.')])
 
 
-# Route: edit character page
+# The old full-page editor is retired: the sheet edits every field in place. Its address opens the sheet.
 @character_edit.route('/charedit/<username>/<url_name>')
 def charedit_show(username, url_name):
-    user, character = get_char_data(username, url_name)
-    inventory = Inventory(character)
-    inventory.select(0)
-    inventory.decorate()
-    portrait_src = character_portrait_link(character)
-    is_owner = False
-    if current_user.is_authenticated:
-        is_owner = current_user.id == user.id
-    form = with_system_stats(CharacterEditForm)(obj=character)
-    if character.party_code != None and character.party_code.startswith('Invalid last party code:'):
-        form.party_code.data = ""
-    party, party_url = prepare_party_data(character.party_id)
-    render =  render_template('main/character_edit.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory, portrait_src=portrait_src, is_owner=is_owner, form=form,old_items = character.items, party=party, old_containers=character.containers, party_url=party_url)
-    response = make_response(render)
-    
-    response.headers['HX-Trigger-After-Settle'] = "charedit-loaded"
-    return response
+    get_char_data(username, url_name)  # 404 for a character that doesn't exist, as before.
+    return redirect(sheet_url(username, url_name))
+
+
+def sheet_url(username, url_name):
+    return url_for('main.character', username=username, url_name=url_name)
 
 # Route: character page save
 @character_edit.route('/charedit/<username>/<url_name>/save', methods=['POST'])
@@ -325,7 +314,7 @@ def charedit_leave_party(username, url_name):
     remove_character_from_party(character)
     db.session.commit()
     response = make_response("Redirect")
-    response.headers["HX-Redirect"] = "/charedit/"+username+"/"+url_name
+    response.headers["HX-Redirect"] = sheet_url(username, url_name)
     return response
 
     
@@ -350,7 +339,7 @@ def charedit_inplace_portrait_cancel(username, url_name):
     user, character = get_char_data(username, url_name)
     portrait_src = character_portrait_link(character)
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = "/charedit/"+username+"/"+url_name
+    response.headers["HX-Redirect"] = sheet_url(username, url_name)
     if request.values.get('sheet_context') == 'inline':
         return render_template('partial/charview/portrait.html', character=character,
                                username=username, url_name=url_name,
@@ -388,7 +377,7 @@ def charedit_inplace_portrait_save(username, url_name):
         db.session.commit()
         delete_unreferenced_portrait(previous_portrait)
         response = make_response('Redirecting')
-        response.headers['HX-Redirect'] = url_for('character_edit.charedit_show', username=username, url_name=url_name)
+        response.headers['HX-Redirect'] = sheet_url(username, url_name)
         if request.values.get('sheet_context') == 'inline':
             return render_template('partial/charview/portrait.html', character=character,
                                    username=username, url_name=url_name, is_owner=True,
@@ -410,7 +399,7 @@ def charedit_inplace_portrait_save(username, url_name):
         db.session.commit()    
     delete_unreferenced_portrait(previous_portrait)
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = "/charedit/"+username+"/"+url_name
+    response.headers["HX-Redirect"] = sheet_url(username, url_name)
     if request.values.get('sheet_context') == 'inline':
         return render_template('partial/charview/portrait.html', character=character,
                                username=username, url_name=url_name, is_owner=True,

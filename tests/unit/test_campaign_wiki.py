@@ -244,7 +244,7 @@ def test_new_module_dialog_offers_random_generation_with_defaults(setup):
     assert 'x-data="newCampaign"' in dialog and 'Randomly generate setting' in dialog and 'action="/campaigns/1/modules"' in dialog
     assert '<select name="kind" x-model="kind">' in dialog
     # #484: the section is the Adventure Library; its main action creates a new adventure.
-    assert 'Adventure Library' in page and page.count('Create New Adventure') == 2  # The button and the dialog's title.
+    assert 'Adventure Library' in page and page.count('New adventure') == 2  # The button and the dialog's title.
     assert 'New module' not in page and 'Create adventure' in dialog
     assert 'name="poi_count"' in dialog and '<option value="">Random count</option>' in dialog
     assert 'name="generate_children" value="1" x-model="children"' in dialog

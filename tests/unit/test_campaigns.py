@@ -1904,8 +1904,13 @@ def test_top_bar_marks_the_current_section(setup):
     page = client.get('/campaigns/').text
     nav = page[page.index('id="navbar"'):page.index('</nav>', page.index('id="navbar"'))]
     assert 'class="navbar-brand"' in nav and 'id="nav-mobile-button"' in nav
-    assert re.search(r'href="/campaigns/" class="navbar-item navbar-section"\s+aria-current="page"', nav)
+    assert re.search(r'href="/campaigns/\?view=campaigns" class="navbar-item navbar-section"\s+aria-current="page"', nav)
     assert nav.count('aria-current="page"') == 1
+    # Parties are a section of their own: the Parties view and a party's pages mark it.
+    parties = client.get('/campaigns/?view=parties').text
+    parties_nav = parties[parties.index('id="navbar"'):parties.index('</nav>', parties.index('id="navbar"'))]
+    assert re.search(r'href="/campaigns/\?view=parties" class="navbar-item navbar-section"\s+aria-current="page"', parties_nav)
+    assert parties_nav.count('aria-current="page"') == 1
     tools = client.get('/tools/').text
     tools_nav = tools[tools.index('id="navbar"'):tools.index('</nav>', tools.index('id="navbar"'))]
     assert re.search(r'href="/tools/" class="navbar-item navbar-section"\s+aria-current="page"', tools_nav)
@@ -1919,7 +1924,7 @@ def test_new_campaign_opens_its_own_dialog(setup):
     page = client.get('/campaigns/').text
     assert 'id="new-campaign-dialog"' in page and 'x-ref="createDialog"' in page and 'class="create-card' not in page
     assert '@click="$refs.createDialog.showModal()"' in page
-    assert 'No campaigns yet.</p>' in page and page.count('New campaign</button>') == 1
+    assert 'No campaigns yet. A campaign holds' in page and page.count('New campaign</button>') == 1
 
 
 # Image maps (#506): a picture with pins. Its drawing is one locked image; pins, reveal and fog work as on any map.
@@ -2164,3 +2169,13 @@ def test_a_party_pin_keeps_the_colour_its_maker_chose(setup):
     assert [pin['color'] for pin in state['pins']] == ['red', 'red', 'red']
     page = client.get(f'/party/1/map/{map_id}/', follow_redirects=True).get_data(as_text=True)
     assert 'class="pin-colors"' in page and 'x-model="draft.color"' in page
+
+
+def test_an_empty_characters_page_says_how_to_start(setup):
+    """With no characters the page says what to do, not just two buttons over a blank page."""
+    app, client = setup
+    login(client, 4)  # No characters.
+    page = client.get('/users/user4/characters/').text
+    assert 'No characters yet. Create one, or import a character from a file.' in page
+    assert 'Have a join code from your Warden?' in page
+

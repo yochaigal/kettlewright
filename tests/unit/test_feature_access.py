@@ -82,7 +82,7 @@ def test_party_members_can_read_and_author_their_own_campaigns(setup):
     assert client.get('/party/1/materials/').location == '/party/1/wiki/'  # The old Wiki tab (#440).
     page = client.get('/party/1/wiki/')
     assert page.status_code == 200
-    assert 'href="/campaigns/"' in page.text
+    assert 'href="/campaigns/?view=campaigns"' in page.text
     assert 'href="/materials/new' not in page.text
     assert client.get('/party/1/materials/data').json['entries'][0]['title'] == 'SECRET NAME'  # The revealed article.
     assert client.get('/campaigns/').status_code == 200

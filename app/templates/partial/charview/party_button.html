@@ -6,7 +6,8 @@
      aria-haspopup="dialog" aria-controls="character-party-dialog"
      title="{{ _('Party: %(name)s', name=party.name|striptags) if party else _('Join a party') }}"
      aria-label="{{ _('Party: %(name)s', name=party.name|striptags) if party else _('Join a party') }}">
-    <i class="fa-solid fa-{{ 'users' if party else 'user-plus' }}" aria-hidden="true"></i></button>
+    <i class="fa-solid fa-{{ 'users' if party else 'user-plus' }}" aria-hidden="true"></i>
+    <span class="action-label" aria-hidden="true">{{ _('Party') if party else _('Join a party') }}</span></button>
   <dialog class="create-dialog character-party-dialog" id="character-party-dialog" aria-labelledby="character-party-title">
     <form method="post" hx-post="{{ section_url }}" hx-target="#character-party-container" hx-disabled-elt="#character-party-dialog button">
       {{ stat_form.csrf_token(id='character-party-csrf') if stat_form.csrf_token is defined else '' }}

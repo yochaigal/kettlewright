@@ -35,3 +35,16 @@ test('the saved choice wins over the old minimized setting; storage that throws 
   assert.ok(!broken.classList.contains('is-user-hidden'));
   assert.equal(hideablePanel({panel: null, key: 'k'}), null);
 });
+
+test('a panel can start hidden until someone chooses; a saved choice still wins', () => {
+  const fresh = element(), toggle = element();
+  hideablePanel({panel: fresh, toggle, key: 'k', legacy: 'old', hiddenByDefault: true, storage: () => memory()});
+  assert.ok(fresh.classList.contains('is-user-hidden'));
+  assert.equal(toggle.attributes['aria-pressed'], 'false');
+  const chosen = element();
+  hideablePanel({panel: chosen, key: 'k', hiddenByDefault: true, storage: () => memory({k: 'shown'})});
+  assert.ok(!chosen.classList.contains('is-user-hidden'));
+  const legacy = element();
+  hideablePanel({panel: legacy, key: 'k', legacy: 'old', hiddenByDefault: true, storage: () => memory({old: 'off'})});
+  assert.ok(!legacy.classList.contains('is-user-hidden'));
+});

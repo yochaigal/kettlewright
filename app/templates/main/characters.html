@@ -21,7 +21,7 @@
     <article class="character-card" data-character="{{ character.url_name }}">
       <img src="{{ character.portrait_src | urldec }}" alt="" data-custom-image="{{ character.custom_image }}"
         data-image-url="{{ character.image_url }}" class="character-card-image" />
-      <h2 class="character-card-name">{{ character.name|markdown_inline }}</h2>
+      <h2 class="character-card-name"><a href="{{ character.url_name }}">{{ character.name|markdown_inline }}</a></h2>
       <p class="character-card-background">{{ character.background | tr }}</p>
       {% include "partial/dead_badge.html" %}
       <dl class="character-card-stats">
@@ -33,6 +33,7 @@
       </dl>
       <p class="character-card-inventory">{{ ngettext('%(num)s slot free', '%(num)s slots free', character.freeMainSlots()) }}</p>
       <div class="character-card-footer">
+        <a class="card-open-link" href="{{ character.url_name }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{_('Open')}}</a>
         <button title="{{_('Copy character link')}}" class="card-link-button" type="button"
           data-url-name="{{ character.url_name }}" data-owner-username="{{ character.owner_username }}">
           <i class="fa-solid fa-link" aria-hidden="true"></i> {{_('Copy link')}}
@@ -46,6 +47,12 @@
         </button>
       </div>
     </article>
+    {% else %}
+    {# Nothing yet: say what to do, with the two ways to start. #}
+    <div class="gallery-empty characters-empty">
+      <p>{{ _('No characters yet. Create one, or import a character from a file.') }}</p>
+      <p>{{ _('Have a join code from your Warden? Enter it when you create your character.') }}</p>
+    </div>
     {% endfor %}
   </section>
 

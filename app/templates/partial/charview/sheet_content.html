@@ -14,7 +14,8 @@
         {% if is_owner %}
         <div class="charview-action-pad">
           <button class="dice-button" type="button" id="character-dice-button">
-            <i class="fa-solid fa-dice dice"></i>
+            <i class="fa-solid fa-dice dice" aria-hidden="true"></i>
+            <span class="action-label">{{ _('Roll') }}</span>
           </button>
           {% include "main/dice_modal.html" %}
           {% if not generated_preview %}{% include "partial/charview/party_button.html" %}{% endif %}

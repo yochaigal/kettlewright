@@ -225,8 +225,9 @@ def test_cairn_s_features_are_hidden_and_closed(grim):
     assert client.post(f'/party/{party_id}/wilderness/event').status_code == 404
     assert client.get('/users/ann/characters/kar/print/portrait').status_code == 404  # No PDF sheet.
     assert 'pdf-portrait' not in client.get('/users/ann/characters/kar/').get_data(as_text=True)
-    for path in ('/tools/', '/campaigns/', '/users/ann/characters/', '/charedit/ann/kar', '/api/v1/monsters'):
+    for path in ('/tools/', '/campaigns/', '/users/ann/characters/', '/api/v1/monsters'):
         assert client.get(path).status_code == 200, path
+    assert client.get('/charedit/ann/kar').status_code == 302  # The retired editor opens the sheet.
     random_character = client.get('/api/v1/characters/random').json
     assert random_character['game_system'] == 'grim' and -3 <= random_character['speed'] <= 3
 

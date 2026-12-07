@@ -329,6 +329,11 @@
 // Party button beside the dice, and its join dialog.
 .character-party-slot { display: contents; }
 .character-party-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+// The sheet's Roll and Party: each icon says what it does in a word under it.
+.charview-action-pad .dice-button { display: inline-flex; flex-direction: column; align-items: center; gap: .3rem; padding: .2rem .4rem;
+  background: none; color: inherit; cursor: pointer; }
+.charview-action-pad .action-label { font-size: 1.2rem; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.charview-action-pad { @media (max-width: 940px) { gap: 1.2rem; } }
 .character-party-dialog {
   // The shared dialog frame, title and actions (create-dialog, modals.scss); its own width and fields.
   width: 26em;

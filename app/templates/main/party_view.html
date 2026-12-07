@@ -51,36 +51,36 @@
       </div>
       <div class="party-header-actions">
         {% if is_owner %}
-        <button class="button is-light no-margin-top" id="join-code-button" type="button" title="Join Code">
-          <span class="mobile-hidden">{{_('Join Code')}}</span>
+        <button class="button is-light no-margin-top" id="join-code-button" type="button" title="{{_('Join Code')}}">
+          <span>{{_('Join Code')}}</span>
           <i class="fa-solid fa-link icon-in-button"></i>
         </button>
         {% endif %}
         {% if campaign_enabled %}
         {# Party notes and everything revealed to the party, in one place (#440). #}
         <a class="button no-margin-top" id="party-wiki-link" href="{{ url_for('campaigns.party_wiki', party_id=party.id) }}"
-          title="{{ _('Party wiki') }}"><span class="mobile-hidden">{{ _('Wiki') }}</span>
+          title="{{ _('Party wiki') }}"><span>{{ _('Wiki') }}</span>
           <i class="fa-solid fa-book-open icon-in-button" aria-hidden="true"></i></a>
         {# The party's World Map (#467, #482): its campaign's World Map, under its fog, with its pins. #}
         <a class="button no-margin-top" id="party-map-link" href="{{ url_for('campaigns.party_maps', party_id=party.id) }}"
-          title="{{ _('World Map') }}"><span class="mobile-hidden">{{ _('World Map') }}</span>
+          title="{{ _('World Map') }}"><span>{{ _('World Map') }}</span>
           <i class="fa-solid fa-map icon-in-button" aria-hidden="true"></i></a>
         {% endif %}
         {% if can_view_rolls %}
         <a class="button no-margin-top" href="{{ url_for('party.shared_map', party_id=party.id) }}"
-          title="{{ _('Whiteboard') }}" aria-label="{{ _('Whiteboard') }}"><span class="mobile-hidden">{{ _('Whiteboard') }}</span>
+          title="{{ _('Whiteboard') }}"><span>{{ _('Whiteboard') }}</span>
           <i class="fa-solid fa-chalkboard icon-in-button" aria-hidden="true"></i></a>
         {% endif %}
         {% if is_owner %}
         <button class="button dice-button no-margin-top" type="button" title="{{_('Edit party')}}" aria-label="{{_('Edit party')}}"
           hx-get="/party/edit/{{ownername}}/{{party_url}}" hx-target="body">
-          <i class="fa-solid fa-pencil" aria-hidden="true"></i>
+          <span aria-hidden="true">{{ _('Edit') }}</span> <i class="fa-solid fa-pencil icon-in-button" aria-hidden="true"></i>
         </button>
         {% endif %}
         {% if is_owner %}
         <button class="button dice-button no-margin-top" type="button" id="warden-dice-button"
           title="{{ _('Roll Dice') }}" aria-label="{{ _('Roll Dice') }}" aria-haspopup="dialog" aria-controls="dice-modal">
-          <i class="fa-solid fa-dice dice" aria-hidden="true"></i>
+          <span aria-hidden="true">{{ _('Roll') }}</span> <i class="fa-solid fa-dice dice icon-in-button" aria-hidden="true"></i>
         </button>
         {% endif %}
       </div>
