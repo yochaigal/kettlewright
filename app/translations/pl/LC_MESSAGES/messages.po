@@ -24017,3 +24017,23 @@ msgstr "Lawa"
 #. Also a pet's or mount's description (system/cairn/content/backgrounds)
 msgid "Arcane"
 msgstr "Arkana"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Use selected image as fog"
+msgstr "Użyj zaznaczonego obrazu jako mgły"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Plain fog"
+msgstr "Zwykła mgła"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours."
+msgstr "Zaznacz wersję mapy dla graczy, położoną na twojej. Mgła ją pokazuje; odsłanianie pokazuje twoją."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select one image first: the players’ version of the map."
+msgstr "Najpierw zaznacz jeden obraz: wersję mapy dla graczy."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Place the players’ map over your map first, so the two overlap."
+msgstr "Najpierw połóż mapę graczy na swojej, tak by się nakładały."

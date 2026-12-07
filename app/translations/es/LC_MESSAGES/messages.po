@@ -53368,3 +53368,23 @@ msgstr "%(week)s llega una vez cada %(every)d años, después de %(month)s: %(ye
 #, python-format
 msgid "%(week)s has %(num)d days."
 msgstr "%(week)s tiene %(num)d días."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Use selected image as fog"
+msgstr "Usar la imagen seleccionada como niebla"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Plain fog"
+msgstr "Niebla simple"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours."
+msgstr "Selecciona la versión del mapa para los jugadores, colocada sobre la tuya. La niebla la muestra; al revelar se ve la tuya."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select one image first: the players’ version of the map."
+msgstr "Primero selecciona una imagen: la versión del mapa para los jugadores."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Place the players’ map over your map first, so the two overlap."
+msgstr "Primero coloca el mapa de los jugadores sobre el tuyo, de modo que se superpongan."

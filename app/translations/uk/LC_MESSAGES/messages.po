@@ -27928,3 +27928,23 @@ msgstr "Кіт: 4 ПЗ, 4 СИЛ, 15 СПР, 16 ВОЛ, пазурі (к4)."
 #. The animal an Alchemical Tattoo pet rolled, in its notes (system/cairn/content/pets.json)
 msgid "Bird: 2 HP, 3 STR, 14 DEX, 12 WIL, beak (d4)."
 msgstr "Птах: 2 ПЗ, 3 СИЛ, 14 СПР, 12 ВОЛ, дзьоб (к4)."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Use selected image as fog"
+msgstr "Використати вибране зображення як туман"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Plain fog"
+msgstr "Звичайний туман"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours."
+msgstr "Виберіть версію мапи для гравців, покладену поверх вашої. Туман показує її, а відкриті місця — вашу."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select one image first: the players’ version of the map."
+msgstr "Спершу виберіть одне зображення: версію мапи для гравців."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Place the players’ map over your map first, so the two overlap."
+msgstr "Спершу покладіть мапу гравців поверх своєї, щоб вони перекривалися."

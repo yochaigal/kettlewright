@@ -5,6 +5,10 @@ export function applyFogOperation(fog, operation) {
     return {...fog, enabled: true, base: operation.type === 'hide_all' ? 'covered' : 'clear', strokes: []};
   }
   if (operation.type === 'undo') return {...fog, strokes: fog.strokes.slice(0, -1)};
+  if (operation.type === 'image') {  // The players' map as the fog (#519), or plain fog again.
+    const {image, ...rest} = fog;
+    return operation.element ? {...rest, image: operation.element} : rest;
+  }
   return {...fog, strokes: [...fog.strokes, operation]};
 }
 
@@ -19,10 +23,55 @@ export const fogPoint = (x, y, rect, state) => [
 export const FOG_COLOR = '#171923', WARDEN_DARK_FOG_COLOR = '#c3c6d4';
 export const fogColor = ({seeThrough, dark}) => seeThrough && dark ? WARDEN_DARK_FOG_COLOR : FOG_COLOR;
 
+// The players' map as the fog (#519): the board's image element fog.image names, when its picture is on the board.
+// The Warden puts it under their own map, the same size: the board shows the Warden's map, the fog the players'.
+export function fogImageElement(fog, elements, files) {
+  if (!fog?.image) return null;
+  const element = elements.find(item => item.id === fog.image && !item.isDeleted);
+  return element?.type === 'image' && files?.[element.fileId]?.dataURL ? element : null;
+}
+
+// "Use selected image as fog" (#519): the players' map lines up with the Warden's map it overlaps most (its place,
+// size and turn) and goes just under it, so the board shows the Warden's map and the fog the players'. Returns the
+// board's elements after that, with the changed one's version bumped, or null when no other image overlaps it.
+export function placeUnder(elements, id, nonce = () => Math.floor(Math.random() * 2147483647)) {
+  const live = elements.filter(element => !element.isDeleted);
+  const chosen = live.find(element => element.id === id && element.type === 'image');
+  if (!chosen) return null;
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+    * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  let target = null, best = 0;
+  for (const element of live) {
+    if (element.type !== 'image' || element.id === id) continue;
+    const area = overlap(chosen, element);
+    if (area > best) {best = area; target = element;}
+  }
+  if (!target) return null;
+  const moved = {...chosen, x: target.x, y: target.y, width: target.width, height: target.height, angle: target.angle || 0,
+    version: chosen.version + 1, versionNonce: nonce(), updated: Date.now()};
+  const rest = elements.filter(element => element.id !== id);
+  rest.splice(rest.findIndex(element => element.id === target.id), 0, moved);
+  return rest;
+}
+
+// The players' map, drawn into the fog where it covers (source-atop keeps the mask's shape): an image element and its
+// loaded picture, in scene coordinates, turned and cropped as on the board.
+function paintCover(ctx, {element, picture}) {
+  const {x, y, width, height, angle = 0, crop} = element;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.translate(x + width / 2, y + height / 2);
+  ctx.rotate(angle);
+  if (crop) ctx.drawImage(picture, crop.x, crop.y, crop.width, crop.height, -width / 2, -height / 2, width, height);
+  else ctx.drawImage(picture, -width / 2, -height / 2, width, height);
+  ctx.restore();
+}
+
 // Paint an opaque logical mask first, then apply role opacity to the whole layer.
 // hexes (a hex map's, #520): {trace(ctx, keys)} draws whole hexes uncovered or covered with reveal_hex and cover_hex;
 // without it (the whiteboard) those strokes are skipped. It is passed in: this module imports nothing.
-export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_COLOR, hexes = null) {
+// cover (#519): {element, picture}, the players' map, drawn where the fog covers instead of the plain color.
+export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_COLOR, hexes = null, cover = null) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
   if (!fog.enabled) return;
@@ -50,6 +99,7 @@ export function paintFog(ctx, width, height, fog, state, ratio = 1, color = FOG_
     stroke.points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.stroke();
   }
+  if (cover) paintCover(ctx, cover);
   ctx.globalCompositeOperation = 'source-over';
 }
 
@@ -62,6 +112,17 @@ export function createFogLayer({editor, getApi, warden, onOperation, getHexes = 
   cursor.className = 'fog-brush-cursor';
   let fog = {enabled: false, base: 'covered', strokes: []}, tool = '', radius = 60;
   let preview = false, active = null, frame = null, host = null, pan = null, space = false;
+  const pictures = new Map();  // The players' map pictures (#519), by file id, loaded once.
+  function cover() {
+    const api = getApi(), element = fogImageElement(fog, api.getSceneElements(), api.getFiles());
+    if (!element) return null;
+    const dataURL = api.getFiles()[element.fileId].dataURL;
+    let picture = pictures.get(element.fileId);
+    if (!picture || picture.src !== dataURL) {
+      picture = new Image(); picture.onload = redraw; picture.src = dataURL; pictures.set(element.fileId, picture);
+    }
+    return picture.complete && picture.naturalWidth ? {element, picture} : null;  // Plain fog until it has loaded.
+  }
   function draw() {
     frame = null;
     const nextHost = editor.querySelector('.excalidraw');
@@ -81,7 +142,7 @@ export function createFogLayer({editor, getApi, warden, onOperation, getHexes = 
     const state = getApi().getAppState();
     paintFog(canvas.getContext('2d'), rect.width, rect.height,
       active ? {...fog, strokes: [...fog.strokes, active]} : fog, state, ratio,
-      fogColor({seeThrough, dark: state.theme === 'dark'}), getHexes());
+      fogColor({seeThrough, dark: state.theme === 'dark'}), getHexes(), fog.enabled ? cover() : null);
     cursor.style.borderRadius = hexTool() ? '0' : '50%';
   }
   function redraw() {if (frame === null) frame = requestAnimationFrame(draw);}
