@@ -36895,3 +36895,19 @@ msgstr "Сначала выберите одно изображение: вер�
 #. Whiteboard, Fog menu: the players' map as the fog (#519)
 msgid "Place the players’ map over your map first, so the two overlap."
 msgstr "Сначала положите карту игроков поверх своей, чтобы они перекрывались."
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Players’ version"
+msgstr "Версия для игроков"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Replace players’ version"
+msgstr "Заменить версию для игроков"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Remove players’ version"
+msgstr "Убрать версию для игроков"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
+msgstr "Та же карта для игроков, без ваших секретов. Там, где туман группы закрывает карту, они видят эту версию; открытые места показывают вашу."

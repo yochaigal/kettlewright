@@ -3,7 +3,7 @@ import {draftPreview, generateSettingArticle} from '../../setting_articles.js';
 import {generateResult, graphFromResult, nestedMapDraft, suggestedMapKind} from '../../content_generators.js';
 import {emptyDrawing} from '../../maps/scene.js';
 import {encodeImage} from '../../maps/whiteboard_images.js';
-import {imageAspect} from '../../maps/viewport.js';
+import {PLAYERS_MAP_ID, imageAspect, isMapPicture, playersMapLimit} from '../../maps/viewport.js';
 import {readCanvasUI, writeCanvasUI} from '../../maps/canvas_ui.js';
 import {HEX_SIZES, MAX_SIDE, TERRAINS, defaultGrid, hexLabel, inHex, remapPoint, spotInHex} from '../../maps/hexes.js';
 
@@ -205,9 +205,13 @@ export default function pointcrawl() {
       this.canvasUI={...this.canvasUI,[group]:!this.canvasUI[group]};
       writeCanvasUI('kw-map-ui',this.canvasUI);this.syncCanvas();
     },
-    get hasImage() {return Boolean(this.graph.drawing?.elements?.some(element=>element.type==='image' && !element.isDeleted));},
+    get hasImage() {return Boolean(this.graph.drawing?.elements?.some(isMapPicture));},
+    // The players' version (#519): a second picture, shown by each party's fog where it covers.
+    get hasPlayersMap() {return Boolean(this.graph.drawing?.elements?.some(element=>element.id===PLAYERS_MAP_ID && !element.isDeleted));},
+    removePlayersMap() {if(this.canvasReady && !this.generating)this.sendCanvas('set-players-map',{});},
     // New map > Image, or Replace image (#506): PNG, JPEG or WebP, kept as WebP within the drawing's size.
-    async chooseImage(event) {
+    // players (#519): the players' version, in the room the map's picture leaves in the drawing (12 MB in all).
+    async chooseImage(event, players=false) {
       const input=event.target, file=input.files?.[0];
       input.value='';
       if(!file || !this.canvasReady || this.generating)return;
@@ -218,12 +222,14 @@ export default function pointcrawl() {
           const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);
         });
         let image=null;
-        for(const [quality,side] of [[0.85,4096],[0.8,3200],[0.75,2400],[0.7,1800]]) {
+        const limit=players ? playersMapLimit(this.graph.drawing) : IMAGE_MAP_LIMIT;
+        const steps=[[0.85,4096],[0.8,3200],[0.75,2400],[0.7,1800],...(players ? [[0.65,1400],[0.6,1000]] : [])];
+        for(const [quality,side] of steps) {
           image=await encodeImage({dataURL,mimeType:file.type},{},quality,side);
-          if(image.dataURL.length<IMAGE_MAP_LIMIT)break;
+          if(image.dataURL.length<limit)break;
         }
-        if(image.dataURL.length>=IMAGE_MAP_LIMIT)throw new Error(this.labels.imageTooLarge);
-        this.sendCanvas('set-image',image);
+        if(image.dataURL.length>=limit)throw new Error(this.labels.imageTooLarge);
+        this.sendCanvas(players ? 'set-players-map' : 'set-image',image);
         this.status='';
       } catch(error) {this.status=error?.message || this.labels.imageError || this.labels.error;}
       finally {this.generating=false;}

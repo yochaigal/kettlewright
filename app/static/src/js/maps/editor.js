@@ -6,7 +6,7 @@ import {createFogLayer} from './whiteboard_fog.js';
 import {createHexLayer} from './hex_layer.js';
 import {center, fogCovers, gridBounds, keyAt, keysAlong, neighbours, parseKey, traceHexes} from './hexes.js';
 import {loadLibraries} from './libraries.js';
-import {fittedViewport, imageViewport, clampToImage, wheelScrollsPage} from './viewport.js';
+import {fittedViewport, imageViewport, clampToImage, wheelScrollsPage, PLAYERS_MAP_ID, isMapPicture, playersMap} from './viewport.js';
 import {editorLocale} from './locale.js';
 import {applyCanvasUI} from './canvas_ui.js';
 
@@ -29,8 +29,11 @@ function syncFog() {
   if (!state?.fog || !api) return;
   if (!fogLayer) fogLayer = createFogLayer({editor: document.getElementById('editor'), getApi: () => api,
     warden: Boolean(state.fogWarden), onOperation: operation => send('fog-operation', {operation}), getHexes: hexHelpers});
-  fogLayer.setState(state.fog);
+  fogLayer.setState(partyFog());
 }
+// The fog over an image map with a players' version (#519): it shows that version where it covers.
+const partyFog = () => !state.fog.image && isImageMap() && playersMap(api.getSceneElements())
+  ? {...state.fog, image: PLAYERS_MAP_ID} : state.fog;
 function syncHexes() {
   if (!api) return;
   if (!isHexMap()) {  // New map: Hex, then Drawing or Image. The grid goes with it.
@@ -56,7 +59,7 @@ const orderedScene = (free, managed) => [
 // An image map (#506): its drawing is one locked picture at (0, 0), the lowest element. Pins and fog
 // are in its coordinates. Readers see the picture alone: no grid, no editor UI, no canvas around it.
 const isImageMap = () => state?.graph?.kind === 'image';
-const mapImage = () => api?.getSceneElements().find(element => element.type === 'image' && !element.isDeleted);
+const mapImage = () => api?.getSceneElements().find(isMapPicture);
 const imageBounds = image => [image.x, image.y, image.x + image.width, image.y + image.height];
 let clamping = false;
 
@@ -135,9 +138,30 @@ function setMapImage({dataURL, mimeType, width, height}) {
   const [image] = restoreElements(convertToExcalidrawElements([{type: 'image', id: current?.id || 'map-image', fileId,
     x: current?.x ?? 0, y: current?.y ?? 0, width: width * scale, height: height * scale, locked: true, status: 'saved'}],
     {regenerateIds: false}), null);
-  api.updateScene({elements: [image, ...elements.filter(element => element.id !== image.id)],
+  // The players' version (#519) stays under the picture, its size.
+  const players = playersMap(elements);
+  const under = players ? [pictureElement({...image, id: PLAYERS_MAP_ID, fileId: players.fileId})] : [];
+  api.updateScene({elements: [...under, image, ...elements.filter(element => element.id !== image.id && element.id !== PLAYERS_MAP_ID)],
     appState: imageMapLook(), captureUpdate: CaptureUpdateAction.IMMEDIATELY});
   fitDrawing();
+}
+
+const pictureElement = ({id, fileId, x, y, width, height}) => restoreElements(convertToExcalidrawElements([{type: 'image', id,
+  fileId, x, y, width, height, locked: true, status: 'saved'}], {regenerateIds: false}), null)[0];
+
+// An image map's players' version (#519): drawn at the map picture's place and size, under it; or taken away.
+function setPlayersMap({dataURL, mimeType} = {}) {
+  const picture = mapImage();
+  if (!api || !state?.editing || !isImageMap() || !picture) return;
+  const others = api.getSceneElements().filter(element => element.id !== PLAYERS_MAP_ID);
+  let under = [];
+  if (dataURL) {
+    const fileId = crypto.randomUUID().replaceAll('-', '');
+    api.addFiles([{id: fileId, dataURL, mimeType, created: Date.now()}]);
+    under = [pictureElement({id: PLAYERS_MAP_ID, fileId, x: picture.x, y: picture.y, width: picture.width, height: picture.height})];
+  }
+  api.updateScene({elements: [...under, ...others], captureUpdate: CaptureUpdateAction.IMMEDIATELY});
+  syncFog();
 }
 
 function applyState(next) {
@@ -264,6 +288,7 @@ window.addEventListener('message', event => {
   } else if (message.type === 'fit') fitDrawing();
   else if (message.type === 'center') centerOn(message);
   else if (message.type === 'set-image') setMapImage(message);
+  else if (message.type === 'set-players-map') setPlayersMap(message);
   else if (message.type === 'water-brush' && state?.editing && api) {
     const target=state.graph.nodes.find(node=>String(node.id)===String(message.nodeId) && node.category==='water');
     if(!target)return;

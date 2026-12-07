@@ -1967,6 +1967,30 @@ def test_an_image_map_is_a_locked_picture_with_pins_shown_to_the_party(setup):
     assert 'party-map-frame' in page and 'x-data="partyMap"' in page
 
 
+def test_an_image_map_keeps_its_players_version_under_its_picture_for_the_party(setup):
+    """#519: an image map's players' version is a second picture under the map's own, the same size; it is saved with
+    the map and reaches the party with it (each party's fog shows it where it covers)."""
+    app, client = setup
+    response = client.post('/maps/new', data={'campaign_id': 1, 'title': 'Coast of Vald', 'kind': 'image',
+                                              'draft': json.dumps({'nodes': [], 'edges': [], 'drawing': image_drawing()})})
+    editor = client.get(response.location, follow_redirects=True).get_data(as_text=True)
+    assert 'map-players-pick' in editor and 'chooseImage($event, true)' in editor and 'id="players-map-remove"' in editor
+    graph = graph_from_article(client, response.location)
+    map_id = graph['id']
+    graph = client.get(f'/maps/{map_id}/data').json
+    drawing = image_drawing()
+    players = {**drawing['elements'][0], 'id': 'players-map', 'fileId': 'coast-players'}
+    graph['drawing'] = {'elements': [players, drawing['elements'][0]],
+                        'files': {**drawing['files'], 'coast-players': drawing['files']['coast']}}
+    graph = client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).json
+    assert [element['id'] for element in graph['drawing']['elements']] == ['players-map', 'map-image']
+    assert reveal(client, map_entry_id(app, map_id)).status_code == 302
+    login(client, 2)
+    shown = client.get(f'/party/1/maps/{map_id}/data').json
+    assert [element['id'] for element in shown['drawing']['elements']] == ['players-map', 'map-image']
+    assert set(shown['drawing']['files']) == {'coast', 'coast-players'}
+
+
 def test_a_pin_opens_its_article_from_the_party_map(setup):
     """#571: a revealed pin's article opens for the party from its map (it isn't listed in the party's wiki, so its
     page wasn't found); a pin that wasn't revealed stays hidden."""
