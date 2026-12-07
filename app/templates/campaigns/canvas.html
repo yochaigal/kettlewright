@@ -21,6 +21,14 @@
   <i class="fa-solid fa-image" aria-hidden="true"></i>
   <span class="map-bar-label" x-text="hasImage ? {{ _('Replace image')|tojson|forceescape }} : {{ _('Choose image')|tojson|forceescape }}"></span>
   <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="chooseImage($event)" :disabled="!canvasReady || generating"></label></template>
+{# Its players' version (#519): the same map without the Warden's secrets. A party's fog shows it; uncovering shows the map. #}
+<template x-if="kind === 'image' && hasImage"><label class="map-bar-button map-players-pick" :aria-disabled="!canvasReady || generating"
+  title="{{ _('The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours.') }}">
+  <i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i>
+  <span class="map-bar-label" x-text="hasPlayersMap ? {{ _('Replace players’ version')|tojson|forceescape }} : {{ _('Players’ version')|tojson|forceescape }}"></span>
+  <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="chooseImage($event, true)" :disabled="!canvasReady || generating"></label></template>
+<template x-if="kind === 'image' && hasPlayersMap"><button type="button" class="map-bar-button" id="players-map-remove" @click="removePlayersMap()" :disabled="!canvasReady || generating"
+  title="{{ _('Remove players’ version') }}" aria-label="{{ _('Remove players’ version') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></template>
 {# The players' pins (#482), read only: shown here so the Warden sees them while editing. #}
 <template x-if="playerPins.length"><button type="button" class="map-bar-button" :aria-pressed="String(showPlayerPins)" @click="showPlayerPins = !showPlayerPins; syncCanvas()"
   title="{{ _('Show players’ pins') }}" :aria-label="{{ _('Show players’ pins')|tojson|forceescape }} + ' (' + playerPins.length + ')'">

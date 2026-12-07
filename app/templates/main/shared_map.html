@@ -113,6 +113,9 @@
           <button type="button" data-fog-action="undo"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{ _('Undo fog stroke') }}</button>
           <button type="button" data-fog-action="hide_all"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> {{ _('Cover all') }}</button>
           <button type="button" data-fog-action="reveal_all"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal all') }}</button>
+          {# The players' map as the fog (#519): select it, placed over your map; revealing shows yours. #}
+          <button type="button" id="fog-image" title="{{ _('Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours.') }}"><i class="fa-solid fa-image" aria-hidden="true"></i> {{ _('Use selected image as fog') }}</button>
+          <button type="button" id="fog-plain" hidden><i class="fa-solid fa-smog" aria-hidden="true"></i> {{ _('Plain fog') }}</button>
         </div>
       </details>
     </div>
@@ -250,6 +253,8 @@
       'fogFailed': _('Fog changes could not be saved. Retrying…'),
       'fogInvalid': _('Fog changes were rejected. Discard the unsaved fog changes to continue.'),
       'discardFog': _('Discard your unsaved fog changes?'),
+      'fogImageSelect': _('Select one image first: the players’ version of the map.'),
+      'fogImageOver': _('Place the players’ map over your map first, so the two overlap.'),
       'confirmClearDungeon': _('Remove the whole dungeon for everyone in the party?'),
       'dungeonTooBig': _('This dungeon is too big: a whiteboard holds up to 2000 shapes.'),
       'dungeonDrawingFailed': _('Unable to save this setting. Please try again.'),

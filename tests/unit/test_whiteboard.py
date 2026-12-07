@@ -119,6 +119,19 @@ def test_fog_lazy_creation_idempotency_and_independent_versions(shared):
     assert fog(clients, {'id': 'stale', 'type': 'hide_all'}, fog_version=0).status_code == 409
 
 
+def test_the_players_map_as_the_fog_stays_until_plain_fog(shared):
+    """#519: the Warden picks an image on the board as the fog; Cover all and Reveal all keep it, plain fog drops it."""
+    _, clients, _ = shared
+    assert fog(clients, {'id': 'pick', 'type': 'image', 'element': 'players-map_1'}).json['fog']['image'] == 'players-map_1'
+    assert fog(clients, {'id': 'all', 'type': 'hide_all'}).json['fog']['image'] == 'players-map_1'
+    assert fog(clients, {'id': 'clear', 'type': 'reveal_all'}).json['fog']['image'] == 'players-map_1'
+    assert 'image' not in fog(clients, {'id': 'plain', 'type': 'image', 'element': None}).json['fog']
+    assert clients[2].get(URL).json['fog'].get('image') is None
+    scene = clients[2].get(URL).json
+    assert clients[2].post(f'{BASE}/fog', json={'generation': scene['generation'], 'fog_version': scene['fog_version'],
+                           'operation': {'id': 'player', 'type': 'image', 'element': 'x'}}).status_code == 403
+
+
 def test_replacement_rejects_old_fog_queue(sources):
     _, clients, _ = sources
     load(clients)
@@ -129,7 +142,9 @@ def test_replacement_rejects_old_fog_queue(sources):
 @pytest.mark.parametrize('operation', [None, {}, {'id': 'a', 'type': 'arbitrary'},
     {'id': 'disabled-stroke', 'type': 'reveal', 'radius': 10, 'points': [[0, 0]]},
     {'id': 'a', 'type': 'reveal', 'radius': True, 'points': [[0, 0]]},
-    {'id': 'a', 'type': 'cover', 'radius': 10, 'points': [[float('inf'), 0]]}])
+    {'id': 'a', 'type': 'cover', 'radius': 10, 'points': [[float('inf'), 0]]},
+    {'id': 'a', 'type': 'image', 'element': 7}, {'id': 'a', 'type': 'image', 'element': '<script>'},
+    {'id': 'a', 'type': 'image', 'element': 'x' * 201}])
 def test_invalid_fog_does_not_mutate(shared, operation):
     app, clients, _ = shared
     assert fog(clients, operation).status_code == 400

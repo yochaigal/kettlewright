@@ -24998,3 +24998,39 @@ msgstr "Uma fonte sem serifa limpa."
 #. Account page, Font (#580)
 msgid "Atkinson Hyperlegible, made to tell letters apart."
 msgstr "Atkinson Hyperlegible, feita para distinguir bem as letras."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Use selected image as fog"
+msgstr "Usar a imagem selecionada como névoa"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Plain fog"
+msgstr "Névoa simples"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours."
+msgstr "Selecione a versão do mapa para os jogadores, colocada sobre a sua. A névoa mostra essa versão; revelar mostra a sua."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select one image first: the players’ version of the map."
+msgstr "Primeiro selecione uma imagem: a versão do mapa para os jogadores."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Place the players’ map over your map first, so the two overlap."
+msgstr "Primeiro coloque o mapa dos jogadores sobre o seu, para que se sobreponham."
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Players’ version"
+msgstr "Versão dos jogadores"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Replace players’ version"
+msgstr "Substituir a versão dos jogadores"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Remove players’ version"
+msgstr "Remover a versão dos jogadores"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
+msgstr "O mesmo mapa para os jogadores, sem os seus segredos. Onde a névoa de um grupo cobre, eles veem esta versão; descobrir mostra a sua."

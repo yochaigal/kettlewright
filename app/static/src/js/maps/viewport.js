@@ -31,9 +31,26 @@ export function clampToImage([left, top, right, bottom], {width, height, zoom, s
   return same ? null : next;
 }
 
+// An image map's players' version (#519): a second picture in its drawing, the lowest element, the size of the map's
+// own. The board shows the map; a party's fog shows the players' version where it covers.
+export const PLAYERS_MAP_ID = 'players-map';
+export const isMapPicture = element => element?.type === 'image' && !element.isDeleted && element.id !== PLAYERS_MAP_ID;
+export const playersMap = elements => elements?.find(element => element.id === PLAYERS_MAP_ID && element.type === 'image'
+  && !element.isDeleted) || null;
+
+// The players' version of an image map (#519): what the drawing has room for besides everything else in it (its
+// picture, pins' shapes), with a margin; a players' version it replaces doesn't count.
+export const DRAWING_LIMIT = 12 * 1024 * 1024;
+export function playersMapLimit(drawing) {
+  const elements = (drawing?.elements || []).filter(element => element.id !== PLAYERS_MAP_ID);
+  const used = new Set(elements.filter(element => element.type === 'image').map(element => element.fileId));
+  const files = Object.fromEntries(Object.entries(drawing?.files || {}).filter(([id]) => used.has(id)));
+  return Math.max(0, DRAWING_LIMIT - JSON.stringify({elements, files}).length - 256 * 1024);
+}
+
 // An image map's picture size, for a frame of the same shape (#506); null when there is no picture.
 export function imageAspect(drawing) {
-  const image = drawing?.elements?.find(element => element.type === 'image' && !element.isDeleted);
+  const image = drawing?.elements?.find(isMapPicture);
   return image && image.width > 0 && image.height > 0 ? image.width / image.height : null;
 }
 

@@ -27964,3 +27964,39 @@ msgstr "Чистий шрифт без засічок."
 #. Account page, Font (#580)
 msgid "Atkinson Hyperlegible, made to tell letters apart."
 msgstr "Atkinson Hyperlegible, щоб літери легко розрізнялися."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Use selected image as fog"
+msgstr "Використати вибране зображення як туман"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Plain fog"
+msgstr "Звичайний туман"
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select the players’ version of the map, placed over yours. The fog shows it; revealing shows yours."
+msgstr "Виберіть версію мапи для гравців, покладену поверх вашої. Туман показує її, а відкриті місця — вашу."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Select one image first: the players’ version of the map."
+msgstr "Спершу виберіть одне зображення: версію мапи для гравців."
+
+#. Whiteboard, Fog menu: the players' map as the fog (#519)
+msgid "Place the players’ map over your map first, so the two overlap."
+msgstr "Спершу покладіть мапу гравців поверх своєї, щоб вони перекривалися."
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Players’ version"
+msgstr "Версія для гравців"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Replace players’ version"
+msgstr "Замінити версію для гравців"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "Remove players’ version"
+msgstr "Прибрати версію для гравців"
+
+#. Image map editor: the players' version, shown by a party's fog (#519)
+msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
+msgstr "Та сама мапа для гравців, без ваших секретів. Там, де туман групи закриває мапу, вони бачать цю версію; відкриті місця показують вашу."

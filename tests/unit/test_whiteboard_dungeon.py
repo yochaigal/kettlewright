@@ -25,11 +25,13 @@ def test_the_warden_gets_the_dungeon_and_fog_tools_and_players_the_dungeon_tools
     # Fog controls keep the IDs and data attributes shared_map.js uses.
     for control in ('id="fog-enabled"', 'data-fog-tool="reveal"', 'data-fog-tool="cover"', 'id="fog-radius"',
                     'data-fog-action="undo"', 'data-fog-action="hide_all"', 'data-fog-action="reveal_all"',
-                    'id="player-preview"', 'id="fog-status"', 'id="discard-fog"'):
+                    'id="player-preview"', 'id="fog-status"', 'id="discard-fog"', 'id="fog-image"', 'id="fog-plain"'):
         assert control in warden, control
     assert 'id="dungeon-size"' not in warden and 'id="dungeon-clear"' in warden
     messages = config(warden)['messages']
     assert messages['dungeonTooBig'] and messages['confirmClearDungeon']
+    assert messages['fogImageSelect'] and messages['fogImageOver']   # The players' map as the fog (#519).
+    assert 'id="fog-plain" hidden' in warden
     # Players draw the dungeon too unless the Warden turns it off (#547): its tools alone, without Clear or Fog.
     player = clients[2].get('/party/1/shared-map').get_data(as_text=True)
     assert 'data-dungeon-tool="floor"' in player and 'warden-board' not in player
