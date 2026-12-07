@@ -27,6 +27,14 @@ def N_(text):
     return text
 
 
+def _number(value):
+    """A stored count as an int ('10' -> 10), or None when it isn't one ('', None)."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 # How the app words a rule's outcome, unless a system words it its own way (GameSystem.wording). Message IDs.
 WORDING = {
     'rest_blocked': N_('No HP recovered: %(names)s.'),       # Rest, for characters a condition keeps from recovering.
@@ -206,7 +214,7 @@ class Inventory:
     def item_size(self, item):
         if item.get('coin_slots') is not None:  # The app's stand-in for coins: the slots they take (coin_slots).
             return item['coin_slots']
-        tags = item.get('tags') or []
+        tags = item.get('tags') if isinstance(item.get('tags'), list) else []
         for tag, size in self.sizes:
             if tag in tags:
                 return size
@@ -224,7 +232,8 @@ class Inventory:
 
     def occupied_main_slots(self, items, gold=0):
         """Slots used in the main inventory (location 0), coins included."""
-        return self.coin_slots(gold) + sum(self.item_size(item) for item in items if item.get('location') == 0)
+        return self.coin_slots(gold) + sum(self.item_size(item) for item in items
+                                           if isinstance(item, dict) and _number(item.get('location')) == 0)
 
     def main_capacity(self, containers, stats=None):
         """The main inventory's size: from a stat (capacity_from, with the record's stats as {key: value}), else its
@@ -233,8 +242,9 @@ class Inventory:
             stat, plus = self.capacity_from
             return max(0, self.capacity_minimum, (stats.get(stat) or 0) + plus)
         for container in containers:
-            if container['id'] == 0:
-                return int(container['slots'])
+            if isinstance(container, dict) and _number(container.get('id')) == 0:
+                slots = _number(container.get('slots'))  # Blank slots in an old record: the default (#600).
+                return self.main_slots if slots is None else slots
         return self.main_slots
 
     def default_containers(self):
