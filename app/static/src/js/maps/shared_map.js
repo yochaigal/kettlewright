@@ -5,7 +5,7 @@ import {drawingFromScene, drawingImagesReady, drawingForSave} from './scene.js';
 import {createActorUpdates} from './actor_updates.js';
 import {mergeDrawings, sameDrawing} from './shared_map_merge.js';
 import {loadLibraries, MAP_LIBRARIES} from './libraries.js';
-import {createFogLayer, applyFogOperation} from './whiteboard_fog.js';
+import {createFogLayer, applyFogOperation, placeUnder} from './whiteboard_fog.js';
 import {createDungeonLayer} from './whiteboard_dungeon_layer.js';
 import {FLOOR_COLORS} from './whiteboard_dungeon.js';
 import {setupMapImport} from './whiteboard_import.js';
@@ -295,7 +295,10 @@ function preserveDraft() {
   document.getElementById('board-notices').append(link);
 }
 function displayFog() {
-  layer.setState(fogQueue.reduce(applyFogOperation, fog));
+  const effective = fogQueue.reduce(applyFogOperation, fog);
+  layer.setState(effective);
+  const plain = document.getElementById('fog-plain');
+  if (plain) plain.hidden = !effective.image;
   document.getElementById('fog-enabled')?.setAttribute('aria-pressed', String(fog.enabled));
   document.querySelectorAll('[data-fog-tool]').forEach(button => {button.disabled = !fog.enabled || playerPreview;});
   renderEditor(); showStatus();
@@ -483,6 +486,28 @@ if (config.warden) {
   document.querySelectorAll('[data-fog-action]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.fogAction === 'undo' || confirm(config.messages.confirmFog)) queueFog({type: button.dataset.fogAction});
   }));
+  // The players' map as the fog (#519): the Warden selects it, placed over their own map. It lines up with that map
+  // and goes under it; the fog then shows it where it covers, and revealing shows the Warden's map.
+  document.getElementById('fog-image').addEventListener('click', event => {
+    event.currentTarget.closest('details')?.removeAttribute('open');
+    if (!api) return;
+    const selected = Object.keys(api.getAppState().selectedElementIds || {})
+      .filter(id => api.getAppState().selectedElementIds[id]);
+    const elements = api.getSceneElementsIncludingDeleted();
+    const chosen = selected.length === 1 && elements.find(element => element.id === selected[0] && element.type === 'image'
+      && !element.isDeleted);
+    if (!chosen) {api.setToast({message: config.messages.fogImageSelect}); return;}
+    const next = placeUnder(elements, chosen.id);
+    if (!next) {api.setToast({message: config.messages.fogImageOver}); return;}
+    if (!confirm(config.messages.confirmFog)) return;
+    api.updateScene({elements: next, appState: {selectedElementIds: {}}, captureUpdate: CaptureUpdateAction.IMMEDIATELY});
+    if (!fogQueue.reduce(applyFogOperation, fog).enabled) queueFog({type: 'hide_all'});
+    queueFog({type: 'image', element: chosen.id});
+  });
+  document.getElementById('fog-plain').addEventListener('click', event => {
+    event.currentTarget.closest('details')?.removeAttribute('open');
+    if (confirm(config.messages.confirmFog)) queueFog({type: 'image', element: null});
+  });
   document.getElementById('player-preview').addEventListener('click', event => {
     playerPreview = !playerPreview; event.currentTarget.setAttribute('aria-pressed', String(playerPreview));
     layer.setPreview(playerPreview); tokenStats.reset(); boardRolls.redraw(); displayFog(); dungeonControls(); dungeon.redraw();

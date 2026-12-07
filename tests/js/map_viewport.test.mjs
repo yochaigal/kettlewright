@@ -65,3 +65,25 @@ test('over an image map being read, the wheel scrolls the page unless the pictur
   assert.equal(wheelScrollsPage({...reading, editing: true}), false);  // Drawing a map: the editor's own wheel.
   assert.equal(wheelScrollsPage({...reading, imageMap: false}), false);  // A drawn map pans as before.
 });
+
+// An image map's players' version (#519).
+test('an image map\'s players\' version is not its picture, and the frame keeps the picture\'s shape', async () => {
+  const {PLAYERS_MAP_ID, imageAspect, isMapPicture, playersMap} = await import('../../app/static/src/js/maps/viewport.js');
+  const players = {id: PLAYERS_MAP_ID, type: 'image', fileId: 'b', width: 300, height: 300, isDeleted: false};
+  const picture = {id: 'map-image', type: 'image', fileId: 'a', width: 400, height: 200, isDeleted: false};
+  assert.equal(isMapPicture(players), false); assert.equal(isMapPicture(picture), true);
+  assert.equal(imageAspect({elements: [players, picture]}), 2);   // The players' version is first, under the picture.
+  assert.equal(playersMap([players, picture]), players);
+  assert.equal(playersMap([{...players, isDeleted: true}, picture]), null);
+  assert.equal(playersMap([picture]), null);
+});
+
+test('the players\' version gets the room the map\'s picture leaves in the drawing', async () => {
+  const {DRAWING_LIMIT, PLAYERS_MAP_ID, playersMapLimit} = await import('../../app/static/src/js/maps/viewport.js');
+  const big = 'x'.repeat(5 * 1024 * 1024);
+  const drawing = {elements: [{id: PLAYERS_MAP_ID, type: 'image', fileId: 'old'}, {id: 'map-image', type: 'image', fileId: 'a'}],
+    files: {a: {dataURL: big}, old: {dataURL: big}}};
+  const room = playersMapLimit(drawing);
+  assert.ok(room < DRAWING_LIMIT - big.length && room > DRAWING_LIMIT - big.length - 300 * 1024);  // The old version doesn't count.
+  assert.equal(playersMapLimit({elements: [{id: 'map-image', type: 'image', fileId: 'a'}], files: {a: {dataURL: 'y'.repeat(DRAWING_LIMIT)}}}), 0);
+});

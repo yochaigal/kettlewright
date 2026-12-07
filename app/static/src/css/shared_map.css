@@ -35,7 +35,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tool-switch { font-weight: 600; }
 .tool-switch[aria-pressed="true"]::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3fa34d; }
 #fog-radius { width: 80px; accent-color: #8278c8; }
-#fog-status:empty, .board-island #discard-fog[hidden] { display: none; }
+#fog-status:empty, .board-island #discard-fog[hidden], .board-island .tool-menu button[hidden] { display: none; }
 /* Less frequent actions open from a small menu. */
 .tool-more { position: relative; }
 .tool-more summary { list-style: none; cursor: pointer; }

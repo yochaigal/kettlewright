@@ -1034,8 +1034,8 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 .rich-content table tr.is-rolled > :first-child, .rich-content table td.is-rolled, .rich-content table th.is-rolled {box-shadow:inset 3px 0 0 var(--fg);}
 /* Image maps (#506): New map's Drawing / Image choice, the picture button, and a frame of the picture's shape. */
 .campaign-workspace .map-kind-choice, .map-kind-choice {margin:0 0 1em;}
-:is(.map-kind-choice, .map-image-pick) .sr-only, .map-kind-choice legend {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
-.map-image-pick[aria-disabled="true"] {opacity:.6;cursor:progress;}
+:is(.map-kind-choice, .map-image-pick, .map-players-pick) .sr-only, .map-kind-choice legend {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+:is(.map-image-pick, .map-players-pick)[aria-disabled="true"] {opacity:.6;cursor:progress;}
 .pointcrawl-canvas.is-image-map {height:auto;min-height:0;max-height:calc(100vh - 160px);background:transparent;}
 .pointcrawl-canvas.is-image-map:fullscreen {max-height:none;height:100vh;aspect-ratio:auto!important;background:#000;}
 /* Campaigns or Parties (Discord feedback): a two-way switch beside New campaign, and the Parties view's cards. */
@@ -1117,7 +1117,7 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-frame:fullscreen {background:var(--bg);}
 .map-frame:fullscreen .map-bar {border-left:0;border-right:0;border-top:0;}
 .map-frame:fullscreen .pointcrawl-canvas {flex:1 1 auto;height:auto !important;min-height:0;max-height:none !important;aspect-ratio:auto !important;border:0;}
-@media (max-width:600px) {.map-bar .map-bar-label {display:none;} .map-bar .map-image-pick {padding:0;width:36px;}}
+@media (max-width:600px) {.map-bar .map-bar-label {display:none;} .map-bar :is(.map-image-pick, .map-players-pick) {padding:0;width:36px;}}
 /* What the map shows, like the whiteboard's Show group: one segmented group, the shown panels inked; labelled where
    there is room. Full screen, an action, sits after it. */
 .map-bar .map-bar-show {display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid color-mix(in srgb,var(--fg) 25%,var(--bg));border-radius:2px;}

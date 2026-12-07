@@ -171,6 +171,16 @@ def fog_operation(current, operation):
         if not fog['enabled']:
             abort(400, 'Enable fog before painting.')
         fog['strokes'].append({'id': op_id, 'type': kind, 'hexes': hexes, **({'travel': True} if operation.get('travel') is True else {})})
+    elif kind == 'image':
+        # The players' map as the fog (#519): an image on the board, drawn where the fog covers; None goes back to
+        # plain fog. Cover all and Reveal all keep it.
+        element = operation.get('element')
+        if element is not None and (not isinstance(element, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,200}', element)):
+            abort(400, 'Invalid fog image.')
+        if element is None:
+            fog.pop('image', None)
+        else:
+            fog['image'] = element
     elif kind in ('hide_all', 'reveal_all'):
         fog.update(enabled=True, base='covered' if kind == 'hide_all' else 'clear', strokes=[])
     elif kind == 'disable':
