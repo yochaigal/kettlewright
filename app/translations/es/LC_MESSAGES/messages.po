@@ -53358,3 +53358,13 @@ msgstr "El grupo se ha movido."
 #. Party map: confirm clearing the travel log (#520)
 msgid "Clear the travel log? The party stays where it is."
 msgstr "¿Borrar el registro de viaje? El grupo se queda donde está."
+
+#. Party page, Change date: the leap week picked in a year without one (#595)
+#, python-format
+msgid "%(week)s comes once every %(every)d years, after %(month)s: %(year)d has none. The next is in %(next)d."
+msgstr "%(week)s llega una vez cada %(every)d años, después de %(month)s: %(year)d no la tiene. La próxima es en %(next)d."
+
+#. Party page, Change date: a day past the leap week's last (#595)
+#, python-format
+msgid "%(week)s has %(num)d days."
+msgstr "%(week)s tiene %(num)d días."
