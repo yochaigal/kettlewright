@@ -1,8 +1,8 @@
 """A party's day in the game system's calendar (#147): Cairn's is the Vald calendar (system/cairn/content/calendar.json).
 
-A party keeps one number, calendar_day: days since the calendar's first day (1 Mourning 7728). Everything else is read
-from it: the weekday, month, year, season, a holiday or festival, the Reclamation leap week (once a decade, after
-Sunset), and a moon. Make Camp quietly moves the day on (the party page shows it); the Warden's Next day also rolls
+A party keeps one number, calendar_day: days since the calendar's first day (1 Mourning 7728), negative before it (back
+to year 1). Everything else is read from it: the weekday, month, year, season, a holiday or festival, the Reclamation
+leap week (once a decade, after Sunset), and a moon. Make Camp quietly moves the day on (the party page shows it); the Warden's Next day also rolls
 the season's weather into the roll history, and the Warden can set the day or note where the party is.
 
 A Warden can choose, in the party's edit form, a plain day count instead ("Day 37": no names, seasons or holidays) or
@@ -63,16 +63,46 @@ def year_length(data, year):
     return len(data['months']) * data['month_days'] + extra
 
 
+FIRST_YEAR = 1  # A party can go back before the calendar's first day (#596), as far as year 1.
+
+
+def is_leap(data, year):
+    return year_length(data, year) > len(data['months']) * data['month_days']
+
+
+def year_start(data, year):
+    """The calendar_day of the first day of a year: negative before the calendar's first year (#596)."""
+    leap = data.get('leap') or {}
+    every, extra = leap.get('every'), len(leap.get('days') or [])
+    days = (year - data['year']) * len(data['months']) * data['month_days']
+    if every and extra:  # The leap years from the first year up to this one (or back to it, counted negative).
+        days += extra * ((year - 1) // every - (data['year'] - 1) // every)
+    return days
+
+
+def first_day(data=None):
+    """The earliest calendar_day a party can be on: 1st of the first month of year 1."""
+    data = data or calendar()
+    return year_start(data, FIRST_YEAR) if data else 0
+
+
 def date(day, data=None):
     """The date of a party's calendar_day: {'year', 'month' (1-12, or 0 in the leap week), 'day', 'weekday',
-    'month_name', 'season', 'holidays', 'moon', 'leap_day'}; None without a calendar."""
+    'month_name', 'season', 'holidays', 'moon', 'leap_day'}; None without a calendar. Days before the calendar's
+    first are negative (#596)."""
     data = data or calendar()
     if data is None:
         return None
-    year, remaining = data['year'], max(0, day or 0)
-    while remaining >= year_length(data, year):
-        remaining -= year_length(data, year)
+    day = day or 0
+    leap = data.get('leap') or {}
+    average = len(data['months']) * data['month_days'] + (
+        len(leap.get('days') or []) / leap['every'] if leap.get('every') else 0)
+    year = data['year'] + int(day // average)
+    while year_start(data, year) > day:
+        year -= 1
+    while year_start(data, year + 1) <= day:
         year += 1
+    remaining = day - year_start(data, year)
     month_days, months = data['month_days'], len(data['months'])
     if remaining >= months * month_days:  # The leap week, after the last month: no month, its own day names.
         index = remaining - months * month_days
@@ -157,17 +187,33 @@ def advance(party, camped=False, rng=random):
 
 def day_number(data, year, month, day):
     """The calendar_day of a date, or None if it isn't one (month 0 is the leap week)."""
-    if year < data['year'] or not isinstance(day, int):
+    if not isinstance(year, int) or year < FIRST_YEAR or not isinstance(day, int):
         return None
-    total = sum(year_length(data, y) for y in range(data['year'], year))
+    total = year_start(data, year)
     if month == 0:
         days = len((data.get('leap') or {}).get('days') or [])
-        if not (year_length(data, year) > len(data['months']) * data['month_days'] and 1 <= day <= days):
+        if not (is_leap(data, year) and 1 <= day <= days):
             return None
         return total + len(data['months']) * data['month_days'] + day - 1
     if not (1 <= month <= len(data['months']) and 1 <= day <= data['month_days']):
         return None
     return total + (month - 1) * data['month_days'] + day - 1
+
+
+def not_a_date(data, year, month, day):
+    """Why a date the Warden picked isn't one, in words (#595): the leap week in a year without one, or past its last
+    day; else None (any other date the form offers is one)."""
+    leap = data.get('leap') or {}
+    if month != 0 or not leap.get('days'):
+        return None
+    if year >= FIRST_YEAR and not is_leap(data, year):
+        every = leap['every']
+        return _('%(week)s comes once every %(every)d years, after %(month)s: %(year)d has none. The next is in '
+                 '%(next)d.', week=name(leap['name']), every=every, month=name(data['months'][-1]), year=year,
+                 next=(year // every + 1) * every)
+    if day > len(leap['days']):
+        return _('%(week)s has %(num)d days.', week=name(leap['name']), num=len(leap['days']))
+    return None
 
 
 def anniversary(party, today=None):
@@ -203,7 +249,7 @@ def view(party):
         'moon': dict(when['moon'], label=phases[when['moon']['name']]),
         'nights': party.calendar_nights or 0, 'anniversary': anniversary(party),
         'months': [(index, name(month)) for index, month in enumerate(data['months'], 1)],
-        'leap_name': name((data.get('leap') or {}).get('name')), 'month_days': data['month_days'], 'first_year': data['year'],
+        'leap_name': name((data.get('leap') or {}).get('name')), 'month_days': data['month_days'], 'first_year': FIRST_YEAR,
     }
 
 
@@ -215,7 +261,7 @@ PAGE_DAYS = MOON_DAYS  # The day count's "month": a moon of 28 days, a week of 7
 def months_of(data, year):
     """The months of a year, in order: 1 to 12, then the leap week (0) in a leap year."""
     months = list(range(1, len(data['months']) + 1))
-    return months + [0] if year_length(data, year) > len(data['months']) * data['month_days'] else months
+    return months + [0] if is_leap(data, year) else months
 
 
 def month_of(data, year, month):
@@ -229,7 +275,7 @@ def month_of(data, year, month):
 
 def neighbours(data, year, month):
     """The months before and after this one, as (year, month); None before the calendar's first."""
-    order = [(year - 1, m) for m in months_of(data, year - 1)] if year > data['year'] else []
+    order = [(year - 1, m) for m in months_of(data, year - 1)] if year > FIRST_YEAR else []
     order += [(year, m) for m in months_of(data, year)] + [(year + 1, m) for m in months_of(data, year + 1)]
     index = order.index((year, month))
     return (order[index - 1] if index else None), order[index + 1]
@@ -266,19 +312,20 @@ def page(party, year=None, month=None, number=None, selected=None, show='month')
     if kind == 'days':
         if number is None:
             number = (selected if selected is not None else today) // PAGE_DAYS
-        if number < 0:
+        if number < min(0, today // PAGE_DAYS):  # A day count from before the calendar's first day (#596).
             return None
         days = list(range(number * PAGE_DAYS, (number + 1) * PAGE_DAYS))
         return {'days': True, 'show': 'month', 'today': today, 'number': number, 'columns': 7,
                 'title': _('Days %(first)d–%(last)d', first=days[0] + 1, last=days[-1] + 1),
-                'previous': {'page': number - 1} if number else None, 'next': {'page': number + 1},
+                'previous': {'page': number - 1} if number > min(0, today // PAGE_DAYS) else None,
+                'next': {'page': number + 1},
                 'cells': [count_cell(day, today) for day in days], 'weekdays': []}
     data = calendar()
     if year is None or (month is None and show == 'month'):
         when = date(selected if selected is not None else today, data)
         year = when['year'] if year is None else year
         month = when['month'] if month is None else month
-    if year < data['year']:
+    if year < FIRST_YEAR:
         return None
     weekdays = [name(day) for day in data['weekdays']]
     if show == 'year':
@@ -286,7 +333,7 @@ def page(party, year=None, month=None, number=None, selected=None, show='month')
                    'cells': [cell(day, data, today) for day in month_of(data, year, m)]} for m in months_of(data, year)]
         return {'days': False, 'show': 'year', 'today': today, 'year': year, 'title': str(year),
                 'calendar_name': name(data.get('name')), 'weekdays': weekdays, 'columns': len(weekdays),
-                'previous': {'year': year - 1} if year > data['year'] else None, 'next': {'year': year + 1},
+                'previous': {'year': year - 1} if year > FIRST_YEAR else None, 'next': {'year': year + 1},
                 'months': months}
     days = month_of(data, year, month)
     if not days:
