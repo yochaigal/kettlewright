@@ -1239,10 +1239,18 @@ def party_calendar(party_id):
         result = _('The date is now %(day)s.', day=calendar.day_count(target.calendar_day))
     elif action == 'set':
         try:
-            day = calendar.day_number(data, int(request.form.get('year', '')), int(request.form.get('month', '')),
-                                      int(request.form.get('day', '')))
+            year, month, day = (int(request.form.get(field, '')) for field in ('year', 'month', 'day'))
         except ValueError:
-            day = None
+            abort(400)
+        if year > 99999:
+            abort(400)
+        reason = calendar.not_a_date(data, year, month, day)
+        if reason:  # Reclamation in a year without it (#595): say so, rather than a Bad Request.
+            flash(reason, 'calendar')
+            if request.form.get('back') == 'calendar':
+                return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
+            return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
+        day = calendar.day_number(data, year, month, day)
         if day is None:
             abort(400)
         target.calendar_day = day
@@ -1271,12 +1279,24 @@ def _calendar_party(party_id):
     return target
 
 
-def _number(name):
+def _number(name, signed=False):
+    """A whole number from the query string, or None; signed for a day before the calendar's first (#596)."""
     value = request.args.get(name, '')
-    return int(value) if value.isdigit() and len(value) < 8 else None
+    digits = value[1:] if signed and value.startswith('-') else value
+    return int(value) if digits.isdigit() and len(digits) < 8 else None
 
 
 MAX_CALENDAR_DAY = 9_999_999
+
+
+def _calendar_day(value):
+    """A calendar_day from a form, or None: back to the calendar's first year (#596), up to MAX_CALENDAR_DAY."""
+    from app.lib import calendar
+    digits = value[1:] if value.startswith('-') else value
+    if not digits.isdigit() or len(digits) > 8:
+        return None
+    day = int(value)
+    return day if min(calendar.first_day(), 0) <= day <= MAX_CALENDAR_DAY else None
 
 
 @party.get('/party/<int:party_id>/calendar')
@@ -1288,8 +1308,8 @@ def calendar_page(party_id):
     from app.lib import calendar
     from app.models import CalendarNote
     target = _calendar_party(party_id)
-    selected = _number('day')
-    if selected is not None and selected > MAX_CALENDAR_DAY:
+    selected = _number('day', signed=True)
+    if selected is not None and not min(calendar.first_day(), 0) <= selected <= MAX_CALENDAR_DAY:
         selected = None
     show = 'year' if request.args.get('view') == 'year' else 'month'
     month = request.args.get('month', '')
@@ -1333,12 +1353,12 @@ def calendar_note_add(party_id):
     target = _calendar_party(party_id)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    day, text = request.form.get('day', ''), (request.form.get('text') or '').strip()[:500]
-    if not day.isdigit() or int(day) > MAX_CALENDAR_DAY or not text:
+    day, text = _calendar_day(request.form.get('day', '')), (request.form.get('text') or '').strip()[:500]
+    if day is None or not text:
         abort(400)
-    db.session.add(CalendarNote(party_id=target.id, day=int(day), user_id=current_user.id, text=text))
+    db.session.add(CalendarNote(party_id=target.id, day=day, user_id=current_user.id, text=text))
     db.session.commit()
-    return redirect(url_for('party.calendar_page', party_id=target.id, day=int(day)) + '#calendar-day')
+    return redirect(url_for('party.calendar_page', party_id=target.id, day=day) + '#calendar-day')
 
 
 @party.post('/party/<int:party_id>/calendar/notes/<int:note_id>/delete')
