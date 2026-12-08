@@ -826,6 +826,21 @@ def test_import_parent_options_follow_current_permissions(world):
         assert post_companion_import(clients[2], 'pet', data, 'hireling:1').status_code == 403
 
 
+def test_import_is_a_dialog_on_characters_that_opens_again_with_what_went_wrong(world):
+    app, clients = world
+    page = clients[2].get('/users/keeper2/characters/').get_data(as_text=True)
+    assert 'id="import-dialog"' in page and "getElementById('import-dialog').showModal()" in page   # The Import button.
+    assert "getElementById('import-dialog').showModal();</script>" not in page                       # Closed at first.
+    assert 'action="/new_from_json/"' in page and 'value="character:1"' in page
+    page = clients[2].get('/new_from_json/').get_data(as_text=True)          # The old page's address opens the dialog.
+    assert 'class="character-card"' in page and "getElementById('import-dialog').showModal();</script>" in page
+    response = post_companion_import(clients[2], 'pet', {'kind': 'hireling', 'name': 'Bad'}, 'character:1')
+    page = response.get_data(as_text=True)
+    assert response.status_code == 400 and "getElementById('import-dialog').showModal();</script>" in page
+    error = page[page.index('data-server-error>'):]
+    assert 'valid pet export' in error[:error.index('</p>')]
+
+
 @pytest.mark.parametrize('change', [
     {'kind': 'hireling'}, {'name': ''}, {'hp': 999999}, {'armor': None},
     {'gold': None}, {'items': [{'id': 'bad', 'location': 100}]},

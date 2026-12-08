@@ -363,9 +363,6 @@ def import_destinations(kind):
 
 
 def render_import_page(form=None, error=None, selected='', kind=None):
-    from flask import render_template
-    from app.forms import CharacterJSONForm
-    return render_template('main/new_from_json.html', form=form or CharacterJSONForm(),
-                           import_error=error, selected=selected, import_kind=kind,
-                           pet_destinations=import_destinations('pet'),
-                           hireling_destinations=import_destinations('hireling'))
+    """The Characters page with its Import dialog open: where an import starts, and where it comes back to on error."""
+    from app.main import render_characters_page
+    return render_characters_page(import_open=True, form=form, error=error, selected=selected, kind=kind)

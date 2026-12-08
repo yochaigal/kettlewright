@@ -978,3 +978,13 @@ body.board-embedded .monsters-sheet {
   padding: 12px;
   box-shadow: none;
 }
+
+// Import on Characters: a file and what it turned out to be.
+.import-dialog {
+  width: 30em;
+
+  // Not the page's form card (main.scss): the dialog is the frame.
+  form { width: auto; max-width: none; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  input[type="file"], select { max-width: 100%; }
+}
+

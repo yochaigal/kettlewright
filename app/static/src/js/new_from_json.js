@@ -1,10 +1,10 @@
 import {conditionKeys, gameSystem} from '#kettlewright';
 const form = document.getElementById("character-form");
 const fileInput = document.getElementById("jsonFile");
-const submit = document.getElementById("submit-button");
+const submit = document.getElementById("import-submit");
 const error = document.getElementById("json-error");
 const characterAction = form.action;
-const characterSubmit = submit.value;
+const characterSubmit = submit.textContent;
 const panels = {
   pet: document.getElementById("import-pet"),
   hireling: document.getElementById("import-hireling"),
@@ -20,7 +20,7 @@ function selectKind(selected) {
     for (const input of panel.querySelectorAll("select, input")) input.disabled = type !== selected;
   }
   form.action = panels[selected]?.dataset.action || characterAction;
-  submit.value = panels[selected]?.dataset.submit || characterSubmit;
+  submit.textContent = panels[selected]?.dataset.submit || characterSubmit;
   const parent = panels[selected]?.querySelector("select");
   submit.disabled = !data || (selected !== "character" && !parent?.value);
 }
@@ -30,6 +30,13 @@ for (const panel of Object.values(panels)) {
 }
 let selection = 0;
 submit.disabled = true;
+
+// Closing the Import dialog (Cancel, ×, Escape) starts it over: no file, and no error from the last try.
+form.closest("dialog")?.addEventListener("close", () => {
+  form.reset();
+  for (const message of form.querySelectorAll("[data-server-error]")) message.remove();
+  fileInput.dispatchEvent(new Event("change"));
+});
 
 // Markdown sheets only describe characters. The server reads them into the
 // JSON export shape, so they go through the same form and checks as JSON.
