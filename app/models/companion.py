@@ -2,6 +2,7 @@
 import json
 from flask import url_for
 from .globals import db
+from .types import LenientInteger
 from kettlewright import system
 from .game_stats import SystemStats
 
@@ -29,7 +30,7 @@ class Companion(SystemStats, db.Model):
     custom_image = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     attack = db.Column(db.String(200), nullable=False, default='')
     daily_cost = db.Column(db.Integer, nullable=False, default=0)
-    gold = db.Column(db.Integer, nullable=False, default=0)
+    gold = db.Column(LenientInteger, nullable=False, default=0)
     notes = db.Column(db.Text, nullable=False, default='')
     items = db.Column(db.Text, nullable=False, default='[]')
     containers = db.Column(db.Text, nullable=False, default='[{"id": 0, "name": "Main", "slots": 10}]')

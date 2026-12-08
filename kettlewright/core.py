@@ -222,7 +222,7 @@ class Inventory:
 
     def coin_slots(self, gold):
         """The slots coins take: one from gold_slot_from (Cairn), or one per coins_per_slot after coins_free."""
-        gold = gold or 0
+        gold = _number(gold) or 0  # A count saved as text by older code still counts (#600).
         if self.coins_per_slot:
             return -(-max(0, gold - self.coins_free) // self.coins_per_slot)
         return 1 if self.gold_slot_from is not None and gold >= self.gold_slot_from else 0

@@ -6,6 +6,7 @@ from flask import current_app
 import sys
 import json
 from .globals import db
+from .types import LenientInteger
 from .game_stats import SystemStats
 from kettlewright import system
 
@@ -45,7 +46,7 @@ class Character(SystemStats, db.Model):
     dead = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     items = db.Column(db.String)
     containers = db.Column(db.String)
-    gold = db.Column(db.Integer)
+    gold = db.Column(LenientInteger)  # Old rows may hold text here (#600): it reads as a number.
     description = db.Column(db.String(2000))
     traits = db.Column(db.String(2000))
     notes = db.Column(db.String(2000))
