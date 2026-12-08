@@ -1013,6 +1013,33 @@ button,
     white-space: nowrap;
   }
 
+  // On a phone each command sits above what it does (#607): two columns left a sliver for the text.
+  @media (max-width: 600px) {
+    .discord-guide-commands thead {
+      display: none;
+    }
+
+    .discord-guide-commands table,
+    .discord-guide-commands tbody,
+    .discord-guide-commands tr,
+    .discord-guide-commands td {
+      display: block;
+    }
+
+    .discord-guide-commands tr {
+      padding: .5rem 0;
+    }
+
+    .discord-guide-commands td {
+      padding: 0;
+    }
+
+    .discord-guide-commands code {
+      white-space: normal;
+      font-weight: 700;
+    }
+  }
+
   .discord-guide-account {
     margin-bottom: 2rem;
   }

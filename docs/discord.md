@@ -10,16 +10,48 @@ Open the Discord page from the icon beside the language selector in Kettlewright
 
 1. [Install the Kettlewright app](https://discord.com/oauth2/authorize?client_id=1553017013016723556) on the Discord server.
 2. Connect your Discord account on the Kettlewright Discord page. You must own the party in Kettlewright and have **Manage Channels** (or Administrator) in Discord.
-3. Run `/kw bind party:…` in each channel you want to use, choosing one of your parties.
+3. Run `/warden bind party:…` in each channel you want to use, choosing one of your parties.
 
-Use `/kw warden-roll` in a bound channel to open your private dice panel, without selecting a character.
-`/kw warden-roll dice:d20` rolls directly; `kind:reaction` rolls 2d6 with the reaction result,
-and `kind:fate` rolls the Die of Fate. Ordinary dice support the same expressions as `/kw roll`.
+The commands come in three: `/kw` for the channel's party, `/pc` for your selected character, and `/warden` for
+the party's Warden.
+
+Use `/warden roll` in a bound channel to open your private dice panel, without selecting a character.
+`/warden roll dice:d20` rolls directly; `kind:reaction` rolls 2d6 with the reaction result,
+and `kind:fate` rolls the Die of Fate. Ordinary dice support the same expressions as `/pc roll`.
 Results are **private by default**, both in Discord and KW's party history. Add `public:true`
 to share a result with the channel and party, or to open a panel whose buttons make public rolls.
 The panel states its visibility; each button keeps it. Only the current Warden of the bound party
 can use this command or its buttons. Old panels stop working after a channel is bound to another
 party, ownership changes, or the Warden disconnects. Character selection is unaffected.
+
+### Warden commands: `/warden`
+
+`/warden bind` and `/warden unbind` set the channel's party, and `/warden roll` rolls as the Warden (above).
+The Warden of a bound channel's party also runs the party page's procedures with `/warden`, for play by post. Each one
+saves as it does on the party page, goes to the party's roll history, and posts its result publicly in the channel.
+Only the party's Warden can use it. Procedures that act on the party (supply, make camp, travel, explore, search,
+rest) include every character still in play.
+
+| Command | What it does |
+| --- | --- |
+| `/warden wilderness travel` | One watch of travel. `destination:` lists the places on the party's hex maps and maps of points (or its marked destination); a map of points also needs the new journey's `path`, `distance` and `terrain` (and `vast`); a hex map takes an optional `difficulty`. Without a destination, `path:road`, `trail` or `wilderness` travels without a map. |
+| `/warden wilderness supply` | Rations for the party, with `bonus:` extra die steps. |
+| `/warden wilderness camp` | Make Camp. Feeds the party's mounts unless `feed-mounts:false`; `resolve-deprivation:true` resolves Deprivation first. Moves the calendar to the next day. |
+| `/warden wilderness explore` | The party searches the area. |
+| `/warden wilderness event` | Rolls on Wilderness Events, twice at night: during the night watch, or with `night:true`. |
+| `/warden wilderness watch` | The next watch; after the night, a new day. |
+| `/warden dungeon search` | The party searches, with an optional `target:`. |
+| `/warden dungeon rest` | The party rests a turn and recovers HP. |
+| `/warden dungeon event` | Rolls on Dungeon Events. |
+| `/warden calendar next-day` | The next day. |
+| `/warden calendar set` | `day:12` on a day count; `year`, `month` and `day` on the game system's calendar. |
+| `/warden calendar note` | `text:` noted on today's date. |
+| `/warden pin` | A pin in a hex of one of the party's hex maps: `map:`, `hex:0304`, `title:`, optional `note:` and `color:`. The party sees it on the map at once. |
+| `/warden reveal` | Reveals one of the campaign's articles to the party (and its pins marked Reveal with the map; `contents:true` also reveals a map's points and paths) and posts its title, first paragraph and link. |
+| `/warden feed` | `on:true` posts the party's shared rolls and procedures from the website in this channel too; `on:false` stops. Private rolls never post; rolls made with `/pc` or `/warden` are already in the channel. Needs `DISCORD_BOT_TOKEN` and Send Messages in the channel. |
+
+Procedures follow the game system: without its wilderness or dungeon procedure, those commands say so. The
+calendar commands need the party's calendar turned on.
 
 ### Player
 
@@ -28,33 +60,34 @@ party, ownership changes, or the Warden disconnects. Character selection is unaf
 
 ### Other commands
 
-- `/kw login` gives you a private link to the Kettlewright Discord page.
-- `/kw character` shows your selected character's live stats, effective HP, armor, conditions and sheet link.
-- `/kw party` shows the party roster and current stats; `/kw party page:2` pages through larger parties.
-- `/kw roll dice:d20` rolls for your selected character. `2d6` and mixed dice such as `d6+d8` also work (at most two dice; d4, d6, d8, d10, d12, d20 and d100). Double rolls display the individual values, as on KW.
-- `/kw roll` opens a private, reusable dice button panel for mobile play. Each click posts a public roll and records it in KW. Buttons belong to the player and selected character that opened them; after selecting a different character, open a new panel.
-- `/kw unbind` removes the binding and all selections in the channel. It requires the current party's Warden and Manage Channels.
+A command from an account that isn't connected yet answers with a private link to the Kettlewright Discord page.
 
-### Player sheet actions
+- `/kw party` shows the party roster and current stats, where the party is on each of its maps (where it's headed and how far along), and today's date and watch; `/kw party page:2` pages through larger parties.
+- `/kw jobs` shows the campaign's job board: the party's own jobs and the posted ones, with a link to the party page.
+- `/pc sheet` shows your selected character's live stats, effective HP, armor, conditions and sheet link.
+- `/pc roll dice:d20` rolls for your selected character. `2d6` and mixed dice such as `d6+d8` also work (at most two dice; d4, d6, d8, d10, d12, d20 and d100). Double rolls display the individual values, as on KW.
+- `/pc roll` opens a private, reusable dice button panel for mobile play. Each click posts a public roll and records it in KW. Buttons belong to the player and selected character that opened them; after selecting a different character, open a new panel.
+- `/warden unbind` removes the binding and all selections in the channel. It requires the current party's Warden and Manage Channels.
+
+### Player sheet actions: `/pc`
 
 All actions below affect **only your selected character** and return private confirmations. They save directly to KW. No Warden override is provided. Inventory and recipient autocomplete require a valid owned selection in the channel's current party.
 
 | Command | Example / behavior |
 | --- | --- |
-| `/kw stat` | `/kw stat stat:hp value:-2` subtracts 2 HP; `stat:str value:7 mode:set` sets current STR to 7. Supports HP, STR, DEX and WIL. |
-| `/kw condition` | `condition:deprived active:true` applies Deprived; `condition:panicked active:false` clears Panicked. |
-| `/kw fatigue` | Adds one Fatigue to the main inventory; `amount:3` adds three. The entire request is rejected if it cannot fit. Clear Fatigue with `/kw remove`. |
-| `/kw inventory` | Private item list with containers and remaining uses/charges, five items per page; `page:2` shows more. |
-| `/kw add` | `name:Torch` uses the KW catalog's tags and uses. Custom names are supported, with optional `tags`, `uses`, `charges`, `description` and `container`. Does not charge gold. |
-| `/kw use` | `item:Torch` spends one use; `amount:2` spends two. Use `resource:charges` for charges. `remove-empty:true` removes the item when the selected counter reaches zero; otherwise keep the exhausted item. |
-| `/kw remove` | Permanently removes the selected item, including cleared Fatigue. |
-| `/kw drop` | `item:Torch place:Beside the old bridge` moves the item into the party's **on the ground** container. The place is required (1–200 characters); description, uses and charges are preserved. |
-| `/kw drop-container` | `container:Chest place:In the cellar` drops a container together with its contents and any containers it carries. The main inventory cannot be dropped. |
-| `/kw ground` | Lists the party's dropped items and containers with their places; supports `page`. |
-| `/kw pickup` | `item:…` picks a ground item up into your selected character's main inventory, or restores a whole dropped container and its contents. Autocomplete includes the place. Checks free slots, including a container's carrying load. |
-| `/kw move` | Moves an item between your personal containers. |
-| `/kw transfer` | Gives one of your items to another current character in this party, into their main inventory. Preserves the item and checks destination capacity before moving it. |
-| `/kw note` | `text:Found a hidden passage.` appends a new line to existing character notes. The note is not echoed to Discord. Rejects additions exceeding the field's 2000-character limit. |
+| `/pc stat` | `/pc stat stat:hp value:-2` subtracts 2 HP; `stat:str value:7 mode:set` sets current STR to 7. Supports HP, STR, DEX and WIL. |
+| `/pc condition` | `condition:deprived active:true` applies Deprived; `condition:panicked active:false` clears Panicked. |
+| `/pc fatigue` | Adds one Fatigue to the main inventory; `amount:3` adds three. The entire request is rejected if it cannot fit. Clear Fatigue with `/pc remove`. |
+| `/pc inventory` | Private item list with containers and remaining uses/charges, five items per page; `page:2` shows more. |
+| `/pc add` | `name:Torch` uses the KW catalog's tags and uses. Custom names are supported, with optional `tags`, `uses`, `charges`, `description` and `container`. Does not charge gold. |
+| `/pc use` | `item:Torch` spends one use; `amount:2` spends two. Use `resource:charges` for charges. `remove-empty:true` removes the item when the selected counter reaches zero; otherwise keep the exhausted item. |
+| `/pc remove` | Permanently removes the selected item, including cleared Fatigue. |
+| `/pc drop` | `item:Torch place:Beside the old bridge` moves the item into the party's **on the ground** container. The place is required (1–200 characters); description, uses and charges are preserved. Autocomplete also lists your containers: one of them is dropped together with its contents and any containers it carries. The main inventory cannot be dropped. |
+| `/pc ground` | Lists the party's dropped items and containers with their places; supports `page`. |
+| `/pc pickup` | `item:…` picks a ground item up into your selected character's main inventory, or restores a whole dropped container and its contents. Autocomplete includes the place. Checks free slots, including a container's carrying load. |
+| `/pc move` | Moves an item between your personal containers. |
+| `/pc transfer` | Gives one of your items to another current character in this party, into their main inventory. Preserves the item and checks destination capacity before moving it. |
+| `/pc note` | `text:Found a hidden passage.` appends a new line to existing character notes. The note is not echoed to Discord. Rejects additions exceeding the field's 2000-character limit. |
 
 Choose items and containers from autocomplete, especially when names repeat. Item removal is permanent; use Drop for items you may recover. Fatigue cannot be dropped, moved or transferred through Discord, and carrying markers must be managed through their container in KW.
 
@@ -62,7 +95,7 @@ The same ground storage is available in the web interface. On your character she
 
 Stat edits record the player's chosen changes; there is no automatic damage overflow into STR or save resolution. Values outside zero to the stat's maximum are rejected. HP edits change stored HP; panic or a full main inventory can still make effective HP zero. Maxima are unchanged. Already-open party views receive the existing KW refresh event; reload an individual sheet to see external edits.
 
-Selection belongs to the **KW user + Discord server + channel** and survives app restarts. Selecting a character never changes another user's selection or another channel's context. There is no character override on `/kw roll`. The Warden can only select and roll their own characters, just like every other player; `/kw warden-roll` rolls as Warden independently. Ownership and party membership are checked on every command. A removed, deleted or transferred character cannot be rolled using an old selection.
+Selection belongs to the **KW user + Discord server + channel** and survives app restarts. Selecting a character never changes another user's selection or another channel's context. There is no character override on `/pc roll`. The Warden can only select and roll their own characters, just like every other player; `/warden roll` rolls as Warden independently. Ownership and party membership are checked on every command. A removed, deleted or transferred character cannot be rolled using an old selection.
 
 Several channels can be bound to the same party. A channel has at most one party. Threads are independent channels in this version: bind and select inside each thread. There is no implicit inheritance from categories or parent channels.
 
@@ -74,15 +107,15 @@ Cards, party summaries, player rolls and explicitly public Warden rolls are publ
 
 The party whiteboard can run inside Discord as an **Activity** (#423), so the party plays on it in a voice or text channel without leaving Discord or signing in again. Kettlewright is still the only copy of the board: drawings, tokens, Fog of War, the laser and rolls are shared live with anyone who has the board open on the website.
 
-1. The Warden binds the channel with `/kw bind` (in a voice channel, use its text chat).
+1. The Warden binds the channel with `/warden bind` (in a voice channel, use its text chat).
 2. Each Warden and player connects their Discord account on the Kettlewright Discord page.
 3. Start **Kettlewright** from the channel's Activities (rocket) button, or with the app's **Launch** command.
 
 The Activity opens the whiteboard of the party bound to that channel, with the same Warden and player permissions as the website. People who are not linked, not in the party, or in a channel without a binding see why and what to do.
 
-**Character sheet**, at the top of the board, opens a compact sheet of your characters in the party: HP, STR, DEX and WIL with −/+ buttons, armor, Deprived and Panicked, and each container with its items, used slots, and remaining uses and charges. **Use** spends a use or charge, **Add Fatigue** adds one Fatigue to the main inventory, and **Clear** removes it. These follow the same rules as the `/kw` sheet actions: values stay between 0 and their maximum, Fatigue needs a free slot, and an empty item stays until you remove it on the full sheet. When the sheet shows effective HP below the recorded HP, the character is panicked or carrying a full main inventory. Changes made on the website or with `/kw` appear while the sheet is open. Without a character in the party (usually the Warden) there is no button.
+**Character sheet**, at the top of the board, opens a compact sheet of your characters in the party: HP, STR, DEX and WIL with −/+ buttons, armor, Deprived and Panicked, and each container with its items, used slots, and remaining uses and charges. **Use** spends a use or charge, **Add Fatigue** adds one Fatigue to the main inventory, and **Clear** removes it. These follow the same rules as the `/pc` sheet actions: values stay between 0 and their maximum, Fatigue needs a free slot, and an empty item stays until you remove it on the full sheet. When the sheet shows effective HP below the recorded HP, the character is panicked or carrying a full main inventory. Changes made on the website or with `/pc` appear while the sheet is open. Without a character in the party (usually the Warden) there is no button.
 
-Inside Discord the board has no **Party** panel or link back to the party page: those pages need the website's own sign-in. Everything else on the sheet (adding, moving, dropping or removing other items, notes) stays on the full sheet and the `/kw` commands. Portraits hosted on other websites show initials, because Discord only lets the Activity load images from Kettlewright and Discord.
+Inside Discord the board has no **Party** panel or link back to the party page: those pages need the website's own sign-in. Everything else on the sheet (adding, moving, dropping or removing other items, notes) stays on the full sheet and the `/pc` commands. Portraits hosted on other websites show initials, because Discord only lets the Activity load images from Kettlewright and Discord.
 
 ## Administrator setup
 
@@ -113,15 +146,15 @@ In the Developer Portal:
 - Set the Interactions Endpoint URL: `https://your-kettlewright.example/discord/interactions`. The running app must be reachable from Discord for its signed PING validation.
 - Install the app into the test server using the application's installation link.
 
-Register `/kw` in that server (immediate test scope):
+Register the commands in that server (immediate test scope):
 
 ```bash
 flask discord register --guild YOUR_TEST_SERVER_ID
 ```
 
-Inside the Dev Container, prefix Flask commands with `docker compose -f .devcontainer/docker-compose.yml exec app`. `flask discord register --dry-run` prints the definition without contacting Discord. Registration creates/updates only `/kw`; it does not bulk-delete other commands. After acceptance, register globally with `flask discord register`.
+Inside the Dev Container, prefix Flask commands with `docker compose -f .devcontainer/docker-compose.yml exec app`. `flask discord register --dry-run` prints the definitions without contacting Discord. Registration creates/updates only `/kw`, `/pc` and `/warden`; it does not bulk-delete other commands. After acceptance, register globally with `flask discord register`.
 
-After deploying command changes, **register `/kw` again** to update Discord's command picker, including `/kw warden-roll`. This expansion adds no database migration or dependency. The existing PyNaCl dependency is still required for signed interactions.
+After deploying command changes, **register again** to update Discord's command picker, including `/pc` and `/warden` (#607). `/kw login`, `/kw bind`, `/kw unbind`, `/kw character`, `/kw where`, `/kw warden-roll` and the character commands under `/kw` are gone from the picker once registered again: their buttons in old messages still work. Its feed (`/warden feed`) posts with `DISCORD_BOT_TOKEN`, so the bot needs Send Messages in the channel; migration `607a01` adds the channel's feed switch, off for every existing binding. This expansion adds no database migration or dependency. The existing PyNaCl dependency is still required for signed interactions.
 
 Test with two players and a Warden: connect all three accounts, bind, select, switch characters, roll, verify KW history, and verify that the Warden cannot select another player's character. Test removal from a party and disconnection. Do not treat local mocked tests as proof of a working Discord installation.
 
@@ -130,13 +163,13 @@ Check that default rolls and their history updates reach only the Warden, then u
 and verify the channel result and party history. Try another user's panel and a panel from a
 different binding; both must fail. Repeated delivery of an interaction must keep the original result.
 
-For player-action acceptance, test on mobile: open `/kw roll`, click several dice, update HP, add/clear both conditions, add Fatigue and a Torch, spend uses, drop/pick up, transfer between two players, and append a note. Verify both sheets in KW, full-inventory rejection, old buttons after changing selection, and loss of access after leaving the party.
+For player-action acceptance, test on mobile: open `/pc roll`, click several dice, update HP, add/clear both conditions, add Fatigue and a Torch, spend uses, drop/pick up, transfer between two players, and append a note. Verify both sheets in KW, full-inventory rejection, old buttons after changing selection, and loss of access after leaving the party.
 
 ### Activity
 
 In the Developer Portal, under **Activities**:
 
-- **Settings:** turn on **Enable Activities**. Discord adds the **Launch** entry point command; `flask discord register` only creates or updates `/kw`, so it keeps it.
+- **Settings:** turn on **Enable Activities**. Discord adds the **Launch** entry point command; `flask discord register` only creates or updates `/kw`, `/pc` and `/warden`, so it keeps it.
 - **URL Mappings** (the Activity may only talk to its own address, `https://<application id>.discordsays.com`, and these mappings):
 
   | Prefix | Target |

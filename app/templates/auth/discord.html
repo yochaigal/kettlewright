@@ -42,7 +42,7 @@
       <ol>
         <li><a href="https://discord.com/oauth2/authorize?client_id=1553017013016723556" target="_blank" rel="noopener noreferrer">{{ _('Add the Kettlewright app to your Discord server') }}</a>.</li>
         <li>{{ _('Connect your Discord account to Kettlewright using the button above. You must own the party in Kettlewright and have Manage Channels or Administrator permission in Discord.') }}</li>
-        <li>{% trans %}In each channel you want to use, run <code>/kw bind</code> and select your party. Bind each channel separately.{% endtrans %}</li>
+        <li>{% trans %}In each channel you want to use, run <code>/warden bind</code> and select your party. Bind each channel separately.{% endtrans %}</li>
       </ol>
     </section>
     <section class="discord-guide-section" aria-labelledby="discord-player-title">
@@ -59,31 +59,53 @@
     <table>
       <thead><tr><th scope="col">{{ _('Command') }}</th><th scope="col">{{ _('What it does') }}</th></tr></thead>
       <tbody>
-        <tr><td><code>/kw login</code></td><td>{{ _('Shows a private link to connect your Discord account to Kettlewright.') }}</td></tr>
-        <tr><td><code>/kw bind party:…</code></td><td>{{ _('Warden only: binds the current channel to one of your parties. Requires Manage Channels or Administrator permission. Binding again clears character selections in this channel.') }}</td></tr>
-        <tr><td><code>/kw unbind</code></td><td>{{ _('Warden only: removes the current channel’s party binding and clears its character selections. Requires Manage Channels or Administrator permission.') }}</td></tr>
         <tr><td><code>/kw select character:…</code></td><td>{{ _('Selects one of your characters in this channel’s party. The selection applies only to you in this channel.') }}</td></tr>
-        <tr><td><code>/kw character</code></td><td>{{ _('Shows your selected character’s current stats, HP, armor, conditions and sheet link in the channel.') }}</td></tr>
-        <tr><td><code>/kw party</code></td><td>{{ _('Shows the party roster and current stats in the channel. Use /kw party page:2 for another page.') }}</td></tr>
-        <tr><td><code>/kw roll dice:d20</code></td><td>{{ _('Rolls for your selected character and posts the result in the channel and Kettlewright party history. Also accepts 2d6 or d6+d8; at most two dice of types d4, d6, d8, d10, d12, d20 or d100.') }}</td></tr>
-        <tr><td><code>/kw roll</code></td><td>{{ _('Opens private dice buttons for your selected character. Tap to roll on mobile; results appear in the channel and KW history.') }}</td></tr>
+        <tr><td><code>/kw party</code></td><td>{{ _('Shows the party roster and current stats, where the party is on its maps, and today’s date and watch. Use page:2 for another roster page.') }}</td></tr>
+        <tr><td><code>/kw jobs</code></td><td>{{ _('Shows the campaign’s job board: the party’s own jobs and the posted ones.') }}</td></tr>
+        <tr><td><code>/pc sheet</code></td><td>{{ _('Shows your selected character’s current stats, HP, armor, conditions and sheet link in the channel.') }}</td></tr>
+        <tr><td><code>/pc roll dice:d20</code></td><td>{{ _('Rolls for your selected character and posts the result in the channel and Kettlewright party history. Also accepts 2d6 or d6+d8; at most two dice of types d4, d6, d8, d10, d12, d20 or d100.') }}</td></tr>
+        <tr><td><code>/pc roll</code></td><td>{{ _('Opens private dice buttons for your selected character. Tap to roll on mobile; results appear in the channel and KW history.') }}</td></tr>
         {# The commands for the sheet's stats, conditions and Fatigue: the default game system's (kettlewright). #}
         {% include system_template('help/discord_sheet_commands.html') %}
-        <tr><td><code>/kw inventory</code></td><td>{{ _('Privately lists your items, containers and remaining uses or charges. Use page:2 for more.') }}</td></tr>
-        <tr><td><code>/kw add name:Torch</code></td><td>{{ _('Adds a catalog or custom item to your inventory. Supports container, tags, uses, charges and description. Does not spend gold.') }}</td></tr>
-        <tr><td><code>/kw use item:Torch</code></td><td>{{ _('Spends one use. Supports amount and resource:charges. Add remove-empty:true to remove an exhausted item.') }}</td></tr>
-        <tr><td><code>/kw remove item:…</code></td><td>{{ _('Permanently removes one of your items. Choose it from autocomplete.') }}</td></tr>
-        <tr><td><code>/kw drop item:… place:…</code></td><td>{{ _('Leaves an item in the party’s on the ground container. You must describe where you left it.') }}</td></tr>
-        <tr><td><code>/kw drop-container container:… place:…</code></td><td>{{ _('Leaves a container and its contents on the ground. The main inventory cannot be dropped.') }}</td></tr>
-        <tr><td><code>/kw ground</code></td><td>{{ _('Lists the party’s dropped items and containers with their locations.') }}</td></tr>
-        <tr><td><code>/kw pickup item:…</code></td><td>{{ _('Picks up an item or restores a container with its contents to your selected character. Checks space before picking up.') }}</td></tr>
-        <tr><td><code>/kw move item:… container:…</code></td><td>{{ _('Moves an item between your personal containers.') }}</td></tr>
-        <tr><td><code>/kw transfer item:… character:…</code></td><td>{{ _('Gives one of your items to another character in this party if their main inventory has room.') }}</td></tr>
-        <tr><td><code>/kw note text:…</code></td><td>{{ _('Appends to your character notes without replacing existing text. The note is not posted to Discord.') }}</td></tr>
+        <tr><td><code>/pc inventory</code></td><td>{{ _('Privately lists your items, containers and remaining uses or charges. Use page:2 for more.') }}</td></tr>
+        <tr><td><code>/pc add name:Torch</code></td><td>{{ _('Adds a catalog or custom item to your inventory. Supports container, tags, uses, charges and description. Does not spend gold.') }}</td></tr>
+        <tr><td><code>/pc use item:Torch</code></td><td>{{ _('Spends one use. Supports amount and resource:charges. Add remove-empty:true to remove an exhausted item.') }}</td></tr>
+        <tr><td><code>/pc remove item:…</code></td><td>{{ _('Permanently removes one of your items. Choose it from autocomplete.') }}</td></tr>
+        <tr><td><code>/pc drop item:… place:…</code></td><td>{{ _('Leaves an item, or a container with its contents, in the party’s on the ground container. You must describe where you left it. The main inventory cannot be dropped.') }}</td></tr>
+        <tr><td><code>/pc ground</code></td><td>{{ _('Lists the party’s dropped items and containers with their locations.') }}</td></tr>
+        <tr><td><code>/pc pickup item:…</code></td><td>{{ _('Picks up an item or restores a container with its contents to your selected character. Checks space before picking up.') }}</td></tr>
+        <tr><td><code>/pc move item:… container:…</code></td><td>{{ _('Moves an item between your personal containers.') }}</td></tr>
+        <tr><td><code>/pc transfer item:… character:…</code></td><td>{{ _('Gives one of your items to another character in this party if their main inventory has room.') }}</td></tr>
+        <tr><td><code>/pc note text:…</code></td><td>{{ _('Appends to your character notes without replacing existing text. The note is not posted to Discord.') }}</td></tr>
       </tbody>
     </table>
     <p>{{ _('Character cards, party summaries and rolls are visible to everyone who can read the channel. Account connection, binding, selection and error messages are private to you.') }}</p>
     <p>{{ _('Sheet actions only affect your own selected character. Their confirmations, inventory lists and dice panels are private. Changes are saved in KW; reload an open character sheet to see them.') }}</p>
+  </section>
+
+  {# The Warden's procedures from the channel, for play by post (#607). #}
+  <section class="discord-guide-commands" aria-labelledby="discord-warden-commands-title">
+    <h2 id="discord-warden-commands-title">{{ _('Warden commands') }}</h2>
+    <p>{{ _('The party’s Warden runs the party page’s procedures from a bound channel. Results post in the channel and the party’s roll history. Procedures that act on the party include every character still in play.') }}</p>
+    <table>
+      <thead><tr><th scope="col">{{ _('Command') }}</th><th scope="col">{{ _('What it does') }}</th></tr></thead>
+      <tbody>
+        <tr><td><code>/warden bind party:…</code></td><td>{{ _('Warden only: binds the current channel to one of your parties. Requires Manage Channels or Administrator permission. Binding again clears character selections in this channel.') }}</td></tr>
+        <tr><td><code>/warden unbind</code></td><td>{{ _('Warden only: removes the current channel’s party binding and clears its character selections. Requires Manage Channels or Administrator permission.') }}</td></tr>
+        <tr><td><code>/warden roll</code></td><td>{{ _('Rolls as the Warden, privately unless public:true. Without dice:, opens dice buttons; kind: offers the Warden’s other rolls.') }}</td></tr>
+        <tr><td><code>/warden wilderness travel</code></td><td>{{ _('One watch of travel: toward a place on one of the party’s maps, or by road, trail or wilderness.') }}</td></tr>
+        <tr><td><code>/warden wilderness supply</code></td><td>{{ _('Rations for the party.') }}</td></tr>
+        <tr><td><code>/warden wilderness camp</code></td><td>{{ _('Make Camp: the party rests and eats, and a new day begins.') }}</td></tr>
+        <tr><td><code>/warden wilderness explore</code></td><td>{{ _('The party searches the area for hidden features.') }}</td></tr>
+        <tr><td><code>/warden wilderness event</code></td><td>{{ _('Rolls on Wilderness Events, twice at night.') }}</td></tr>
+        <tr><td><code>/warden wilderness watch</code></td><td>{{ _('The next watch; after the night, a new day.') }}</td></tr>
+        <tr><td><code>/warden dungeon search</code> · <code>rest</code> · <code>event</code></td><td>{{ _('The party searches or rests, or you roll on Dungeon Events.') }}</td></tr>
+        <tr><td><code>/warden calendar next-day</code> · <code>set</code> · <code>note</code></td><td>{{ _('The next day, a date, or a note on today’s date.') }}</td></tr>
+        <tr><td><code>/warden pin map:… hex:0304 title:…</code></td><td>{{ _('Puts a pin in a hex of one of the party’s hex maps.') }}</td></tr>
+        <tr><td><code>/warden reveal article:…</code></td><td>{{ _('Reveals an article to the party and shares its start and link in the channel.') }}</td></tr>
+        <tr><td><code>/warden feed on:true</code></td><td>{{ _('Also posts the party’s shared rolls and procedures from the website in this channel. Private rolls never post.') }}</td></tr>
+      </tbody>
+    </table>
   </section>
   {# Discord's app settings link to these pages too (#455). #}
   <p class="discord-guide-legal">

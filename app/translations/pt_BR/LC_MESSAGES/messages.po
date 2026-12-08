@@ -23132,10 +23132,10 @@ msgstr ""
 
 #. Application interface
 msgid ""
-"In each channel you want to use, run <code>/kw bind</code> and select your "
+"In each channel you want to use, run <code>/warden bind</code> and select your "
 "party. Bind each channel separately."
 msgstr ""
-"Em cada canal desejado, execute <code>/kw bind</code> e selecione o grupo. "
+"Em cada canal desejado, execute <code>/warden bind</code> e selecione o grupo. "
 "Vincule cada canal separadamente."
 
 #. Application interface
@@ -23247,10 +23247,10 @@ msgstr ""
 
 #. Application interface
 msgid ""
-"Adds Fatigue to your main inventory if it fits. Use /kw remove to clear "
+"Adds Fatigue to your main inventory if it fits. Use /pc remove to clear "
 "Fatigue."
 msgstr ""
-"Adiciona fadiga ao inventário principal se houver espaço. Use /kw remove para"
+"Adiciona fadiga ao inventário principal se houver espaço. Use /pc remove para"
 " remover."
 
 #. Application interface
@@ -24697,8 +24697,8 @@ msgid "Connect your Discord account to Kettlewright first, then open the whitebo
 msgstr "Conecte primeiro sua conta do Discord ao Kettlewright e depois abra o quadro de novo."
 
 #. Whiteboard as a Discord Activity (#423)
-msgid "This channel has no party yet. The Warden can bind one with /kw bind."
-msgstr "Este canal ainda não tem equipe. O Guardião pode vincular uma com /kw bind."
+msgid "This channel has no party yet. The Warden can bind one with /warden bind."
+msgstr "Este canal ainda não tem equipe. O Guardião pode vincular uma com /warden bind."
 
 #. Whiteboard as a Discord Activity (#423)
 #, python-format

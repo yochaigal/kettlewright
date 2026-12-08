@@ -15,6 +15,8 @@ class DiscordChannel(db.Model):
     channel_id = db.Column(db.String(20), primary_key=True)
     party_id = db.Column(db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), nullable=False)
     linked_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    # The party's rolls and procedures from the website post here too (#607): /warden feed.
+    feed = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
 
 class DiscordSelection(db.Model):

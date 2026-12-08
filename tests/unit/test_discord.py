@@ -39,10 +39,14 @@ ids = itertools.count(1000)
 
 
 def command(game, subcommand, user=101, channel='20', guild='10', interaction_type=2, permissions='0', interaction_id=None, focused=None, **options):
+    """/kw select and party, /warden bind as 'warden bind', /pc for the rest: the selected character's."""
     app, key = game
+    name = 'kw' if subcommand in ('select', 'party', 'jobs') else 'pc'
+    if subcommand.startswith('warden '):
+        name, subcommand = subcommand.split()
     payload = dict(id=str(interaction_id or next(ids)), application_id='900', type=interaction_type, guild_id=guild,
                    channel_id=channel, member=dict(user=dict(id=str(user)), permissions=permissions),
-                   data=dict(name='kw', options=[dict(name=subcommand, type=1, options=[
+                   data=dict(name=name, options=[dict(name=subcommand, type=1, options=[
                        dict(name=k, value=v, type=3, focused=k == focused) for k, v in options.items()])]))
     return signed(app, key, payload)
 
@@ -116,12 +120,12 @@ def test_selection_is_personal_and_scoped_to_channel_and_guild(game):
                             DiscordChannel(guild_id='11', channel_id='20', party_id=1, linked_by=3)])
         db.session.commit()
     command(game, 'select', character='1')
-    assert '/kw select' in content(command(game, 'character', user=102))
-    assert '/kw select' in content(command(game, 'character', channel='21'))
-    assert '/kw select' in content(command(game, 'character', guild='11'))
+    assert '/kw select' in content(command(game, 'sheet', user=102))
+    assert '/kw select' in content(command(game, 'sheet', channel='21'))
+    assert '/kw select' in content(command(game, 'sheet', guild='11'))
     command(game, 'select', channel='21', character='2')
-    assert 'Bran' in content(command(game, 'character'))
-    assert 'Ada' in content(command(game, 'character', channel='21'))
+    assert 'Bran' in content(command(game, 'sheet'))
+    assert 'Ada' in content(command(game, 'sheet', channel='21'))
 
 
 @pytest.mark.parametrize('change', ['owner', 'party_id', 'members', 'delete', 'unlink', 'warden_unlink', 'party_owner'])
@@ -176,7 +180,7 @@ def test_warden_rolls_without_selection_and_respects_privacy(game, monkeypatch, 
     player = socketio.test_client(app, flask_test_client=logged_in(app, 1))
     # Omit public entirely to verify the default, not just public:false.
     options = {**options, **({'public': True} if public else {})}
-    first = command(game, 'warden-roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
+    first = command(game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
     assert '**Warden** rolled' in content(first)
     assert result in content(first)
     assert first.json['data'].get('flags') == (None if public else 64)
@@ -185,7 +189,7 @@ def test_warden_rolls_without_selection_and_respects_privacy(game, monkeypatch, 
         ['dice_rolled', 'roll_history_changed'] if public else ['roll_history_changed'])
     assert [event['name'] for event in player.get_received()] == (
         ['dice_rolled', 'roll_history_changed'] if public else [])
-    repeated = command(game, 'warden-roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
+    repeated = command(game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
     assert repeated.json == first.json
     assert warden.get_received() == player.get_received() == []
     with app.app_context():
@@ -207,7 +211,7 @@ def warden_button(game, custom_id, user=103, interaction_id=None):
 
 @pytest.mark.parametrize('public', [False, True])
 def test_warden_dice_panel_and_buttons(game, public):
-    response = command(game, 'warden-roll', user=103, public=public)
+    response = command(game, 'warden roll', user=103, public=public)
     assert response.json['data']['flags'] == 64
     buttons = [b for row in response.json['data']['components'] for b in row['components']]
     assert len(buttons) == 10
@@ -223,7 +227,7 @@ def test_warden_dice_panel_and_buttons(game, public):
 
 @pytest.mark.parametrize('user', [101, 102, 999])
 def test_warden_roll_rejects_players_and_unlinked_users(game, user):
-    response = command(game, 'warden-roll', user=user, dice='d20', public=True)
+    response = command(game, 'warden roll', user=user, dice='d20', public=True)
     assert response.json['data']['flags'] == 64
     assert '**Warden** rolled' not in content(response)
     with game[0].app_context():
@@ -233,7 +237,7 @@ def test_warden_roll_rejects_players_and_unlinked_users(game, user):
 @pytest.mark.parametrize('change', ['party_owner', 'rebind', 'unbind', 'unlink', 'button_user'])
 def test_warden_buttons_recheck_ownership_and_binding(game, change):
     app, _ = game
-    panel = command(game, 'warden-roll', user=103)
+    panel = command(game, 'warden roll', user=103)
     button = panel.json['data']['components'][0]['components'][0]['custom_id']
     with app.app_context():
         if change == 'party_owner':
@@ -259,7 +263,7 @@ def test_warden_buttons_recheck_ownership_and_binding(game, change):
     {'dice': 'd20', 'public': 1},
 ])
 def test_invalid_warden_rolls_do_not_write_history(game, options):
-    response = command(game, 'warden-roll', user=103, **options)
+    response = command(game, 'warden roll', user=103, **options)
     assert response.json['data']['flags'] == 64
     with game[0].app_context():
         assert PartyRoll.query.count() == 0
@@ -273,12 +277,12 @@ def test_autocomplete_returns_only_own_party_characters(game):
 
 
 def test_bind_needs_both_kw_ownership_and_discord_permission(game):
-    assert 'Manage Channels' in content(command(game, 'bind', user=103, party='1', channel='21'))
-    assert 'matching entry' in content(command(game, 'bind', user=101, party='1', channel='21', permissions='16'))
-    assert 'Bound to' in content(command(game, 'bind', user=103, party='1', channel='21', permissions='16'))
-    assert 'current party' in content(command(game, 'bind', user=102, party='2', channel='21', permissions='8'))
+    assert 'Manage Channels' in content(command(game, 'warden bind', user=103, party='1', channel='21'))
+    assert 'matching entry' in content(command(game, 'warden bind', user=101, party='1', channel='21', permissions='16'))
+    assert 'Bound to' in content(command(game, 'warden bind', user=103, party='1', channel='21', permissions='16'))
+    assert 'current party' in content(command(game, 'warden bind', user=102, party='2', channel='21', permissions='8'))
     command(game, 'select', character='1', channel='21')
-    assert 'unbound' in content(command(game, 'unbind', user=103, channel='21', permissions='16'))
+    assert 'unbound' in content(command(game, 'warden unbind', user=103, channel='21', permissions='16'))
     with game[0].app_context():
         assert db.session.get(DiscordChannel, ('10', '21')) is None
         assert DiscordSelection.query.filter_by(channel_id='21').count() == 0
@@ -294,7 +298,7 @@ def test_party_roster_and_character_use_live_stats_without_notes(game):
     assert 'Bran' in content(command(game, 'party', user=103))
     assert 'private' not in content(command(game, 'party'))
     command(game, 'select', character='1')
-    card = content(command(game, 'character'))
+    card = content(command(game, 'sheet'))
     assert 'HP 0/6' in card and 'Panicked' in card and '/users/player/characters/bran/' in card
     assert 'private' not in card
     assert 'between 1 and' in content(command(game, 'party', page=99))
@@ -374,8 +378,9 @@ def test_public_discord_guide_and_account_actions_require_login(app_with_babel):
     assert 'id="discord-toggle"' in html
     assert 'https://discord.gg/T5Ykgw74DF' in html
     assert 'https://discord.com/oauth2/authorize?client_id=1553017013016723556' in html
-    for command in ('login', 'bind', 'unbind', 'select', 'character', 'party', 'roll'):
-        assert '/kw ' + command in html
+    for command in ('/warden bind', '/warden unbind', '/warden roll', '/kw select', '/kw party', '/pc sheet', '/pc roll'):
+        assert command in html
+    assert '/kw login' not in html and 'drop-container' not in html
     assert 'name="action" value="connect"' not in html
     assert 'name="action" value="disconnect"' not in html
     assert client.post('/account/discord', data={'action': 'connect'}).status_code == 302
@@ -398,7 +403,7 @@ def test_cli_dry_run_never_contacts_discord(game, monkeypatch):
     monkeypatch.setattr('app.blueprints.discord.requests.post', post)
     result = game[0].test_cli_runner().invoke(args=['discord', 'register', '--dry-run'])
     assert result.exit_code == 0
-    assert json.loads(result.output)['name'] == 'kw'
+    assert [definition['name'] for definition in json.loads(result.output)] == ['kw', 'pc', 'warden']
     post.assert_not_called()
 
 
@@ -520,7 +525,7 @@ def test_fatigue_batch_rollback_and_duplicate_receipt(game):
     first = command(game, 'fatigue', interaction_id='88002')
     assert command(game, 'fatigue', interaction_id='88002').json == first.json
     assert len(stored_character(game)['items']) == 10
-    assert 'HP 0/6' in content(command(game, 'character'))
+    assert 'HP 0/6' in content(command(game, 'sheet'))
     fatigue = stored_character(game)['items'][0]['id']
     for action in ('drop', 'move', 'transfer'):
         assert 'Fatigue cannot' in content(command(game, action, item=fatigue, container='0', character='3'))
@@ -594,7 +599,7 @@ def test_transfer_is_atomic_and_only_to_current_party_member(game):
     ('fatigue', {}), ('add', dict(name='Torch')), ('note', dict(text='private')),
     ('remove', dict(item='x')), ('use', dict(item='x')), ('drop', dict(item='x')),
     ('transfer', dict(item='x', character='3')), ('move', dict(item='x', container='0')),
-    ('pickup', dict(item='x')), ('ground', {}), ('drop-container', dict(container='1', place='Bridge')),
+    ('pickup', dict(item='x')), ('ground', {}), ('drop', dict(item='container:1', place='Bridge')),
 ])
 def test_every_player_action_rechecks_ownership(game, name, values):
     command(game, 'select', character='1')
@@ -660,12 +665,13 @@ def test_discord_drop_container_and_pickup_restore_contents(game):
         c.containers = '[{"id":0,"name":"Main","slots":10},{"id":2,"name":"Chest","slots":4}]'
         c.items = '[{"id":"torch","name":"Torch","location":2,"tags":["uses"],"uses":3}]'
         db.session.commit()
-    choices = command(game, 'drop-container', interaction_type=4, container='', focused='container').json['data']['choices']
-    assert [c['value'] for c in choices] == ['2']
-    assert 'main inventory' in content(command(game, 'drop-container', container='0', place='Bridge'))
-    first = command(game, 'drop-container', container='2', place='Bridge cellar', interaction_id='88011')
+    # /pc drop lists the items, then the containers (not the main inventory) to drop with their contents.
+    choices = command(game, 'drop', interaction_type=4, item='', focused='item').json['data']['choices']
+    assert [c['value'] for c in choices] == ['torch', 'container:2']
+    assert 'main inventory' in content(command(game, 'drop', item='container:0', place='Bridge'))
+    first = command(game, 'drop', item='container:2', place='Bridge cellar', interaction_id='88011')
     assert 'with its contents' in content(first)
-    assert command(game, 'drop-container', container='2', place='Bridge cellar', interaction_id='88011').json == first.json
+    assert command(game, 'drop', item='container:2', place='Bridge cellar', interaction_id='88011').json == first.json
     assert len(stored_character(game)['containers']) == 1
     assert stored_character(game)['items'] == []
     command(game, 'select', user=102, character='3')

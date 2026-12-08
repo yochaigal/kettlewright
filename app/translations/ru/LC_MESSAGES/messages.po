@@ -22382,10 +22382,10 @@ msgstr ""
 
 #: app/templates/auth/discord.html:45
 msgid ""
-"In each channel you want to use, run <code>/kw bind</code> and select your "
+"In each channel you want to use, run <code>/warden bind</code> and select your "
 "party. Bind each channel separately."
 msgstr ""
-"В каждом нужном канале выполните <code>/kw bind</code> и выберите свою "
+"В каждом нужном канале выполните <code>/warden bind</code> и выберите свою "
 "группу. Привяжите каждый канал отдельно."
 
 #: app/templates/auth/discord.html:49
@@ -22500,11 +22500,11 @@ msgstr ""
 
 #: app/templates/auth/discord.html:72
 msgid ""
-"Adds Fatigue to your main inventory if it fits. Use /kw remove to clear "
+"Adds Fatigue to your main inventory if it fits. Use /pc remove to clear "
 "Fatigue."
 msgstr ""
 "Добавляет Усталость в основной инвентарь, если есть место. Для снятия "
-"Усталости используйте /kw remove."
+"Усталости используйте /pc remove."
 
 #: app/templates/auth/discord.html:73
 msgid ""
@@ -36616,8 +36616,8 @@ msgid "Connect your Discord account to Kettlewright first, then open the whitebo
 msgstr "Сначала подключите свой аккаунт Discord к Kettlewright, затем откройте доску снова."
 
 #. Whiteboard as a Discord Activity (#423)
-msgid "This channel has no party yet. The Warden can bind one with /kw bind."
-msgstr "У этого канала ещё нет группы. Смотритель может привязать её командой /kw bind."
+msgid "This channel has no party yet. The Warden can bind one with /warden bind."
+msgstr "У этого канала ещё нет группы. Смотритель может привязать её командой /warden bind."
 
 #. Whiteboard as a Discord Activity (#423)
 #, python-format

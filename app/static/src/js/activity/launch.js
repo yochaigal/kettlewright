@@ -1,5 +1,5 @@
 // The first page Discord shows in the Activity (#423): sign in with the Embedded App SDK,
-// then show the whiteboard of the party bound to this channel (/kw bind) in a frame.
+// then show the whiteboard of the party bound to this channel (/warden bind) in a frame.
 // The SDK is served by Kettlewright (static/vendor): Discord's proxy cannot be redirected to its /esm mapping.
 import {DiscordSDK} from '/activity/static/vendor/discord-embedded-app-sdk/embedded-app-sdk.js';
 

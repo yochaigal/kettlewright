@@ -347,7 +347,7 @@ def shared_map_sheets(party_id):
 @party.post('/party/<int:party_id>/shared-map/sheets/<int:character_id>')
 @login_required
 def shared_map_sheet_action(party_id, character_id):
-    """One change from the compact sheet, by the character's owner, as with the Discord /kw actions."""
+    """One change from the compact sheet, by the character's owner, as with the Discord /pc actions."""
     from app.lib.compact_sheet import apply, sheet
     _board_party(party_id)
     data = _board_data()
@@ -1273,7 +1273,7 @@ def map_travel_summary(target, destination, form, who):
     except ValueError:
         abort(400)
     travel, report = journeys.travel_watch(travel, path=form.get('path', ''), distance=form.get('distance', ''),
-                                           terrain=form.get('terrain', ''), vast=vast, by=current_user.username)
+                                           terrain=form.get('terrain', ''), vast=vast, by=acting_name())
     row.travel = travel
     flag_map_change()
     if report['roll'] is not None:
@@ -1295,6 +1295,12 @@ def map_travel_summary(target, destination, form, who):
     return ' '.join(parts)
 
 
+def acting_name():
+    """Who acted, for a travel log: the signed-in user, or the Warden acting from Discord (#607)."""
+    from flask import g
+    return g.get('acting_name') or current_user.username
+
+
 def flag_map_change():
     from flask import g
     g.notify_party_maps = True  # Its map pages move the marker once this is saved.
@@ -1312,7 +1318,7 @@ def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
         travel = hexes.set_goal(grid, travel, goal)
     fog = row.fog or empty_fog()
     travel, new_fog, report = hexes.hex_travel(grid, travel, fog, difficulty=difficulty or None, night=night,
-                                               by=current_user.username)
+                                               by=acting_name())
     row.travel = travel
     if new_fog is not fog:
         row.fog, row.fog_version = new_fog, row.fog_version + 1
@@ -1350,6 +1356,23 @@ def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
     return ' '.join(parts)
 
 
+def wilderness_event_label(roll, event):
+    return _('Wilderness event (d6: %(roll)s): %(event)s', roll=roll, event=event)
+
+
+def dungeon_event_label(roll, event):
+    return _('Dungeon event (d6: %(roll)s): %(event)s', roll=roll, event=event)
+
+
+def event_rolls(roll_event, label, night=False):
+    """Roll once on an events table (twice at night) and say what came up, for the roll history. Also used from
+    Discord (#607)."""
+    results = [roll_event() for _i in range(2 if night else 1)]
+    queue_dice([roll for roll, _event in results], 6)
+    rolls = [label(roll, event) for roll, event in results]
+    return fit_roll(' '.join([_('Night watch, rolled twice:')] + rolls if night else rolls))
+
+
 def roll_events(party_id, category, roll_event, label, night=False):
     """The Warden rolls once on an events table; the result goes to the shared roll history."""
     target = db.get_or_404(Party, party_id)
@@ -1357,10 +1380,7 @@ def roll_events(party_id, category, roll_event, label, night=False):
         abort(403)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    results = [roll_event() for _i in range(2 if night else 1)]
-    queue_dice([roll for roll, _event in results], 6)
-    rolls = [label(roll, event) for roll, event in results]
-    result = fit_roll(' '.join([_('Night watch, rolled twice:')] + rolls if night else rolls))
+    result = event_rolls(roll_event, label, night)
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=result))
     db.session.commit()
     notify_roll_history_changed(target)
@@ -1404,50 +1424,58 @@ def party_calendar(party_id):
         abort(403)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    kind = calendar.mode(target)
-    if kind == 'off':
+    if calendar.mode(target) == 'off':
         abort(404)
-    data = calendar.calendar()
-    action = request.form.get('action')
-    if action == 'next':
-        result = _('A new day: %(day)s.', day=calendar.advance(target))
-    elif action == 'set' and kind == 'days':
-        number = request.form.get('number', '')
-        if not number.isdigit() or not 1 <= int(number) <= 999999:
-            abort(400)
-        target.calendar_day = int(number) - 1
-        result = _('The date is now %(day)s.', day=calendar.day_count(target.calendar_day))
-    elif action == 'set':
-        try:
-            year, month, day = (int(request.form.get(field, '')) for field in ('year', 'month', 'day'))
-        except ValueError:
-            abort(400)
-        if year > 99999:
-            abort(400)
-        reason = calendar.not_a_date(data, year, month, day)
-        if reason:  # Reclamation in a year without it (#595): say so, rather than a Bad Request.
-            flash(reason, 'calendar')
-            if request.form.get('back') == 'calendar':
-                return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
-            return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
-        day = calendar.day_number(data, year, month, day)
-        if day is None:
-            abort(400)
-        target.calendar_day = day
-        result = _('The date is now %(day)s.', day=calendar.day_line(calendar.date(day, data)))
-    elif action == 'note':
-        note = ' '.join((request.form.get('note') or '').split())[:200]
-        if not note:
-            abort(400)
-        result = f'{calendar.today(target)}: {note}'
-    else:
-        abort(400)
+    try:
+        result = calendar_change(target, request.form.get('action'), request.form)
+    except ValueError as reason:  # Reclamation in a year without it (#595): say so, rather than a Bad Request.
+        flash(str(reason), 'calendar')
+        if request.form.get('back') == 'calendar':
+            return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
+        return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
     db.session.commit()
     notify_roll_history_changed(target)
     if request.form.get('back') == 'calendar':  # "Make it today" on the calendar page (#581).
         return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
+
+
+def calendar_change(target, action, form):
+    """Move the party's day: the next day, a date (a day number, or year, month and day), or a note where the party
+    is. Returns the line for the roll history; ValueError (its reason) for a date the calendar doesn't have; 400 for
+    anything else. Also used from Discord (#607). The caller commits."""
+    from app.lib import calendar
+    kind, data = calendar.mode(target), calendar.calendar()
+    if action == 'next':
+        return _('A new day: %(day)s.', day=calendar.advance(target))
+    if action == 'set' and kind == 'days':
+        number = str(form.get('number', ''))
+        if not number.isdigit() or not 1 <= int(number) <= 999999:
+            abort(400)
+        target.calendar_day = int(number) - 1
+        return _('The date is now %(day)s.', day=calendar.day_count(target.calendar_day))
+    if action == 'set':
+        try:
+            year, month, day = (int(form.get(field, '')) for field in ('year', 'month', 'day'))
+        except (TypeError, ValueError):
+            abort(400)
+        if year > 99999:
+            abort(400)
+        reason = calendar.not_a_date(data, year, month, day)
+        if reason:
+            raise ValueError(reason)
+        day = calendar.day_number(data, year, month, day)
+        if day is None:
+            abort(400)
+        target.calendar_day = day
+        return _('The date is now %(day)s.', day=calendar.day_line(calendar.date(day, data)))
+    if action == 'note':
+        note = ' '.join(str(form.get('note') or '').split())[:200]
+        if not note:
+            abort(400)
+        return f'{calendar.today(target)}: {note}'
+    abort(400)
 
 
 def _calendar_party(party_id):
@@ -1572,8 +1600,7 @@ def wilderness_event_roll(party_id):
     """Cairn 2e: after everyone acts, the Warden rolls once on Wilderness Events (twice at night)."""
     procedure_or_404('wilderness')
     from app.lib.wilderness import wilderness_event
-    return roll_events(party_id, 'wilderness', wilderness_event,
-                       lambda roll, event: _('Wilderness event (d6: %(roll)s): %(event)s', roll=roll, event=event),
+    return roll_events(party_id, 'wilderness', wilderness_event, wilderness_event_label,
                        night=request.form.get('night') == 'on')
 
 
@@ -1583,8 +1610,7 @@ def dungeon_event_roll(party_id):
     """Cairn 2e: rolled when the party lingers, moves fast or loudly, or enters a new area."""
     procedure_or_404('dungeon_turns')
     from app.lib.wilderness import dungeon_event
-    return roll_events(party_id, 'dungeon', dungeon_event,
-                       lambda roll, event: _('Dungeon event (d6: %(roll)s): %(event)s', roll=roll, event=event))
+    return roll_events(party_id, 'dungeon', dungeon_event, dungeon_event_label)
 
 
 def dungeon_summary(action, participants, form, target, characters):
