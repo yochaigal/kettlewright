@@ -79,3 +79,19 @@ def test_blank_main_slots_count_as_the_default_size(app_with_babel, owner):
     with app_with_babel.app_context():
         character = make_character(owner, url_name='odd', containers=json.dumps([{**MAIN, 'slots': ''}]))
         assert character.mainCapacity() == 10
+
+
+@pytest.mark.parametrize('stored, read', [('', 0), ('104', 104), ('50gp', 50), ('lots', 0)])
+def test_gold_saved_as_text_reads_as_a_number(app_with_babel, owner, stored, read):
+    # SQLite keeps text it can't convert in an INTEGER column; older code left such gold behind (#600).
+    with app_with_babel.app_context():
+        db.session.add(make_character(owner, url_name='odd'))
+        db.session.commit()
+        db.session.execute(db.text("UPDATE characters SET gold = :gold WHERE url_name = 'odd'"), {'gold': stored})
+        db.session.commit()
+        db.session.expire_all()
+        assert Character.query.filter_by(url_name='odd').one().gold == read
+    client = login(app_with_babel.test_client(), owner)
+
+    assert client.get('/users/odd-owner/characters/').status_code == 200
+    assert client.get('/users/odd-owner/characters/odd/').status_code == 200
