@@ -1290,6 +1290,8 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-frame:fullscreen .party-map-stage {flex:1 1 auto;}
 .hex-move-here span {font-variant-numeric:tabular-nums;}
 .map-hex h2, .party-map-hex h2 {display:flex;align-items:center;gap:.35em;}
+.map-hex h2 > .hex-icon, .party-map-hex h2 > .hex-icon, .hex-close {flex:none;}
+.hex-heading {flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
 .hex-close {margin-left:auto;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;
   border-radius:4px;background:none;color:inherit;font-size:1rem;cursor:pointer;}
 .hex-close:hover, .hex-close:focus-visible {border-color:currentColor;}
