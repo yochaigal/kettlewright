@@ -1,0 +1,45 @@
+{% extends "base.html" %} {% block content %}
+{# The public home page: what Kettlewright is, for visitors who are not signed in. Signed-in users go to their
+   characters instead. Google's sign-in review reads this page: it has to name the app and say what it does, without
+   a login, and link the Privacy Policy. #}
+<section class="body-container home-page">
+  <div class="kettlewright-logo-container">
+    <img src="/static/images/Kettlewright_Logo_Black.png" alt="" id="kettlewright-logo" />
+  </div>
+
+  <section class="about-text-container home-intro">
+    <h1>Kettlewright</h1>
+    <p class="home-lede">{{ _('Kettlewright is a free, open-source web app for playing the %(cairn)s tabletop roleplaying game. Players keep their characters here, and Wardens (the game masters) run their parties and campaigns, on the web and in Discord.',
+      cairn='<a href="https://cairnrpg.com" target="_blank" rel="noopener noreferrer">Cairn</a>' | safe) }}</p>
+    <p class="home-actions">
+      <a class="button home-signup" href="{{ url_for('auth.signup') }}">{{ _('Create a free account') }}</a>
+      <a class="button" href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
+    </p>
+  </section>
+
+  <section class="about-text-container about-list">
+    <h2>{{ _('What you can do') }}</h2>
+    <ul>
+      <li><strong>{{ _('Characters:') }}</strong> {{ _('roll up a character in a few clicks, then keep their sheet, inventory, companions and notes up to date as you play.') }}</li>
+      <li><strong>{{ _('Parties:') }}</strong> {{ _('gather your group\'s characters in one place, roll dice together and share a whiteboard for maps and plans.') }}</li>
+      <li><strong>{{ _('Campaigns:') }}</strong> {{ _('for Wardens, keep notes, articles, maps and adventures, and reveal them to your players when the time comes.') }}</li>
+      <li><strong>{{ _('Tools:') }}</strong> {{ _('random tables, generators and a monster list for running the game.') }}</li>
+      <li><strong>{{ _('Discord:') }}</strong> {{ _('an optional Discord app lets your party roll dice and look at characters without leaving your server.') }}</li>
+    </ul>
+    <p>{{ _('Kettlewright has no ads and no tracking, and it uses no AI to generate content. Read the %(guide)s to get started.',
+      guide=('<a href="%s">%s</a>' | format(url_for('guide.index'), _('user guide'))) | safe) }}</p>
+  </section>
+
+  <section class="about-text-container">
+    <h2>{{ _('Your account and your data') }}</h2>
+    <p>{{ _('You sign up with an email address and a password. You can also link your Google or Discord account to sign in with it; Kettlewright only uses them to confirm who you are. The %(privacy)s explains what is stored and how to delete it.',
+      privacy=('<a href="%s">%s</a>' | format(url_for('main.privacy'), _('Privacy Policy'))) | safe) }}</p>
+    <p class="home-legal">
+      <a href="{{ url_for('main.privacy') }}">{{ _('Privacy Policy') }}</a> ·
+      <a href="{{ url_for('main.terms') }}">{{ _('Terms of Service') }}</a> ·
+      <a href="{{ url_for('main.about') }}">{{ _('About') }}</a> ·
+      <a href="https://github.com/yochaigal/kettlewright" target="_blank" rel="noopener noreferrer">{{ _('Source code') }}</a>
+    </p>
+  </section>
+</section>
+{% endblock %}

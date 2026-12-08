@@ -53831,3 +53831,111 @@ msgstr "Guía"
 #. The foot of each user guide page (#602).
 msgid "Edit this page on GitHub"
 msgstr "Editar esta página en GitHub"
+
+#. The public home page (main/home.html): what Kettlewright is, for visitors who are not signed in.
+msgid ""
+"Kettlewright is a free, open-source web app for playing the %(cairn)s "
+"tabletop roleplaying game. Players keep their characters here, and Wardens "
+"(the game masters) run their parties and campaigns, on the web and in "
+"Discord."
+msgstr ""
+"Kettlewright es una aplicación web gratuita y de código abierto para jugar a "
+"%(cairn)s, el juego de rol de mesa. Los jugadores guardan aquí a sus "
+"personajes, y los Guardianes (quienes dirigen la partida) llevan sus grupos y "
+"campañas, en la web y en Discord."
+
+#. The public home page (main/home.html).
+msgid "Create a free account"
+msgstr "Crear una cuenta gratuita"
+
+#. The public home page (main/home.html).
+msgid "What you can do"
+msgstr "Qué puedes hacer"
+
+#. The public home page (main/home.html).
+msgid "Characters:"
+msgstr "Personajes:"
+
+#. The public home page (main/home.html).
+msgid ""
+"roll up a character in a few clicks, then keep their sheet, inventory, "
+"companions and notes up to date as you play."
+msgstr ""
+"crea un personaje en unos pocos clics y mantén al día su hoja, su "
+"inventario, sus compañeros y sus notas mientras juegas."
+
+#. The public home page (main/home.html).
+msgid "Parties:"
+msgstr "Grupos:"
+
+#. The public home page (main/home.html).
+msgid ""
+"gather your group's characters in one place, roll dice together and share a "
+"whiteboard for maps and plans."
+msgstr ""
+"reúne a los personajes de tu grupo en un solo lugar, tirad los dados juntos "
+"y compartid una pizarra para mapas y planes."
+
+#. The public home page (main/home.html).
+msgid "Campaigns:"
+msgstr "Campañas:"
+
+#. The public home page (main/home.html).
+msgid ""
+"for Wardens, keep notes, articles, maps and adventures, and reveal them to "
+"your players when the time comes."
+msgstr ""
+"para los Guardianes: guarda notas, artículos, mapas y aventuras, y "
+"revélalos a tus jugadores cuando llegue el momento."
+
+#. The public home page (main/home.html).
+msgid "Tools:"
+msgstr "Herramientas:"
+
+#. The public home page (main/home.html).
+msgid "random tables, generators and a monster list for running the game."
+msgstr "tablas aleatorias, generadores y una lista de monstruos para dirigir la partida."
+
+#. The public home page (main/home.html).
+msgid "Discord:"
+msgstr "Discord:"
+
+#. The public home page (main/home.html).
+msgid ""
+"an optional Discord app lets your party roll dice and look at characters "
+"without leaving your server."
+msgstr ""
+"una aplicación opcional de Discord permite a tu grupo tirar dados y ver a "
+"los personajes sin salir de vuestro servidor."
+
+#. The public home page (main/home.html). %(guide)s is the link "user guide".
+msgid ""
+"Kettlewright has no ads and no tracking, and it uses no AI to generate "
+"content. Read the %(guide)s to get started."
+msgstr ""
+"Kettlewright no tiene anuncios ni rastreo, y no usa IA para generar "
+"contenido. Lee la %(guide)s para empezar."
+
+#. The public home page (main/home.html): the link in "Read the user guide to get started."
+msgid "user guide"
+msgstr "guía de usuario"
+
+#. The public home page (main/home.html).
+msgid "Your account and your data"
+msgstr "Tu cuenta y tus datos"
+
+#. The public home page (main/home.html). %(privacy)s is the link "Privacy Policy".
+msgid ""
+"You sign up with an email address and a password. You can also link your "
+"Google or Discord account to sign in with it; Kettlewright only uses them to "
+"confirm who you are. The %(privacy)s explains what is stored and how to "
+"delete it."
+msgstr ""
+"Te registras con un correo electrónico y una contraseña. También puedes "
+"vincular tu cuenta de Google o de Discord para iniciar sesión con ella; "
+"Kettlewright solo las usa para confirmar quién eres. La %(privacy)s explica "
+"qué se guarda y cómo borrarlo."
+
+#. The public home page (main/home.html): link to the project on GitHub.
+msgid "Source code"
+msgstr "Código fuente"
