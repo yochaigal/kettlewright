@@ -26,7 +26,8 @@
                       'error': _('Could not save. Reload the page and try again.'),
                       'fogChanged': _('The fog changed in another tab; it is up to date now.'),
                       'deletePin': _('Delete this pin and its note? The party will no longer see it.'),
-                      'moved': _('The party moved.'), 'moveStale': _('The party has moved since. Choose a hex next to where it is now.'), 'clearLog': _('Clear the travel log? The party stays where it is.')}|tojson|forceescape }}">
+                      'moved': _('The party moved.'), 'moveStale': _('The party has moved since. Choose a hex next to where it is now.'), 'clearLog': _('Clear the travel log? The party stays where it is.'),
+                      'goalSet': _('Destination set. Travel on the party page goes there, a watch at a time.')}|tojson|forceescape }}">
   <header class="wiki-header">
     <div>
       <h1>{{ row.title|markdown_inline }}</h1>
@@ -106,6 +107,13 @@
         <h2 x-html="$markdownInline(selectedNode.title)"></h2>
         <div class="rich-content" x-html="$richHTML(selectedNode.body, selectedNode.references)"></div>
         <a :href="{{ url_for('campaigns.party_entry', party_id=party.id, entry_id=0)|tojson|forceescape }}.replace(/0$/, selectedNode.entry_id)">{{ _('Open article') }} →</a>
+        {% if points_travel %}{# Where the party is (#604): the Warden places it here or heads for here. #}
+        <span class="kw-actions">
+          <span class="wiki-badge" x-show="partyAtPoint"><i class="fa-solid fa-flag" aria-hidden="true"></i> {{ _('The party is here') }}</span>
+          <span class="wiki-badge" x-show="pointIsGoal"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Destination') }}</span>
+          {% if warden %}<button type="button" class="kw-action" x-show="!partyAtPoint" @click="movePartyToPoint()" :disabled="saving"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }}</button>
+          <button type="button" class="kw-action" x-show="travel?.node != null && !partyAtPoint && !pointIsGoal" @click="setGoal(selected)" :disabled="saving"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Head here') }}</button>{% endif %}
+        </span>{% endif %}
       </section></template>
       <template x-if="selectedPath"><section class="party-map-detail">
         <h2 x-html="$markdownInline(selectedPath.title)"></h2>
@@ -121,8 +129,9 @@
       </section></template>
       {# A hex map's chosen hex (#520): its name, terrain and what is in it, unless the fog still hides it from players. #}
       {% if pointcrawl.kind == 'hex' %}<template x-if="isHex && selectedHex"><section class="party-map-detail party-map-hex">
-        <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }} <span x-text="hexTitle"></span>
-          <span x-show="hexCell.name" x-text="'· ' + hexCell.name"></span>
+        <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg>
+          {# One text that wraps by words beside the icon and Close: a long name used to squeeze each word apart. #}
+          <span class="hex-heading">{{ _('Hex') }} <span x-text="hexTitle"></span><span x-show="hexCell.name" x-text="' · ' + hexCell.name"></span></span>
           <button type="button" class="hex-close" @click="showHex('')" title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></h2>
         <p x-show="hexHidden" class="wiki-empty">{{ _('Unexplored.') }}</p>
         {% set terrain_names = {'plains': _('Plains'), 'forest': _('Forest'), 'hills': _('Hills'), 'mountains': _('Mountains'),
@@ -137,6 +146,9 @@
           <button type="button" class="kw-action" @click="addPinInHex()"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Add pin here') }}</button>
           <button type="button" class="kw-action" x-show="canTravel" @click="moveParty()" :disabled="saving"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }}</button>
           <span class="wiki-badge" x-show="partyHere"><i class="fa-solid fa-flag" aria-hidden="true"></i> {{ _('The party is here') }}</span>
+          {% if warden %}{# Where the party is headed (#604): the party page's Travel goes there, a watch at a time. #}
+          <button type="button" class="kw-action" x-show="travel?.hex && !partyHere && !isGoal" @click="setGoal(selectedHex)" :disabled="saving"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Head here') }}</button>{% endif %}
+          <span class="wiki-badge" x-show="isGoal"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Destination') }}</span>
           {% if warden %}<template x-if="fog?.enabled"><span class="kw-actions">
             <button type="button" class="kw-action" x-show="hexCovered" @click="hexFog('reveal_hex')"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal hex') }}</button>
             <button type="button" class="kw-action" x-show="!hexCovered" @click="hexFog('cover_hex')"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> {{ _('Cover hex') }}</button>
@@ -150,6 +162,9 @@
     {% if pointcrawl.kind == 'hex' %}<template x-if="isHex"><section class="party-map-side party-map-travel" aria-labelledby="party-map-travel-title">
       <h3 id="party-map-travel-title">{{ _('Travel') }}</h3>
       <p x-show="travel?.hex"><button type="button" class="link-button" @click="showHex(travel.hex)">{{ _('The party is in hex') }} <strong x-text="partyHexLabel"></strong></button></p>
+      <p x-show="travel?.goal" class="travel-goal"><button type="button" class="link-button" @click="showHex(travel.goal)">{{ _('Headed for hex') }} <strong x-text="goalLabel"></strong></button>
+        {% if warden %}<a class="kw-action" href="{{ back_url }}#travel"><i class="fa-solid fa-route" aria-hidden="true"></i> {{ _('Travel') }}</a>
+        <button type="button" class="kw-action" @click="setGoal('')" :disabled="saving" title="{{ _('Clear destination') }}" aria-label="{{ _('Clear destination') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>{% endif %}</p>
       <p class="wiki-empty" x-show="!travel?.hex">{% if warden %}{{ _('Click a hex, then Move the party here.') }}{% else %}{{ _('The Warden has not placed the party yet.') }}{% endif %}</p>
       <ol class="travel-log" x-show="travelLog.length">
         <template x-for="move in travelLog.slice(0, 30)" :key="move.key"><li>
@@ -159,6 +174,23 @@
       </ol>
       {% if warden %}<button type="button" class="kw-action" x-show="travelLog.length" @click="clearTravel()"><i class="fa-solid fa-broom" aria-hidden="true"></i> {{ _('Clear log') }}</button>{% endif %}
     </section></template>{% endif %}
+    {% if points_travel %}{# A map of points' travel (#604): where the party is, where it's headed, the points it reached. #}
+    <section class="party-map-side party-map-travel" aria-labelledby="party-map-travel-title">
+      <h3 id="party-map-travel-title">{{ _('Travel') }}</h3>
+      <p x-show="travel?.node != null"><button type="button" class="link-button" @click="showPoint(travel.node)">{{ _('The party is at') }} <strong x-html="$markdownInline(pointTitle(travel.node))"></strong></button></p>
+      <p x-show="travel?.goal != null" class="travel-goal"><button type="button" class="link-button" @click="showPoint(travel.goal)">{{ _('Headed for') }} <strong x-html="$markdownInline(pointTitle(travel.goal))"></strong></button>
+        <span x-show="travel?.journey" x-text="travel?.journey ? {{ _('Journey: %(done)s of %(watches)s watches.', done='{done}', watches='{watches}')|tojson|forceescape }}.replace('{done}', travel.journey.done).replace('{watches}', travel.journey.watches) : ''"></span>
+        {% if warden %}<a class="kw-action" href="{{ back_url }}#travel"><i class="fa-solid fa-route" aria-hidden="true"></i> {{ _('Travel') }}</a>
+        <button type="button" class="kw-action" @click="setGoal('')" :disabled="saving" title="{{ _('Clear destination') }}" aria-label="{{ _('Clear destination') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>{% endif %}</p>
+      <p class="wiki-empty" x-show="travel?.node == null">{% if warden %}{{ _('Click a point, then Move the party here.') }}{% else %}{{ _('The Warden has not placed the party yet.') }}{% endif %}</p>
+      <ol class="travel-log" x-show="pointLog.length">
+        <template x-for="move in pointLog.slice(0, 30)" :key="move.key"><li>
+          <span x-html="$markdownInline(move.title)"></span>
+          <small x-text="[when(move.at), move.by].filter(Boolean).join(' · ')"></small>
+        </li></template>
+      </ol>
+      {% if warden %}<button type="button" class="kw-action" x-show="pointLog.length" @click="clearTravel()"><i class="fa-solid fa-broom" aria-hidden="true"></i> {{ _('Clear log') }}</button>{% endif %}
+    </section>{% endif %}
     <section class="party-map-side" aria-labelledby="party-map-pins-title">
       <h3 id="party-map-pins-title">{{ _('Pins') }}</h3>
       {# Every pin (#525): the map's own (the Warden's, shown to the party), then the party's. #}

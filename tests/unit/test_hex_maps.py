@@ -183,9 +183,9 @@ def test_undo_takes_back_the_wardens_stroke_not_the_partys_explored_hexes(setup)
     assert fog(client, map_id, {'id': 'undo-2', 'type': 'undo'}).json['fog']['strokes'] == undone
 
 
-def test_only_a_hex_map_has_a_party_marker(setup):
+def test_a_dungeon_map_has_no_party_marker(setup):
     app, client = setup
-    map_id, _ = create_map(client, nodes=0, kind='freeform')
+    map_id, _ = create_map(client, nodes=0, kind='dungeon')
     reveal(client, map_entry_id(app, map_id))
     assert travel(client, map_id, hex='1,1').status_code == 400
     assert 'travel' not in state(client, map_id)
@@ -244,3 +244,167 @@ def test_export_and_import_keep_the_hex_grid(setup):
         assert imported.kind == 'hex' and imported.hex_grid['cells'] == grid['cells']
         assert imported.hex_grid['orientation'] == 'pointy'
         assert [node.entry.category for node in imported.nodes] == ['npc']  # The NPC is in its hex again.
+
+
+# Hexcrawl travel (#604): the Travel action heads for a hex of a party's map, a watch at a time.
+
+class Dice:
+    """Rolls in order, for rng.randint(1, 6)."""
+    def __init__(self, *rolls):
+        self.rolls = list(rolls)
+
+    def randint(self, low, high):
+        return self.rolls.pop(0)
+
+
+def placed(cells=None, at='0,0', goal='4,0', orientation='flat'):
+    grid = {**hexes.default_grid(), 'orientation': orientation, 'cells': cells or {}}
+    return grid, {'hex': at, 'log': [], 'goal': goal}, {'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []}
+
+
+@pytest.mark.parametrize('orientation', ['flat', 'pointy'])
+def test_a_route_is_a_line_of_neighbouring_hexes(orientation):
+    grid = {**hexes.default_grid(), 'orientation': orientation}
+    path = hexes.route(grid, (1, 1), (7, 5))
+    assert path[-1] == (7, 5) and len(path) == hexes.distance(grid, (1, 1), (7, 5))
+    for a, b in zip([(1, 1)] + path, path):
+        assert hexes.distance(grid, a, b) == 1
+
+
+@pytest.mark.parametrize('orientation', ['flat', 'pointy'])
+def test_the_six_directions_are_the_six_neighbours(orientation):
+    grid = {**hexes.default_grid(), 'orientation': orientation}
+    around = [hexes.neighbour(grid, (4, 4), face) for face in range(1, 7)]
+    assert len(set(around)) == 6 and all(hexes.distance(grid, (4, 4), place) == 1 for place in around)
+    # Flat-top hexes: 1 is north, straight up a column.
+    if orientation == 'flat':
+        assert around[0] == (4, 3) and hexes.direction_name(grid, 1) == 'N'
+    else:
+        assert hexes.direction_name(grid, 3) == 'E' and around[2] == (5, 4)
+    assert hexes.neighbour(grid, (0, 0), 6) is None  # Off the map.
+
+
+def test_easy_terrain_crosses_two_hexes_a_watch_without_getting_lost():
+    grid, travel, fog = placed({'1,0': {'terrain': 'plains'}, '2,0': {'terrain': 'plains'}})
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, rng=Dice())
+    assert (report['difficulty'], report['roll'], report['entered']) == ('easy', None, ['1,0', '2,0'])
+    assert travel['hex'] == '2,0' and travel['goal'] == '4,0'
+    assert [move['hex'] for move in travel['log']] == ['2,0', '1,0']
+
+
+def test_tough_terrain_crosses_one_hex_and_may_get_lost():
+    grid, travel, fog = placed({'1,0': {'terrain': 'forest'}})
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, rng=Dice(3))
+    assert (report['difficulty'], report['roll'], report['lost'], report['entered']) == ('tough', 3, False, ['1,0'])
+
+
+def test_perilous_terrain_takes_two_watches_to_cross_a_hex():
+    grid, travel, fog = placed({'1,0': {'terrain': 'mountains'}}, goal='1,0')
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, rng=Dice(6))
+    assert report['partial'] and report['entered'] == [] and travel['hex'] == '0,0' and travel['progress'] == 2
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, rng=Dice(6))
+    assert report['arrived'] and travel['hex'] == '1,0' and 'goal' not in travel and 'progress' not in travel
+
+
+def test_a_lost_party_wanders_into_the_hex_the_die_says():
+    grid, travel, fog = placed({'4,4': {'terrain': 'swamp'}, '5,4': {'terrain': 'swamp'}}, at='4,4', goal='8,4')
+    fog['enabled'] = True
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, rng=Dice(3, 1))  # Lost on 1–3, then 1: north.
+    assert report['lost'] and report['face'] == 1 and report['entered'] == ['4,3']
+    assert travel['hex'] == '4,3' and travel['goal'] == '8,4'  # Still headed there.
+    assert [s['hexes'] for s in fog['strokes']] == [['4,3']]  # It explored the hex it wandered into.
+
+
+def test_the_warden_may_set_the_difficulty_for_a_watch():
+    grid, travel, fog = placed({'1,0': {'terrain': 'mountains'}, '2,0': {'terrain': 'mountains'}})
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, difficulty='easy', rng=Dice())  # A road through them.
+    assert report['entered'] == ['1,0', '2,0'] and report['roll'] is None
+
+
+def test_travel_needs_a_place_and_a_destination():
+    grid, travel, fog = placed(at=None)
+    with pytest.raises(ValueError):
+        hexes.hex_travel(grid, travel, fog, rng=Dice())
+    grid, travel, fog = placed(goal=None)
+    with pytest.raises(ValueError):
+        hexes.hex_travel(grid, {'hex': '0,0', 'log': []}, fog, rng=Dice())
+
+
+def test_moving_the_marker_keeps_the_destination_until_it_is_reached():
+    grid, travel, fog = placed(goal='2,0')
+    travel['progress'] = 2
+    travel, fog = hexes.travel_move(grid, travel, fog, '1,0', warden=True, by='w')
+    assert travel['goal'] == '2,0' and 'progress' not in travel
+    travel, fog = hexes.travel_move(grid, travel, fog, '2,0', warden=True, by='w')
+    assert 'goal' not in travel
+    assert hexes.travel_clear({'hex': '1,0', 'log': [1], 'goal': '3,3'}) == {'hex': '1,0', 'log': [], 'goal': '3,3'}
+
+
+def test_the_warden_marks_where_the_party_is_headed(setup):
+    app, client = setup
+    map_id = hex_map(app, client)
+    assert travel(client, map_id, hex='2,2').status_code == 200
+    assert travel(client, map_id, goal='5,2').json['travel']['goal'] == '5,2'
+    assert travel(client, map_id, goal='99,2').status_code == 400
+    login(client, 2)  # A member can't choose where the party goes.
+    assert travel(client, map_id, goal='3,3').status_code == 403
+    login(client, 1)
+    assert 'goal' not in travel(client, map_id, goal='').json['travel']
+
+
+def test_travel_on_the_party_page_heads_for_a_hex_of_the_map(setup):
+    app, client = setup
+    map_id = hex_map(app, client)
+    with app.app_context():
+        pointcrawl = db.session.get(PointcrawlMap, map_id)
+        pointcrawl.hex_grid = {**pointcrawl.hex_grid, 'cells': {'2,0': {'terrain': 'plains'}, '1,0': {'terrain': 'plains'},
+                                                                '4,0': {'name': 'Twin Lakes'}}}
+        from app.models import Character
+        character = db.session.get(Character, 1)
+        character.owner_username, character.url_name = 'user2', 'player-a'  # The party page links to the sheet.
+        db.session.commit()
+    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    dialog = page[page.index('id="wilderness-travel-modal"'):]
+    assert 'Place the party on this map first' in dialog[:dialog.index('</select>')]
+    assert travel(client, map_id, hex='0,0').status_code == 200
+    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    dialog = page[page.index('id="wilderness-travel-modal"'):]
+    assert f'<option value="{map_id}:4,0">Hex 0501 · Twin Lakes</option>' in dialog
+    form = {'action': 'travel', 'participants': ['1'], 'version': '0', 'destination': f'{map_id}:4,0'}
+    assert client.post('/party/1/wilderness', data=form).status_code == 302
+    moved = state(client, map_id)['travel']
+    assert (moved['hex'], moved['goal']) == ('2,0', '4,0')
+    with app.app_context():
+        from app.models import PartyRoll
+        entry = PartyRoll.query.order_by(PartyRoll.id.desc()).first().result
+    assert entry == ('Travel toward hex 0501 · Twin Lakes on Marsh Reach (Player A): Easy. No risk of getting lost. '
+                     'Entered 0201, 0301. Now: Afternoon watch.')
+    # The next Travel continues to the marked hex: the destination is the map alone.
+    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    assert f'<option value="{map_id}">Hex 0501 · Twin Lakes (marked on the map)</option>' in page
+    with pytest.MonkeyPatch.context() as patch:
+        import secrets  # 0401 is unpainted (Tough): 6 stays on course.
+        patch.setattr(secrets.SystemRandom, 'randint', lambda self, low, high: 6)
+        assert client.post('/party/1/wilderness', data={**form, 'version': '1', 'destination': str(map_id)}).status_code == 302
+    assert state(client, map_id)['travel']['hex'] == '3,0'
+
+
+def test_party_travel_refuses_another_partys_map(setup):
+    app, client = setup
+    map_id = hex_map(app, client)  # Revealed to party 1 only.
+    form = {'action': 'travel', 'participants': ['2'], 'version': '0', 'destination': f'{map_id}:4,0'}
+    assert client.post('/party/2/wilderness', data=form).status_code == 400
+    login(client, 2)
+    form = {**form, 'participants': ['1']}
+    assert client.post('/party/1/wilderness', data=form).status_code == 403
+
+
+def test_at_night_every_hex_is_one_step_harder_unless_the_warden_chooses():
+    grid, travel, fog = placed({'1,0': {'terrain': 'plains'}, '2,0': {'terrain': 'plains'}})
+    travel, fog, report = hexes.hex_travel(grid, travel, fog, night=True, rng=Dice(6))
+    assert (report['difficulty'], report['entered'], report['night']) == ('tough', ['1,0'], True)
+    grid, travel, fog = placed({'1,0': {'terrain': 'mountains'}})
+    assert hexes.hex_travel(grid, travel, fog, night=True, rng=Dice(6))[2]['difficulty'] == 'perilous'
+    grid, travel, fog = placed({'1,0': {'terrain': 'plains'}})
+    report = hexes.hex_travel(grid, travel, fog, difficulty='easy', night=True, rng=Dice())[2]
+    assert report['difficulty'] == 'easy' and not report['night']

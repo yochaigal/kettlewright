@@ -93,7 +93,10 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
   function restoreTab() {
-    selectTab(tabs.find(tab => '#' + tab.getAttribute('aria-controls') === location.hash) || tabs[0]);
+    // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself.
+    const target = location.hash.length > 1 ? document.querySelector(`[data-open-on="${CSS.escape(location.hash.slice(1))}"]`) : null;
+    const panel = target?.closest('[role="tabpanel"]')?.id;
+    selectTab(tabs.find(tab => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel : location.hash)) || tabs[0]);
   }
   if (tabs.length) {
     restoreTab();

@@ -203,3 +203,22 @@ test('a point whose title starts with its number is not numbered twice (#572)', 
   assert.equal(unnumbered('1. Gates', 2), '1. Gates');
   assert.equal(unnumbered('Deadmill', 1), 'Deadmill');
 });
+
+test('the party is a ring around its point on a map of points (#604), and nothing elsewhere', async () => {
+  const {partyShapes} = await import('../../app/static/src/js/maps/scene.js');
+  const graph = {kind: 'freeform', nodes: [{id: 7, x: 100, y: 50, title: 'Ford'}], edges: []};
+  const [ring] = partyShapes(graph, '7');
+  assert.equal(ring.id, 'kw-party');
+  assert.equal(ring.x + ring.width / 2, 100);
+  assert.equal(ring.y + ring.height / 2, 50);
+  assert.deepEqual(partyShapes(graph, ''), []);
+  assert.deepEqual(partyShapes(graph, '8'), []);  // A point the party no longer sees.
+});
+
+test('a map of points lists the points the party reached, newest first, by title (#604)', async () => {
+  const {pointEntries} = await import('../../app/static/src/js/alpine/components/party-map.js');
+  const entries = pointEntries({node: 7, log: [{node: 7, at: 't2', by: 'warden'}, {node: 3, at: 't1', by: 'warden'}]},
+    [{id: 7, title: 'Ford'}]);
+  assert.deepEqual(entries.map(({title, by}) => [title, by]), [['Ford', 'warden'], ['?', 'warden']]);
+  assert.deepEqual(pointEntries(null, []), []);
+});

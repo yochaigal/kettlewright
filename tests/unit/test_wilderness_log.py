@@ -73,10 +73,12 @@ def test_make_camp_is_recorded_with_its_details(party):
 
 
 @pytest.mark.parametrize('path,roll,expected', [
-    ('road', None, 'Travel by Road (Aldous, Wren): no risk of getting lost.'),
-    ('trail', 1, 'Travel by Trail (Aldous, Wren): rolled 2 on d6 and got lost. Recovering may take another action.'),
-    ('trail', 2, 'Travel by Trail (Aldous, Wren): rolled 3 on d6 and stayed on course.'),
-    ('wilderness', 2, 'Travel by Wilderness (Aldous, Wren): rolled 3 on d6 and got lost. Recovering may take another action.'),
+    ('road', None, 'Travel by Road (Aldous, Wren): no risk of getting lost. Now: Afternoon watch.'),
+    ('trail', 1, 'Travel by Trail (Aldous, Wren): rolled 2 on d6 and got lost. Recovering may take another action. '
+                 'Now: Afternoon watch.'),
+    ('trail', 2, 'Travel by Trail (Aldous, Wren): rolled 3 on d6 and stayed on course. Now: Afternoon watch.'),
+    ('wilderness', 2, 'Travel by Wilderness (Aldous, Wren): rolled 3 on d6 and got lost. Recovering may take another '
+                      'action. Now: Afternoon watch.'),
 ])
 def test_travel_rolls_to_stay_on_course(party, path, roll, expected):
     app, clients = party
@@ -149,3 +151,58 @@ def test_long_name_lists_stay_within_the_history_limit(party):
     entry = last_entry(app)
     assert len(entry) <= 500
     assert 'and 8 more' in entry
+
+
+WATCH = '/party/1/watch'
+
+
+def watch_of(app):
+    with app.app_context():
+        party = db.session.get(Party, 1)
+        return party.calendar_watch, party.calendar_day
+
+
+def test_travel_spends_the_watch_and_the_night_ends_the_day(party):
+    """#604: each Travel spends a watch; after the night watch a new day begins, in the morning."""
+    app, clients = party
+    for version, expected in enumerate([(1, 0), (2, 0), (0, 1)]):
+        assert act(clients, 'travel', version=version, path='road').status_code == 302
+        assert watch_of(app) == expected
+    assert last_entry(app).startswith('Travel by Road (Aldous, Wren): no risk of getting lost. A new day: Garden Day, 2 Mourning')
+
+
+def test_explore_and_supply_leave_the_watch_to_the_warden(party):
+    app, clients = party
+    act(clients, 'explore')
+    assert watch_of(app) == (0, 0)
+
+
+def test_the_warden_moves_to_the_next_watch(party):
+    app, clients = party
+    assert clients[1].post(WATCH).status_code == 302
+    assert watch_of(app) == (1, 0)
+    assert last_entry(app) == 'Now: Afternoon watch.'
+    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    section = page[page.index('class="wilderness-watch"'):]
+    assert 'Afternoon watch' in section[:600]
+    assert clients[1].post(WATCH).status_code == 302
+    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    assert '<input type="checkbox" name="night" checked>' in page  # The night's events roll twice.
+
+
+@pytest.mark.parametrize('user_id', [2, 3])
+def test_only_the_warden_moves_the_watch(party, user_id):
+    app, clients = party
+    assert clients[user_id].post(WATCH).status_code == 403
+    assert watch_of(app) == (0, 0)
+
+
+def test_make_camp_starts_the_next_morning(party):
+    app, clients = party
+    with app.app_context():
+        target = db.session.get(Party, 1)
+        target.calendar_watch = 2
+        target.items = json.dumps([dict(id='s', name='Rations', tags=['uses'], uses=3, location=0)])
+        db.session.commit()
+    assert act(clients, 'camp').status_code == 302
+    assert watch_of(app) == (0, 1)

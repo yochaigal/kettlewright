@@ -97,7 +97,8 @@
 <template x-if="kind === 'hex'"><section class="map-hex" aria-live="polite">
   <p class="wiki-empty" x-show="!selectedHex">{{ _('Choose a terrain and drag across hexes to paint them. Click a hex to name it or put a pin or an article in it.') }}</p>
   <template x-if="selectedHex"><div>
-    <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex') }} <span x-text="hexTitle"></span>
+    <h2><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg>
+      <span class="hex-heading">{{ _('Hex') }} <span x-text="hexTitle"></span></span>
       <button type="button" class="hex-close" @click="selectHex('')" title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></h2>
     <label>{{ _('Name') }}<input type="text" maxlength="80" :value="hexCell.name || ''" @change="setHexCell('name', $event.target.value.trim())"></label>
     <label>{{ _('Terrain') }}<select :value="hexCell.terrain || ''" @change="setHexCell('terrain', $event.target.value)">

@@ -1,7 +1,7 @@
 import {h, render} from 'preact';
 import {Excalidraw, convertToExcalidrawElements, restoreElements, CaptureUpdateAction, getCommonBounds} from 'excalidraw';
 import {drawingFromScene, emptyDrawing, graphShapes, movedLocations, isManaged, graphHit, editableGeography, shapeGeometry,
-  pinShapes, pinHit, pinDiameter, pinTooltip} from './scene.js';
+  pinShapes, pinHit, pinDiameter, pinTooltip, partyShapes} from './scene.js';
 import {createFogLayer} from './whiteboard_fog.js';
 import {createHexLayer} from './hex_layer.js';
 import {center, fogCovers, gridBounds, keyAt, keysAlong, neighbours, parseKey, traceHexes} from './hexes.js';
@@ -21,9 +21,10 @@ const hexHelpers = () => isHexMap() ? {trace: (ctx, keys) => traceHexes(ctx, sta
   keyAt: (x, y) => keyAt(state.graph.hex_grid, x, y), along: (a, b) => keysAlong(state.graph.hex_grid, a, b)} : null;
 const send = (type, detail = {}) => parent.postMessage({channel: 'kw-map', type, ...detail}, location.origin);
 const managedElements = graph => restoreElements(convertToExcalidrawElements(
-  [...graphShapes(graph, state.selected, state.selectedEdge), ...pinShapes(state.pins, state.selectedPin, pinDiameter(graph))], {regenerateIds:false}), null);
+  [...graphShapes(graph, state.selected, state.selectedEdge), ...pinShapes(state.pins, state.selectedPin, pinDiameter(graph)),
+   ...partyShapes(graph, state.partyNode)], {regenerateIds:false}), null);
 const sceneKey = () => JSON.stringify([state.graph.nodes, state.graph.edges, state.graph.pin_size, state.selected, state.selectedEdge,
-  state.pins || [], state.selectedPin || '']);
+  state.pins || [], state.selectedPin || '', state.partyNode ?? '']);
 
 function syncFog() {
   if (!state?.fog || !api) return;
@@ -231,7 +232,7 @@ function onChange(elements, appState, files) {
   const managed = elements.filter(element => isManaged(element) && !element.isDeleted);
   // The players' pins (#482) are drawn here too, read only: they are expected, not damage.
   const expected = [...graphShapes(state.graph, state.selected, state.selectedEdge),
-    ...pinShapes(state.pins, state.selectedPin, pinDiameter(state.graph))];
+    ...pinShapes(state.pins, state.selectedPin, pinDiameter(state.graph)), ...partyShapes(state.graph, state.partyNode)];
   const damaged = managed.length !== expected.length || expected.some(shape => {
     const actual = managed.find(element => element.id === shape.id);
     const node=state.graph.nodes.find(node=>String(node.id)===shape.customData?.nodeId);

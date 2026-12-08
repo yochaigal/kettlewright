@@ -200,6 +200,16 @@ export function pinShapes(pins=[], selectedPin='', diameter=26) {
   });
 }
 
+// Where the party is on a map of points (#604): a ring around its point, drawn over the map.
+export function partyShapes(graph, nodeId) {
+  const node = nodeId === '' || nodeId == null ? null : graph.nodes.find(item => String(item.id) === String(nodeId));
+  if (!node) return [];
+  const style = nodeStyle(node, graph), size = Math.max(style.width, style.height) + 22;
+  return [{id: 'kw-party', type: 'ellipse', x: node.x - size / 2, y: node.y - size / 2, width: size, height: size, locked: true,
+    strokeColor: '#e03131', backgroundColor: 'transparent', strokeWidth: 3, strokeStyle: 'dashed', roughness: 0,
+    customData: {kwType: 'party'}}];
+}
+
 // The pin under a click (scene coordinates), within tolerance.
 export function pinHit(pins=[], x, y, tolerance=14) {
   return pins.find(pin => Math.hypot(pin.x-x, pin.y-y) <= tolerance) || null;

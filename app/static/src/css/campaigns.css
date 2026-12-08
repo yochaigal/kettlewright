@@ -1182,6 +1182,7 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .hex-terrain-name[data-terrain="swamp"] {--swatch:#7f9e7a;} .hex-terrain-name[data-terrain="water"] {--swatch:#6fb2e0;}
 .hex-terrain-name[data-terrain="desert"] {--swatch:#ecd08a;} .hex-terrain-name[data-terrain="tundra"] {--swatch:#d5e2ea;}
 .party-map-travel .link-button {min-height:0;height:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;cursor:pointer;}
+.travel-goal {display:flex;align-items:center;flex-wrap:wrap;gap:.4em;}
 .travel-log {margin:.3em 0 .8em;padding-left:1.4em;max-height:16em;overflow-y:auto;}
 .travel-log li {margin:.15em 0;}
 .travel-log small {margin-left:.5em;opacity:.65;}
@@ -1289,6 +1290,8 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-frame:fullscreen .party-map-stage {flex:1 1 auto;}
 .hex-move-here span {font-variant-numeric:tabular-nums;}
 .map-hex h2, .party-map-hex h2 {display:flex;align-items:center;gap:.35em;}
+.map-hex h2 > .hex-icon, .party-map-hex h2 > .hex-icon, .hex-close {flex:none;}
+.hex-heading {flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
 .hex-close {margin-left:auto;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;
   border-radius:4px;background:none;color:inherit;font-size:1rem;cursor:pointer;}
 .hex-close:hover, .hex-close:focus-visible {border-color:currentColor;}

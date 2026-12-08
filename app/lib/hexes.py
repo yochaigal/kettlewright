@@ -10,6 +10,8 @@ import re
 
 from flask import abort
 
+from app.lib.translations import N_
+
 TERRAINS = ('plains', 'forest', 'hills', 'mountains', 'swamp', 'water', 'desert', 'tundra')
 ORIENTATIONS = ('flat', 'pointy')
 HEX_SIZES = (30, 200)  # A hex's radius (centre to corner) in drawing units.
@@ -179,12 +181,132 @@ def travel_move(grid, travel, fog, key, *, warden, by):
     if key == travel['hex']:
         return travel, fog
     at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    travel = {'hex': key, 'log': ([{'hex': key, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT]}
+    # Its destination (#604) stays; partial progress toward a hex does not, from a new hex.
+    travel = {**{k: v for k, v in travel.items() if k != 'progress'}, 'hex': key,
+              'log': ([{'hex': key, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT]}
+    if travel.get('goal') == key:
+        travel.pop('goal')
     if fog.get('enabled'):
         fog, _changed = fog_operation(fog, {'id': uuid4().hex, 'type': 'reveal_hex', 'hexes': [key], 'travel': True})
     return travel, fog
 
 
 def travel_clear(travel):
-    """The Warden clears the log; the party stays where it is."""
-    return {'hex': (travel or {}).get('hex'), 'log': []}
+    """The Warden clears the log; the party stays where it is, and keeps its destination."""
+    travel = travel or {}
+    return {'hex': travel.get('hex'), 'log': [], **({'goal': travel['goal']} if travel.get('goal') else {})}
+
+
+def set_goal(grid, travel, key):
+    """The Warden marks where the party is headed (#604), or clears it (an empty key). Travel then goes there."""
+    travel = {'hex': None, 'log': [], **(travel or {})}
+    travel.pop('progress', None)
+    travel.pop('goal', None)
+    if not key:
+        return travel
+    place = parse_key(key)
+    if place is None or not inside(grid, *place):
+        abort(400, 'Choose a hex of the map.')
+    key = f'{place[0]},{place[1]}'
+    if key != travel['hex']:
+        travel['goal'] = key
+    return travel
+
+
+# Hexcrawl travel (#604): a Travel action spends one watch. The hex entered sets the difficulty: Easy crosses 2 hexes
+# in a watch, Tough 1, Perilous half (a second watch reaches it). Tough and Perilous risk getting lost: 2 or 3 in 6.
+DIFFICULTIES = ('easy', 'tough', 'perilous')
+TERRAIN_DIFFICULTY = {'plains': 'easy', 'forest': 'tough', 'hills': 'tough', 'desert': 'tough', 'tundra': 'tough',
+                      'water': 'tough', 'mountains': 'perilous', 'swamp': 'perilous'}
+UNPAINTED = 'tough'  # A hex the Warden has not painted: wilderness of no particular kind.
+COST = {'easy': 1, 'tough': 2, 'perilous': 4}  # In half hexes; a watch moves 2.
+WATCH_PROGRESS = 2
+LOST_ON = {'easy': 0, 'tough': 2, 'perilous': 3}
+# The neighbour a lost party wanders into, by d6 (axial steps). Flat-top: N, NE, SE, S, SW, NW. Pointy-top has no
+# north or south: the same steps are NW, NE, E, SE, SW, W.
+DIRECTIONS = ((0, -1), (1, -1), (1, 0), (0, 1), (-1, 1), (-1, 0))
+DIRECTION_NAMES = {'flat': ('N', 'NE', 'SE', 'S', 'SW', 'NW'), 'pointy': ('NW', 'NE', 'E', 'SE', 'SW', 'W')}
+
+
+def terrain_difficulty(grid, key, night=False):
+    """A hex's difficulty from its terrain; at night one step harder (Perilous stays Perilous)."""
+    level = TERRAIN_DIFFICULTY.get(grid['cells'].get(key, {}).get('terrain'), UNPAINTED)
+    return DIFFICULTIES[min(DIFFICULTIES.index(level) + 1, len(DIFFICULTIES) - 1)] if night else level
+
+
+def route(grid, a, b):
+    """The hexes from a to b along a straight line, a excluded, b included."""
+    aq, ar = _axial(grid, *a)
+    bq, br = _axial(grid, *b)
+    steps = distance(grid, a, b)
+    path = []
+    for i in range(1, steps + 1):
+        t = i / steps
+        # A nudge off the corners keeps the line on one side of a tie, the same way every time.
+        q, r = aq + (bq - aq) * t + 1e-6, ar + (br - ar) * t + 2e-6
+        s = -q - r
+        rq, rr, rs = round(q), round(r), round(s)
+        dq, dr, ds = abs(rq - q), abs(rr - r), abs(rs - s)
+        if dq > dr and dq > ds:
+            rq = -rr - rs
+        elif dr > ds:
+            rr = -rq - rs
+        path.append(_offset(grid, rq, rr))
+    return path
+
+
+def neighbour(grid, place, face):
+    """The hex next to place in direction face (1 to 6), or None outside the grid."""
+    q, r = _axial(grid, *place)
+    dq, dr = DIRECTIONS[face - 1]
+    col, row = _offset(grid, q + dq, r + dr)
+    return (col, row) if inside(grid, col, row) else None
+
+
+def direction_name(grid, face):
+    return DIRECTION_NAMES[grid['orientation']][face - 1]
+
+
+def hex_travel(grid, travel, fog, *, difficulty=None, night=False, by='', rng=None):
+    """One watch of travel toward the party's destination. difficulty None reads each hex's terrain, one step
+    harder at night (night travel is slower and more treacherous); the Warden may set one for the watch instead. Returns travel, fog and what happened:
+    {'difficulty', 'roll' (None when it can't get lost), 'lost', 'face', 'entered' [keys], 'partial', 'arrived'}."""
+    import secrets
+    rng = rng or secrets.SystemRandom()
+    travel = {'hex': None, 'log': [], **(travel or {})}
+    if not travel['hex']:
+        raise ValueError(N_('Place the party on the map first, then travel.'))
+    if not travel.get('goal'):
+        raise ValueError(N_('Choose where the party is headed.'))
+    current, goal = parse_key(travel['hex']), parse_key(travel['goal'])
+    path = [f'{c},{r}' for c, r in route(grid, current, goal)]
+    first = difficulty or terrain_difficulty(grid, path[0], night)
+    report = {'difficulty': first, 'roll': None, 'lost': False, 'face': None, 'entered': [], 'partial': False,
+              'arrived': False, 'goal': travel['goal'], 'next': path[0], 'night': night and not difficulty}
+    if LOST_ON[first]:
+        report['roll'] = rng.randint(1, 6)
+        report['lost'] = report['roll'] <= LOST_ON[first]
+    if report['lost']:
+        report['face'] = rng.randint(1, 6)
+        place = neighbour(grid, current, report['face'])
+        if place is not None:
+            key = f'{place[0]},{place[1]}'
+            travel, fog = travel_move(grid, travel, fog, key, warden=True, by=by)
+            report['entered'].append(key)
+        travel.pop('progress', None)
+        return travel, fog, report
+    progress = WATCH_PROGRESS + (travel.get('progress') or 0)
+    for key in path:
+        cost = COST[difficulty or terrain_difficulty(grid, key, night)]
+        if progress < cost:
+            break
+        progress -= cost
+        travel, fog = travel_move(grid, travel, fog, key, warden=True, by=by)
+        report['entered'].append(key)
+    if report['entered']:
+        travel.pop('progress', None)
+    else:  # Perilous: half way there; the next watch reaches it.
+        travel['progress'] = progress
+        report['partial'] = True
+    report['arrived'] = travel['hex'] == f'{goal[0]},{goal[1]}'
+    return travel, fog, report

@@ -1926,7 +1926,9 @@ def map_state(party, pointcrawl, row):
     """Fog and pins of a party map, for its page and its refreshes."""
     from app.lib.whiteboard import empty_fog
     pins = MapPin.query.filter_by(map_id=pointcrawl.id, party_id=party.id).order_by(MapPin.id).all()
-    extra = {'travel': row.travel or {'hex': None, 'log': []}} if pointcrawl.kind == 'hex' else {}
+    from app.lib import journeys
+    extra = ({'travel': row.travel or {'hex': None, 'log': []}} if pointcrawl.kind == 'hex' else
+             {'travel': row.travel or journeys.empty()} if pointcrawl.kind in journeys.KINDS else {})
     return {**extra, 'fog': row.fog or empty_fog(), 'fog_version': row.fog_version,
             'pins': [{'id': pin.id, 'x': pin.x, 'y': pin.y, 'title': pin.entry.title, 'note_id': pin.entry_id,
                       'color': pin_color(pin.color),
@@ -2000,7 +2002,8 @@ def party_map_view(party_id, map_id):
     context.update(breadcrumbs=[], current_map_id=pointcrawl.id)
     return render_template('campaigns/party_map.html', pointcrawl=pointcrawl, row=row, csrf=generate_csrf(),
                            graph=map_projection(pointcrawl, party.id), state=map_state(party, pointcrawl, row),
-                           warden=warden, map_only=map_only(pointcrawl.entry), **context)
+                           warden=warden, map_only=map_only(pointcrawl.entry),
+                           points_travel=pointcrawl.kind in ('realm', 'forest', 'freeform', 'image'), **context)
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/state')
@@ -2039,19 +2042,39 @@ def party_map_fog(party_id, map_id):
 def party_map_travel(party_id, map_id):
     """The party moves on a hex map (#520): the Warden to any hex, a member one hex at a time.
 
-    The hex it enters is uncovered when the party's fog is on: it explored it. The Warden can also clear the log."""
-    from app.lib.hexes import default_grid, travel_clear, travel_move
+    The hex it enters is uncovered when the party's fog is on: it explored it. The Warden can also clear the log, and
+    mark or clear where the party is headed (#604). On a pointcrawl, drawn or image map the party is at one of its
+    points (#604): the Warden places it and marks where it is headed; Travel on the party page goes there."""
+    from app.lib import journeys
+    from app.lib.hexes import default_grid, set_goal, travel_clear, travel_move
     from app.lib.whiteboard import empty_fog
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     row = map_presentation(party, pointcrawl)
-    if pointcrawl.kind != 'hex':
+    if pointcrawl.kind != 'hex' and pointcrawl.kind not in journeys.KINDS:
         abort(400, 'Only a hex map has a party marker.')
     warden = party.owner == current_user.id
-    if request.form.get('clear') == '1':
+    if pointcrawl.kind != 'hex':
+        if not warden:
+            abort(403)
+        if request.form.get('clear') == '1':
+            row.travel = {**journeys.empty(), **(row.travel or {}), 'log': []}
+        else:
+            points = {node['id'] for node in map_projection(pointcrawl, party.id)['nodes']}
+            key = 'goal' if 'goal' in request.form else 'node'
+            value = request.form.get(key, '')
+            if not (value == '' and key == 'goal') and (not value.isdigit() or int(value) not in points):
+                abort(400, 'Choose a point of the map.')
+            row.travel = (journeys.set_goal(row.travel, int(value) if value else None) if key == 'goal'
+                          else journeys.place(row.travel, int(value), by=current_user.username))
+    elif request.form.get('clear') == '1':
         if not warden:
             abort(403)
         row.travel = travel_clear(row.travel)
+    elif 'goal' in request.form:  # Where the party is headed (#604): the party page's Travel goes there.
+        if not warden:
+            abort(403)
+        row.travel = set_goal(pointcrawl.hex_grid or default_grid(), row.travel, request.form.get('goal'))
     else:
         fog = row.fog or empty_fog()
         row.travel, row.fog = travel_move(pointcrawl.hex_grid or default_grid(), row.travel, fog,

@@ -53460,3 +53460,226 @@ msgstr "¿Tienes un código de acceso de tu Guardián? Escríbelo al crear tu pe
 #. Campaigns list: empty state
 msgid "No campaigns yet. A campaign holds your parties, adventures and World Map: start one with New campaign."
 msgstr "Aún no hay campañas. Una campaña reúne tus grupos, aventuras y Mapa del mundo: empieza una con Nueva campaña."
+
+#. Party page: the party's watch of the day (#604)
+msgid "Morning watch"
+msgstr "Guardia de la mañana"
+
+#. Party page: the party's watch of the day (#604)
+msgid "Afternoon watch"
+msgstr "Guardia de la tarde"
+
+#. Party page: the party's watch of the day (#604)
+msgid "Night watch"
+msgstr "Guardia nocturna"
+
+#. Roll history: the party moved to another watch (#604)
+msgid "Now: %(watch)s."
+msgstr "Ahora: %(watch)s."
+
+#. Party page, Travel: the party is not on the hex map yet (#604)
+msgid "Place the party on the map first, then travel."
+msgstr "Primero coloca al grupo en el mapa y luego viaja."
+
+#. Party page, Travel: no destination hex (#604)
+msgid "Choose where the party is headed."
+msgstr "Elige hacia dónde se dirige el grupo."
+
+#. Roll history: Travel on a hex map (#604)
+msgid "Travel toward hex %(hex)s on %(map)s (%(who)s): %(difficulty)s."
+msgstr "Viaje hacia el hexágono %(hex)s en %(map)s (%(who)s): %(difficulty)s."
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "north"
+msgstr "al norte"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "northeast"
+msgstr "al noreste"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "east"
+msgstr "al este"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "southeast"
+msgstr "al sureste"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "south"
+msgstr "al sur"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "southwest"
+msgstr "al suroeste"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "west"
+msgstr "al oeste"
+
+#. Roll history: a lost party wanders this way (#604)
+msgid "northwest"
+msgstr "al noroeste"
+
+#. Roll history: Travel on a hex map (#604)
+msgid "No risk of getting lost."
+msgstr "Sin riesgo de perderse."
+
+#. Roll history: Travel on a hex map (#604)
+msgid "Rolled %(roll)s on d6 and got lost: wandered %(direction)s into hex %(hex)s."
+msgstr "Sacaron %(roll)s en d6 y se perdieron: vagaron %(direction)s hasta el hexágono %(hex)s."
+
+#. Roll history: Travel on a hex map (#604)
+msgid "Rolled %(roll)s on d6 and got lost, but the edge of the map turned the party back."
+msgstr "Sacaron %(roll)s en d6 y se perdieron, pero el borde del mapa hizo volver al grupo."
+
+#. Roll history: Travel on a hex map (#604)
+msgid "Rolled %(roll)s on d6 and stayed on course."
+msgstr "Sacaron %(roll)s en d6 y mantuvieron el rumbo."
+
+#. Roll history: Travel on a hex map (#604)
+msgid "Reached hex %(hex)s."
+msgstr "Llegaron al hexágono %(hex)s."
+
+#. Roll history: Travel on a hex map, a Perilous hex (#604)
+msgid "Halfway to hex %(hex)s; another watch reaches it."
+msgstr "A medio camino del hexágono %(hex)s; otra guardia lo alcanza."
+
+#. Roll history: Travel on a hex map, the hexes entered (#604)
+msgid "Entered %(hexes)s."
+msgstr "Entraron en %(hexes)s."
+
+#. Party map: the Warden marked where the party is headed (#604)
+msgid "Destination set. Travel on the party page goes there, a watch at a time."
+msgstr "Destino fijado. Viajar en la página del grupo va hacia allí, una guardia cada vez."
+
+#. Party map: hex details, the Warden's button (#604)
+msgid "Head here"
+msgstr "Ir hacia aquí"
+
+#. Party map: Travel panel, where the party is headed (#604)
+msgid "Headed for hex"
+msgstr "Rumbo al hexágono"
+
+#. Party map: Travel panel, button title (#604)
+msgid "Clear destination"
+msgstr "Quitar destino"
+
+#. Party page, Travel dialog (#604)
+msgid "The party usually travels together, and it spends the watch."
+msgstr "El grupo suele viajar unido, y gasta la guardia."
+
+#. Party page, Travel dialog: destination choice (#604)
+msgid "No map: roll for the path"
+msgstr "Sin mapa: tirar por el camino"
+
+#. Party page, Travel dialog: the destination the Warden marked on the map (#604)
+msgid "%(place)s (marked on the map)"
+msgstr "%(place)s (marcado en el mapa)"
+
+#. Party page, Travel dialog: a named hex (#604)
+msgid "Hex %(hex)s"
+msgstr "Hexágono %(hex)s"
+
+#. Party page, Travel dialog: a hex map without the party marker (#604)
+msgid "Place the party on this map first"
+msgstr "Primero coloca al grupo en este mapa"
+
+#. Party page, Travel dialog (#604)
+msgid "The party is in hex %(hex)s."
+msgstr "El grupo está en el hexágono %(hex)s."
+
+#. Party page, Travel dialog: link to the map (#604)
+msgid "To head for another hex, open the map, choose the hex and click Head here."
+msgstr "Para ir hacia otro hexágono, abre el mapa, elige el hexágono y pulsa Ir hacia aquí."
+
+#. Party page, Travel dialog: hexcrawl difficulty (#604)
+msgid "Each hex entered sets it from its terrain: Easy crosses 2 hexes a watch, Tough 1, Perilous 1 in two watches. Tough gets lost on 1–2 in d6, Perilous on 1–3, and a lost party wanders into a neighbouring hex. Choose one yourself for a road, weather, night or a guide."
+msgstr "Cada hexágono la fija por su terreno: Fácil cruza 2 hexágonos por guardia, Difícil 1, Peligroso 1 en dos guardias. En Difícil se pierden con 1–2 en d6, en Peligroso con 1–3, y un grupo perdido vaga a un hexágono vecino. Elige una tú mismo por un camino, el clima, la noche o un guía."
+
+#. Party page, Travel dialog: difficulty choice (#604)
+msgid "From the terrain"
+msgstr "Según el terreno"
+
+#. Party page, Travel dialog: path difficulty (#604)
+msgid "On a Road you cannot get lost; on a Trail you get lost on 1–2 in d6, and in the Wilderness on 1–3."
+msgstr "En un Camino no te puedes perder; en una Senda te pierdes con 1–2 en d6, y en Tierras salvajes con 1–3."
+
+#. Party page, Wilderness: the party's current watch (#604)
+msgid "Now"
+msgstr "Ahora"
+
+#. Party page, Wilderness: the Warden's button (#604)
+msgid "Next watch"
+msgstr "Siguiente guardia"
+
+#. Party page, Travel: the journey's choices are missing (#604)
+msgid "Choose the path, distance and terrain of the journey."
+msgstr "Elige el camino, la distancia y el terreno del viaje."
+
+#. Roll history: Travel to a point of a map (#604)
+msgid "Travel by %(path)s toward %(place)s on %(map)s (%(who)s)."
+msgstr "Viaje por %(path)s hacia %(place)s en %(map)s (%(who)s)."
+
+#. Roll history: Travel to a point of a map, lost (#604)
+msgid "Rolled %(roll)s on d6 and got lost: no progress this watch."
+msgstr "Sacaron %(roll)s en d6 y se perdieron: sin avance en esta guardia."
+
+#. Roll history: Travel to a point of a map, arrived (#604)
+msgid "Reached %(place)s."
+msgstr "Llegaron a %(place)s."
+
+#. Roll history and party map: a journey's progress (#604)
+msgid "Journey: %(done)s of %(watches)s watches."
+msgstr "Viaje: %(done)s de %(watches)s guardias."
+
+#. Roll history: hex travel at night (#604)
+msgid "At night, one step harder."
+msgstr "De noche, un paso más difícil."
+
+#. Party page, Travel dialog: where the party is on a map of points (#604)
+msgid "The party is at %(place)s."
+msgstr "El grupo está en %(place)s."
+
+#. Party page, Travel dialog: hexcrawl at night (#604)
+msgid "At night every hex is one step harder, unless you choose the difficulty."
+msgstr "De noche cada hexágono es un paso más difícil, salvo que elijas la dificultad."
+
+#. Party page, Travel dialog: journey to a point (#604)
+msgid "Distance"
+msgstr "Distancia"
+
+#. Party page, Travel dialog: journey distance (#604)
+msgctxt "journey distance"
+msgid "Short"
+msgstr "Corta"
+
+#. Party page, Travel dialog: journey distance (#604)
+msgctxt "journey distance"
+msgid "Medium"
+msgstr "Media"
+
+#. Party page, Travel dialog: journey distance (#604)
+msgctxt "journey distance"
+msgid "Long"
+msgstr "Larga"
+
+#. Party page, Travel dialog: journey to a point (#604)
+msgid "Vast terrain: extra watches"
+msgstr "Terreno vasto: guardias extra"
+
+#. Party page, Travel dialog: the journey's length (#604)
+msgid "Journey: %(watches)s watches; each Travel spends one."
+msgstr "Viaje: %(watches)s guardias; cada Viajar gasta una."
+
+#. Party map: Travel panel on a map of points (#604)
+msgid "The party is at"
+msgstr "El grupo está en"
+
+#. Party map: Travel panel on a map of points (#604)
+msgid "Headed for"
+msgstr "Rumbo a"
+
+#. Party map: Travel panel on a map of points, Warden (#604)
+msgid "Click a point, then Move the party here."
+msgstr "Haz clic en un punto y luego en Mover el grupo aquí."

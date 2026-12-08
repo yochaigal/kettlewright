@@ -4,17 +4,85 @@
 <section class="party-section wilderness-actions">
   <h3 class="party-section-heading">{{_('Wilderness actions')}}</h3>
   <p class="wilderness-intro">{{_('Each character takes one action per watch: morning, afternoon and night. Results are added to the roll history for the whole party.')}}</p>
+  {# The party's watch (#604): Travel spends it; Make Camp and Next day start the next morning. #}
+  <form class="wilderness-watch" method="post" action="{{ url_for('party.party_watch', party_id=party.id) }}" data-submit-once>
+    {{ roll_form.hidden_tag() }}
+    <span class="wilderness-watch-now"><i class="fa-solid {{ party_watch.icon }}" aria-hidden="true"></i> {{ _('Now') }}: <strong>{{ party_watch.name }}</strong></span>
+    <button type="submit" class="button is-small"><i class="fa-solid fa-forward-step" aria-hidden="true"></i> {{ _('Next watch') }}</button>
+  </form>
   <div class="wilderness-tiles">
-  {% call action_dialog('wilderness', 'travel', _('Travel'), 'fa-route', _('Move along your route; the party may get lost.'), _('Travel'), wurl, wrules) %}
-    <p class="party-modal-hint">{{_('The party usually travels together. On a Road you cannot get lost; on a Trail you get lost on 1–2 in d6, and in the Wilderness on 1–3.')}}</p>
+  {% call action_dialog('wilderness', 'travel', _('Travel'), 'fa-route', _('Move along your route; the party may get lost.'), _('Travel'), wurl, wrules, open_on='travel') %}
+    <p class="party-modal-hint">{{_('The party usually travels together, and it spends the watch.')}}</p>
     <fieldset><legend>{{_('Travelling')}}</legend><div class="wilderness-choices">
     {% for c in characters if not c.dead %}<label class="wilderness-choice"><input type="checkbox" name="participants" value="{{c.id}}" checked> {{ c.name|markdown_inline }}</label> {% endfor %}
     </div></fieldset>
-    <fieldset><legend>{{_('Path difficulty')}}</legend><div class="wilderness-choices">
-      <label class="wilderness-choice"><input type="radio" name="path" value="road"> {{_('Road')}}</label>
-      <label class="wilderness-choice"><input type="radio" name="path" value="trail" checked> {{_('Trail')}}</label>
-      <label class="wilderness-choice"><input type="radio" name="path" value="wilderness"> {{_('Wilderness')}}</label>
+    {# One of the party's maps (#604): a hex map with the hexcrawl rules, or a point of another map with the
+       Player's Guide's journey in watches. Without a map, a roll for the path, as before. #}
+    {% set headed = travel_maps|selectattr('goal', 'ne', none)|first if travel_maps else none %}
+    {% set map_kinds = {} %}{% for m in travel_maps %}{% if map_kinds.update({m.id|string: {'hex': m.hex, 'journey': m.get('journey')}}) %}{% endif %}{% endfor %}
+    <div class="wilderness-travel" x-data="{ dest: {{ (headed.id|string if headed else '')|tojson|forceescape }}, maps: {{ map_kinds|tojson|forceescape }},
+      path: 'trail', distance: 'short', terrain: 'easy', vast: 0,
+      get chosen() { return this.maps[this.dest.split(':')[0]] || null; },
+      get journey() { return this.chosen && !this.chosen.hex && !this.dest.includes(':') ? this.chosen.journey : null; },
+      get total() { return {road: 0, trail: 1, wilderness: 2}[this.path] + {short: 1, medium: 2, long: 3}[this.distance]
+        + {easy: 0, tough: 1, perilous: 2}[this.terrain] + Number(this.vast); } }">
+    {% if travel_maps %}
+    <label class="wilderness-destination">{{_('Destination')}}
+      <select name="destination" x-model="dest">
+        <option value="">{{_('No map: roll for the path')}}</option>
+        {% for m in travel_maps %}<optgroup label="{{ m.title|markdown_inline|striptags }}">
+          {% if m.at %}
+          {% if m.goal is not none %}<option value="{{ m.id }}">{{ _('%(place)s (marked on the map)', place=(_('Hex %(hex)s', hex=m.goal_label) if m.hex else m.goal_label|markdown_inline|striptags)) }}</option>{% endif %}
+          {% for key, label in m.places if key != m.goal %}<option value="{{ m.id }}:{{ key }}">{{ label|markdown_inline|striptags }}</option>{% endfor %}
+          {% else %}<option disabled>{{ _('Place the party on this map first') }}</option>{% endif %}
+        </optgroup>{% endfor %}
+      </select>
+    </label>
+    {% for m in travel_maps if m.at %}
+    <p class="party-modal-hint" x-show="dest.split(':')[0] === {{ m.id|string|tojson|forceescape }}" x-cloak>
+      {% if m.hex %}{{ _('The party is in hex %(hex)s.', hex=m.at) }}
+      <a href="{{ m.url }}">{{ _('To head for another hex, open the map, choose the hex and click Head here.') }}</a>
+      {% else %}{{ _('The party is at %(place)s.', place=m.at|markdown_inline|striptags) }}
+      {% if m.journey %}<span x-show="journey">{{ _('Journey: %(done)s of %(watches)s watches.', done=m.journey.done, watches=m.journey.watches) }}</span>{% endif %}{% endif %}</p>
+    {% endfor %}
+    <fieldset x-show="chosen && chosen.hex" x-cloak><legend>{{_('Difficulty')}}</legend>
+      <p class="party-modal-hint">{{_('Each hex entered sets it from its terrain: Easy crosses 2 hexes a watch, Tough 1, Perilous 1 in two watches. Tough gets lost on 1–2 in d6, Perilous on 1–3, and a lost party wanders into a neighbouring hex. Choose one yourself for a road, weather, night or a guide.')}}</p>
+      <p class="party-modal-hint">{{_('At night every hex is one step harder, unless you choose the difficulty.')}}</p>
+      <div class="wilderness-choices">
+      <label class="wilderness-choice"><input type="radio" name="difficulty" value="" checked> {{_('From the terrain')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="difficulty" value="easy"> {{_('Easy')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="difficulty" value="tough"> {{_('Tough')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="difficulty" value="perilous"> {{_('Perilous')}}</label>
     </div></fieldset>
+    {% endif %}
+    <fieldset x-show="!(chosen && chosen.hex) && !journey"><legend>{{_('Path difficulty')}}</legend>
+      <p class="party-modal-hint">{{_('On a Road you cannot get lost; on a Trail you get lost on 1–2 in d6, and in the Wilderness on 1–3.')}}</p>
+      <div class="wilderness-choices">
+      <label class="wilderness-choice"><input type="radio" name="path" value="road" x-model="path"> {{_('Road')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="path" value="trail" x-model="path" checked> {{_('Trail')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="path" value="wilderness" x-model="path"> {{_('Wilderness')}}</label>
+    </div></fieldset>
+    {% if travel_maps|rejectattr('hex')|list %}
+    {# A journey to a point (Cairn 2e): its watches are the path's, the distance's and the terrain's penalties. #}
+    <div x-show="chosen && !chosen.hex && !journey" x-cloak>
+    <fieldset><legend>{{_('Distance')}}</legend><div class="wilderness-choices">
+      <label class="wilderness-choice"><input type="radio" name="distance" value="short" x-model="distance" checked> {{ pgettext('journey distance', 'Short') }}</label>
+      <label class="wilderness-choice"><input type="radio" name="distance" value="medium" x-model="distance"> {{ pgettext('journey distance', 'Medium') }}</label>
+      <label class="wilderness-choice"><input type="radio" name="distance" value="long" x-model="distance"> {{ pgettext('journey distance', 'Long') }}</label>
+    </div></fieldset>
+    <fieldset><legend>{{_('Terrain')}}</legend><div class="wilderness-choices">
+      <label class="wilderness-choice"><input type="radio" name="terrain" value="easy" x-model="terrain" checked> {{_('Easy')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="terrain" value="tough" x-model="terrain"> {{_('Tough')}}</label>
+      <label class="wilderness-choice"><input type="radio" name="terrain" value="perilous" x-model="terrain"> {{_('Perilous')}}</label>
+    </div></fieldset>
+    <label class="wilderness-bonus">{{_('Vast terrain: extra watches')}}
+      <input class="input" type="number" name="vast" value="0" min="0" max="2" x-model="vast">
+    </label>
+    <p class="wilderness-preview" data-template="{{ _('Journey: %(watches)s watches; each Travel spends one.', watches='{n}') }}"
+       x-text="$el.dataset.template.replace('{n}', total)"></p>
+    </div>
+    {% endif %}
+    </div>
   {% endcall %}
   {% call action_dialog('wilderness', 'explore', _('Explore'), 'fa-binoculars', _('Search the area for hidden places and features.'), _('Explore'), wurl, wrules) %}
     <p class="party-modal-hint">{{_('One or more characters search the area, scout ahead or move carefully. This can reveal a location or feature. Leaving the area still takes a Travel action.')}}</p>
@@ -48,5 +116,5 @@
   </div>
   {# Cairn 2e: one roll per exploration cycle, after everyone has acted; twice at night. #}
   {{ event_bar(_('Wilderness Events'), _('After everyone has acted this watch, roll once on the Wilderness Events table.'),
-               url_for('party.wilderness_event_roll', party_id=party.id), night=true) }}
+               url_for('party.wilderness_event_roll', party_id=party.id), night=true, night_checked=party_watch.key == 'night') }}
 </section>

@@ -12,6 +12,13 @@ export function travelEntries(travel, grid) {
     name: grid?.cells?.[move.hex]?.name || '', at: move.at, by: move.by}));
 }
 
+// A map of points' travel log (#604), newest first: each point the party reached, by its title.
+export function pointEntries(travel, nodes) {
+  const titles = new Map((nodes || []).map(node => [String(node.id), node.title]));
+  return (travel?.log || []).map((move, i) => ({key: `${i}-${move.node}`, node: String(move.node),
+    title: titles.get(String(move.node)) || '?', at: move.at, by: move.by}));
+}
+
 // Every pin on the map in one list (#525): the map's own pins (placed by the Warden, and shown to this party),
 // in the map's order, then the party's pins.
 export function listedPins(nodes, pins) {
@@ -65,7 +72,7 @@ export default function partyMap() {
         selected: this.selected, selectedEdge: this.selectedEdge, selectedPin: this.selectedPin,
         pins: this.pins.map(({id, x, y, title, movable, color}) => ({id, x, y, title, movable, color})),
         fog: this.fog && JSON.parse(JSON.stringify(this.fog)), fogWarden: this.warden, dark: document.body.classList.contains('dark-mode'),
-        selectedHex: this.selectedHex, party: this.travel?.hex || '',
+        selectedHex: this.selectedHex, party: this.travel?.hex || '', partyNode: this.isPoints ? this.travel.node ?? '' : '',
         lang: document.documentElement.lang || 'en'});
     },
     receive(event) {
@@ -203,11 +210,43 @@ export default function partyMap() {
       return travelEntries(this.travel, this.graph.hex_grid).map(move => !this.warden && move.name
         && hexCovered(this.fog, this.graph.hex_grid, move.hex) ? {...move, name: ''} : move);
     },
-    get partyHexLabel() {
-      const key = this.travel?.hex;
+    get partyHexLabel() {return this.hexName(this.travel?.hex);},
+    // A map of points (#604): the party is at one of them, and the Warden marks the one it is headed for.
+    get isPoints() {return !this.isHex && Boolean(this.travel) && 'node' in this.travel;},
+    get partyAtPoint() {return this.isPoints && this.selected !== '' && String(this.travel.node) === this.selected;},
+    get pointIsGoal() {return this.isPoints && this.selected !== '' && String(this.travel.goal) === this.selected;},
+    get pointLog() {return pointEntries(this.travel, this.graph.nodes);},
+    showPoint(id) {
+      const node = this.graph.nodes.find(item => String(item.id) === String(id));
+      if (node) this.selectListed({kind: 'map', id: String(node.id), x: node.x, y: node.y});
+    },
+    pointTitle(id) {return this.graph.nodes.find(node => String(node.id) === String(id))?.title || '?';},
+    async movePartyToPoint() {
+      if (!this.isPoints || this.saving || this.selected === '') return;
+      this.saving = true;
+      try {
+        const result = await this.post(this.urls.travel, {node: this.selected});
+        if (!result.ok) throw new Error(result.status);
+        this.status = this.labels.moved || ''; this.apply(result.data);
+      } catch {this.status = this.labels.error;} finally {this.saving = false;}
+    },
+    // Where the party is headed (#604): the Warden marks it here, and Travel on the party page goes there.
+    get goalLabel() {return this.hexName(this.travel?.goal);},
+    get isGoal() {return Boolean(this.selectedHex) && this.travel?.goal === this.selectedHex;},
+    // A hex's number, with its name unless the fog hides it from players.
+    hexName(key) {
       if (!key) return '';
       const name = this.graph.hex_grid?.cells?.[key]?.name;
       return name && !(!this.warden && hexCovered(this.fog, this.graph.hex_grid, key)) ? `${hexLabel(key)} · ${name}` : hexLabel(key);
+    },
+    async setGoal(key) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        const result = await this.post(this.urls.travel, {goal: key});
+        if (!result.ok) throw new Error(result.status);
+        this.status = key ? this.labels.goalSet || '' : ''; this.apply(result.data);
+      } catch {this.status = this.labels.error;} finally {this.saving = false;}
     },
     async moveParty() {
       if (!this.canTravel || this.saving) return;
@@ -250,7 +289,7 @@ export default function partyMap() {
         const response = await fetch(this.urls.state, {headers: {'Accept': 'application/json'}});
         if (!response.ok) return;
         const state = await response.json();
-        const known = {...(this.isHex ? {travel: this.travel} : {}), fog: this.fog, fog_version: this.fogVersion, pins: this.pins};
+        const known = {...(this.isHex || this.isPoints ? {travel: this.travel} : {}), fog: this.fog, fog_version: this.fogVersion, pins: this.pins};
         const changed = JSON.stringify(state) !== JSON.stringify(known);
         if (changed) this.apply(state);
       } catch {/* Offline for a moment: try again on the next tick. */}

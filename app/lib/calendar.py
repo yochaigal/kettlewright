@@ -171,6 +171,7 @@ def advance(party, camped=False, rng=random):
     party where it is). Returns the history line: the date and the season's weather, rolled, or 'Day 38'; None when
     the calendar is off."""
     party.calendar_day = (party.calendar_day or 0) + 1
+    party.calendar_watch = 0  # A new day starts in the morning (#604).
     if camped:
         party.calendar_nights = (party.calendar_nights or 0) + 1
     kind = mode(party)
@@ -183,6 +184,32 @@ def advance(party, camped=False, rng=random):
     table = (data.get('weather') or {}).get(when['season']) or []
     weather = table[rng.randint(1, len(table)) - 1] if table else None
     return day_line(when, weather)
+
+
+# The three watches of a day (#604), in the Wilderness procedures: each character takes one action per watch.
+WATCHES = ('morning', 'afternoon', 'night')
+WATCH_ICONS = {'morning': 'fa-sun', 'afternoon': 'fa-cloud-sun', 'night': 'fa-moon'}
+
+
+def watch(party):
+    """The party's watch of the day: 'morning', 'afternoon' or 'night'."""
+    index = getattr(party, 'calendar_watch', 0) or 0
+    return WATCHES[index] if 0 <= index < len(WATCHES) else WATCHES[0]
+
+
+def watch_name(key):
+    return {'morning': _('Morning watch'), 'afternoon': _('Afternoon watch'), 'night': _('Night watch')}[key]
+
+
+def next_watch(party, rng=random):
+    """The party spends its watch (Travel, or the Warden's Next watch). After the night a new day begins (not camped:
+    Make Camp is the rest). Returns the history line: the new watch, or the new day."""
+    index = WATCHES.index(watch(party))
+    if index + 1 < len(WATCHES):
+        party.calendar_watch = index + 1
+        return _('Now: %(watch)s.', watch=watch_name(WATCHES[index + 1]))
+    day = advance(party, rng=rng)
+    return _('A new day: %(day)s.', day=day) if day else _('Now: %(watch)s.', watch=watch_name(WATCHES[0]))
 
 
 def day_number(data, year, month, day):
