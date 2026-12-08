@@ -44,8 +44,8 @@ def index():
         return launch()
     if current_user.is_authenticated:
         return redirect(url_for('main.characters', username=current_user.username))
-    else:
-        return redirect(url_for('auth.login'))
+    # Public, so visitors (and Google's sign-in review) can see what Kettlewright is without signing in.
+    return render_template('main/home.html')
 
 
 @main.route('/profile')

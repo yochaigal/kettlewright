@@ -86,7 +86,8 @@ def test_discord_launch_opens_the_activity_page(activity):
     assert executable_scripts(html) == []
     assert '"clientId": "900"' in html and '/activity/static/src/js/activity/launch.js' in html
     # A normal visit to the site is unchanged.
-    assert client.get('/').location.endswith('/login')
+    home = client.get('/')
+    assert home.status_code == 200 and 'activity/launch.js' not in home.get_data(as_text=True)
 
 
 def test_activity_is_off_without_discord(app):
