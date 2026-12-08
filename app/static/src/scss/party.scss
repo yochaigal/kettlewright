@@ -257,6 +257,12 @@ button.party-section-action { display: inline-flex; align-items: center; gap: .6
 
 // Wilderness actions: one tile per action, options in a dialog.
 .wilderness-intro { margin: .6rem 0 0; font-size: 1.5rem; opacity: .8; }
+// The party's watch (#604): a line under the intro, not a boxed form.
+form.wilderness-watch { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; max-width: none; margin: .8rem 0 0;
+  padding: 0; border: 0; background: none; box-shadow: none; font-size: 1.5rem;
+  .button { margin: 0; min-width: 0; }
+}
+.wilderness-form .wilderness-destination { display: grid; gap: .4rem; margin: 0 0 1rem; select { width: 100%; min-width: 0; max-width: 100%; } }
 .wilderness-event-bar {
   display: flex;
   align-items: center;

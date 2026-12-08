@@ -1182,6 +1182,7 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .hex-terrain-name[data-terrain="swamp"] {--swatch:#7f9e7a;} .hex-terrain-name[data-terrain="water"] {--swatch:#6fb2e0;}
 .hex-terrain-name[data-terrain="desert"] {--swatch:#ecd08a;} .hex-terrain-name[data-terrain="tundra"] {--swatch:#d5e2ea;}
 .party-map-travel .link-button {min-height:0;height:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;cursor:pointer;}
+.travel-goal {display:flex;align-items:center;flex-wrap:wrap;gap:.4em;}
 .travel-log {margin:.3em 0 .8em;padding-left:1.4em;max-height:16em;overflow-y:auto;}
 .travel-log li {margin:.15em 0;}
 .travel-log small {margin-left:.5em;opacity:.65;}

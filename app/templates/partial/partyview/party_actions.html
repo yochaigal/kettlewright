@@ -1,7 +1,8 @@
 {# Shared by the Dungeon and Wilderness sections: each action is a tile whose options open in a dialog.
    The dialogs reuse the wilderness-* classes and the participant check in party_view.js. #}
-{% macro action_dialog(section, key, title, icon, summary, button, url, rules_url) %}
-  <div class="wilderness-tile" x-data="campaignModal(false)" @keydown.escape.window="hide()">
+{# open_on: a link to the party page ending in #<open_on> opens this dialog (the map's Travel, #604). #}
+{% macro action_dialog(section, key, title, icon, summary, button, url, rules_url, open_on='') %}
+  <div class="wilderness-tile" x-data="campaignModal({{ ("location.hash === '#" ~ open_on ~ "'") if open_on else 'false' }})" @keydown.escape.window="hide()"{% if open_on %} data-open-on="{{ open_on }}"{% endif %}>
     <i class="fa-solid {{icon}} wilderness-tile-icon" aria-hidden="true"></i>
     <div class="wilderness-tile-text">
       <h4>{{title}}</h4>
@@ -35,7 +36,7 @@
   </div>
 {% endmacro %}
 {# One roll on an events table; the Warden decides when (see each section). #}
-{% macro event_bar(title, text, url, night=false) %}
+{% macro event_bar(title, text, url, night=false, night_checked=false) %}
   <form class="wilderness-event-bar" method="post" action="{{url}}" data-submit-once>
     {{roll_form.hidden_tag()}}
     <i class="fa-solid fa-dice-d6 wilderness-tile-icon" aria-hidden="true"></i>
@@ -43,7 +44,7 @@
       <h4>{{title}}</h4>
       <p>{{text}}</p>
     </div>
-    {% if night %}<label class="wilderness-choice"><input type="checkbox" name="night"> {{_('Night (roll twice)')}}</label>{% endif %}
+    {% if night %}<label class="wilderness-choice"><input type="checkbox" name="night"{% if night_checked %} checked{% endif %}> {{_('Night (roll twice)')}}</label>{% endif %}
     <button type="submit" class="button">{{_('Roll event')}}</button>
   </form>
 {% endmacro %}

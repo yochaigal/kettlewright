@@ -14,6 +14,7 @@
       <span class="party-cal-part party-moon-item"{% if cal.moon.full %} title="{{ _('Full moon tonight. Something stirs in the woods.') }}"{% endif %}>·
         <i class="fa-solid {{ cal.moon.icon }} party-moon{% if cal.moon.full %} is-full{% endif %} phase-{{ cal.moon.phase }}" aria-hidden="true"></i>
         {{ cal.moon.label }}</span>
+      {% if party_watch is defined and game_system.has('wilderness') %}<span class="party-cal-part party-watch">· <i class="fa-solid {{ party_watch.icon }}" aria-hidden="true"></i> {{ party_watch.name }}</span>{% endif %}
     {% if can_view_rolls %}</a>{% else %}</span>{% endif %}
     {% if cal.nights %}
     {% set shown = [cal.nights, 20]|min %}

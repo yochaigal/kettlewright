@@ -670,6 +670,9 @@ def party_view(ownername, party_url):
                            rolls=PartyRoll.latest(party.id, current_user.id) if can_view_rolls else [],
                            online=connected_owners(party, characters),
                            wilderness_mounts=wilderness_mounts(party, characters),
+                           # The party's watch and its hex maps for Travel (#604).
+                           party_watch=watch_view(party),
+                           travel_maps=travel_choices(party) if is_owner and system().has('wilderness') else [],
                            backgrounds=background_panel(party) if is_owner and campaign_enabled else None,
                            # A bookmark (#476) for anyone in the party; None hides the star.
                            starred=Star.query.filter_by(user_id=current_user.id, kind='party', target_id=party.id).first() is not None
@@ -1176,23 +1179,175 @@ def wilderness_summary(action, participants, form, target, characters):
         advance(target, camped=True)
         return ' '.join(parts)
     if action == 'travel':
-        path = form.get('path', '')
-        labels = {'road': _('Road'), 'trail': _('Trail'), 'wilderness': _('Wilderness')}
-        if path not in labels:
-            abort(400)
-        roll, lost = travel(path)
-        if roll is not None:
-            queue_dice([roll], 6)
-        if roll is None:
-            return _('Travel by %(path)s (%(who)s): no risk of getting lost.', path=labels[path], who=who)
-        if lost:
-            return _('Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and got lost. Recovering may take another action.',
-                     path=labels[path], who=who, roll=roll)
-        return _('Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and stayed on course.',
-                 path=labels[path], who=who, roll=roll)
+        # Travel spends the party's watch (#604): the history says which comes next, or that a new day began.
+        from app.lib.calendar import next_watch
+        if form.get('destination'):
+            result = map_travel_summary(target, form.get('destination'), form, who)
+        else:
+            result = path_travel_summary(form.get('path', ''), who)
+        return f'{result} {next_watch(target)}'
     if action == 'explore':
         return _('Explore by %(who)s: searched the area for hidden features.', who=who)
     abort(400)
+
+
+def path_travel_summary(path, who):
+    """Travel without a map: the path's chance of getting lost (Cairn 2e)."""
+    from app.lib.wilderness import travel
+    labels = {'road': _('Road'), 'trail': _('Trail'), 'wilderness': _('Wilderness')}
+    if path not in labels:
+        abort(400)
+    roll, lost = travel(path)
+    if roll is not None:
+        queue_dice([roll], 6)
+    if roll is None:
+        return _('Travel by %(path)s (%(who)s): no risk of getting lost.', path=labels[path], who=who)
+    if lost:
+        return _('Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and got lost. Recovering may take another action.',
+                 path=labels[path], who=who, roll=roll)
+    return _('Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and stayed on course.',
+             path=labels[path], who=who, roll=roll)
+
+
+def travel_choices(target):
+    """The party's maps for the Travel dialog (#604): where it is, where it's headed, and where it can go. A hex map
+    offers its named hexes; a pointcrawl, drawn or image map the points the party was shown."""
+    from app.blueprints.campaigns import revealed_maps
+    from app.lib import hexes, journeys
+    from app.lib.campaigns import map_projection
+    choices = []
+    for pointcrawl, row in revealed_maps(target.id):
+        if pointcrawl.kind not in ('hex', *journeys.KINDS):
+            continue
+        travel = row.travel or {}
+        choice = {'id': pointcrawl.id, 'title': row.title, 'hex': pointcrawl.kind == 'hex', 'goal': travel.get('goal'),
+                  'url': url_for('campaigns.party_map_view', party_id=target.id, map_id=pointcrawl.id)}
+        if pointcrawl.kind == 'hex':
+            grid = pointcrawl.hex_grid or hexes.default_grid()
+
+            def label(key, grid=grid):
+                name = grid['cells'].get(key, {}).get('name')
+                return f'{hexes.hex_label(key)} · {name}' if name else hexes.hex_label(key)
+            named = sorted((key for key, cell in grid['cells'].items() if cell.get('name') and key != travel.get('hex')),
+                           key=lambda key: hexes.parse_key(key)[::-1])
+            choice.update(at=label(travel['hex']) if travel.get('hex') else None,
+                          goal_label=label(travel['goal']) if travel.get('goal') else None,
+                          places=[(key, _('Hex %(hex)s', hex=label(key))) for key in named])
+        else:
+            points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id)['nodes']}
+            goal = travel.get('goal')
+            choice.update(at=points.get(travel.get('node')) if travel.get('node') is not None else None,
+                          goal_label=points.get(goal, '?') if goal is not None else None, journey=travel.get('journey'),
+                          places=[(node_id, title) for node_id, title in points.items() if node_id != travel.get('node')])
+        choices.append(choice)
+    return choices
+
+
+def map_travel_summary(target, destination, form, who):
+    """One watch of travel on one of the party's maps (#604). destination is 'map id' (its marked destination) or
+    'map id:place': a hex ('c,r') of a hex map, with the hexcrawl rules, or a point (its id) of another map, with the
+    Player's Guide rules."""
+    from app.lib import hexes, journeys
+    from app.lib.calendar import watch
+    from app.lib.campaigns import map_projection
+    from app.models import PointcrawlMap, PartyPresentation
+    map_id, _sep, place = destination.partition(':')
+    if not map_id.isdigit():
+        abort(400)
+    pointcrawl = db.session.get(PointcrawlMap, int(map_id))
+    row = PartyPresentation.query.filter_by(entry_id=pointcrawl.entry_id, party_id=target.id, published=True).first() \
+        if pointcrawl is not None and pointcrawl.kind in ('hex', *journeys.KINDS) else None
+    if row is None:
+        abort(400)
+    night = watch(target) == 'night'
+    if pointcrawl.kind == 'hex':
+        return hex_travel_summary(target, pointcrawl, row, place, form.get('difficulty', ''), night, who)
+    points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id)['nodes']}
+    travel = row.travel
+    if place:
+        if not place.isdigit() or int(place) not in points:
+            abort(400)
+        travel = journeys.set_goal(travel, int(place))
+    try:
+        vast = int(form.get('vast', '0'))
+    except ValueError:
+        abort(400)
+    travel, report = journeys.travel_watch(travel, path=form.get('path', ''), distance=form.get('distance', ''),
+                                           terrain=form.get('terrain', ''), vast=vast, by=current_user.username)
+    row.travel = travel
+    flag_map_change()
+    if report['roll'] is not None:
+        queue_dice([report['roll']], 6)
+    paths = {'road': _('Road'), 'trail': _('Trail'), 'wilderness': _('Wilderness')}
+    goal = points.get(report['goal'], '?')
+    parts = [_('Travel by %(path)s toward %(place)s on %(map)s (%(who)s).', path=paths[report['path']], place=goal,
+               map=row.title, who=who)]
+    if report['roll'] is None:
+        parts.append(_('No risk of getting lost.'))
+    elif report['lost']:
+        parts.append(_('Rolled %(roll)s on d6 and got lost: no progress this watch.', roll=report['roll']))
+    else:
+        parts.append(_('Rolled %(roll)s on d6 and stayed on course.', roll=report['roll']))
+    if report['arrived']:
+        parts.append(_('Reached %(place)s.', place=goal))
+    else:
+        parts.append(_('Journey: %(done)s of %(watches)s watches.', done=report['done'], watches=report['watches']))
+    return ' '.join(parts)
+
+
+def flag_map_change():
+    from flask import g
+    g.notify_party_maps = True  # Its map pages move the marker once this is saved.
+
+
+def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
+    """One watch of travel on a hex map (#604), with the hexcrawl rules: the party heads for a hex."""
+    from app.lib import hexes
+    from app.lib.whiteboard import empty_fog
+    if difficulty not in ('', *hexes.DIFFICULTIES):
+        abort(400)
+    grid = pointcrawl.hex_grid or hexes.default_grid()
+    travel = row.travel
+    if goal:
+        travel = hexes.set_goal(grid, travel, goal)
+    fog = row.fog or empty_fog()
+    travel, new_fog, report = hexes.hex_travel(grid, travel, fog, difficulty=difficulty or None, night=night,
+                                               by=current_user.username)
+    row.travel = travel
+    if new_fog is not fog:
+        row.fog, row.fog_version = new_fog, row.fog_version + 1
+    flag_map_change()
+    if report['roll'] is not None:
+        queue_dice([d for d in (report['roll'], report['face']) if d is not None], 6)
+
+    def label(key):
+        name = grid['cells'].get(key, {}).get('name')
+        return f'{hexes.hex_label(key)} · {name}' if name else hexes.hex_label(key)
+    levels = {'easy': _('Easy'), 'tough': _('Tough'), 'perilous': _('Perilous')}
+    parts = [_('Travel toward hex %(hex)s on %(map)s (%(who)s): %(difficulty)s.', hex=label(report['goal']),
+               map=row.title, who=who, difficulty=levels[report['difficulty']])]
+    if report['night']:
+        parts.append(_('At night, one step harder.'))
+    directions = {'N': _('north'), 'NE': _('northeast'), 'E': _('east'), 'SE': _('southeast'), 'S': _('south'),
+                  'SW': _('southwest'), 'W': _('west'), 'NW': _('northwest')}
+    if report['roll'] is None:
+        parts.append(_('No risk of getting lost.'))
+    elif report['lost'] and report['entered']:
+        parts.append(_('Rolled %(roll)s on d6 and got lost: wandered %(direction)s into hex %(hex)s.', roll=report['roll'],
+                       direction=directions[hexes.direction_name(grid, report['face'])], hex=label(report['entered'][0])))
+    elif report['lost']:
+        parts.append(_('Rolled %(roll)s on d6 and got lost, but the edge of the map turned the party back.',
+                       roll=report['roll']))
+    else:
+        parts.append(_('Rolled %(roll)s on d6 and stayed on course.', roll=report['roll']))
+    if not report['lost']:
+        if report['arrived']:
+            parts.append(_('Reached hex %(hex)s.', hex=label(report['goal'])))
+        elif report['partial']:
+            parts.append(_('Halfway to hex %(hex)s; another watch reaches it.', hex=label(report['next'])))
+        else:
+            parts.append(_('Entered %(hexes)s.', hexes=name_list([label(key) for key in report['entered']])))
+    return ' '.join(parts)
 
 
 def roll_events(party_id, category, roll_event, label, night=False):
@@ -1211,6 +1366,31 @@ def roll_events(party_id, category, roll_event, label, night=False):
     notify_roll_history_changed(target)
     flash(result, category)
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
+
+
+def watch_view(target):
+    from app.lib import calendar
+    key = calendar.watch(target)
+    return {'key': key, 'name': calendar.watch_name(key), 'icon': calendar.WATCH_ICONS[key]}
+
+
+@party.post('/party/<int:party_id>/watch')
+@login_required
+def party_watch(party_id):
+    """The Warden moves the party to its next watch (#604); after the night, a new day. It goes to the roll history."""
+    from app.lib import calendar
+    procedure_or_404('wilderness')
+    target = db.get_or_404(Party, party_id)
+    if target.owner != current_user.id:
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    result = calendar.next_watch(target)
+    db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
+    db.session.commit()
+    notify_roll_history_changed(target)
+    flash(result, 'wilderness')
+    return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url) + '#procedures')
 
 
 @party.post('/party/<int:party_id>/calendar')
@@ -1466,6 +1646,10 @@ def party_action(party_id, category, actions, summarize):
         db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
         db.session.commit()
         notify_roll_history_changed(target)  # HP changes reach member lists through the commit hook.
+        from flask import g
+        if g.pop('notify_party_maps', False):  # Travel moved the party on a hex map (#604).
+            from app.lib.campaigns import notify_parties
+            notify_parties([target.id])
         flash(result, category)
     except ValueError as error:
         db.session.rollback()
