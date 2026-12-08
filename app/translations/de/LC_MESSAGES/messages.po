@@ -23745,3 +23745,15 @@ msgstr "Hast du einen Beitrittscode von deiner Spielleitung? Gib ihn beim Erstel
 #. Campaigns list: empty state
 msgid "No campaigns yet. A campaign holds your parties, adventures and World Map: start one with New campaign."
 msgstr "Noch keine Kampagnen. Eine Kampagne enthält deine Gruppen, Abenteuer und Weltkarte: Beginne eine mit Neue Kampagne."
+
+#. The top bar's link to the user guide (#602).
+msgid "guide"
+msgstr "Anleitung"
+
+#. The user guide's breadcrumb (#602).
+msgid "Guide"
+msgstr "Anleitung"
+
+#. The foot of each user guide page (#602).
+msgid "Edit this page on GitHub"
+msgstr "Diese Seite auf GitHub bearbeiten"

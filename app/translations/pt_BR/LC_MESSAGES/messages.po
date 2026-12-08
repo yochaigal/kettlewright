@@ -25054,3 +25054,15 @@ msgstr "Tem um código de inscrição do seu Guardião? Digite-o ao criar seu pe
 #. Campaigns list: empty state
 msgid "No campaigns yet. A campaign holds your parties, adventures and World Map: start one with New campaign."
 msgstr "Ainda não há campanhas. Uma campanha reúne seus grupos, aventuras e Mapa do mundo: comece uma com Nova campanha."
+
+#. The top bar's link to the user guide (#602).
+msgid "guide"
+msgstr "guia"
+
+#. The user guide's breadcrumb (#602).
+msgid "Guide"
+msgstr "Guia"
+
+#. The foot of each user guide page (#602).
+msgid "Edit this page on GitHub"
+msgstr "Editar esta página no GitHub"

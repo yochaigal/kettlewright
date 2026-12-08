@@ -1135,6 +1135,17 @@ html[lang="ru"] .font-sample[data-font="classic"], html[lang="uk"] .font-sample[
 /* Terms of Service and Privacy Policy (#455) */
 .legal-page .about-text-container h3 { margin: 1.5em 0 .5em; }
 .legal-page .about-text-container li { margin-bottom: .4em; }
+
+// The user guide (#602): docs/guide/*.md, a page at a time.
+.guide-page .guide-breadcrumb { margin-bottom: 1em; opacity: .8; }
+.guide-page .guide-content h2 { margin-top: 1.5em; }
+.guide-page .guide-content table { display: block; overflow-x: auto; border-collapse: collapse; }
+.guide-page .guide-content th,
+.guide-page .guide-content td { padding: .35em .75em; border-bottom: 1px solid var(--fg); text-align: left; vertical-align: top; }
+.guide-page .guide-video { margin: 1em 0; }
+.guide-page .guide-video video { display: block; width: 100%; max-height: 70vh; border: 1px solid var(--fg); background: #000; }
+.guide-page .guide-video figcaption { margin-top: .35em; font-size: .9em; opacity: .8; }
+.guide-page .guide-footer { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--fg); font-size: .9em; }
 .signup-legal { margin: .75em 0; font-size: .9em; }
 .discord-guide-legal { margin-top: 2em; font-size: .9em; }
 

@@ -53819,3 +53819,15 @@ msgstr "Revisa lo que se eliminará antes de eliminar."
 #. Flash after deleting a map alone (#613)
 msgid "The map was deleted. Its articles are kept."
 msgstr "Se eliminó el mapa. Sus artículos se conservan."
+
+#. The top bar's link to the user guide (#602).
+msgid "guide"
+msgstr "guía"
+
+#. The user guide's breadcrumb (#602).
+msgid "Guide"
+msgstr "Guía"
+
+#. The foot of each user guide page (#602).
+msgid "Edit this page on GitHub"
+msgstr "Editar esta página en GitHub"

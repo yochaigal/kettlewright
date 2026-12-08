@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+{# A page of the user guide (#602), from docs/guide/ in the repository: see app/lib/guide.py. #}
+<section class="body-container guide-page">
+  <article class="about-text-container" id="guide-page">
+    {% if not index %}
+    <nav class="guide-breadcrumb" aria-label="{{ _('Breadcrumb') }}">
+      <a href="{{ url_for('guide.index') }}">{{ _('Guide') }}</a> › <span aria-current="page">{{ page.title }}</span>
+    </nav>
+    {% endif %}
+    {% if not page.translated %}<p class="guide-language"><em>{{ _('This page is available in English only.') }}</em></p>{% endif %}
+    <div class="rich-content guide-content">{{ page.html }}</div>
+    <footer class="guide-footer">
+      <a href="{{ edit_url }}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i> {{ _('Edit this page on GitHub') }}</a>
+    </footer>
+  </article>
+</section>
+{% endblock %}
