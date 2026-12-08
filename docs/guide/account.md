@@ -1,0 +1,22 @@
+# Account and settings
+
+[Guide](README.md) › Account and settings
+
+Click **account** in the top bar.
+
+## Sign-in
+
+- **Change Email** and **Change Password**.
+- **Sign-in verification (MFA)** adds a code when you sign in, by email or from an authenticator app.
+- **Link Google** lets you sign in with Google, where the site offers it.
+
+## Look and feel
+
+- **Font**: pick the one you find easiest to read. **Readable** is made to tell letters apart.
+- **Hover previews**: turn off the article previews you get when hovering a link.
+- **Dark mode** and **Language** are in the top bar.
+
+## Delete your account
+
+**Delete Account** removes your account for good. Export any characters you want to keep first (see
+[Export](characters.md#export-print-and-import)).
