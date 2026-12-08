@@ -988,3 +988,37 @@ body.board-embedded .monsters-sheet {
   input[type="file"], select { max-width: 100%; }
 }
 
+// Appearance (top bar): Light | Dark, then the four fonts, each drawn in its own (main.scss, Fonts).
+.appearance-dialog {
+  width: 30em;
+
+  fieldset { box-sizing: border-box; width: 100%; min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+  legend { margin: 0 0 8px; padding: 0; font-weight: 600; }
+
+  .theme-choices { display: flex; }
+  .theme-choices label { position: relative; flex: 1 1 0; max-width: none; margin: 0; }
+  .theme-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .theme-choices span {
+    display: flex; align-items: center; justify-content: center; gap: .5em; min-height: 44px;
+    border: 1.5px solid var(--fg); font-weight: 600;
+  }
+  .theme-choices label:first-of-type span { border-radius: 2px 0 0 2px; }
+  .theme-choices label:last-of-type span { margin-left: -1.5px; border-radius: 0 2px 2px 0; }
+  .theme-choices input:checked + span { background: var(--fg); color: var(--bg); }
+  .theme-choices input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 3px; }
+
+  .font-choices { display: grid; gap: 8px; }
+  .font-choices > p { margin: 0 0 4px; }
+  .font-option {
+    display: flex; align-items: center; gap: 1em; min-height: 44px; margin: 0; padding: .6em .9em;
+    border: 1.5px solid color-mix(in srgb, var(--fg) 35%, transparent); border-radius: 2px; background: var(--form-bg);
+    color: var(--fg); font-family: var(--kw-text-font); font-weight: var(--kw-text-weight); cursor: pointer;
+  }
+  .font-option:hover { background: color-mix(in srgb, var(--fg) 8%, var(--form-bg)); }
+  .font-option:has(input:checked) { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+  .font-option:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; }
+  .font-option input { flex: none; width: 1.1em; height: 1.1em; margin: 0; accent-color: var(--fg); }
+  .font-option-text { display: grid; gap: .1em; min-width: 0; }
+  .font-option-name { font-family: var(--kw-heading-font); font-size: 1.3em; font-weight: 600; line-height: 1.2; }
+  .font-option-about { font-size: .9em; line-height: 1.35; overflow-wrap: anywhere; }
+}

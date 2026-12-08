@@ -20,26 +20,6 @@
         <button class="account-action" type="button" data-preview-toggle aria-pressed="true">{{ _('Hover previews: on') }}</button>
       </div>
     </section>
-    {# The reader's font (#580): kept in this browser, like dark mode (font-choice.js). Each choice is shown in its
-       own font. #}
-    <section aria-labelledby="account-font-title" class="account-font">
-      <h2 id="account-font-title">{{ _('Font') }}</h2>
-      <p id="account-font-help">{{ _('How text and headings look on this device.') }}</p>
-      <fieldset class="font-choices" aria-labelledby="account-font-title" aria-describedby="account-font-help">
-        {% for value, label, about in [
-          ('classic', _('Classic'), _('Averia, the Kettlewright look.')),
-          ('book', _('Book'), _('Vollkorn and Alegreya, like a printed book.')),
-          ('plain', _('Plain'), _('A clean sans-serif.')),
-          ('readable', _('Readable'), _('Atkinson Hyperlegible, made to tell letters apart.')),
-        ] %}
-        <label class="font-option font-sample" data-font="{{ value }}">
-          <input type="radio" name="kw-font" value="{{ value }}"{% if value == 'classic' %} checked{% endif %}>
-          <span class="font-option-text"><span class="font-option-name">{{ label }}</span>
-            <span class="font-option-about">{{ about }}</span></span>
-        </label>
-        {% endfor %}
-      </fieldset>
-    </section>
     {% if google or current_user.google_sub %}
     {# Sign in with Google, once it is linked here (app/blueprints/google.py). #}
     <section aria-labelledby="account-google-title" class="account-google">
@@ -65,5 +45,4 @@
   </main>
 </div>
 
-<script type="module" src="{{ url_for('static', filename='src/js/font-choice.js') }}"></script>
 {% endblock %}

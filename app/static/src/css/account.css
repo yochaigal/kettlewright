@@ -33,19 +33,3 @@
 .account-google .account-button {gap:.5rem;align-items:center;}
 .account-settings .account-google form {max-width:none;margin:0;padding:0;background:transparent;box-shadow:none;}
 .account-settings .account-google h2 {margin-top:2.5rem;}
-/* Font (#580): four choices, each drawn in its own font (main.scss, Fonts). */
-.account-settings > .account-font {margin-top:2.5rem;}
-.account-font > p {margin:0 0 1rem;}
-.account-settings .font-choices {display:grid;gap:.75rem;box-sizing:border-box;width:100%;margin:0;padding:0;border:0;min-width:0;}
-.account-settings .font-option {
-  display:flex;align-items:center;gap:1rem;min-height:44px;margin:0;padding:.85rem 1rem;
-  border:1.5px solid color-mix(in srgb,var(--fg) 35%,transparent);border-radius:2px;background:var(--form-bg);
-  color:var(--fg);font-family:var(--kw-text-font);font-weight:var(--kw-text-weight);cursor:pointer;
-}
-.account-settings .font-option:hover {background:color-mix(in srgb,var(--fg) 8%,var(--form-bg));}
-.account-settings .font-option:has(input:checked) {border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg);}
-.account-settings .font-option:has(input:focus-visible) {outline:2px solid var(--fg);outline-offset:3px;}
-.font-option input {flex:none;width:1.25rem;height:1.25rem;margin:0;accent-color:var(--fg);}
-.font-option-text {display:grid;gap:.15rem;min-width:0;}
-.font-option-name {font-family:var(--kw-heading-font);font-size:2rem;font-weight:600;line-height:1.2;}
-.font-option-about {font-size:1.6rem;line-height:1.35;overflow-wrap:anywhere;}

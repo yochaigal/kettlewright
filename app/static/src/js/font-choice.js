@@ -1,6 +1,5 @@
-// The reader's font (#580): chosen on the Account page, kept in this browser like dark mode. base.html applies it
-// before each page is drawn (other open pages take it up when they next load); this module changes it on the
-// Account page, at once.
+// The reader's font (#580): chosen in the Appearance dialog (top bar), kept in this browser like dark mode. base.html
+// applies it before each page is drawn; this module changes it at once, and follows a change made in another tab.
 export const FONT_KEY = 'kw-font';
 export const FONTS = ['classic', 'book', 'plain', 'readable'];
 
@@ -35,7 +34,7 @@ if (typeof document !== 'undefined') {
       else localStorage.setItem(FONT_KEY, font);
     } catch { /* The choice lasts for this page. */ }
   });
-  // Changed on the Account page in another tab: follow it here too.
+  // Changed in another tab: follow it here too.
   window.addEventListener('storage', event => {
     if (event.key !== FONT_KEY) return;
     showChoice(applyFont(document.documentElement, event.newValue));
