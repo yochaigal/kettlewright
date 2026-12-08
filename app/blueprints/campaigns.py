@@ -22,7 +22,7 @@ from app.lib.modules import MODULES, add_module
 from app.lib.campaigns import (CATEGORIES, MAP_KINDS, PATH_TYPES, article_map_kind, campaign_for, check_version, pin_color,
     entry_audiences, integer, known_entries, map_projection, map_related_ids, notify_parties, owned,
     party_access, publishable_party, render_content, save_geometry, text_value, content_value,
-    material_hierarchy, material_deletion_plan, delete_material_plan, save_article_children, set_article_parent, POINT_TYPES,
+    material_hierarchy, material_deletion_plan, map_deletion_plan, delete_material_plan, save_article_children, set_article_parent, POINT_TYPES,
     PIN_SIZES, campaign_maps, reveal_with_map, set_world_map, world_map)
 from app.lib.rich_content import content_excerpt
 from app.lib.article_references import (private_reference_urls, bind_references, reference_urls,
@@ -243,8 +243,6 @@ def index():
     return remember_view(make_response(render_template('campaigns/index.html', view=view, campaigns=campaigns_list, articles=by_campaign,
         parties={c.id: c.parties for c in campaigns_list},
         covers={campaign.id: cover_image(campaign, by_campaign[campaign.id]) is not None for campaign in campaigns_list},
-        # Read its wiki or its World Map from its card (#570).
-        world_maps={campaign.id: world_map(campaign) for campaign in campaigns_list},
         # Removed from their campaign (#483): a campaign's Add existing party brings one back.
         starred=starred_cards(current_user.id))), view)
 
@@ -958,7 +956,7 @@ def lobby(campaign_id):
         others.setdefault(party.campaign, []).append(party)
     from app.lib.jobs import board
     jobs = board(campaign)
-    return render_template('campaigns/lobby.html', campaign=campaign, article_count=len(entries), world=world_map(campaign),
+    return render_template('campaigns/lobby.html', campaign=campaign, article_count=len(entries),
         jobs=jobs, job_count=sum(len(column) for column in jobs.values()),
         parties=party_cards(campaign.parties), other_parties=others,
         # Parties of other campaigns that were shown something from this one (say, after they moved).
@@ -1382,10 +1380,12 @@ def bulk_delete():
             abort(403)
         campaign_id = snapshot['campaign_id']
         selected_ids = snapshot['selected_ids']
+        keep_articles = snapshot.get('keep_articles', False)
     else:
         campaign = campaign_for(request.form.get('campaign_id'))
         campaign_id = campaign.id if campaign else None
         selected_ids = sorted({integer(value) for value in request.form.getlist('entry_ids')})
+        keep_articles = request.form.get('keep_articles') == '1'
         if not selected_ids:
             abort(400, 'Select at least one material.')
     if campaign_id:
@@ -1394,20 +1394,29 @@ def bulk_delete():
     if not confirmation:
         for entry in selected:
             check_version(entry, request.form.get(f'version_{entry.id}'))
-    entries, maps = material_deletion_plan(selected, current_user.id, campaign_id)
+    # Delete a map alone, keeping the articles on it (#613): one map at a time, from its editor.
+    keep_map = selected[0].pointcrawl if keep_articles and len(selected) == 1 else None
+    if keep_articles and keep_map is None:
+        abort(400, 'Choose one map to delete on its own.')
+    if keep_map is not None:
+        entries, maps = map_deletion_plan(keep_map, current_user.id, campaign_id)
+    else:
+        entries, maps = material_deletion_plan(selected, current_user.id, campaign_id)
     state = {'owner_id': current_user.id, 'campaign_id': campaign_id,
-             'selected_ids': selected_ids,
+             'selected_ids': selected_ids, 'keep_articles': keep_map is not None,
              'entries': {str(key): entry.version for key, entry in entries.items()},
              'maps': {str(key): pointcrawl.version for key, pointcrawl in maps.items()}}
     back_url = materials_url(selected, campaign_id)
     if confirmation:
         if snapshot != state:
             abort(409, 'The materials or map contents changed. Review the deletion again.')
-        delete_material_plan(entries, maps)
+        delete_material_plan(entries, maps, drop_maps={keep_map.id} if keep_map is not None else ())
+        if keep_map is not None:
+            flash(_('The map was deleted. Its articles are kept.'), 'success')
         return redirect(back_url)
     return render_template('campaigns/delete_materials.html',
         entries=sorted(entries.values(), key=lambda entry: (entry.category, entry.id)),
-        deletion_token=signer.dumps(state), back_url=back_url)
+        deletion_token=signer.dumps(state), back_url=back_url, map_alone=keep_map)
 
 
 @campaigns.route('/materials/bulk-reveal', methods=['POST'])
@@ -1816,9 +1825,9 @@ def map_edit(map_id):
     # Fog is per party, on each party's own map (#514): the parties shown this map, to open there.
     fog_parties = sorted((row.party for row in PartyPresentation.query.filter_by(entry_id=entry.id, published=True)
                           if row.party.owner == current_user.id), key=lambda party: party.name.casefold())
-    # A hex map's articles to put in a hex (#520): the campaign's places, encounters, people and notes.
+    # The campaign's articles to pin on the map (#614), or put in a hex (#520): places, encounters, people and notes.
     hex_articles = []
-    if pointcrawl.kind == 'hex' and entry.campaign_id is not None:
+    if entry.campaign_id is not None:
         from app.lib.content_types import HEX_ARTICLE_TYPES
         types = (POINT_TYPES - {'map_note'}) | HEX_ARTICLE_TYPES
         hex_articles = [{'id': item.id, 'title': item.title, 'category': item.category}
@@ -1968,15 +1977,22 @@ def party_world_map(party_id):
     campaign = party.campaign
     if campaign is None:
         abort(400, 'Add the party to a campaign first.')
+    return choose_world_map(campaign, url_for('campaigns.party_maps', party_id=party.id))
+
+
+def choose_world_map(campaign, back_url):
+    """Start a new World Map (create=draw|hex|random-hex|realm) or make one of the campaign's maps its World Map
+    (#482, #608, #609)."""
     create = request.form.get('create')
-    if create in ('draw', 'realm'):
+    if create in ('draw', 'hex', 'random-hex', 'realm'):
         # A new map in a module of the campaign (its first; a new one when it has none); saving it makes it the World Map.
         from app.lib.modules import default_module
         module = db.session.get(Module, integer(request.form.get('module_id'))) if request.form.get('module_id') else None
         if module is None or module.campaign_id != campaign.id:
             module = default_module(campaign)
         db.session.commit()
-        args = {'kind': 'realm', 'random': 1} if create == 'realm' else {'kind': 'freeform'}
+        args = {'realm': {'kind': 'realm', 'random': 1}, 'hex': {'kind': 'hex'},
+                'random-hex': {'kind': 'hex', 'random': 1}}.get(create, {'kind': 'freeform'})
         return redirect(url_for('campaigns.new_map', module_id=module.id, world=1, **args))
     pointcrawl = db.get_or_404(PointcrawlMap, integer(request.form.get('map_id')))
     if pointcrawl.entry.campaign_id != campaign.id:
@@ -1984,7 +2000,19 @@ def party_world_map(party_id):
     set_world_map(campaign, pointcrawl)
     db.session.commit()
     flash(_('%(map)s is the World Map of %(campaign)s.', map=pointcrawl.entry.title, campaign=campaign.name), 'success')
-    return redirect(url_for('campaigns.party_maps', party_id=party.id))
+    return redirect(back_url)
+
+
+@campaigns.route('/campaigns/<int:campaign_id>/world-map', methods=['GET', 'POST'])
+def campaign_world_map(campaign_id):
+    """The campaign's World Map button (#609): its World Map, or how to get one when it has none yet."""
+    campaign = owned(Campaign, campaign_id)
+    if request.method == 'POST':
+        return choose_world_map(campaign, url_for('campaigns.campaign_world_map', campaign_id=campaign.id))
+    world = world_map(campaign)
+    if world is not None:
+        return redirect(url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=world.entry_id))
+    return render_template('campaigns/world_map.html', campaign=campaign, choices=campaign_maps(campaign))
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/')
@@ -2044,7 +2072,8 @@ def party_map_travel(party_id, map_id):
 
     The hex it enters is uncovered when the party's fog is on: it explored it. The Warden can also clear the log, and
     mark or clear where the party is headed (#604). On a pointcrawl, drawn or image map the party is at one of its
-    points (#604): the Warden places it and marks where it is headed; Travel on the party page goes there."""
+    points (#604): the Warden or a member moves it there (#611), and the Warden marks where it is headed; Travel on
+    the party page goes there."""
     from app.lib import journeys
     from app.lib.hexes import default_grid, set_goal, travel_clear, travel_move
     from app.lib.whiteboard import empty_fog
@@ -2055,8 +2084,8 @@ def party_map_travel(party_id, map_id):
         abort(400, 'Only a hex map has a party marker.')
     warden = party.owner == current_user.id
     if pointcrawl.kind != 'hex':
-        if not warden:
-            abort(403)
+        if not warden and ('node' not in request.form or 'goal' in request.form or request.form.get('clear')):
+            abort(403)  # Players move the party (#611); the Warden also heads it somewhere and clears the log.
         if request.form.get('clear') == '1':
             row.travel = {**journeys.empty(), **(row.travel or {}), 'log': []}
         else:

@@ -11,6 +11,7 @@ import {HEX_SIZES, MAX_SIDE, TERRAINS, defaultGrid, hexLabel, inHex, remapPoint,
 const IMAGE_MAP_LIMIT = 10 * 1024 * 1024;
 const IMAGE_MAP_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 import {settingName} from '../../naming.js';
+import {hexRealm} from '../../maps/hex_generator.js';
 
 export default function pointcrawl() {
   return {
@@ -22,7 +23,7 @@ export default function pointcrawl() {
     // The players' pins (#482): read only in the map editor, with a show/hide toggle.
     playerPins:[], showPlayerPins:true, selectedPlayerPin:'',
     // A hex map (#520): the terrain being painted (null: none, '': clearing), the chosen hex, articles to put in it.
-    hexTool:null, selectedHex:'', hexArticles:[], hexArticle:'', terrains:TERRAINS, hexSizes:HEX_SIZES, maxSide:MAX_SIDE,
+    hexTool:null, selectedHex:'', hexArticles:[], hexArticle:'', pinArticle:'', terrains:TERRAINS, hexSizes:HEX_SIZES, maxSide:MAX_SIDE,
     // Clean view (Discord feedback): Excalidraw's drawing tools and its zoom and undo, shown or hidden on every map.
     canvasUI:readCanvasUI('kw-map-ui'), isFullscreen:false,
     edgeSource:'', edgeTarget:'', kind:'dungeon', tables:null, labels:{}, locationId:'', draftBody:'', poiCount:'', generateChildren:true, forestChance:50, dungeonChance:25,
@@ -303,13 +304,17 @@ export default function pointcrawl() {
     // once it is revealed to them, as anywhere else.
     linkArticle() {
       const article=this.hexArticles.find(item=>String(item.id)===String(this.hexArticle));
+      this.hexArticle='';
       if(!article || !this.selectedHex)return;
+      this.placeArticle(article,...spotInHex(this.hexGrid,this.selectedHex,this.hexNodes.length));
+    },
+    // An article as a pin: it opens the article, and parties see it once it is revealed to them.
+    placeArticle(article,x,y) {
       if(this.graph.nodes.some(node=>String(node.entry_id)===String(article.id))){this.status=this.labels.duplicate;return;}
       const number=Math.max(0,...this.graph.nodes.map(n=>Number(n.number)))+1;
-      const [x,y]=spotInHex(this.hexGrid,this.selectedHex,this.hexNodes.length);
-      this.graph.nodes.push({id:this.newId('node'),entry_id:article.id,number,title:article.title,body:'',
-        category:article.category,is_heart:false,x,y,nested_map_id:null,reveal:false});
-      this.hexArticle='';
+      const node={id:this.newId('node'),entry_id:article.id,number,title:article.title,body:'',
+        category:article.category,is_heart:false,x:Math.round(x),y:Math.round(y),nested_map_id:null,reveal:false};
+      this.graph.nodes.push(node);this.selected=String(node.id);
     },
     selectHex(key) {this.selectedHex=key;if(key){this.selected='';this.selectedEdge='';}this.syncCanvas();},
     chooseNode(node) {this.selectedHex='';this.selectedEdge='';this.selected=String(node.id);this.openListed(String(node.id));},
@@ -355,10 +360,19 @@ export default function pointcrawl() {
       if(!this.canvasReady)return;
       if(this.hexTool!==null){this.hexTool=null;this.syncCanvas();}  // The brush would take the click (#520).
       this.picking=!this.picking;
+      if(!this.picking)this.pinArticle='';
       this.sendCanvas('pick-point',{value:this.picking});
       this.status=this.picking?this.labels.pick:'';
     },
+    // A pin for one of the campaign's articles (#614): choose it, then click the map where it goes.
+    startArticlePin() {
+      if(!this.pinArticle)return;
+      if(!this.picking)this.startPin();
+    },
     placePin(x,y) {
+      const article=this.hexArticles.find(item=>String(item.id)===String(this.pinArticle));
+      this.pinArticle='';
+      if(article)return this.placeArticle(article,x,y);
       const number=Math.max(0,...this.graph.nodes.map(n=>Number(n.number)))+1;
       const node={id:this.newId('pin'),number,title:`${this.labels.pin} ${number}`,body:'',category:'map_note',
         is_heart:false,x:Math.round(x),y:Math.round(y),nested_map_id:null,content_changed:true,reveal:true};
@@ -488,8 +502,24 @@ export default function pointcrawl() {
       if(this.$refs.title)this.$refs.title.value=this.mapTitle;this.draftBody=this.graph.body;
       this.selected='';this.$nextTick(()=>this.fit());
     },
+    // A random hex map (#608): a realm rolled as Cairn's Setting Seeds, its terrain dice, river and points on this grid.
+    async generateHex() {
+      const tables=await this.loadTables();
+      const result=generateResult(tables,'Worldbuilding','Realm',Math.random,this.poiCount ? {poiCount:Number(this.poiCount)} : {});
+      const graph=graphFromResult(result,Math.random,tables,{generateChildren:this.generateChildren,
+        forestChance:this.forestChance,dungeonChance:this.dungeonChance});
+      this.graph=localizeGraph(hexRealm(graph,result,{...this.hexGrid,cells:{}}));
+      this.mapTitle=localizeText(result.title.replace(/^Realm:\s*/,''));
+      if(this.$refs.title && !this.$refs.title.value)this.$refs.title.value=this.mapTitle;
+      this.selected='';this.selectedHex='';this.$nextTick(()=>this.fit());
+    },
     async generate() {
-      if (this.generating || this.kind==='freeform') return;
+      if (this.generating || this.kind==='freeform' || this.kind==='image') return;
+      if (this.kind==='hex') {
+        this.generating=true;
+        try {await this.generateHex();this.status='';} catch {this.status=this.labels.error;} finally {this.generating=false;}
+        return;
+      }
       this.generating=true;
       try {
         await this.loadTables();

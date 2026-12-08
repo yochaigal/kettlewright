@@ -6,7 +6,9 @@
 <label>{{ _('Title') }}<input type="text" maxlength="200" x-model="selectedNode.title"></label>
 {# Parties shown this map are shown the pin too (#482); new pins start with it on. #}
 <label class="campaign-check map-pin-reveal"><input type="checkbox" x-model="selectedNode.reveal"> {{ _('Reveal with the map') }}</label>
-{{ rich_editor(_('Note'), name=None, model='selectedNode.body') }}
+<template x-if="selectedNode.category==='map_note'"><div>{{ rich_editor(_('Note'), name=None, model='selectedNode.body') }}</div></template>
+{# An article's text is long (#611): its summary here, and its whole text in the article (Open article). #}
+<template x-if="selectedNode.category!=='map_note'"><div class="rich-content map-pin-summary" x-html="$richHTML($pinSummary(selectedNode.body).text, selectedNode.references)"></div></template>
 </div>
 <div class="campaign-actions">
 <template x-if="selectedNode.entry_id && selectedNode.category!=='map_note'"><a class="kw-action" :href="'/materials/'+selectedNode.entry_id+'/edit'"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ _('Open article') }}</a></template>
@@ -14,7 +16,8 @@
 </div>
 <p class="import-hint">{{ _('Save map keeps your changes.') }}</p>
 {% else %}
-<div class="rich-content" x-html="$richHTML(selectedNode.body, selectedNode.references)"></div>
-{% if party %}<template x-if="selectedNode.category!=='map_note'"><a :href="'/party/{{ party.id }}/materials/'+selectedNode.entry_id">{{ _('Open article') }}</a></template>{% endif %}
+{# An article shows its summary (#611), a pin's own note in full. #}
+<div class="rich-content" x-html="$richHTML(selectedNode.category === 'map_note' ? selectedNode.body : $pinSummary(selectedNode.body).text, selectedNode.references)"></div>
+<template x-if="selectedNode.category!=='map_note' && selectedNode.entry_id"><a class="map-pin-more" {% if party %}:href="'/party/{{ party.id }}/materials/'+selectedNode.entry_id"{% elif campaign %}:href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=0)|tojson|forceescape }}.replace(/0\/$/, selectedNode.entry_id + '/')"{% else %}:href="'/materials/'+selectedNode.entry_id+'/edit'"{% endif %}>{{ _('Open article') }} →</a></template>
 {% endif %}
 </div></template>

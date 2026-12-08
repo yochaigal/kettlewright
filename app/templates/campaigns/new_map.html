@@ -3,7 +3,9 @@
 {% block workspace %}
 {# Only a random module (or the Tools) generates a map: then its kind comes from there. Otherwise a map is just a map. #}
 {% set generator = request.args.get('random') or request.args.get('from_tools') %}
-<form class="campaign-page-form" method="post" x-data="pointcrawl" data-editing="true" data-creating="true" data-kind="{{ kind if generator else 'freeform' }}"
+{# A hex or image map can be asked for by name too: Hex map on a campaign's World Map page (#609). #}
+{% set start_kind = kind if generator or kind in ('hex', 'image') else 'freeform' %}
+<form class="campaign-page-form" method="post" x-data="pointcrawl" data-editing="true" data-creating="true" data-kind="{{ start_kind }}"
  data-labels="{{ {'imageType':_('Choose a PNG, JPG or WebP image.'),'imageTooLarge':_('This image is too large for a map. Try a smaller one.'),'imageLoading':_('Preparing the image…'),'imageError':_('Unable to read this image. Try another one.'),'loadError':_('Unable to load the drawing editor. Check your connection and retry.'),'location':_('Article'),'error':_('Unable to generate an article. Please try again.'),'duplicate':_('This path already exists.'),'pin':_('Pin'),'pick':_('Click the map where the pin goes.')}|tojson|forceescape }}"
  @submit="if (!canvasReady || generating || kind === 'image' && !hasImage) $event.preventDefault(); else dirty=false">
 {% call page_header(_('New World Map') if becomes_world else _('New map')) %}<button type="submit" class="primary" :disabled="!canvasReady || generating || kind === 'image' && !hasImage">{{ _('Save map') }}</button>{% endcall %}
@@ -20,7 +22,7 @@
 <p class="import-hint" x-show="kind === 'hex'" x-cloak>{{ _('A hex map is a grid of hexes for a hexcrawl. Paint them with terrain, name them, put pins and articles in them, and draw on top. Each party explores it hex by hex under its own fog, with a marker for where it is.') }}</p>
 <p class="import-hint" x-show="kind === 'image'" x-cloak>{{ _('An image map is a picture you already have (a scan, an export from a map tool, an adventure’s map). The party sees the picture alone. Choose image, then add pins with notes; fog and reveals work as on any map.') }}</p>
 {{ token() }}
-<input type="hidden" name="kind" :value="kind" value="{{ kind if generator else 'freeform' }}">
+<input type="hidden" name="kind" :value="kind" value="{{ start_kind }}">
 {% if becomes_world %}<input type="hidden" name="world" value="1">{# The campaign's World Map (#482, #488), when it has none. #}{% endif %}
 <div class="map-settings">
 <label class="map-title-field">{{ _('Title') }}<input type="text" name="title" required maxlength="200" x-ref="title"></label>
@@ -33,14 +35,14 @@
 </optgroup>{% endfor %}
 </select></label>{% endif %}
 </div>
-{% if generator %}
-<div class="article-generator">
+{# A hex map can be generated too (#608): Cairn's Setting Seeds, on its grid. #}
+<div class="article-generator" {% if not generator %}x-show="kind === 'hex'" x-cloak{% endif %}>
 <label class="campaign-check"><input type="checkbox" x-model="generateChildren">{{ _('Generate all child articles') }}</label>
-<button type="button" @click="generate()" :disabled="generating">{{ _('Random') }}</button>
+<button type="button" @click="generate()" :disabled="generating"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Randomly generate') }}</button>
 <p class="import-hint">{{ _('Generating replaces this unsaved draft. Review it before saving.') }}</p>
+<p class="import-hint" x-show="kind === 'hex'" x-cloak>{{ _('As Cairn’s Warden’s Guide builds a region: one to six zones of terrain, each with a landmark, a river from the high ground, the Heart beside the water, and three to eight points of interest. Size the grid first.') }}</p>
 </div>
 <div class="generated-article" x-show="graph.children?.length" x-cloak><h3>{{ _('Child articles') }}</h3><div class="rich-content" x-html="$richHTML(childrenPreview())"></div></div>
-{% endif %}
 <input type="hidden" name="draft" :value="JSON.stringify(graph)">
 <p class="campaign-status" role="status" x-text="status"></p>
 {% set editing = true %}{% set nested_maps = [] %}{% set locations = [] %}

@@ -44,7 +44,15 @@
 <input type="hidden" name="version_{{ entry.id }}" value="{{ entry.version }}">
 <section class="modal-card-body">
 <p><strong>{{ entry.title or _('Untitled private original') }}</strong></p>
-<p>{{ _('This also removes its points, paths, the maps inside it and what parties were shown of them. Review the complete list before deleting.') }}</p>
+{# Delete the map alone (#613), to replace it with another: its articles stay. Or everything on it. #}
+<fieldset class="map-delete-choice">
+<legend class="sr-only">{{ _('What to delete') }}</legend>
+<label class="campaign-check"><input type="radio" name="keep_articles" value="1" checked> {{ _('Only the map: keep its articles') }}</label>
+<p class="import-hint">{{ _('Its places, paths and the maps inside them stay in the adventure. Its pins are removed.') }}</p>
+<label class="campaign-check"><input type="radio" name="keep_articles" value="0"> {{ _('The map and everything on it') }}</label>
+<p class="import-hint">{{ _('This also removes its points, paths, the maps inside it and what parties were shown of them.') }}</p>
+</fieldset>
+<p>{{ _('Review what will be deleted before deleting.') }}</p>
 </section>
 {{ modal_footer(_('Review what will be deleted')) }}
 </form>

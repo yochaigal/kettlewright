@@ -1,6 +1,6 @@
 import {h, render} from 'preact';
 import {Excalidraw, convertToExcalidrawElements, restoreElements, CaptureUpdateAction, getCommonBounds} from 'excalidraw';
-import {drawingFromScene, emptyDrawing, graphShapes, movedLocations, isManaged, graphHit, editableGeography, shapeGeometry,
+import {drawingFromScene, emptyDrawing, graphShapes, stableSeed, movedLocations, isManaged, graphHit, editableGeography, shapeGeometry,
   pinShapes, pinHit, pinDiameter, pinTooltip, partyShapes} from './scene.js';
 import {createFogLayer} from './whiteboard_fog.js';
 import {createHexLayer} from './hex_layer.js';
@@ -22,7 +22,9 @@ const hexHelpers = () => isHexMap() ? {trace: (ctx, keys) => traceHexes(ctx, sta
 const send = (type, detail = {}) => parent.postMessage({channel: 'kw-map', type, ...detail}, location.origin);
 const managedElements = graph => restoreElements(convertToExcalidrawElements(
   [...graphShapes(graph, state.selected, state.selectedEdge), ...pinShapes(state.pins, state.selectedPin, pinDiameter(graph)),
-   ...partyShapes(graph, state.partyNode)], {regenerateIds:false}), null);
+   ...partyShapes(graph, state.partyNode)], {regenerateIds:false}), null)
+  // A fixed seed per shape (#612): the hand-drawn lines stay the same each time the map is redrawn.
+  .map(element => ({...element, seed: stableSeed(element.id)}));
 const sceneKey = () => JSON.stringify([state.graph.nodes, state.graph.edges, state.graph.pin_size, state.selected, state.selectedEdge,
   state.pins || [], state.selectedPin || '', state.partyNode ?? '']);
 
@@ -74,8 +76,9 @@ function imageMapLook() {
   document.body.classList.toggle('canvas-reading', !state.editing);
   applyCanvasUI(document.body, state.ui);
   if (isHexMap()) return {gridModeEnabled: false, viewBackgroundColor: 'transparent'};  // The hexes are the grid.
-  return image ? {gridModeEnabled: false, viewBackgroundColor: 'transparent', zenModeEnabled: !state.editing}
-    : {gridModeEnabled: true};
+  if (image) return {gridModeEnabled: false, viewBackgroundColor: 'transparent', zenModeEnabled: !state.editing};
+  // A map of points has no squares behind it (#612); a drawing keeps them while it is drawn.
+  return {gridModeEnabled: state.editing && !['realm', 'forest', 'dungeon'].includes(state.graph?.kind)};
 }
 
 const HEX_MARGIN = 56;  // Screen pixels kept clear at the top and bottom of a fitted hex map.
@@ -344,6 +347,11 @@ window.addEventListener('pointerup',()=>{
   const {pin,moved,origin}=dragging;dragging=null;
   // A click without a drag selects the pin (the pointerup handler below).
   if(moved && (pin.x!==origin.x || pin.y!==origin.y))send('move-pin',{id:String(pin.id),x:pin.x,y:pin.y});
+});
+// Labels are measured when the scene is built. The handwritten font (#612) arrives later, so measure them again
+// once it has loaded, or they are cut short.
+document.fonts?.addEventListener('loadingdone',event=>{
+  if(!disposed && state && event.fontfaces.some(face=>/excalifont/i.test(face.family))){graphKey='';applyState(state);}
 });
 document.getElementById('editor').addEventListener('keyup',event=>{
   if(event.key.startsWith('Arrow') && state?.editing && state.graph.kind==='realm') {

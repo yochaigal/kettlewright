@@ -105,14 +105,16 @@
     <section class="party-map-side" aria-label="{{ _('Details') }}">
       <template x-if="selectedNode"><section class="party-map-detail">
         <h2 x-html="$markdownInline(selectedNode.title)"></h2>
-        <div class="rich-content" x-html="$richHTML(selectedNode.body, selectedNode.references)"></div>
+        {# An article shows its summary (#611): a whole settlement was too much beside the map. Its own note, in full. #}
+        <div class="rich-content" x-html="$richHTML(selectedNode.category === 'map_note' ? selectedNode.body : $pinSummary(selectedNode.body).text, selectedNode.references)"></div>
         <a :href="{{ url_for('campaigns.party_entry', party_id=party.id, entry_id=0)|tojson|forceescape }}.replace(/0$/, selectedNode.entry_id)">{{ _('Open article') }} →</a>
         {% if points_travel %}{# Where the party is (#604): the Warden places it here or heads for here. #}
         <span class="kw-actions">
           <span class="wiki-badge" x-show="partyAtPoint"><i class="fa-solid fa-flag" aria-hidden="true"></i> {{ _('The party is here') }}</span>
           <span class="wiki-badge" x-show="pointIsGoal"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Destination') }}</span>
-          {% if warden %}<button type="button" class="kw-action" x-show="!partyAtPoint" @click="movePartyToPoint()" :disabled="saving"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }}</button>
-          <button type="button" class="kw-action" x-show="travel?.node != null && !partyAtPoint && !pointIsGoal" @click="setGoal(selected)" :disabled="saving"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Head here') }}</button>{% endif %}
+          {# Anyone in the party moves it (#611); the Warden also marks where it is headed. #}
+          <button type="button" class="kw-action" x-show="!partyAtPoint" @click="movePartyToPoint()" :disabled="saving"><i class="fa-solid fa-person-hiking" aria-hidden="true"></i> {{ _('Move the party here') }}</button>
+          {% if warden %}<button type="button" class="kw-action" x-show="travel?.node != null && !partyAtPoint && !pointIsGoal" @click="setGoal(selected)" :disabled="saving"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> {{ _('Head here') }}</button>{% endif %}
         </span>{% endif %}
       </section></template>
       <template x-if="selectedPath"><section class="party-map-detail">

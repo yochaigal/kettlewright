@@ -26,20 +26,7 @@
       <a class="kw-action" href="{{ url_for('campaigns.map_edit', map_id=world.id) }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit the World Map') }}</a>
     </div>
     {% else %}
-    <p>{{ _('%(campaign)s has no World Map yet: the map its parties open from their World Map button. Create one, or choose one of its maps.', campaign=party.campaign.name) }}</p>
-    <form class="world-map-create" method="post" action="{{ url_for('campaigns.party_world_map', party_id=party.id) }}">{{ token() }}
-      {% if modules|length > 1 %}<label>{{ _('In the adventure') }}<select name="module_id">{% for module in modules %}<option value="{{ module.id }}">{{ module.title }}</option>{% endfor %}</select></label>{% endif %}
-      <div class="kw-actions">
-        <button type="submit" name="create" value="draw" class="kw-action kw-add"><i class="fa-solid fa-pencil" aria-hidden="true"></i> {{ _('Draw a new World Map') }}</button>
-        <button type="submit" name="create" value="realm" class="kw-action"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Randomly generate a realm') }}</button>
-      </div>
-    </form>
-    {% if choices %}
-    <form class="world-map-choose" method="post" action="{{ url_for('campaigns.party_world_map', party_id=party.id) }}">{{ token() }}
-      <label>{{ _('Or use one of its maps') }}<select name="map_id" required>{% for item in choices %}<option value="{{ item.id }}">{{ item.entry.title }}</option>{% endfor %}</select></label>
-      <button type="submit" class="kw-action">{{ _('Make it the World Map') }}</button>
-    </form>
-    {% endif %}
+    {% with campaign=party.campaign, action=url_for('campaigns.party_world_map', party_id=party.id) %}{% include 'campaigns/world_map_setup.html' %}{% endwith %}
     <p class="import-hint">{{ _('Maps are private until you reveal them; the World Map opens for this party once it is revealed to it.') }}</p>
     {% endif %}
   </section>

@@ -1,0 +1,115 @@
+// A random hex map (#608), laid out the way Cairn 2e's Warden's Guide builds a region (Setting Seeds):
+// the realm generator rolls the terrain dice (1d6 of them: Easy, Tough or Perilous, each with a terrain and a
+// landmark) and 3 to 8 points of interest, the first being the Heart. Here they are dropped on the grid:
+//  1. each terrain die lands on a hex and grows into a zone around it, with uneven borders;
+//  2. its landmark names the hex it landed on;
+//  3. a river runs from the highest ground (Perilous, else Tough) down and off the map;
+//  4. the Heart is beside the water, and the other points of interest are spread over the land.
+// Pure: no DOM, so node --test checks it (tests/js/hex_generator.test.mjs).
+import {center, distance, hexKey, keysAlong, neighbours, parseKey, spotInHex} from './hexes.js';
+
+// Cairn's terrains drawn with the map's eight. The hex's terrain also sets how hard travel is (app/lib/hexes.py):
+// plains are Easy, forest, hills, desert, tundra and water Tough, mountains and swamp Perilous.
+const TERRAIN_WORDS = [
+  [/forest|wood|taiga|thicket|jungle/i, 'forest'],
+  [/mountain|alpine|cliff|crag|crater|crevasse|gorge|ravine|boulder|cavern|hollow|lava|geyser/i, 'mountains'],
+  [/bog|swamp|quagmire|peat|fen|marsh|mangrove/i, 'swamp'],
+  [/glacier|ice|tundra/i, 'tundra'],
+  [/desert|dune|barren|waste/i, 'desert'],
+  [/reef|estuar/i, 'water'],
+  [/hill|canyon|chaparral|scrub|heathland|moorland/i, 'hills'],
+];
+const BY_DIFFICULTY = {Easy: 'plains', Tough: 'hills', Perilous: 'mountains'};
+
+export function hexTerrain(name, difficulty) {
+  if (difficulty === 'Easy') return 'plains';  // Easy ground is open: the map's only Easy terrain.
+  return TERRAIN_WORDS.find(([words]) => words.test(name || ''))?.[1] || BY_DIFFICULTY[difficulty] || 'plains';
+}
+
+// "Forests. Difficulty: Tough. Landmark: Titan's Table." (worldbuilding.js) as its three parts.
+export function terrainDie(text) {
+  const match = /^\s*(.*?)\.\s*Difficulty:\s*(Easy|Tough|Perilous)\.\s*Landmark:\s*(.*?)\.?\s*$/s.exec(text || '');
+  return match ? {terrain: match[1].trim(), difficulty: match[2], landmark: match[3].trim()} : null;
+}
+
+const allKeys = grid => {
+  const keys = [];
+  for (let col = 0; col < grid.cols; col++) for (let row = 0; row < grid.rows; row++) keys.push(hexKey(col, row));
+  return keys;
+};
+const hexDistance = (grid, a, b) => distance(grid, parseKey(a), parseKey(b));
+const pick = (items, random) => items[Math.min(items.length - 1, Math.floor(random() * items.length))];
+
+// Of a dozen tries, the hex farthest from those already taken: dice spread over the map, as on a table.
+function spread(grid, keys, taken, random) {
+  let best = null;
+  for (let i = 0; i < 12 && keys.length; i++) {
+    const key = pick(keys, random);
+    const room = Math.min(Infinity, ...taken.map(other => hexDistance(grid, key, other)));
+    if (!best || room > best.room) best = {key, room};
+  }
+  return best?.key ?? null;
+}
+
+// A river from one hex to another, bending through a point beside the straight line, then on to the map's edge.
+function riverPath(grid, from, to, random) {
+  const [ax, ay] = center(grid, ...parseKey(from)), [bx, by] = center(grid, ...parseKey(to));
+  const bend = (random() - 0.5) * Math.hypot(bx - ax, by - ay) * 0.5;
+  const length = Math.hypot(bx - ax, by - ay) || 1;
+  const middle = [(ax + bx) / 2 - (by - ay) / length * bend, (ay + by) / 2 + (bx - ax) / length * bend];
+  const keys = [...keysAlong(grid, [ax, ay], middle), ...keysAlong(grid, middle, [bx, by])];
+  // Past the low ground, straight on until it leaves the map.
+  const step = [(bx - ax) / length * grid.size, (by - ay) / length * grid.size];
+  let [x, y] = [bx, by];
+  for (let i = 0; i < grid.cols + grid.rows; i++) {
+    [x, y] = [x + step[0], y + step[1]];
+    const next = keysAlong(grid, [x - step[0], y - step[1]], [x, y]);
+    if (!next.length) break;
+    keys.push(...next);
+  }
+  return [...new Set(keys)];
+}
+
+// The graph of a generated realm (graphFromResult) as a hex map on this grid: cells painted and named, its points in
+// their hexes, no paths (a hex map's travel is hex by hex).
+export function hexRealm(graph, result, grid, random = Math.random) {
+  const keys = allKeys(grid);
+  const dice = (result.fields?.Terrain || []).map(terrainDie).filter(Boolean);
+  if (!dice.length) dice.push({terrain: 'Plains', difficulty: 'Easy', landmark: ''});
+  // 1. The terrain dice land, and each grows into a zone: every hex goes to the nearest die, give or take a hex.
+  const seeds = [];
+  for (const die of dice) seeds.push({...die, key: spread(grid, keys, seeds.map(seed => seed.key), random),
+    type: hexTerrain(die.terrain, die.difficulty)});
+  const jitter = new Map(keys.map(key => [key, seeds.map(() => random() * 1.6)]));
+  const cells = {};
+  for (const key of keys) {
+    let best = 0;
+    seeds.forEach((seed, i) => {
+      const score = hexDistance(grid, key, seed.key) + jitter.get(key)[i];
+      if (score < hexDistance(grid, key, seeds[best].key) + jitter.get(key)[best]) best = i;
+    });
+    cells[key] = {terrain: seeds[best].type};
+  }
+  // 2. Each die's landmark names the hex where it landed.
+  for (const seed of seeds) if (seed.landmark) cells[seed.key] = {...cells[seed.key], name: seed.landmark.slice(0, 80)};
+  // 3. The river: from the highest ground down past the lowest, and off the map.
+  const height = {Perilous: 2, Tough: 1, Easy: 0};
+  const ordered = [...seeds].sort((a, b) => height[b.difficulty] - height[a.difficulty]);
+  const source = ordered[0].key;
+  const low = ordered.length > 1 ? ordered[ordered.length - 1].key
+    : keys.reduce((far, key) => hexDistance(grid, key, source) > hexDistance(grid, far, source) ? key : far, source);
+  const river = riverPath(grid, source, low, random).filter(key => !cells[key].name);
+  for (const key of river) cells[key] = {...cells[key], terrain: 'water'};
+  // 4. The Heart beside the water, the other points spread over the land.
+  const land = keys.filter(key => cells[key].terrain !== 'water');
+  const shore = land.filter(key => neighbours(grid, key).some(next => cells[next].terrain === 'water'));
+  const taken = [], nodes = graph.nodes.map((node, i) => {
+    const free = (i === 0 && shore.length ? shore : land).filter(key => !taken.includes(key) && !cells[key].name);
+    const key = i === 0 ? pick(free.length ? free : land, random) : spread(grid, free.length ? free : land, taken, random);
+    taken.push(key);
+    const [x, y] = spotInHex(grid, key);
+    return {...node, x, y};
+  });
+  const children = (graph.children || []).filter(child => child.category !== 'paths');
+  return {...graph, kind: 'hex', nodes, edges: [], children, hex_grid: {...grid, cells}};
+}

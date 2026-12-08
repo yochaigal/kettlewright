@@ -1,6 +1,16 @@
 {% extends 'campaigns/layout.html' %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {% block workspace %}
+{% if map_alone %}
+{# Only the map (#613): its places and paths stay as articles. #}
+{% call page_header(_('Delete map')) %}
+<a href="{{ back_url }}">{{ _('Cancel') }}</a>
+<button type="submit" form="delete-articles-form">{{ _('Permanently delete the map') }}</button>
+{% endcall %}
+<p>{{ _('%(map)s will be permanently deleted, with its pins and what parties were shown of it. This cannot be undone.', map=map_alone.entry.title or _('Untitled private original')) }}</p>
+<p>{{ _('Its articles are kept: its places, paths and the maps inside them stay in the adventure. You can put them on a new map.') }}</p>
+{% if entries %}<p>{{ _('Also deleted, the notes of its pins:') }}</p>{% endif %}
+{% else %}
 {% call page_header(_('Delete articles')) %}
 <a href="{{ back_url }}">{{ _('Cancel') }}</a>
 <button type="submit" form="delete-articles-form">{{ _('Permanently delete') }} ({{ entries|length }})</button>
@@ -8,6 +18,7 @@
 <p>{{ _('These articles will be permanently deleted, and what was revealed of them to parties. This cannot be undone.') }}</p>
 <p>{{ _('The list includes child articles and connected paths. References to these articles will also be removed from other drawings.') }}</p>
 <p><strong>{{ _('Total:') }} {{ entries|length }}</strong></p>
+{% endif %}
 <ul class="campaign-list">
 {% for entry in entries %}
 <li data-delete-entry-id="{{ entry.id }}"><a href="{{ url_for('campaigns.edit_entry', entry_id=entry.id) }}">{{ (entry.title or _('Untitled private original'))|markdown_inline }}</a>

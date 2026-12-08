@@ -131,6 +131,24 @@ def test_party_world_map_button(setup):
     assert client.post('/party/1/world-map', data={'map_id': first}).status_code == 403
 
 
+def test_campaign_world_map_page_creates_or_chooses_one(setup):
+    """#609: a campaign's World Map button works before it has one: draw, hex, generate, or choose a map."""
+    app, client = setup
+    page = client.get('/campaigns/1/world-map').text
+    assert 'has no World Map yet' in page and 'value="hex"' in page and 'Make it the World Map' not in page
+    for create, kind in (('draw', 'kind=freeform'), ('hex', 'kind=hex'), ('realm', 'kind=realm')):
+        response = client.post('/campaigns/1/world-map', data={'create': create})
+        assert 'world=1' in response.location and kind in response.location
+    assert 'data-kind="hex"' in client.get(client.post('/campaigns/1/world-map', data={'create': 'hex'}).location).text
+    first, _ = create_map(client, title='Realm')
+    assert 'Make it the World Map' in client.get('/campaigns/1/world-map').text
+    assert client.post('/campaigns/1/world-map', data={'map_id': first}).status_code == 302
+    assert client.get('/campaigns/1/world-map').location.endswith(f'/campaigns/1/wiki/{map_entry_id(app, first)}/')
+    login(client, 2)
+    assert client.get('/campaigns/1/world-map').status_code in (403, 404)
+    assert client.post('/campaigns/1/world-map', data={'map_id': first}).status_code in (403, 404)
+
+
 def test_moving_a_map_to_another_campaign_clears_its_world_map(setup):
     app, client = setup
     first, _ = create_map(client, title='Realm')

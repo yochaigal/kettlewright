@@ -437,3 +437,18 @@ test('a generated realm scatters its locations over the whole realm, apart from 
   const dungeon=graphFromResult(generateResult(data,'Worldbuilding','Dungeon',rng(1)),rng(1));
   assert(dungeon.nodes.every(n=>n.x<1000));
 });
+
+test('a generated realm path says how many watches it takes (#612)', async () => {
+  const {pathWatches} = await import('../../app/static/src/js/maps/scene.js');
+  for (let seed = 1; seed <= 10; seed++) {
+    const graph = graphFromResult(generateResult(data, 'Worldbuilding', 'Realm', rng(seed)), rng(seed));
+    for (const edge of graph.edges) {
+      const match = /Route: (Road|Trail|Wilderness)\. Distance: (Short|Medium|Long)\. Watches: (\d)\./.exec(edge.body);
+      assert.ok(match, edge.body);
+      const expected = {Road: 0, Trail: 1, Wilderness: 2}[match[1]] + {Short: 1, Medium: 2, Long: 3}[match[2]];
+      assert.equal(pathWatches(edge.body), expected);
+    }
+  }
+  const dungeon = graphFromResult(generateResult(data, 'Worldbuilding', 'Dungeon', rng(3)), rng(3));
+  assert.ok(dungeon.edges.every(edge => !/Watches:/.test(edge.body)));  // Rooms are not a journey.
+});

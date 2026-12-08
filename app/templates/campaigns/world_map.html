@@ -1,0 +1,13 @@
+{% extends 'campaigns/layout.html' %}
+{# A campaign's World Map button when it has none yet (#609): how to get one. With one, the button opens it. #}
+{% block workspace %}
+<div class="campaign-wiki party-map-page party-world-map">
+  <nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}">← {{ campaign.name }}</a></nav>
+  <header class="wiki-header"><div><h1>{{ _('World Map') }}</h1></div></header>
+  <section class="module-panel world-map-setup" aria-labelledby="world-map-setup-title">
+    <h2 id="world-map-setup-title"><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> {{ _('World Map') }}</h2>
+    {% with action=url_for('campaigns.campaign_world_map', campaign_id=campaign.id) %}{% include 'campaigns/world_map_setup.html' %}{% endwith %}
+    <p class="import-hint">{{ _('Maps are private until you reveal them; a party opens the World Map once it is revealed to it.') }}</p>
+  </section>
+</div>
+{% endblock %}
