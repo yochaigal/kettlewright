@@ -76,11 +76,13 @@
             </button>
             <span class="navbar-divider" aria-hidden="true"></span>
             {% if current_user.is_authenticated %}
+            <a href="{{ url_for('guide.index') }}" class="navbar-item"{% if request.blueprint == 'guide' %} aria-current="page"{% endif %}> {{_('guide')}} </a>
             <a href="{{ url_for('main.about') }}" class="navbar-item"> {{_('about')}} </a>
             <a href="{{ url_for('auth.account') }}" class="navbar-item"> {{_('account')}} </a>
             {% else %}
             <a href="{{ url_for('auth.login') }}" class="navbar-item"> {{_('login')}} </a>
             <a href="{{ url_for('auth.signup') }}" class="navbar-item"> {{_('sign up')}} </a>
+            <a href="{{ url_for('guide.index') }}" class="navbar-item"{% if request.blueprint == 'guide' %} aria-current="page"{% endif %}> {{_('guide')}} </a>
             <a href="{{ url_for('main.about') }}" class="navbar-item"> {{_('about')}} </a>
             {% endif %}
         </div>

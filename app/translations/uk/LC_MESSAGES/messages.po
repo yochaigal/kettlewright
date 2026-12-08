@@ -28000,3 +28000,15 @@ msgstr "Прибрати версію для гравців"
 #. Image map editor: the players' version, shown by a party's fog (#519)
 msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
 msgstr "Та сама мапа для гравців, без ваших секретів. Там, де туман групи закриває мапу, вони бачать цю версію; відкриті місця показують вашу."
+
+#. The top bar's link to the user guide (#602).
+msgid "guide"
+msgstr "посібник"
+
+#. The user guide's breadcrumb (#602).
+msgid "Guide"
+msgstr "Посібник"
+
+#. The foot of each user guide page (#602).
+msgid "Edit this page on GitHub"
+msgstr "Редагувати цю сторінку на GitHub"

@@ -213,6 +213,10 @@ def create_app():
     from .blueprints.adventures import adventures
     app.register_blueprint(adventures)
 
+    # The user guide, from docs/guide/ (#602).
+    from .blueprints.guide import guide
+    app.register_blueprint(guide)
+
     from .socket_events import register_socket_events
     register_socket_events(socketio)
     

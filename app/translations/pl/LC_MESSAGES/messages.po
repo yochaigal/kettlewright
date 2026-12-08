@@ -24093,3 +24093,15 @@ msgstr "Usuń wersję dla graczy"
 #. Image map editor: the players' version, shown by a party's fog (#519)
 msgid "The same map for the players, without your secrets. Where a party’s fog covers, they see this version; uncovering shows yours."
 msgstr "Ta sama mapa dla graczy, bez twoich sekretów. Tam, gdzie mgła drużyny zakrywa, widzą tę wersję; odsłanianie pokazuje twoją."
+
+#. The top bar's link to the user guide (#602).
+msgid "guide"
+msgstr "poradnik"
+
+#. The user guide's breadcrumb (#602).
+msgid "Guide"
+msgstr "Poradnik"
+
+#. The foot of each user guide page (#602).
+msgid "Edit this page on GitHub"
+msgstr "Edytuj tę stronę na GitHubie"
