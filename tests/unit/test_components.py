@@ -15,9 +15,7 @@ def test_every_tab_bar_uses_the_shared_tabs():
 
 
 def test_view_and_kind_switches_use_the_shared_switch():
-    campaigns = Path('app/templates/campaigns/index.html').read_text()
     new_map = Path('app/templates/campaigns/new_map.html').read_text()
-    assert 'class="campaigns-view-switch kw-switch"' in campaigns
     assert 'class="kw-switch map-kind-choice"' in new_map
 
 

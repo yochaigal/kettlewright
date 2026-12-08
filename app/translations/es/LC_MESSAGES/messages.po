@@ -53939,3 +53939,21 @@ msgstr ""
 #. The public home page (main/home.html): link to the project on GitHub.
 msgid "Source code"
 msgstr "Código fuente"
+
+#. The top bar's button and dialog for dark mode and the font.
+msgid "Appearance"
+msgstr "Apariencia"
+
+#. The Appearance dialog: light or dark.
+msgid "Theme"
+msgstr "Tema"
+
+#. The Appearance dialog: the light theme.
+msgctxt "theme"
+msgid "Light"
+msgstr "Claro"
+
+#. The Appearance dialog: the dark theme.
+msgctxt "theme"
+msgid "Dark"
+msgstr "Oscuro"

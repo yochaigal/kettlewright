@@ -1,5 +1,6 @@
 {% extends "base.html" %} {% block content %}
 <script src="{{ url_for('static', filename='src/js/characters.js') }}" type="module"></script>
+<script src="{{ url_for('static', filename='src/js/new_from_json.js') }}" type="module"></script>
 
 <section class="body-container">
   <div class="characters-page-header">
@@ -9,9 +10,11 @@
         <i class="fa-solid fa-plus" aria-hidden="true"></i> {{_('New Character')}}
       </button></a>
     </span>
-    <a href="{{ url_for('main.new_from_json') }} "><button type="button" title="{{_('Import')}}" aria-label="{{_('Import')}}">
-        <i class="fa-solid fa-upload" aria-hidden="true"></i> <span class="label-wide">{{_('Import')}}</span></button></a>
+    <button type="button" title="{{_('Import')}}" aria-label="{{_('Import')}}" aria-haspopup="dialog"
+        onclick="document.getElementById('import-dialog').showModal()">
+        <i class="fa-solid fa-upload" aria-hidden="true"></i> <span class="label-wide">{{_('Import')}}</span></button>
   </div>
+  {% if import_form is defined %}{% include "main/import_form.html" %}{% endif %}
 
   <section class="characters-cards-container">
     {% for character in characters %}

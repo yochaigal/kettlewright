@@ -1,6 +1,7 @@
 """#483 parties join and leave campaigns; #482/#488 a campaign's World Map, and pins (reveal with the map,
 moving them, label size, the players' pins in the map editor)."""
 import json
+import re
 
 from app.models import db, Campaign, ContentEntry, MapPin, Module, Party, PartyPresentation, PointcrawlMap
 from helpers import login
@@ -287,15 +288,15 @@ def test_the_parties_view_lists_every_party_and_its_characters(setup):
     assert 'class="campaign-gallery"' not in page
 
 
-def test_the_chosen_view_is_remembered_and_the_old_parties_page_opens_it(setup):
+def test_parties_is_a_section_of_its_own_and_the_old_parties_page_opens_it(setup):
+    """Parties and Campaigns are each a section of the top bar; the page has no switch and remembers no view."""
     app, client = setup
     assert client.get('/users/user1/parties/').location.endswith('/campaigns/?view=parties')
-    first = client.get('/campaigns/?view=parties')
-    assert 'kw-campaigns-view=parties' in first.headers['Set-Cookie']
-    assert 'class="party-overviews"' in client.get('/campaigns/').text  # Back to it without asking.
-    assert 'aria-current="page"><i class="fa-solid fa-users"' in client.get('/campaigns/').text
-    client.get('/campaigns/?view=campaigns')
-    assert 'class="party-overviews"' not in client.get('/campaigns/').text
+    parties = client.get('/campaigns/?view=parties')
+    assert 'Set-Cookie' not in parties.headers and 'class="party-overviews"' in parties.text
+    assert 'campaigns-view-switch' not in parties.text
+    assert re.search(r'href="/campaigns/\?view=parties" class="navbar-item navbar-section"\s+aria-current="page"', parties.text)
+    assert 'class="party-overviews"' not in client.get('/campaigns/').text  # A plain /campaigns/ is always Campaigns.
     assert client.get('/campaigns/?view=nonsense').status_code == 200
 
 

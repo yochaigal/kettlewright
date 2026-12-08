@@ -24105,3 +24105,21 @@ msgstr "Poradnik"
 #. The foot of each user guide page (#602).
 msgid "Edit this page on GitHub"
 msgstr "Edytuj tę stronę na GitHubie"
+
+#. The top bar's button and dialog for dark mode and the font.
+msgid "Appearance"
+msgstr "Wygląd"
+
+#. The Appearance dialog: light or dark.
+msgid "Theme"
+msgstr "Motyw"
+
+#. The Appearance dialog: the light theme.
+msgctxt "theme"
+msgid "Light"
+msgstr "Jasny"
+
+#. The Appearance dialog: the dark theme.
+msgctxt "theme"
+msgid "Dark"
+msgstr "Ciemny"

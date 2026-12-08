@@ -62,9 +62,9 @@
                {% if nav_section == 'tools' %}aria-current="page"{% endif %}>{{_('tools')}}</a>
         </div>
         <div class="navbar-end">
-            <button type="button" class="navbar-item navbar-icon" id="dark-mode-toggle" @click="toggleDarkMode()"
-                    title="{{ _('Dark mode') }}">
-                <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span class="navbar-label">{{ _('Dark mode') }}</span>
+            <button type="button" class="navbar-item navbar-icon" id="appearance-toggle" aria-haspopup="dialog"
+                    @click="menuOpen = false; kwOpenAppearance()" title="{{ _('Appearance') }}">
+                <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span class="navbar-label">{{ _('Appearance') }}</span>
             </button>
             <a href="{{ url_for('discord.settings') }}" class="navbar-item navbar-icon" id="discord-toggle"
                 title="{{ _('Discord integration') }}">
@@ -94,3 +94,4 @@
         <i class="fa-solid" :class="menuOpen ? 'fa-xmark' : 'fa-bars'" aria-hidden="true"></i>
     </button>
 </nav>
+{% include "partial/appearance_dialog.html" %}

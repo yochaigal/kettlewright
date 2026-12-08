@@ -1,0 +1,30 @@
+{# Appearance, from the top bar: dark mode and the reader's font (#580), both kept in this browser. main.js keeps the
+   theme, font-choice.js the font; each choice applies at once. Each font is shown in its own face. #}
+<dialog class="create-dialog appearance-dialog" id="appearance-dialog" aria-labelledby="appearance-title">
+  <h2 id="appearance-title">{{ _('Appearance') }}</h2>
+  <fieldset class="theme-choices">
+    <legend>{{ _('Theme') }}</legend>
+    <label><input type="radio" name="kw-theme" value="light" checked><span><i class="fa-solid fa-sun" aria-hidden="true"></i> {{ pgettext('theme', 'Light') }}</span></label>
+    <label><input type="radio" name="kw-theme" value="dark"><span><i class="fa-solid fa-moon" aria-hidden="true"></i> {{ pgettext('theme', 'Dark') }}</span></label>
+  </fieldset>
+  <fieldset class="font-choices" aria-describedby="appearance-font-help">
+    <legend>{{ _('Font') }}</legend>
+    <p id="appearance-font-help">{{ _('How text and headings look on this device.') }}</p>
+    {% for value, label, about in [
+      ('classic', _('Classic'), _('Averia, the Kettlewright look.')),
+      ('book', _('Book'), _('Vollkorn and Alegreya, like a printed book.')),
+      ('plain', _('Plain'), _('A clean sans-serif.')),
+      ('readable', _('Readable'), _('Atkinson Hyperlegible, made to tell letters apart.')),
+    ] %}
+    <label class="font-option font-sample" data-font="{{ value }}">
+      <input type="radio" name="kw-font" value="{{ value }}"{% if value == 'classic' %} checked{% endif %}>
+      <span class="font-option-text"><span class="font-option-name">{{ label }}</span>
+        <span class="font-option-about">{{ about }}</span></span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <div class="create-dialog-actions">
+    <button type="button" class="primary" onclick="this.closest('dialog').close()">{{ _('Done') }}</button>
+  </div>
+  {{ modal_close() }}
+</dialog>

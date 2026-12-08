@@ -84,19 +84,28 @@ def privacy():
 @main.route('/users/<username>/characters/')
 @login_required
 def characters(username):
-    user = User.query.filter_by(username=username).first_or_404()
-    characters = Character.query.filter_by(owner=user.id).all()
-    characters_sorted = sorted(
-        characters, key=lambda x: (x.created_at is not None, x.created_at or 0, x.id), reverse=True)
+    User.query.filter_by(username=username).first_or_404()
+    if username != current_user.username:
+        return redirect(url_for('main.index'))
+    return render_characters_page()
+
+
+def render_characters_page(import_open=False, form=None, error=None, selected='', kind=None):
+    """The current user's Characters page, with its Import dialog (open, with what went wrong, after a failed import)."""
+    from app.lib.companions import import_destinations
+    characters_sorted = sorted(Character.query.filter_by(owner=current_user.id).all(),
+                               key=lambda x: (x.created_at is not None, x.created_at or 0, x.id), reverse=True)
     for character in characters_sorted:
         if character.custom_image == False and character.image_url != None:
             character.portrait_src = url_for(
                 'static', filename='images/portraits/' + character.image_url)
         else:
             character.portrait_src = character.image_url
-    if username != current_user.username:
-        return redirect(url_for('main.index'))
-    return render_template('main/characters.html', username=current_user.username, characters=characters_sorted)
+    return render_template('main/characters.html', username=current_user.username, characters=characters_sorted,
+                           import_form=form or CharacterJSONForm(), import_open=import_open, import_error=error,
+                           selected=selected, import_kind=kind,
+                           pet_destinations=import_destinations('pet'),
+                           hireling_destinations=import_destinations('hireling'))
 
 
 def create_unique_url_name(name):

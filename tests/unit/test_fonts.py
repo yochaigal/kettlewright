@@ -1,4 +1,4 @@
-"""#580: the reader chooses the site's fonts on the Account page; the browser keeps the choice, like dark mode."""
+"""#580: the reader chooses the site's font (and dark mode) in Appearance, in the top bar; the browser keeps both."""
 import re
 from pathlib import Path
 
@@ -17,14 +17,23 @@ def account_page(app):
     return login(app.test_client(), 1).get('/account').get_data(as_text=True)
 
 
-def test_the_account_page_offers_four_fonts_each_drawn_in_its_own(app_with_babel):
+def test_appearance_in_the_top_bar_offers_light_or_dark_and_four_fonts_each_drawn_in_its_own(app_with_babel):
     html = account_page(app_with_babel)
-    section = html[html.index('id="account-font-title"'):]
-    section = section[:section.index('</section>')]
-    assert re.findall(r'name="kw-font" value="(\w+)"', section) == FONTS
-    assert re.findall(r'class="font-option font-sample" data-font="(\w+)"', section) == FONTS
-    assert 'value="classic" checked' in section and section.count('checked') == 1   # Until the browser says otherwise.
+    assert 'id="appearance-toggle"' in html and 'kwOpenAppearance()' in html and 'id="dark-mode-toggle"' not in html
+    dialog = html[html.index('id="appearance-dialog"'):]
+    dialog = dialog[:dialog.index('</dialog>')]
+    assert re.findall(r'name="kw-theme" value="(\w+)"', dialog) == ['light', 'dark']
+    assert re.findall(r'name="kw-font" value="(\w+)"', dialog) == FONTS
+    assert re.findall(r'class="font-option font-sample" data-font="(\w+)"', dialog) == FONTS
+    assert 'value="classic" checked' in dialog and 'value="light" checked' in dialog   # Until the browser says otherwise.
+    assert dialog.count('checked') == 2
     assert 'src/js/font-choice.js' in html
+
+
+def test_the_account_page_no_longer_has_its_own_font_section(app_with_babel):
+    html = account_page(app_with_babel)
+    main = html[html.index('class="account-settings"'):]
+    assert 'account-font' not in main and 'name="kw-font"' not in main
 
 
 def test_every_page_applies_the_stored_font_before_it_is_drawn(app_with_babel):

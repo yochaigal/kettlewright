@@ -1,9 +1,20 @@
 
-const toggleDarkMode = () => {
-  document.body.classList.toggle("dark-mode");
-  const isDarkMode = document.body.classList.contains("dark-mode");
-  localStorage.setItem("darkMode", isDarkMode);
+// Dark mode, chosen in the Appearance dialog (top bar) and kept in this browser; the font is font-choice.js's.
+const setDarkMode = (isDarkMode) => {
+  document.body.classList.toggle("dark-mode", isDarkMode);
+  try { localStorage.setItem("darkMode", isDarkMode); } catch (e) { /* It lasts for this page. */ }
 };
+
+function kwOpenAppearance() {
+  const dialog = document.getElementById("appearance-dialog");
+  const theme = document.body.classList.contains("dark-mode") ? "dark" : "light";
+  for (const input of dialog.querySelectorAll('input[name="kw-theme"]')) input.checked = input.value === theme;
+  dialog.showModal();
+}
+
+document.addEventListener("change", (event) => {
+  if (event.target.name === "kw-theme") setDarkMode(event.target.value === "dark");
+});
 
 const applyDarkMode = () => {
   if (window.location.href.endsWith("/print/")) {
