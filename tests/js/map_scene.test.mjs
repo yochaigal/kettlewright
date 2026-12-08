@@ -204,11 +204,13 @@ test('a point whose title starts with its number is not numbered twice (#572)', 
   assert.equal(unnumbered('Deadmill', 1), 'Deadmill');
 });
 
-test('the party is a ring around its point on a map of points (#604), and nothing elsewhere', async () => {
+test('the party is a ring and a flag on its point on a map of points (#604, #611), and nothing elsewhere', async () => {
   const {partyShapes} = await import('../../app/static/src/js/maps/scene.js');
   const graph = {kind: 'freeform', nodes: [{id: 7, x: 100, y: 50, title: 'Ford'}], edges: []};
-  const [ring] = partyShapes(graph, '7');
+  const [ring, pole, flag] = partyShapes(graph, '7');
   assert.equal(ring.id, 'kw-party');
+  assert.ok(pole.y <= ring.y && flag.y < pole.y && flag.backgroundColor !== 'transparent');  // The flag flies above it.
+  assert.ok([ring, pole, flag].every(shape => shape.locked && shape.customData.kwType === 'party'));
   assert.equal(ring.x + ring.width / 2, 100);
   assert.equal(ring.y + ring.height / 2, 50);
   assert.deepEqual(partyShapes(graph, ''), []);
@@ -221,4 +223,71 @@ test('a map of points lists the points the party reached, newest first, by title
     [{id: 7, title: 'Ford'}]);
   assert.deepEqual(entries.map(({title, by}) => [title, by]), [['Ford', 'warden'], ['?', 'warden']]);
   assert.deepEqual(pointEntries(null, []), []);
+});
+
+test('a realm’s zones show their difficulty, paths are bound to their points and show their watches (#612)', async () => {
+  const {graphShapes, terrainFacts, DIFFICULTY_LOOK} = await import('../../app/static/src/js/maps/scene.js');
+  assert.deepEqual(terrainFacts('**Difficulty:** Tough\n\n**Terrain:** Forests'), {difficulty: 'Tough', terrain: 'Forests'});
+  assert.deepEqual(terrainFacts('No facts'), {difficulty: '', terrain: ''});
+  const graph = {kind: 'realm', nodes: [
+    {id: 1, number: 1, x: 0, y: 0, title: 'Weald', category: 'terrain', body: '**Difficulty:** Perilous\n\n**Terrain:** Bogs'},
+    {id: 2, number: 2, x: 300, y: 300, title: 'Vale', category: 'terrain', body: '**Difficulty:** Easy'},
+    {id: 3, number: 3, x: 100, y: 100, title: 'Mill', category: 'settlement', body: '', is_heart: true},
+    {id: 4, number: 4, x: 400, y: 120, title: 'Den', category: 'lair', body: ''}],
+    edges: [{id: 9, source: 3, target: 4, body: 'Route: Trail. Distance: Short. Watches: 2.', path_type: 'standard'}]};
+  const shapes = graphShapes(graph);
+  const zone = shapes.find(shape => shape.id === 'kw-node-1');
+  assert.equal(zone.backgroundColor, DIFFICULTY_LOOK.Perilous.fill);
+  assert.match(shapes.find(shape => shape.id === 'kw-label-1').text, /Perilous · Bogs/);
+  assert.match(shapes.find(shape => shape.id === 'kw-label-3').text, /^3\. Mill\nHeart · Settlement$/);
+  assert.ok(shapes.find(shape => shape.id === 'kw-label-3').fontSize >= 24);  // Readable on a whole realm.
+  const path = shapes.find(shape => shape.id === 'kw-edge-9');
+  assert.equal(path.type, 'arrow');
+  assert.deepEqual([path.start, path.end], [{id: 'kw-node-3'}, {id: 'kw-node-4'}]);
+  assert.equal(shapes.find(shape => shape.id === 'kw-watch-9').text, '(2 watches)');
+  assert.ok(shapes.find(shape => shape.id === 'kw-node-3').backgroundColor !== '#ffffff');  // Filled.
+});
+
+test('a map of points looks hand-drawn, the same each time; a hex map stays crisp (#612)', async () => {
+  const {graphShapes, graphHit, stableSeed, bow} = await import('../../app/static/src/js/maps/scene.js');
+  const nodes = [{id: 1, number: 1, x: 0, y: 0, title: 'Mill', category: 'settlement', body: ''},
+    {id: 2, number: 2, x: 400, y: 0, title: 'Den', category: 'lair', body: ''}];
+  const edges = [{id: 7, source: 1, target: 2, body: 'Watches: 1.', path_type: 'standard'}];
+  const shapes = graphShapes({kind: 'dungeon', nodes, edges});
+  const label = shapes.find(shape => shape.id === 'kw-label-1'), path = shapes.find(shape => shape.id === 'kw-edge-7');
+  assert.equal(label.fontFamily, 5);  // Excalifont, handwritten.
+  assert.equal(shapes.find(shape => shape.id === 'kw-node-1').roughness, 1);
+  assert.equal(path.roughness, 1);
+  assert.equal(path.points.length, 3);  // Bowed through its middle.
+  assert.equal(shapes.find(shape => shape.id === 'kw-watch-7').text, '(1 watch)');
+  assert.notEqual(path.points[1][1], 0);
+  assert.deepEqual(graphShapes({kind: 'dungeon', nodes, edges}).find(shape => shape.id === 'kw-edge-7').points, path.points);
+  assert.equal(stableSeed('kw-node-1'), stableSeed('kw-node-1'));
+  // Clicking the curve's middle picks the path.
+  const [mx, my] = bow(7, 400, 0);
+  assert.deepEqual(graphHit({kind: 'dungeon', nodes, edges}, mx, my), {id: '7', kind: 'path'});
+  const crisp = graphShapes({kind: 'hex', nodes, edges}).find(shape => shape.id === 'kw-edge-7');
+  assert.equal(crisp.roughness, 0);
+  assert.equal(crisp.points.length, 2);
+});
+
+test('names and watches are spread out so they do not cover each other (#612)', async () => {
+  const {graphShapes, placeLabels} = await import('../../app/static/src/js/maps/scene.js');
+  // Two points side by side: the second name cannot go under its point too, so it goes elsewhere.
+  const nodes = [{id: 1, number: 1, x: 0, y: 0, title: 'The Long Mill Road', category: 'waypoint', body: ''},
+    {id: 2, number: 2, x: 90, y: 0, title: 'The Old Weir Crossing', category: 'waypoint', body: ''}];
+  const edges = [{id: 5, source: 1, target: 2, body: 'Watches: 1.', path_type: 'standard'}];
+  const shapes = graphShapes({kind: 'forest', nodes, edges});
+  const box = id => {
+    const shape = shapes.find(item => item.id === id), lines = shape.text.split('\n');
+    return {x: shape.x, y: shape.y, width: Math.max(...lines.map(line => line.length)) * shape.fontSize * 0.5,
+      height: lines.length * shape.fontSize * 1.25};
+  };
+  const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  assert.ok(apart(box('kw-label-1'), box('kw-label-2')));
+  assert.ok(apart(box('kw-watch-5'), box('kw-label-1')) && apart(box('kw-watch-5'), box('kw-label-2')));
+  // The first free spot wins; a label takes the least crowded one when none is free.
+  const label = {shape: {text: 'Den', fontSize: 10}, spots: [[0, 0], [100, 100]]};
+  placeLabels([label], [{x: -5, y: -5, width: 30, height: 30}], []);
+  assert.deepEqual([label.shape.x, label.shape.y], [100, 100]);
 });

@@ -91,6 +91,11 @@ export function realmSpots(count, random = Math.random) {
   return spots;
 }
 
+const ROUTES = [{name:'Road', watches:0}, {name:'Trail', watches:1}, {name:'Wilderness', watches:2}];
+const REACH_WATCHES = {Short:1, Medium:2, Long:3};
+// Equal odds: a generator choice, not a rules table.
+export const pathRoute = (random = Math.random) => ROUTES[Math.min(2, Math.floor(random()*3))];
+
 export function graphFromResult(result, random = Math.random, tables = null, options = {}) {
   if (!result.mapKind || !Array.isArray(result.fields.POIs)) throw new Error('This result has no locations.');
   const pois = options.generateChildren === false ? [] : result.fields.POIs;
@@ -114,6 +119,14 @@ export function graphFromResult(result, random = Math.random, tables = null, opt
     // Fallback weights are generator choices, not a rules-table probability.
     const type = result.fields.trails?.length ? trail.split(',')[0].trim().toLowerCase()
       : ['standard','standard','standard','standard','hidden','conditional'][Math.floor(random()*6)];
+    // A realm's paths say how long they take (#612), as the Player's Guide counts a journey: a route (Road +0,
+    // Trail +1, Wilderness +2) and a distance (Short 1, Medium 2, Long 3), from how far apart the points are drawn.
+    // Terrain is added when the party travels (app/lib/journeys.py).
+    if(result.mapKind==='realm') {
+      const route=pathRoute(random), length=Math.sqrt(distance(a,b));
+      const reach=length<REALM_AREA.width*0.28 ? 'Short' : length<REALM_AREA.width*0.5 ? 'Medium' : 'Long';
+      trail=`${trail ? trail.replace(/\.?\s*$/,'. ') : ''}Route: ${route.name}. Distance: ${reach}. Watches: ${route.watches+REACH_WATCHES[reach]}.`;
+    }
     edges.push({id:`new-edge-${edges.length}`, source:nodes[a].id, target:nodes[b].id,
       title:`${a+1} – ${b+1}`, body:trail,
       path_type:['hidden','conditional'].includes(type) ? type : 'standard'});
