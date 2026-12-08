@@ -40601,10 +40601,10 @@ msgstr ""
 
 #: app/templates/auth/discord.html:45
 msgid ""
-"In each channel you want to use, run <code>/kw bind</code> and select "
+"In each channel you want to use, run <code>/warden bind</code> and select "
 "your party. Bind each channel separately."
 msgstr ""
-"En cada canal que quieras usar, ejecuta <code>/kw bind</code> y elige tu "
+"En cada canal que quieras usar, ejecuta <code>/warden bind</code> y elige tu "
 "grupo. Vincula cada canal por separado."
 
 #: app/templates/auth/discord.html:49
@@ -40718,10 +40718,10 @@ msgstr ""
 
 #: app/templates/auth/discord.html:72
 msgid ""
-"Adds Fatigue to your main inventory if it fits. Use /kw remove to clear "
+"Adds Fatigue to your main inventory if it fits. Use /pc remove to clear "
 "Fatigue."
 msgstr ""
-"Añade fatiga al inventario principal si cabe. Usa /kw remove para "
+"Añade fatiga al inventario principal si cabe. Usa /pc remove para "
 "quitarla."
 
 #: app/templates/auth/discord.html:73
@@ -46478,9 +46478,9 @@ msgid "Connect your Discord account to Kettlewright first, then open the whitebo
 msgstr "Conecta primero tu cuenta de Discord a Kettlewright y luego vuelve a abrir la pizarra."
 
 #. Whiteboard as a Discord Activity (#423)
-msgid "This channel has no party yet. The Warden can bind one with /kw bind."
+msgid "This channel has no party yet. The Warden can bind one with /warden bind."
 msgstr ""
-"Este canal aún no tiene grupo. El Guardián puede vincular uno con /kw "
+"Este canal aún no tiene grupo. El Guardián puede vincular uno con /warden "
 "bind."
 
 #. Whiteboard as a Discord Activity (#423)
@@ -53683,6 +53683,74 @@ msgstr "Rumbo a"
 #. Party map: Travel panel on a map of points, Warden (#604)
 msgid "Click a point, then Move the party here."
 msgstr "Haz clic en un punto y luego en Mover el grupo aquí."
+
+#. Discord page: /kw party, with where the party is (#607)
+msgid "Shows the party roster and current stats, where the party is on its maps, and today’s date and watch. Use page:2 for another roster page."
+msgstr "Muestra los miembros del grupo y sus atributos actuales, dónde está el grupo en sus mapas, y la fecha y la guardia de hoy. Usa page:2 para otra página de miembros."
+
+#. Discord page: /pc drop, for an item or a container (#607)
+msgid "Leaves an item, or a container with its contents, in the party’s on the ground container. You must describe where you left it. The main inventory cannot be dropped."
+msgstr "Deja un objeto, o un contenedor con su contenido, en el contenedor «en el suelo» del grupo. Debes describir dónde lo dejaste. El inventario principal no se puede soltar."
+
+#. Discord page: /warden roll (#607)
+msgid "Rolls as the Warden, privately unless public:true. Without dice:, opens dice buttons; kind: offers the Warden’s other rolls."
+msgstr "Tira como Guardián, en privado salvo con public:true. Sin dice:, abre botones de dados; kind: ofrece las otras tiradas del Guardián."
+
+#. Discord page: /kw jobs (#607)
+msgid "Shows the campaign’s job board: the party’s own jobs and the posted ones."
+msgstr "Muestra el tablón de trabajos de la campaña: los trabajos del grupo y los publicados."
+
+#. Discord page: /warden commands (#607)
+msgid "Warden commands"
+msgstr "Comandos del Guardián"
+
+#. Discord page: /warden commands (#607)
+msgid "The party’s Warden runs the party page’s procedures from a bound channel. Results post in the channel and the party’s roll history. Procedures that act on the party include every character still in play."
+msgstr "El Guardián del grupo ejecuta los procedimientos de la página del grupo desde un canal vinculado. Los resultados se publican en el canal y en el historial de tiradas del grupo. Los procedimientos que afectan al grupo incluyen a todos los personajes que siguen en juego."
+
+#. Discord page: /warden wilderness travel (#607)
+msgid "One watch of travel: toward a place on one of the party’s maps, or by road, trail or wilderness."
+msgstr "Una guardia de viaje: hacia un lugar de uno de los mapas del grupo, o por camino, sendero o tierras salvajes."
+
+#. Discord page: /warden wilderness supply (#607)
+msgid "Rations for the party."
+msgstr "Raciones para el grupo."
+
+#. Discord page: /warden wilderness camp (#607)
+msgid "Make Camp: the party rests and eats, and a new day begins."
+msgstr "Acampar: el grupo descansa y come, y empieza un nuevo día."
+
+#. Discord page: /warden wilderness explore (#607)
+msgid "The party searches the area for hidden features."
+msgstr "El grupo registra la zona en busca de elementos ocultos."
+
+#. Discord page: /warden wilderness event (#607)
+msgid "Rolls on Wilderness Events, twice at night."
+msgstr "Tira en Eventos en tierras salvajes, dos veces de noche."
+
+#. Discord page: /warden wilderness watch (#607)
+msgid "The next watch; after the night, a new day."
+msgstr "La siguiente guardia; después de la noche, un nuevo día."
+
+#. Discord page: /warden dungeon (#607)
+msgid "The party searches or rests, or you roll on Dungeon Events."
+msgstr "El grupo registra o descansa, o tiras en Eventos de mazmorra."
+
+#. Discord page: /warden calendar (#607)
+msgid "The next day, a date, or a note on today’s date."
+msgstr "El día siguiente, una fecha o una nota en la fecha de hoy."
+
+#. Discord page: /warden pin (#607)
+msgid "Puts a pin in a hex of one of the party’s hex maps."
+msgstr "Pone un marcador en un hexágono de uno de los mapas hexagonales del grupo."
+
+#. Discord page: /warden reveal (#607)
+msgid "Reveals an article to the party and shares its start and link in the channel."
+msgstr "Revela un artículo al grupo y comparte su comienzo y su enlace en el canal."
+
+#. Discord page: /warden feed (#607)
+msgid "Also posts the party’s shared rolls and procedures from the website in this channel. Private rolls never post."
+msgstr "También publica en este canal las tiradas compartidas y los procedimientos del grupo hechos en el sitio web. Las tiradas privadas nunca se publican."
 
 #. Map editor and new map: button that generates a map (#611)
 msgid "Randomly generate"

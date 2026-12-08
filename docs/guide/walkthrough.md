@@ -113,8 +113,8 @@ More in [Tools](tools.md).
 
 ## 12. Play from Discord (optional)
 
-Connect your account on the Discord page. The Warden runs `/kw bind` in a channel, and players roll with
-`/kw roll`.
+Connect your account on the Discord page. The Warden runs `/warden bind` in a channel, and players roll with
+`/pc roll`.
 
 > 🎬 Recording coming soon: rolling from Discord.
 <!-- recording: videos/discord.webm -->

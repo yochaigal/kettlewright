@@ -1,6 +1,6 @@
 // A compact character sheet beside the whiteboard in a Discord Activity (#423): HP, abilities,
 // conditions, armor and the inventory with its slots, uses and Fatigue. Changes are saved by the
-// server with the same rules as the Discord /kw actions (app/lib/compact_sheet.py).
+// server with the same rules as the Discord /pc actions (app/lib/compact_sheet.py).
 import {conditionsWith, fatigueName, gameSystem, OUT_OF_PLAY, stats} from '#kettlewright';
 
 // HP and the attributes of the game system (kettlewright), as [field, English abbreviation], and the name each

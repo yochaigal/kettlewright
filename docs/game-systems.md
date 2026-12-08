@@ -288,7 +288,7 @@ which is `system/<key>/templates/<key>/help/monster_format.html` if the system h
 |---|---|
 | `charview/zero_hp_reason.html` | Why HP counts as 0: a full inventory, or Panic |
 | `help/monster_format.html` | The monster import's stat line (HP, Armor, STR, DEX, WIL) |
-| `help/discord_sheet_commands.html` | Discord's `/kw stat`, `condition` and `fatigue` |
+| `help/discord_sheet_commands.html` | Discord's `/pc stat`, `condition` and `fatigue` |
 | `partyview/rest_hint.html` | Resting in a dungeon |
 | `item/tag_buttons.html` | The item editors' tag buttons, in Cairn's rows |
 
@@ -339,7 +339,7 @@ character.luck                    # also works, so templates read it like a colu
 
 ### Discord
 
-`/kw stat`, `/kw condition` and `/kw warden-roll` offer the system's stats, conditions and Warden rolls.
+`/pc stat`, `/pc condition` and `/warden roll` offer the system's stats, conditions and Warden rolls.
 
 ## Adding a system: a fork, step by step
 

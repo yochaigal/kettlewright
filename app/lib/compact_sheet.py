@@ -2,7 +2,7 @@
 
 It shows what a player checks during play (HP, abilities, conditions, armor and the inventory
 with its slots, uses and Fatigue) and makes the few changes they make at the table. The
-changes are the Discord /kw actions (app/lib/discord_character.py), so the same rules apply.
+changes are the Discord /pc actions (app/lib/discord_character.py), so the same rules apply.
 """
 from kettlewright import system
 import json

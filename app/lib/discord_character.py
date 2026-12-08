@@ -11,9 +11,9 @@ from app.lib.ground_items import drop_item, drop_container, ground_items, pickup
 from app.models import Party, db
 
 
-# The commands' choices are the game system's (kettlewright). /kw stat names: {'hp': 'hp', 'str': 'strength', ...}.
+# The commands' choices are the game system's (kettlewright). /pc stat names: {'hp': 'hp', 'str': 'strength', ...}.
 STATS = {stat.abbr.lower(): stat.key for stat in system().stats}
-# /kw condition choices: conditions a player sets (not one that puts a character out of play, like Dead).
+# /pc condition choices: conditions a player sets (not one that puts a character out of play, like Dead).
 CONDITIONS = {condition.key: condition.label for condition in system().conditions
               if 'out_of_play' not in condition.effects}
 
@@ -22,6 +22,8 @@ def stat_field(character, name):
     """'str' -> 'strength' in the game system; None for a stat it doesn't have."""
     return {stat.abbr.lower(): stat.key for stat in system().stats}.get(name)
 ITEM_ACTIONS = ('use', 'remove', 'drop', 'transfer', 'move')
+# /pc drop's autocomplete value for a container: it is dropped with its contents.
+CONTAINER = 'container:'
 
 
 def option(name, description, **kwargs):
@@ -34,9 +36,13 @@ def integer(name, description, minimum=0, maximum=9999, **kwargs):
 
 
 def player_commands():
+    """/pc: the selected character's sheet, dice and inventory."""
     item = option('item', 'Item in your inventory', required=True, autocomplete=True)
     container = option('container', 'Your destination container (default: main)', autocomplete=True)
     return [
+        ('sheet', 'Show your selected character in the channel', []),
+        ('roll', 'Roll dice for your selected character', [
+            option('dice', 'For example d20, 2d6 or d6+d8; omit to show dice buttons', max_length=30)]),
         ('stat', 'Change a current stat on your selected character', [
             option('stat', 'Stat to change', required=True,
                    choices=[dict(name=s.upper(), value=s) for s in STATS]),
@@ -61,11 +67,9 @@ def player_commands():
                 dict(name=s, value=s) for s in ('uses', 'charges')]),
             dict(type=5, name='remove-empty', description='Remove the item when this counter reaches zero')]),
         ('remove', 'Permanently remove an item (including Fatigue)', [item]),
-        ('drop', 'Drop an item into the party’s on the ground container', [item,
-            option('place', 'Where are you leaving this item?', required=True, max_length=200)]),
-        ('drop-container', 'Drop a container with its contents on the ground', [
-            option('container', 'Your container (not the main inventory)', required=True, autocomplete=True),
-            option('place', 'Where are you leaving this container?', required=True, max_length=200)]),
+        ('drop', 'Leave an item, or a container with its contents, on the ground', [
+            option('item', 'An item, or one of your containers', required=True, autocomplete=True),
+            option('place', 'Where are you leaving it?', required=True, max_length=200)]),
         ('ground', 'List items on the ground and where they were dropped', [integer('page', 'Items page', 1)]),
         ('pickup', 'Pick up an item from the ground into your main inventory', [
             option('item', 'Item on the ground in this party', required=True, autocomplete=True)]),
@@ -112,9 +116,12 @@ def player_choices(name, focused, values, character, characters):
         containers = {c['id']: c['name'] for c in json.loads(character.containers or '[]')}
         candidates = [(f'{i["name"][:40]} — {str(containers.get(i["location"], i["location"]))[:15]} (#{i["id"]})', str(i['id']))
                       for i in json.loads(character.items or '[]') if 'carrying' not in i]
-    elif name in ('add', 'move', 'drop-container') and focused == 'container':
+        if name == 'drop':  # A container goes with its contents (not the main inventory).
+            candidates += [(f'{name_} — container and contents (#{key})', f'{CONTAINER}{key}')
+                           for key, name_ in containers.items() if key != 0]
+    elif name in ('add', 'move') and focused == 'container':
         candidates = [(f'{c["name"]} (#{c["id"]})', str(c['id']))
-                      for c in json.loads(character.containers or '[]') if name != 'drop-container' or c['id'] != 0]
+                      for c in json.loads(character.containers or '[]')]
     elif name == 'transfer' and focused == 'character':
         candidates = [(f'{c.name} (#{c.id})', str(c.id)) for c in characters if c.id != character.id]
     else:
@@ -126,8 +133,8 @@ def player_choices(name, focused, values, character, characters):
 def act(name, values, character, characters, safe_name):
     """Return private confirmation text, or None for non-player commands."""
     who = f'**{safe_name(character.name)}**'
-    if name == 'drop-container':
-        container = choose_entry(json.loads(character.containers or '[]'), values.get('container'))
+    if name == 'drop' and str(values.get('item', '')).startswith(CONTAINER):
+        container = choose_entry(json.loads(character.containers or '[]'), values['item'][len(CONTAINER):])
         try:
             drop_container(character.id, character.owner, character.party_id, container['id'], values.get('place'))
         except HTTPException as error:
@@ -139,7 +146,7 @@ def act(name, values, character, characters, safe_name):
         page = number(values.get('page', 1), 1, pages)
         lines = [f'• {safe_name(i["name"][:80])} — {safe_name(i.get("ground_place", "")[:200])}'
                  for i in items[(page - 1) * 3:page * 3]]
-        return f'**on the ground** ({page}/{pages})\n' + ('\n'.join(lines) or 'No items.') + '\nUse /kw pickup to pick an item up.'
+        return f'**on the ground** ({page}/{pages})\n' + ('\n'.join(lines) or 'No items.') + '\nUse /pc pickup to pick an item up.'
     if name == 'pickup':
         items = ground_items(db.session.get(Party, character.party_id))
         item = choose_entry(items, values.get('item'))
@@ -198,7 +205,7 @@ def act(name, values, character, characters, safe_name):
             location = safe_name(containers.get(item['location'], str(item['location']))[:80])
             lines.append(f'• {safe_name(item["name"][:100])} — {location}{counters}')
         return (f'{who} — inventory ({page}/{pages})\n' + ('\n'.join(lines) or 'No items.') +
-                '\nUse /kw use, remove, drop, move or transfer; autocomplete identifies each item.')
+                '\nUse /pc use, remove, drop, move or transfer; autocomplete identifies each item.')
     if name in ('add', 'fatigue'):
         container = choose_entry(inventory.containers, values.get('container', '0'))
         amount = number(values.get('amount', 1), 1, 10) if name == 'fatigue' else 1
@@ -255,7 +262,7 @@ def act(name, values, character, characters, safe_name):
         inventory.delete_item(item['location'], item['id'], commit=False)
         return f'{who}: removed {safe_name(item["name"])}.'
     if item['name'] == FATIGUE_NAME:
-        raise ValueError('Fatigue cannot be dropped, moved or transferred. Use /kw remove when it is cleared.')
+        raise ValueError('Fatigue cannot be dropped, moved or transferred. Use /pc remove when it is cleared.')
     if name == 'transfer':
         recipients = [c for c in characters if c.id != character.id]
         choices = [dict(id=c.id, name=c.name) for c in recipients]

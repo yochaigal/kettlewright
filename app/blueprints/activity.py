@@ -79,7 +79,7 @@ def token():
     try:
         party = linked_party(guild_id, channel_id)[1]
     except ValueError:
-        return _refuse('not_bound', _('This channel has no party yet. The Warden can bind one with /kw bind.'))
+        return _refuse('not_bound', _('This channel has no party yet. The Warden can bind one with /warden bind.'))
     if account.user_id not in party_recipient_ids(party):
         return _refuse('not_member', _('Only members of %(party)s can open its whiteboard.', party=party.name))
     ticket = tokens.issue('ticket', account.user_id, party.id, account.discord_id)
