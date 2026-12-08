@@ -123,6 +123,13 @@
 </section></template>
 {% endif %}
 <h2 id="map-pins-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ _('Pins') }} <small x-text="graph.nodes.length"></small></h2>
+{% if editing %}
+{# Pin one of the campaign's articles (#614): choose it, then click the map. A hex map does it from the hex. #}
+<template x-if="kind !== 'hex' && linkableArticles.length"><label class="map-pin-article">{{ _('Pin an article') }}
+  <select x-model="pinArticle" @change="startArticlePin()" :disabled="!canvasReady"><option value="">{{ _('Choose an article') }}</option>
+    <template x-for="article in linkableArticles" :key="article.id"><option :value="article.id" x-text="article.title"></option></template>
+  </select></label></template>
+{% endif %}
 <p class="wiki-empty" x-show="!graph.nodes.length">{% if editing %}{{ _('No pins yet. Add pin, then click the map where it goes.') }}{% else %}{{ _('No pins on this map.') }}{% endif %}</p>
 <ol class="map-pin-list"><template x-for="item in graph.nodes" :key="item.id"><li>
 <details :data-map-node="String(item.id)" :open="selected===String(item.id)" :class="{'map-selected':selected===String(item.id)}" @toggle="if($el.open){selectedEdge='';selected=String(item.id)}else if(selected===String(item.id)){selected=''}">

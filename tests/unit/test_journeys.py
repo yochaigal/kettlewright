@@ -71,7 +71,7 @@ def move(client, map_id, **data):
 
 
 @pytest.mark.parametrize('kind', ['forest', 'freeform'])
-def test_the_warden_places_the_party_at_a_point_and_marks_where_it_heads(setup, kind):
+def test_the_party_is_placed_at_a_point_and_the_warden_marks_where_it_heads(setup, kind):
     app, client = setup
     map_id, (first, second) = point_map(app, client, kind)
     assert client.get(f'/party/1/map/{map_id}/state').json['travel'] == {'node': None, 'log': []}
@@ -80,10 +80,14 @@ def test_the_warden_places_the_party_at_a_point_and_marks_where_it_heads(setup, 
     assert move(client, map_id, goal='999999').status_code == 400
     page = client.get(f'/party/1/map/{map_id}/').text
     assert 'party-map-travel' in page and 'movePartyToPoint()' in page
-    login(client, 2)  # Players see where the party is, but only the Warden moves it.
-    assert move(client, map_id, node=str(second)).status_code == 403
+    login(client, 2)  # A player moves the party too (#611), but only the Warden heads it somewhere or clears the log.
+    assert move(client, map_id, node=str(second)).json['travel']['node'] == second
+    assert move(client, map_id, node='999999').status_code == 400
     assert move(client, map_id, goal='').status_code == 403
-    assert 'movePartyToPoint()' not in client.get(f'/party/1/map/{map_id}/').text
+    assert move(client, map_id, node=str(first), goal=str(first)).status_code == 403
+    assert move(client, map_id, clear='1').status_code == 403
+    page = client.get(f'/party/1/map/{map_id}/').text
+    assert 'movePartyToPoint()' in page and 'setGoal(selected)' not in page
     login(client, 4)
     assert move(client, map_id, node=str(first)).status_code in (403, 404)
 

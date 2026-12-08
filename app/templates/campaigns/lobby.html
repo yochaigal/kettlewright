@@ -15,10 +15,10 @@
         <button type="button" class="link-button campaign-rename" aria-haspopup="dialog" aria-controls="campaign-settings-dialog"
                 title="{{ _('Campaign settings') }}" aria-label="{{ _('Campaign settings') }}"
                 onclick="document.getElementById('campaign-settings-dialog').showModal()"><i class="fa-solid fa-pen" aria-hidden="true"></i></button></h1>
-      {# Read the campaign from here (#603), as from its card: its wiki, and its World Map when it has one. #}
+      {# Read the campaign from here (#603), as from its card: its wiki and its World Map (#609: a campaign without one is shown how to get one). #}
       <div class="lobby-header-actions kw-actions">
         <a class="kw-action" href="{{ url_for('campaigns.wiki', campaign_id=campaign.id) }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ _('Wiki') }}</a>
-        {% if world %}<a class="kw-action" href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=world.entry_id) }}"><i class="fa-solid fa-map" aria-hidden="true"></i> {{ _('World Map') }}</a>{% endif %}
+        <a class="kw-action" href="{{ url_for('campaigns.campaign_world_map', campaign_id=campaign.id) }}"><i class="fa-solid fa-map" aria-hidden="true"></i> {{ _('World Map') }}</a>
       </div>
     </div>
   </header>

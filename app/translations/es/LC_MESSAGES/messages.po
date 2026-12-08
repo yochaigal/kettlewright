@@ -53683,3 +53683,71 @@ msgstr "Rumbo a"
 #. Party map: Travel panel on a map of points, Warden (#604)
 msgid "Click a point, then Move the party here."
 msgstr "Haz clic en un punto y luego en Mover el grupo aquí."
+
+#. Map editor and new map: button that generates a map (#611)
+msgid "Randomly generate"
+msgstr "Generar al azar"
+
+#. World Map setup: button (#608)
+msgid "Randomly generate a hex map"
+msgstr "Generar un mapa hexagonal al azar"
+
+#. Campaign World Map page (#609)
+msgid "Maps are private until you reveal them; a party opens the World Map once it is revealed to it."
+msgstr "Los mapas son privados hasta que los reveles; un grupo abre el Mapa del mundo cuando se le revela."
+
+#. New hex map: what the generator does (#608)
+msgid "As Cairn’s Warden’s Guide builds a region: one to six zones of terrain, each with a landmark, a river from the high ground, the Heart beside the water, and three to eight points of interest. Size the grid first."
+msgstr "Como la Guía del Guardián de Cairn construye una región: de una a seis zonas de terreno, cada una con un hito, un río desde las tierras altas, el Corazón junto al agua y de tres a ocho puntos de interés. Primero elige el tamaño de la cuadrícula."
+
+#. Map editor: pin an existing article (#614)
+msgid "Pin an article"
+msgstr "Marcar un artículo"
+
+#. Delete a map alone (#613)
+msgid "Delete map"
+msgstr "Eliminar mapa"
+
+#. Delete a map alone (#613)
+msgid "Permanently delete the map"
+msgstr "Eliminar el mapa permanentemente"
+
+#. Delete a map alone (#613)
+msgid "%(map)s will be permanently deleted, with its pins and what parties were shown of it. This cannot be undone."
+msgstr "%(map)s se eliminará permanentemente, con sus marcadores y lo que se mostró de él a los grupos. Esto no se puede deshacer."
+
+#. Delete a map alone (#613)
+msgid "Its articles are kept: its places, paths and the maps inside them stay in the adventure. You can put them on a new map."
+msgstr "Sus artículos se conservan: sus lugares, caminos y los mapas dentro de ellos siguen en la aventura. Puedes ponerlos en un mapa nuevo."
+
+#. Delete a map alone (#613)
+msgid "Also deleted, the notes of its pins:"
+msgstr "También se eliminan las notas de sus marcadores:"
+
+#. Map page: delete dialog (#613)
+msgid "What to delete"
+msgstr "Qué eliminar"
+
+#. Map page: delete dialog (#613)
+msgid "Only the map: keep its articles"
+msgstr "Solo el mapa: conservar sus artículos"
+
+#. Map page: delete dialog (#613)
+msgid "Its places, paths and the maps inside them stay in the adventure. Its pins are removed."
+msgstr "Sus lugares, caminos y los mapas dentro de ellos siguen en la aventura. Se quitan sus marcadores."
+
+#. Map page: delete dialog (#613)
+msgid "The map and everything on it"
+msgstr "El mapa y todo lo que contiene"
+
+#. Map page: delete dialog (#613)
+msgid "This also removes its points, paths, the maps inside it and what parties were shown of them."
+msgstr "También elimina sus puntos, caminos, los mapas dentro de él y lo que se mostró de ellos a los grupos."
+
+#. Map page: delete dialog (#613)
+msgid "Review what will be deleted before deleting."
+msgstr "Revisa lo que se eliminará antes de eliminar."
+
+#. Flash after deleting a map alone (#613)
+msgid "The map was deleted. Its articles are kept."
+msgstr "Se eliminó el mapa. Sus artículos se conservan."
