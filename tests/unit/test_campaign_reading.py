@@ -173,28 +173,22 @@ No monster here; it costs 6 HP to cross, says nobody.
 def test_a_campaign_card_opens_its_wiki_and_world_map(user):
     app, client = user
     page = client.get('/campaigns/?view=campaigns').get_data(as_text=True)
-    assert 'href="/campaigns/7/wiki/"' in page and 'World Map</a>' not in page[page.index('campaign-card-read'):]
+    # The World Map button is there before the campaign has one (#609): it shows how to get one.
+    assert 'href="/campaigns/7/wiki/"' in page and 'href="/campaigns/7/world-map"' in page
+    assert 'has no World Map yet' in client.get('/campaigns/7/world-map').get_data(as_text=True)
     assert add(client, 'cas-1').status_code == 302  # Its map becomes the World Map (#573).
     with app.app_context():
         from app.lib.campaigns import world_map
         entry_id = world_map(db.session.get(Campaign, 7)).entry_id
-    page = client.get('/campaigns/?view=campaigns').get_data(as_text=True)
-    assert f'href="/campaigns/7/wiki/{entry_id}/"' in page
+    assert client.get('/campaigns/7/world-map').location.endswith(f'/campaigns/7/wiki/{entry_id}/')
 
 
 def test_the_campaign_page_opens_its_wiki_and_world_map(user):
-    """The campaign page reads its campaign as its card does (#603): the wiki, and the World Map once it has one."""
+    """The campaign page reads its campaign as its card does (#603): the wiki and the World Map."""
     app, client = user
     page = client.get('/campaigns/7/').get_data(as_text=True)
     header = page[page.index('lobby-header-actions'):page.index('</header>', page.index('lobby-header-actions'))]
-    assert 'href="/campaigns/7/wiki/"' in header and 'World Map' not in header
-    assert add(client, 'cas-1').status_code == 302  # Its map becomes the World Map (#573).
-    with app.app_context():
-        from app.lib.campaigns import world_map
-        entry_id = world_map(db.session.get(Campaign, 7)).entry_id
-    page = client.get('/campaigns/7/').get_data(as_text=True)
-    header = page[page.index('lobby-header-actions'):page.index('</header>', page.index('lobby-header-actions'))]
-    assert f'href="/campaigns/7/wiki/{entry_id}/"' in header and 'World Map</a>' in header
+    assert 'href="/campaigns/7/wiki/"' in header and 'href="/campaigns/7/world-map"' in header  # Even without one (#609).
 
 
 def test_a_cover_that_cannot_be_used_says_why(user):

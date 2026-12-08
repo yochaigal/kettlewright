@@ -162,11 +162,10 @@
     <a class="campaign-card-title" href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}">{{ campaign.name }}</a>
     <span class="campaign-card-meta">{{ campaign.modules|length }} {{ _('adventures') }} · {{ entries|length }} {{ _('articles') }}</span>
     {% if campaign_parties %}<span class="campaign-card-meta">{{ _('Parties') if campaign_parties|length > 1 else _('Party') }}: {% for item in campaign_parties %}<a href="{{ url_for('party.party_view', ownername=item.owner_username, party_url=item.party_url) }}">{{ item.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
-    {# Read the campaign from here (#570): its wiki, and its World Map when it has one. #}
+    {# Read the campaign from here (#570): its wiki and its World Map (#609: a campaign without one is shown how to get one). #}
     <span class="kw-actions campaign-card-read">
       <a class="kw-action" href="{{ url_for('campaigns.wiki', campaign_id=campaign.id) }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ _('Wiki') }}</a>
-      {% set world = world_maps[campaign.id] %}
-      {% if world %}<a class="kw-action" href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=world.entry_id) }}"><i class="fa-solid fa-map" aria-hidden="true"></i> {{ _('World Map') }}</a>{% endif %}
+      <a class="kw-action" href="{{ url_for('campaigns.campaign_world_map', campaign_id=campaign.id) }}"><i class="fa-solid fa-map" aria-hidden="true"></i> {{ _('World Map') }}</a>
     </span>
   </div>
 </li>

@@ -1166,6 +1166,86 @@ def test_bulk_delete_map_preview_includes_all_descendants_and_paths(setup):
         assert ContentEntry.query.count() == PointcrawlMap.query.count() == 0
 
 
+def test_pin_an_existing_article_on_any_map(setup):
+    """#614: a pin can be one of the campaign's articles, on any map; the article is not copied."""
+    from html import unescape as html_unescape
+    app, client = setup
+    npc = create_entry(client, title='Old Mara')
+    path_article = create_entry(client, title='Not pinnable', category='path')
+    map_id, graph = create_map(client)
+    page = client.get(f'/maps/{map_id}/edit').get_data(as_text=True)
+    articles = json.loads(html_unescape(re.search(r'data-hex-articles="([^"]+)"', page)[1]))
+    assert {'id': npc, 'title': 'Old Mara', 'category': 'npc'} in articles and 'Pin an article' in page
+    assert path_article not in {item['id'] for item in articles}
+    graph['nodes'].append({'id': 'new-mara', 'entry_id': npc, 'number': 3, 'x': 40, 'y': 40, 'title': 'Old Mara',
+                           'body': '', 'category': 'npc'})
+    assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).status_code == 200
+    with app.app_context():
+        assert ContentEntry.query.filter_by(title='Old Mara').count() == 1  # Linked, not copied.
+        assert {node.entry_id for node in db.session.get(PointcrawlMap, map_id).nodes} >= {npc}
+    # A path, a map, or another campaign's article: refused.
+    graph = client.get(f'/maps/{map_id}/data').json
+    graph['nodes'].append({'id': 'new-path', 'entry_id': path_article, 'number': 4, 'x': 0, 'y': 0, 'title': 'x',
+                           'body': '', 'category': 'path'})
+    assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).status_code == 400
+
+
+def test_delete_a_map_alone_keeps_its_articles(setup):
+    """#613: delete a map to replace it, without deleting its articles. Its pins' notes go with it."""
+    from app.lib.campaigns import set_world_map, world_map
+    app, client = setup
+    map_id, graph = create_map(client)
+    graph['nodes'].append({'id': 'new-pin', 'number': 3, 'x': 5, 'y': 5, 'title': 'Pin note', 'body': '',
+                           'category': 'map_note'})
+    assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).status_code == 200
+    root_id = map_entry_id(app, map_id)
+    with app.app_context():
+        set_world_map(db.session.get(Campaign, 1), db.session.get(PointcrawlMap, map_id))
+        db.session.commit()
+        kept = {e.id for e in ContentEntry.query.filter(ContentEntry.category != 'map_note', ContentEntry.id != root_id)}
+        version = db.session.get(ContentEntry, root_id).version
+    assert 'Only the map: keep its articles' in client.get(f'/maps/{map_id}/edit').get_data(as_text=True)
+    response = client.post('/materials/bulk-delete', data={'campaign_id': 1, 'entry_ids': str(root_id),
+                                                         f'version_{root_id}': version, 'keep_articles': '1'})
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200 and 'Its articles are kept' in html
+    token = re.search(r'name="deletion_token" value="([^"]+)"', html)[1]
+    with app.app_context():
+        assert ContentEntry.query.count() == len(kept) + 2  # The preview changes nothing.
+    assert client.post('/materials/bulk-delete', data={'deletion_token': token}).status_code == 302
+    with app.app_context():
+        assert {e.id for e in ContentEntry.query.all()} == kept  # The rooms and the passage stay.
+        assert PointcrawlMap.query.count() == MapNode.query.count() == MapEdge.query.count() == 0
+        assert world_map(db.session.get(Campaign, 1)) is None  # A new one can be made.
+    for entry_id in kept:  # Editable and readable without their map.
+        assert client.get(f'/materials/{entry_id}/edit').status_code == 200
+        assert client.get(f'/campaigns/1/wiki/{entry_id}/').status_code == 200
+    # Several materials at once can't be deleted "map alone".
+    first, second = create_entry(client, title='One'), create_entry(client, title='Two')
+    assert client.post('/materials/bulk-delete', data={'campaign_id': 1, 'entry_ids': [str(first), str(second)],
+        f'version_{first}': 1, f'version_{second}': 1, 'keep_articles': '1'}).status_code == 400
+
+
+def test_delete_a_map_alone_keeps_an_article_with_text(setup):
+    """An article with text and a map (a generated realm) keeps its text when its map is deleted alone (#613)."""
+    app, client = setup
+    map_id, _ = create_map(client)
+    root_id = map_entry_id(app, map_id)
+    with app.app_context():
+        entry = db.session.get(ContentEntry, root_id)
+        entry.body = 'The realm itself.'
+        db.session.commit()
+        version = entry.version
+    html = client.post('/materials/bulk-delete', data={'campaign_id': 1, 'entry_ids': str(root_id),
+        f'version_{root_id}': version, 'keep_articles': '1'}).get_data(as_text=True)
+    token = re.search(r'name="deletion_token" value="([^"]+)"', html)[1]
+    assert client.post('/materials/bulk-delete', data={'deletion_token': token}).status_code == 302
+    with app.app_context():
+        entry = db.session.get(ContentEntry, root_id)
+        assert entry.body == 'The realm itself.' and entry.pointcrawl is None
+        assert PointcrawlMap.query.count() == 0
+
+
 @pytest.mark.parametrize('change', ['material', 'geometry', 'descendant', 'tampered', 'owner'])
 def test_bulk_delete_rejects_changed_preview_without_partial_deletion(setup, change):
     app, client = setup

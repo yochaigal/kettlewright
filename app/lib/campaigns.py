@@ -270,12 +270,35 @@ def material_deletion_plan(selected, owner_id, campaign_id):
     return entries, maps
 
 
-def delete_material_plan(entries, maps):
+def map_deletion_plan(pointcrawl, owner_id, campaign_id):
+    """Delete a map and keep its articles (#613): its places, paths and the maps inside them stay, as articles.
+
+    Only the map goes, with its pins' own notes; an article that also has text keeps its text and loses its map.
+    Returns (entries, maps) as material_deletion_plan does: the entries deleted, and the maps changed or deleted."""
+    entry = pointcrawl.entry
+    if entry.owner_id != owner_id or entry.campaign_id != campaign_id:
+        abort(409, 'Linked content belongs to another workspace. Move it before deleting.')
+    entries = {entry.id: entry} if map_only(entry) else {}
+    for node in pointcrawl.nodes:  # A pin's note belongs to its pin, unless it is on another map too.
+        if node.entry.category == 'map_note' and all(other.map_id == pointcrawl.id for other in node.entry.map_nodes):
+            entries[node.entry.id] = node.entry
+    maps = {pointcrawl.id: pointcrawl}
+    for node in pointcrawl.entrances:  # Points of other maps that open this one: they no longer do.
+        maps[node.map_id] = node.map
+    return entries, maps
+
+
+def delete_material_plan(entries, maps, drop_maps=()):
+    """Delete the planned entries; drop_maps are maps deleted on their own, their article kept (#613)."""
     audiences = set()
     for pointcrawl in maps.values():
         audiences.update(entry_audiences(pointcrawl.entry))
-        if pointcrawl.entry_id not in entries:
+        if pointcrawl.entry_id not in entries and pointcrawl.id not in drop_maps:
             pointcrawl.version += 1
+    for map_id in drop_maps:
+        if maps[map_id].entry_id not in entries:
+            maps[map_id].entry.version += 1
+            db.session.delete(maps[map_id])
     for entry in entries.values():
         audiences.update(entry_audiences(entry))
         db.session.delete(entry)
@@ -454,8 +477,8 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
         if key.startswith('new-'):
             if item.get('entry_id'):
                 entry = owned(ContentEntry, integer(item['entry_id']))
-                # A hex holds any article of the campaign (#520): a place, an encounter, a rumour.
-                linkable = POINT_TYPES | {'location'} | (HEX_ARTICLE_TYPES if pointcrawl.kind == 'hex' else set())
+                # A pin or a hex holds any article of the campaign (#520, #614): a place, an encounter, a rumour.
+                linkable = POINT_TYPES | {'location'} | HEX_ARTICLE_TYPES
                 if entry.category not in linkable or entry.campaign_id != pointcrawl.entry.campaign_id:
                     abort(400, 'Choose a location from this campaign.')
             else:

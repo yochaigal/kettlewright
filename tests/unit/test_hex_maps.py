@@ -111,9 +111,9 @@ def test_a_hex_holds_any_article_of_the_campaign(setup):
     with app.app_context():
         entry = db.session.get(ContentEntry, npc)
         assert (entry.title, entry.category) == ('The Old Hermit', 'npc')
-    # Another kind of map still takes map points only.
+    # Any kind of map pins an article now (#614).
     other, _ = create_map(client, nodes=0, kind='freeform')
-    assert save(client, other, nodes=[node]).status_code == 400
+    assert save(client, other, nodes=[node]).status_code == 200
 
 
 def test_the_parties_pins_stay_in_their_hexes_when_the_hexes_change(setup):
@@ -408,3 +408,32 @@ def test_at_night_every_hex_is_one_step_harder_unless_the_warden_chooses():
     grid, travel, fog = placed({'1,0': {'terrain': 'plains'}})
     report = hexes.hex_travel(grid, travel, fog, difficulty='easy', night=True, rng=Dice())[2]
     assert report['difficulty'] == 'easy' and not report['night']
+
+
+def test_a_generated_hex_map_saves_its_zones_landmarks_points_and_articles(setup):
+    """#608: a random hex map (hex_generator.js) is saved as drawn: painted and named hexes, its points of interest in
+    them, and the realm's articles (people, factions, topography) under it. The World Map page offers one."""
+    app, client = setup
+    grid = {**hexes.default_grid(), 'cells': {'0,0': {'terrain': 'mountains', 'name': 'Titan’s Table'},
+                                              '1,0': {'terrain': 'water'}, '2,0': {'terrain': 'plains'}}}
+    heart_x, heart_y = hexes.center(grid, 2, 0)
+    draft = {'hex_grid': grid, 'edges': [],
+             'nodes': [{'id': 'new-node-0', 'number': 1, 'title': 'Stronghold', 'body': 'Heart · Settlement: Stronghold',
+                        'category': 'settlement', 'is_heart': True, 'x': heart_x, 'y': heart_y}],
+             'children': [{'category': 'people', 'title': 'People', 'body': 'Culture', 'children': [], 'draft_key': 'a'},
+                          {'category': 'pois', 'title': 'POIs', 'body': '', 'children': [], 'draft_key': 'b'}]}
+    response = client.post('/maps/new', data={'campaign_id': 1, 'title': 'Generated Reach', 'kind': 'hex',
+                                              'draft': json.dumps(draft)})
+    assert response.status_code == 302
+    with app.app_context():
+        pointcrawl = PointcrawlMap.query.filter_by(kind='hex').one()
+        assert pointcrawl.hex_grid['cells']['0,0'] == {'terrain': 'mountains', 'name': 'Titan’s Table'}
+        assert pointcrawl.hex_grid['cells']['1,0'] == {'terrain': 'water'}
+        [node] = pointcrawl.nodes
+        assert (node.entry.title, node.entry.category, node.entry.is_heart) == ('Stronghold', 'settlement', True)
+        assert hexes.hex_at(pointcrawl.hex_grid, node.x, node.y) == (2, 0)
+        assert {child.title for child in pointcrawl.entry.children} == {'People', 'POIs'}
+        assert node.entry.parent.title == 'POIs'
+    response = client.post('/campaigns/1/world-map', data={'create': 'random-hex'})
+    assert 'kind=hex' in response.location and 'random=1' in response.location and 'world=1' in response.location
+    assert 'Randomly generate a hex map' in client.get('/campaigns/1/world-map').text

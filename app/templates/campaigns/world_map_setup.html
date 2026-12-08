@@ -1,0 +1,19 @@
+{# How a campaign without a World Map gets one (#482, #609): start a new map, or make one of its maps the World Map.
+   `action` is where the forms post: the campaign's World Map page or a party's. #}
+{% from 'campaigns/forms.html' import token with context %}
+<p>{{ _('%(campaign)s has no World Map yet: the map its parties open from their World Map button. Create one, or choose one of its maps.', campaign=campaign.name) }}</p>
+<form class="world-map-create" method="post" action="{{ action }}">{{ token() }}
+  {% if campaign.modules|length > 1 %}<label>{{ _('In the adventure') }}<select name="module_id">{% for module in campaign.modules %}<option value="{{ module.id }}">{{ module.title }}</option>{% endfor %}</select></label>{% endif %}
+  <div class="kw-actions">
+    <button type="submit" name="create" value="draw" class="kw-action kw-add"><i class="fa-solid fa-pencil" aria-hidden="true"></i> {{ _('Draw a new World Map') }}</button>
+    <button type="submit" name="create" value="hex" class="kw-action"><svg class="hex-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11L23 12l-5.5 8.5h-11L1 12z"/></svg> {{ _('Hex map') }}</button>
+    <button type="submit" name="create" value="realm" class="kw-action"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Randomly generate a realm') }}</button>
+    <button type="submit" name="create" value="random-hex" class="kw-action"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Randomly generate a hex map') }}</button>
+  </div>
+</form>
+{% if choices %}
+<form class="world-map-choose" method="post" action="{{ action }}">{{ token() }}
+  <label>{{ _('Or use one of its maps') }}<select name="map_id" required>{% for item in choices %}<option value="{{ item.id }}">{{ item.entry.title }}</option>{% endfor %}</select></label>
+  <button type="submit" class="kw-action">{{ _('Make it the World Map') }}</button>
+</form>
+{% endif %}
