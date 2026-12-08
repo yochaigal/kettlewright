@@ -54,11 +54,7 @@
 </li>
 {% endmacro %}
 <div class="characters-page-header campaigns-page-header" x-data="{}">
-  {# Campaigns or Parties (Discord feedback): the page remembers the last one chosen. #}
-  <nav class="campaigns-view-switch kw-switch" aria-label="{{ _('View') }}">
-    <a href="{{ url_for('campaigns.index', view='campaigns') }}" {% if view != 'parties' %}aria-current="page"{% endif %}><i class="fa-solid fa-book-atlas" aria-hidden="true"></i> {{ _('Campaigns') }}</a>
-    <a href="{{ url_for('campaigns.index', view='parties') }}" {% if view == 'parties' %}aria-current="page"{% endif %}><i class="fa-solid fa-users" aria-hidden="true"></i> {{ _('Parties') }}</a>
-  </nav>
+  {# Campaigns and Parties are each a section of the top bar, so the page has no switch between them. #}
   <span class="characters-create-actions">
     {# The view's own New (Discord feedback): a party in Parties, a campaign in Campaigns. #}
     {% if view == 'parties' %}<button type="button" class="is-new" aria-haspopup="dialog" @click="$refs.partyDialog.showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New party') }}</button>
