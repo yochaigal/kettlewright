@@ -14,8 +14,11 @@ def test_app_context(app_context):
     assert current_app is not None
 
 
-def test_client_access(client):
+def test_client_access(app_with_babel):
     """Test that test client can access a simple endpoint."""
-    response = client.get('/')
-    # Home page redirects to login when not authenticated
-    assert response.status_code == 302
+    response = app_with_babel.test_client().get('/')
+    # The home page is public: it names the app, says what it does and links the legal pages.
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert '<h1>Kettlewright</h1>' in html and 'Cairn' in html
+    assert 'href="/privacy"' in html and 'href="/terms"' in html

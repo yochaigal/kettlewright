@@ -5,7 +5,7 @@
   <section class="about-text-container">
     <h2>{{ _('Privacy Policy') }}</h2>
     {% if locale != 'en' %}<p><em>{{ _('This page is available in English only.') }}</em></p>{% endif %}
-    <p><em>Last updated: November 19, 2026</em></p>
+    <p><em>Last updated: December 8, 2026</em></p>
 
     <p>This policy explains what Kettlewright (“we”) collects when you use kettlewright.com and the Kettlewright
       Discord app, why, who can see it, and how to remove it. Kettlewright is free and shows no ads. We do not sell
@@ -27,11 +27,47 @@
         Discord’s access tokens. When a Warden binds a channel to a party, we store that server and channel ID and
         the character you select there. To avoid running a command twice, we keep a record of each Discord command
         for 24 hours.</li>
+      <li><strong>Google, if you link it:</strong> your Google account ID and, if Google has verified it, your Google
+        email address, linked to your account. See <a href="#google">Google account data</a> below.</li>
       <li><strong>Whether you are online:</strong> while Kettlewright is open, your browser tells the server every
         30 seconds, so your Warden can see who is connected. This lasts about a minute and is not stored in the
         database.</li>
       <li><strong>Technical logs:</strong> like most websites, the server and its hosting provider may record
         technical information such as IP addresses and requests, to run and protect the Service.</li>
+    </ul>
+
+    <h3 id="google">Google account data</h3>
+    <p>Linking a Google account is optional. You can always sign in with your email and password instead.</p>
+    <ul>
+      <li><strong>What we ask Google for:</strong> when you link your Google account on your
+        <a href="{{ url_for('auth.account') }}">Account</a> page, or sign in with Google later, Kettlewright asks
+        Google for the <code>openid</code>, <code>email</code> and <code>profile</code> permissions, the basic
+        sign-in permissions. We ask for nothing else: no access to your Gmail, Drive, contacts, calendar or any other
+        Google data.</li>
+      <li><strong>What we store:</strong> only your Google account ID (Google’s stable identifier for your account,
+        called <code>sub</code>) and your Google email address, if Google has verified it. Google also sends your
+        name and profile picture with the <code>profile</code> permission; we do not store them. We do not store
+        Google’s access tokens or refresh tokens: the access token is used once, to read your account ID and
+        email, and then discarded.</li>
+      <li><strong>How we use it:</strong> the account ID is used only to sign you in to the Kettlewright account that
+        linked it. Signing in with Google counts as the second step of two-step sign-in, so it skips Kettlewright’s
+        verification code. The email address is used only to show you, on your Account page, which Google account is
+        linked. Nobody can create an account through Google, and we never match a Google account to a Kettlewright
+        account by its email address: a Google account only signs in to the account that linked it.</li>
+      <li><strong>Sharing:</strong> we do not sell Google user data, use it for advertising or analytics, give it to
+        data brokers, or use it to train AI models. It is not shown to other users. We share it with no one, except
+        our hosting provider, which stores the database, and where the law requires it.</li>
+      <li><strong>Google’s policy:</strong> Kettlewright’s use of information received from Google APIs follows the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google
+        API Services User Data Policy</a>, including its Limited Use requirements.</li>
+      <li><strong>Protection:</strong> the sign-in with Google uses OAuth 2.0 with PKCE, over encrypted (HTTPS)
+        connections. The account ID and email are stored in Kettlewright’s database, which is not public and which
+        only the people who run Kettlewright can access.</li>
+      <li><strong>How long we keep it, and removing it:</strong> we keep the link until you remove it. Choose
+        <em>Unlink Google</em> on your <a href="{{ url_for('auth.account') }}">Account</a> page to delete the stored
+        Google account ID and email at once, or delete your account to remove them with everything else. You can
+        also remove Kettlewright’s access from your Google account at
+        <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">myaccount.google.com/connections</a>.</li>
     </ul>
 
     <h3>Cookies and storage in your browser</h3>
@@ -67,6 +103,9 @@
         Privacy Policy</a>;</li>
       <li>font and code delivery networks (Google Fonts, cdnjs, unpkg, jsDelivr and esm.sh), from which your browser
         loads fonts and libraries. Like any website, they receive your IP address and browser details;</li>
+      <li><strong>Google Sign-In</strong>, if you link your Google account. See
+        <a href="#google">Google account data</a> above and
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s Privacy Policy</a>;</li>
       <li><strong>Discord</strong>, if you use the Discord app. See
         <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer">Discord’s Privacy Policy</a>.</li>
     </ul>
@@ -75,9 +114,10 @@
     <h3>How long we keep it, and deleting it</h3>
     <p>We keep your information while you have an account. You can change it at any time, export your characters and
       campaigns, and delete your account on your <a href="{{ url_for('auth.account') }}">Account</a> page. Deleting your account removes your account, characters,
-      parties, campaigns, Discord connection and uploaded images; images that other remaining content still uses are
+      parties, campaigns, Discord and Google connections and uploaded images; images that other remaining content still uses are
       kept for that content. Disconnecting Discord, on the Discord page, removes your Discord link, channel selections
-      and the bindings you created. If the server keeps backups, deleted information may remain in them until they
+      and the bindings you created. Unlinking Google, on the Account page, removes the stored Google account ID and
+      email. If the server keeps backups, deleted information may remain in them until they
       are replaced.</p>
 
     <h3>Children</h3>
@@ -96,7 +136,7 @@
     <p>Questions or requests about your information can be raised by opening an issue on
       <a href="https://github.com/yochaigal/kettlewright/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.
       Issues are public, so do not include personal information there: we will reply on the issue and arrange a private
-      way to continue. You can delete your account and disconnect Discord yourself at any time.</p>
+      way to continue. You can delete your account, unlink Google and disconnect Discord yourself at any time.</p>
   </section>
 </section>
 {% endblock %}

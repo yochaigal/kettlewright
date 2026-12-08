@@ -43,7 +43,7 @@
    else '' %}
 <nav class="navbar" role="navigation" aria-label="{{ _('Main navigation') }}" id="navbar" x-data="mobileMenu"
      @keydown.escape.window="menuOpen = false">
-    {% if endpoint not in ('main.about', 'auth.login', 'auth.signup') %}
+    {% if endpoint not in ('main.index', 'main.about', 'auth.login', 'auth.signup') %}
     <a class="navbar-brand" href="{{ url_for('main.index') }}" aria-label="Kettlewright">
         <img src="{{ url_for('static', filename='images/Kettlewright_Logo_Black.png') }}" alt="" id="nav-logo" />
     </a>
