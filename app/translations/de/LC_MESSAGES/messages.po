@@ -23775,3 +23775,11 @@ msgstr "Hell"
 msgctxt "theme"
 msgid "Dark"
 msgstr "Dunkel"
+
+#. The Appearance dialog, Font: the name of a font choice, after Cairn's publisher (#580)
+msgid "Cairn Press"
+msgstr "Cairn Press"
+
+#. The Appearance dialog, Font: what the Cairn Press choice looks like
+msgid "Lora and bold Alegreya, like the Cairn Press books."
+msgstr "Lora und kräftige Alegreya, wie in den Büchern von Cairn Press."

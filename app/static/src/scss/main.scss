@@ -1090,14 +1090,15 @@ body.dark-mode .discord-guide {
   }
 }
 
-// Fonts (#580): the text and heading fonts. The reader chooses them on the Account page (Font), and the browser
+// Fonts (#580): the text and heading fonts. The reader chooses them in Appearance (top bar), and the browser
 // keeps the choice like dark mode; base.html puts data-font on <html> before the page is drawn. Classic (Averia)
-// is the default. Each choice is also drawn on its own sample (.font-sample) on the Account page. (Plain CSS values:
+// is the default. Each choice is also drawn on its own sample (.font-sample) in that dialog. (Plain CSS values:
 // Sass would drop the quotes that "Source Sans 3" needs.)
 :root, .font-sample[data-font="classic"] {
   --kw-text-font: "Averia Serif Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
   --kw-heading-font: "Averia Libre", Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
   --kw-text-weight: 300;  // Averia Serif Libre's light face.
+  --kw-heading-weight: 600;
 }
 
 // Cyrillic locales: Averia has no Cyrillic glyphs, so the browser would mix Averia for Latin with a system fallback
@@ -1130,6 +1131,15 @@ html[lang="ru"] .font-sample[data-font="classic"], html[lang="uk"] .font-sample[
   --kw-text-font: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kw-heading-font: "Atkinson Hyperlegible", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kw-text-weight: 400;
+}
+
+// Cairn Press: the faces of Cairn's own books and its style guide, Lora for text and Alegreya, heavy, for headings.
+:root[data-font="press"], .font-sample[data-font="press"] {
+  --kw-text-font: Lora, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-heading-font: Alegreya, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  --kw-text-weight: 400;
+  --kw-heading-weight: 800;
+  font-feature-settings: "lnum" 1;  // Alegreya's old-style figures, as in Book.
 }
 
 /* Terms of Service and Privacy Policy (#455) */

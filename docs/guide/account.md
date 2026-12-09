@@ -12,9 +12,9 @@ Click **account** in the top bar.
 
 ## Look and feel
 
-- **Font**: pick the one you find easiest to read. **Readable** is made to tell letters apart.
 - **Hover previews**: turn off the article previews you get when hovering a link.
-- **Dark mode** and **Language** are in the top bar.
+- **Appearance**, in the top bar, holds dark mode and the font. Pick the font you find easiest to read: **Readable** is made to tell letters apart, and **Cairn Press** uses the faces of Cairn's own books.
+- **Language** is in the top bar.
 
 ## Delete your account
 

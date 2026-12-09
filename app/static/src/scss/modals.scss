@@ -988,7 +988,7 @@ body.board-embedded .monsters-sheet {
   input[type="file"], select { max-width: 100%; }
 }
 
-// Appearance (top bar): Light | Dark, then the four fonts, each drawn in its own (main.scss, Fonts).
+// Appearance (top bar): Light | Dark, then the fonts, each drawn in its own (main.scss, Fonts).
 .appearance-dialog {
   width: 30em;
 
@@ -1019,6 +1019,6 @@ body.board-embedded .monsters-sheet {
   .font-option:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; }
   .font-option input { flex: none; width: 1.1em; height: 1.1em; margin: 0; accent-color: var(--fg); }
   .font-option-text { display: grid; gap: .1em; min-width: 0; }
-  .font-option-name { font-family: var(--kw-heading-font); font-size: 1.3em; font-weight: 600; line-height: 1.2; }
+  .font-option-name { font-family: var(--kw-heading-font); font-size: 1.3em; font-weight: var(--kw-heading-weight); line-height: 1.2; }
   .font-option-about { font-size: .9em; line-height: 1.35; overflow-wrap: anywhere; }
 }
