@@ -1,7 +1,7 @@
 // The reader's font (#580): chosen in the Appearance dialog (top bar), kept in this browser like dark mode. base.html
 // applies it before each page is drawn; this module changes it at once, and follows a change made in another tab.
 export const FONT_KEY = 'kw-font';
-export const FONTS = ['classic', 'book', 'plain', 'readable'];
+export const FONTS = ['classic', 'press', 'book', 'plain', 'readable'];
 
 /** A stored or chosen value as a known font; anything else is the default, Classic. */
 export function fontChoice(value) {

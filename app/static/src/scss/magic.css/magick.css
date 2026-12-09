@@ -179,7 +179,7 @@ h4 {
     font-family: var(--kw-heading-font); /* 1 */
     color: var(--fg); /* 1 */
     font-style: normal; /* 1 */
-    font-weight: 600; /* 1 */
+    font-weight: var(--kw-heading-weight, 600); /* 1 */
     margin: 1.6rem 0 1.6rem 0; /* 2 */
 }
 
