@@ -14,7 +14,7 @@ const root = () => {
 };
 
 test('the five fonts, Classic first; anything else is Classic', () => {
-  assert.deepEqual(FONTS, ['classic', 'book', 'plain', 'readable', 'press']);
+  assert.deepEqual(FONTS, ['classic', 'press', 'book', 'plain', 'readable']);
   assert.equal(fontChoice('readable'), 'readable');
   for (const value of [null, undefined, '', 'comic-sans', 'BOOK']) assert.equal(fontChoice(value), 'classic');
 });

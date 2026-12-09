@@ -7,7 +7,7 @@ import sass
 from app.models import User, db
 from tests.helpers import login
 
-FONTS = ['classic', 'book', 'plain', 'readable', 'press']
+FONTS = ['classic', 'press', 'book', 'plain', 'readable']
 
 
 def account_page(app):
@@ -40,7 +40,7 @@ def test_every_page_applies_the_stored_font_before_it_is_drawn(app_with_babel):
     html = account_page(app_with_babel)
     head = html[:html.index('</head>')]
     script = head[head.index("localStorage.getItem('kw-font')") - 40:]
-    assert "['book', 'plain', 'readable', 'press']" in script and "setAttribute('data-font'" in script
+    assert "['press', 'book', 'plain', 'readable']" in script and "setAttribute('data-font'" in script
     assert 'family=Atkinson+Hyperlegible' in head and 'family=Source+Sans+3' in head and 'family=Vollkorn' in head
     assert 'family=Lora' in head
 

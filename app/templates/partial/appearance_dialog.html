@@ -12,10 +12,10 @@
     <p id="appearance-font-help">{{ _('How text and headings look on this device.') }}</p>
     {% for value, label, about in [
       ('classic', _('Classic'), _('Averia, the Kettlewright look.')),
+      ('press', _('Cairn Press'), _('Lora and bold Alegreya, like the Cairn Press books.')),
       ('book', _('Book'), _('Vollkorn and Alegreya, like a printed book.')),
       ('plain', _('Plain'), _('A clean sans-serif.')),
       ('readable', _('Readable'), _('Atkinson Hyperlegible, made to tell letters apart.')),
-      ('press', _('Cairn Press'), _('Lora and bold Alegreya, like the Cairn Press books.')),
     ] %}
     <label class="font-option font-sample" data-font="{{ value }}">
       <input type="radio" name="kw-font" value="{{ value }}"{% if value == 'classic' %} checked{% endif %}>
