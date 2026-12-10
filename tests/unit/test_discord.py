@@ -668,7 +668,7 @@ def test_items_uses_charges_remove_and_catalog(game):
     assert len(items) == 1 and items[0]['uses'] > 0 and 'uses' in items[0]['tags']
     uses = items[0]['uses']
     assert 'Nothing was changed' in content(command(game, 'use', item='Torch', amount=uses + 1))
-    first = command(game, 'use', item='Torch', interaction_id='88004')
+    command(game, 'use', item='Torch', interaction_id='88004')
     command(game, 'use', item='Torch', interaction_id='88004')
     assert stored_character(game)['items'][0]['uses'] == uses - 1
     assert stored_character(game)['items'][0]['max_uses'] == uses

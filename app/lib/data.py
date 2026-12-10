@@ -1,12 +1,10 @@
 from kettlewright import system
 import os
-import app
 import json
 from .paths import app_static_path
-from app.models import db, User, Party, Character
+from app.models import User, Character
 import bleach
 import sys
-from flask_babel import lazy_gettext as _l
 
 
 def load_scars():
@@ -168,13 +166,11 @@ def load_backgrounds():
 
 
 def load_traits():
-    result = []
     traits_data = system().content.load('traits', {})
     return traits_data
 
 
 def load_bonds():
-    result = []
     bonds_data = system().content.load('bonds', {'Bonds': []})
     return bonds_data["Bonds"]
 

@@ -1,7 +1,6 @@
 """The generator tables, translated: everything for articles, or the subset maps need."""
 
 import json
-from pathlib import Path
 
 from kettlewright import system
 

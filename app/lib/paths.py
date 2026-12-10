@@ -27,5 +27,5 @@ def is_url_image(image_url):
         if meta["content-type"] in image_formats:
             return True
         return False
-    except:
+    except Exception:
         return True  # some url throw exception even when they have an image

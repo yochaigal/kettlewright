@@ -433,7 +433,7 @@ def test_a_character_s_pages_forms_and_exports_follow_the_system(lucky_campaign)
         # A stat without a column reads like one, in code and in templates.
         assert (ada.luck, ada.luck_max) == (7, 9) and ada.stat_values()['luck'] == [7, 9]
         with pytest.raises(AttributeError):
-            ada.charisma
+            _ = ada.charisma
         assert stat_fields() == ['strength_max', 'strength', 'luck_max', 'luck', 'hp_max', 'hp']
         form = with_system_stats(CharacterEditForm)
         assert hasattr(form, 'luck') and hasattr(form, 'luck_max') and form is not CharacterEditForm
@@ -528,7 +528,7 @@ def test_unreadable_system_stats_read_as_empty(lucky_campaign):
         ada.set_stat('luck', 5)
         assert ada.system_stats == '{"luck": 5}'
         with pytest.raises(AttributeError):
-            ada._private_name
+            _ = ada._private_name
         db.session.rollback()
 
 

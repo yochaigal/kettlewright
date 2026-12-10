@@ -11,10 +11,10 @@ load_backgrounds() returns it for the rest of the request. Characters keep a cop
 of what they rolled, so later changes never alter them.
 """
 
+import re
 from kettlewright import system
 import copy
 import json
-import os
 
 from flask import g, has_app_context
 
@@ -273,7 +273,6 @@ def has_custom_options(party):
 #     - container: Donkey [4 slots]                 a container,
 #     - gear table: 20
 
-import re
 
 # What "New background" starts from: a complete, valid example to change.
 BACKGROUND_TEMPLATE = """---

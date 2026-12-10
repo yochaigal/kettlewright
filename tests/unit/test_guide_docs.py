@@ -57,7 +57,7 @@ def test_every_guide_page_shows_in_the_app_and_its_links_lead_somewhere(app_with
         html = response.get_data(as_text=True)
         ids[url] = set(re.findall(r'<h[1-6] id="([^"]+)"', html))
         assert 'This page is available in English only.' not in html
-        assert f'href="https://github.com/yochaigal/kettlewright/edit/main/docs/guide/' in html
+        assert 'href="https://github.com/yochaigal/kettlewright/edit/main/docs/guide/' in html
     for url, response in pages.items():
         for href in guide_hrefs(response.get_data(as_text=True)):
             assert href.startswith(('/guide', 'https://', '#')), (url, href)

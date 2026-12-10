@@ -572,7 +572,6 @@ def remove_party(campaign_id, party_id):
 @campaigns.route('/campaigns/<int:campaign_id>/marketplace/<slug>', methods=['POST'])
 def add_marketplace_module(campaign_id, slug):
     """Modules Marketplace: add a bundled module (articles, maps, backgrounds) to this campaign."""
-    from app.lib.modules import MODULES, add_module
 
     campaign = owned(Campaign, campaign_id)
     if slug not in MODULES:
@@ -638,7 +637,6 @@ def new_module(campaign_id):
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/', methods=['GET', 'POST'])
 def module_view(campaign_id, module_id):
     """A module: its articles, notes, maps, backgrounds and items. POST saves its settings (name, description)."""
-    from app.lib.campaign_backgrounds import background_markdown
 
     campaign, module = campaign_module(campaign_id, module_id)
     if request.method == 'POST':

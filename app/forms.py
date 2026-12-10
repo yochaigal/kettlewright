@@ -1,3 +1,4 @@
+from kettlewright import system as _system
 from flask_wtf import FlaskForm
 from wtforms import (
     StringField,
@@ -7,7 +8,6 @@ from wtforms import (
     IntegerField,
     SelectField,
     HiddenField,
-    SelectMultipleField,
     TextAreaField,
 )
 from wtforms.validators import (
@@ -18,13 +18,10 @@ from wtforms.validators import (
     Optional,
     Regexp,
     EqualTo,
-    URL,
     ValidationError,
 )
 import os
-import json
 from flask_babel import lazy_gettext as _l
-from flask_babel import _
 
 
 class LoginForm(FlaskForm):
@@ -146,9 +143,6 @@ class PasswordUpdateForm(FlaskForm):
         _l('Confirm new password'), validators=[DataRequired()], render_kw={"placeholder": _l("confirm new password")}
     )
     submit2 = SubmitField(_l('Change'))
-
-
-from kettlewright import system as _system
 
 
 def load_background_choices(backgrounds_data):

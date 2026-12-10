@@ -301,7 +301,7 @@ def change_password():
             flash('Invalid password.', 'error')
         return redirect(url_for('auth.change_password'))
     elif form.submit2.data:
-        for field_name, errors in form.errors.items():
+        for errors in form.errors.values():
             for error in errors:
                 flash(error, 'error')
     return render_template('auth/change_password.html', form=form)
@@ -332,7 +332,7 @@ def change_email():
             flash('Invalid password.', 'error')
         return redirect(url_for('auth.change_email'))
     elif form.submit1.data:
-        for field_name, errors in form.errors.items():
+        for errors in form.errors.values():
             for error in errors:
                 flash(error, 'error')
 

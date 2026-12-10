@@ -8,9 +8,9 @@ import zipfile
 from pathlib import PurePosixPath
 
 import yaml
-from werkzeug.exceptions import HTTPException, Conflict
+from werkzeug.exceptions import HTTPException
 
-from app.models import db, Campaign, ContentEntry, PointcrawlMap, MapNode, MapEdge, ContentLink
+from app.models import db, ContentEntry, PointcrawlMap, MapNode, MapEdge, ContentLink
 from app.lib.campaigns import CATEGORIES, MAP_KINDS, PATH_TYPES
 from app.lib.rich_content import normalize_content, remote_image_url
 from app.lib.material_images import LOCAL_IMAGE

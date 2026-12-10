@@ -1,11 +1,9 @@
 from kettlewright import system
-from app.models import db, User, Character, Party
+from app.models import Character
 from app.lib.data import load_backgrounds, load_traits, load_bonds, load_omens
-from app.lib.roll import roll_list, roll_dice, roll_multi_dice, roll_dict
+from app.lib.roll import roll_list, roll_dict
 import random
 import json
-import re
-from flask import render_template
 from flask_babel import _, gettext
 from app.lib.translations import N_, translate_term
 
@@ -39,7 +37,7 @@ def item_text(item):
             v = _(t)
             if 'bonus defense' in item['tags']:
                 v = '+' + v
-            if not v in tags:
+            if v not in tags:
                 tags.append(v)
             continue
         tags.append(_(t))
@@ -289,20 +287,20 @@ def generate_character(bkg):
 
     if 'items' in genchar.bond:
         for it in genchar.bond['items']:
-            if not 'tags' in it:
+            if 'tags' not in it:
                 it['tags'] = []
             items.append(it)
 
     if genchar.bond2 and 'items' in genchar.bond2:
         for it in genchar.bond2['items']:
-            if not 'tags' in it:
+            if 'tags' not in it:
                 it['tags'] = []
             items.append(it)
 
     filtered = []
     check = {}
     for it in items:
-        if not it['name'] in check:
+        if it['name'] not in check:
             check[it['name']] = True
             it['title'] = item_text(it)
             filtered.append(it)
@@ -374,7 +372,7 @@ class DummyCharacter:
 def find_background_table_option(background, tablename, option):
     if tablename in background and 'options' in background[tablename]:
         for it in background[tablename]['options']:
-            if not 'description' in it:
+            if 'description' not in it:
                 continue
             if it['description'] == option:
                 return it
@@ -420,7 +418,7 @@ def random_name(background):
 
 
 def random_table_option(background, name):
-    if not background or not name in background:
+    if not background or name not in background:
         return None
     return roll_list(background[name]['options'])
 
@@ -428,7 +426,7 @@ def random_table_option(background, name):
 # ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
 def random_trait(name):
     traits = load_traits()
-    if not name in traits:
+    if name not in traits:
         return None
     return roll_list(traits[name])
 

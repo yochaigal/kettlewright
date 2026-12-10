@@ -1,9 +1,9 @@
+from flask import request, url_for
+from werkzeug.exceptions import HTTPException
+import json
 from kettlewright import system
 from flask import Blueprint, abort, current_app, jsonify
-from flask_login import current_user
 from app.models import User, Character, Party
-import os
-import sys
 from flask_babel import _
 
 api = Blueprint('api', __name__)
@@ -58,9 +58,6 @@ def get_character(username, url_name):
 # --- Public API v1 (#137) -------------------------------------------------
 # Read-only access to the public Tools. No login: nothing here reads or
 # changes user data. Documented in docs/api.md.
-from flask import request, url_for
-from werkzeug.exceptions import HTTPException
-import json
 
 
 @api.errorhandler(HTTPException)

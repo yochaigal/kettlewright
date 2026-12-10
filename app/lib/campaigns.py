@@ -9,7 +9,6 @@ from app.models import (
     db,
     Campaign,
     ContentEntry,
-    ContentLink,
     Party,
     PartyPresentation,
     PointcrawlMap,

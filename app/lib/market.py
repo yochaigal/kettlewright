@@ -1,5 +1,3 @@
-import json
-from app.models import db, Character
 from app.lib.data import load_market
 from app.lib.translations import translate_term
 
@@ -19,7 +17,7 @@ class Market:
     def get_market_items(self):
         items = []
         for it in self.market:
-            if len(self.categories) > 0 and not it["category"] in self.categories:
+            if len(self.categories) > 0 and it["category"] not in self.categories:
                 continue
             if self.filter != "" and it["name"].find(self.filter) == -1:
                 continue

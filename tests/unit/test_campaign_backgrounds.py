@@ -442,7 +442,7 @@ def test_a_new_character_takes_its_party_s_join_code_first(warden):
         box = box[box.index('create-party-box') : box.index('</form>', box.index('create-party-box'))]
         assert f'action="{path}"' in box and 'name="party"' in box and 'method="get"' in box
         assert 'enter your party’s join code first' in box and 'No party has this join code' not in box
-        assert f'Creating a character for Lamplighters' in client.get(f'{path}?party=coast-code').get_data(as_text=True)
+        assert 'Creating a character for Lamplighters' in client.get(f'{path}?party=coast-code').get_data(as_text=True)
         assert 'No party has this join code' in client.get(f'{path}?party=nope').get_data(as_text=True)
     party_page = client.get('/users/warden/parties/lamplighters/').get_data(as_text=True)
     assert 'invite-link-button' not in party_page

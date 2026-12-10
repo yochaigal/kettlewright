@@ -4,7 +4,6 @@ import uuid
 from app.lib.data import safeint
 from app.models import db, Party, Character, Companion
 from kettlewright import system
-from app.lib.data import sdv
 from flask_babel import _
 from app.lib.translations import translate_term
 from flask import abort
@@ -357,7 +356,6 @@ class Inventory:
             for tag in item["tags"]:
                 # extract dice info
                 dice_match = re.findall(r'^d(\d+)(?:\s*\+\s*d(\d+))?$', tag)
-                dices = []
                 if self.itemsWithRolls:
                     for x in dice_match:
                         for y in x:
@@ -479,8 +477,6 @@ class Inventory:
     def add_fatigue(self, container_id):
         if not system().fatigue:  # A game system without Fatigue (kettlewright).
             return
-        idx = 0
-        cont_items = self.get_items_for_container(container_id, False)
         cnt = self.get_container(container_id)
         if cnt == None:
             return
@@ -508,7 +504,7 @@ class Inventory:
         result = []
         items = json.loads(self.character.items)
         for it in items:
-            if not "carrying" in it or int(it["carrying"]) != int(container_id):
+            if "carrying" not in it or int(it["carrying"]) != int(container_id):
                 result.append(it)
         return result
 
@@ -790,7 +786,7 @@ class Inventory:
         if item == None:
             return None
         self.require_regular_container(item['location'])
-        if not prop in item:
+        if prop not in item:
             print("cannot find", prop, "in item", item["name"])
             return
         val = item[prop]
@@ -868,7 +864,7 @@ class Inventory:
         result = []
         for it in items:
             k = str(it["id"]) + "~" + it["name"]
-            if not k in keys:
+            if k not in keys:
                 result.append(it)
         party.items = json.dumps(result)
         db.session.commit()
@@ -901,7 +897,7 @@ class Inventory:
                 result = []
                 for it in items:
                     k = str(it["id"]) + "~" + it["name"]
-                    if not k in keys:
+                    if k not in keys:
                         result.append(it)
                 character.items = json.dumps(result)
                 db.session.commit()

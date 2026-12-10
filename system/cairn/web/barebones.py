@@ -8,12 +8,10 @@ package (Fighter, Thief, Magic-User, Cleric) can replace all of the rolled gear.
 
 from kettlewright import system
 import json
-import os
 import random
 import uuid
 from functools import lru_cache
 
-from app.lib.paths import app_static_path
 
 GEAR_BACKGROUND = 'background'
 

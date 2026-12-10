@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-from app.models import db
+from app.models import db  # noqa: E402 (the environment above comes first)
 
 
 def _build_app():

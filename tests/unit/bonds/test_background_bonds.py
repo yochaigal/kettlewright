@@ -77,11 +77,9 @@ class TestBackgroundBondRules:
         bonds = load_bonds()
 
         # Simulate selecting the same bond twice
-        selected_bonds = [bonds[0]["description"], bonds[0]["description"]]
 
         # After implementing duplicate prevention, this should result in different bonds
         # For now, we'll test that we have the data structure to support this
-        unique_bonds = list(set(selected_bonds))
 
         # This currently will pass with duplicates, but after implementation should prevent them
         assert len(bonds) >= 2, "Must have enough bonds to avoid duplicates"

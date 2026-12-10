@@ -60,7 +60,7 @@ def validate_local_image(url):
 
 
 def externalize_images(body, owner_id, candidates):
-    from app.lib.rich_content import RICH_PREFIX, optimize_image
+    from app.lib.rich_content import optimize_image
 
     if not body:
         return body

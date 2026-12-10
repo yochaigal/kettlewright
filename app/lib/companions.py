@@ -1,6 +1,5 @@
 import json
 import uuid
-from pathlib import Path
 from random import randint, choice
 from flask_babel import _
 from flask_login import current_user

@@ -3,12 +3,10 @@
 from kettlewright import system
 import json
 import re
-from pathlib import Path
 from functools import lru_cache
 
 from app.models import Companion, Character, db
 
-from kettlewright import system
 
 # The art a party's new monsters get: Kettlewright's tokens, or Oozejar's Illustrated Bestiary
 # (from the Cairn collection for Atlas VTT, CC BY-SA 4.0), which has one token for each bestiary monster.

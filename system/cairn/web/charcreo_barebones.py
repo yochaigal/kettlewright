@@ -6,7 +6,6 @@
 
 from kettlewright import system
 import json
-import urllib.parse
 
 import bleach
 from flask import Blueprint, render_template, request, make_response, url_for, abort

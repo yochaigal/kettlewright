@@ -9,7 +9,7 @@ from flask import abort, url_for
 from flask_login import current_user
 from slugify import slugify
 
-from app.models import db, Campaign, ContentEntry, Module, Party, Star
+from app.models import db, ContentEntry, Module, Party, Star
 
 KINDS = ('party', 'module', 'article', 'map', 'background')
 

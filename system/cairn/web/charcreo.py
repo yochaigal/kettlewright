@@ -1,9 +1,9 @@
 # Character creation blueprint
 
 from kettlewright import system
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session, make_response, Response
+from flask import Blueprint, render_template, url_for, request, make_response
 from flask_login import current_user
-from app.models import db, User, Character, Party
+from app.models import db, Character
 import bleach
 from app.forms import CharacterForm
 from app.lib.data import load_backgrounds, load_bonds, load_images, load_omens, load_traits, sdv
@@ -25,13 +25,11 @@ from system.cairn.web.char_utils import (
     translate_paragraphs,
 )
 from app.lib.url_names import create_unique_url_name
-from unidecode import unidecode
 from flask_babel import _
 from flask_babel import lazy_gettext as _l
 from app.lib.dice_feedback import queue_dice
 import urllib.parse
 import json
-from flask_login import login_required, current_user
 
 
 character_create = Blueprint('character_create', __name__)
@@ -250,7 +248,7 @@ def update_items(custom_fields):
         if custom_fields.get(cat):
             bitems = json.loads(custom_fields[cat])
             for it in bitems:
-                if not "tags" in it:
+                if "tags" not in it:
                     it['tags'] = []
                 custom_fields['inventory'].create_item(
                     sdv(it, 'name'),

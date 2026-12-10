@@ -2040,7 +2040,7 @@ def test_party_notes_live_only_on_their_party(setup):
             == ('Ferryman', 'He lies')
         )
     assert client.get(f'/party/2/notes/{note_id}/edit').status_code == 404  # Only through its own party.
-    assert client.post(f'/party/3/notes', data={'title': 'x'}).status_code == 403  # Someone else's party.
+    assert client.post('/party/3/notes', data={'title': 'x'}).status_code == 403  # Someone else's party.
 
     assert client.post(f'/party/1/notes/{note_id}/delete').location == '/party/1/wiki/'
     with app.app_context():

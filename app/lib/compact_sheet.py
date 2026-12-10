@@ -9,7 +9,7 @@ from kettlewright import system
 import json
 
 from app.lib.discord_character import act
-from app.lib.inventory import FATIGUE_NAME, Inventory
+from app.lib.inventory import Inventory
 
 ACTIONS = ('stat', 'condition', 'fatigue', 'use', 'remove')
 FIELDS = ('stat', 'value', 'condition', 'active', 'amount', 'item', 'resource')

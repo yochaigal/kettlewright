@@ -5,8 +5,6 @@ tables, so a roll has the same {title, category, fields} shape in both places.
 Realm, Dungeon, Forest and the other worldbuilding generators stay in the browser.
 """
 
-import json
-import os
 import random
 
 from kettlewright import system

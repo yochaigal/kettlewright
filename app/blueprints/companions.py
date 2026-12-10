@@ -879,13 +879,13 @@ def import_sheet(kind):
         try:
             data = json.loads(raw)
         except (ValueError, UnicodeError, RecursionError):
-            raise ValueError(N_('Choose a valid JSON file.'))
+            raise ValueError(N_('Choose a valid JSON file.')) from None
         try:
             c = import_companion(data, kind)
         except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
             raise ValueError(
                 N_('The JSON file does not contain a valid %(kind)s export with valid stats, inventory and pets.')
-            )
+            ) from None
     except ValueError as problem:
         error = _(str(problem), kind=_('pet') if kind == 'pet' else _('hireling'))
     else:

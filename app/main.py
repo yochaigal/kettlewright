@@ -1,3 +1,4 @@
+from kettlewright import system as _system
 from flask import (
     current_app,
     Blueprint,
@@ -16,39 +17,27 @@ from flask_wtf import FlaskForm
 from .models import User, Character, Party
 from .models.character import EDITIONS, EDITION_SECOND
 from . import db
-from .forms import CharacterForm, CharacterEditForm, CharacterJSONForm, PartyForm, PartyEditForm
+from .forms import CharacterJSONForm
 from app.lib.data import (
     sanitize_data,
     sanitize_json_content,
     load_version,
     load_backgrounds,
-    load_traits,
-    load_bonds,
-    load_omens,
 )
 from app.lib.inventory import Inventory
 from app.lib.paths import character_portrait_link
 import sys
 import json
-from urllib.parse import quote
-import re
-from slugify import slugify
-import os
-import bleach
 from flask_htmx import HTMX
 from flask_babel import _
-from app.lib.translations import translate_events_data, translate_term
+from app.lib.translations import translate_events_data
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 import datetime
-import urllib.parse
 
 
 main = Blueprint('main', __name__)
 htmx = HTMX(main)
-
-
-from kettlewright import system as _system
 
 
 @main.route('/')
@@ -74,7 +63,7 @@ def profile():
 @main.route('/users/<username>')
 @login_required
 def user(username):
-    user = User.query.filter_by(username=username).first_or_404()
+    User.query.filter_by(username=username).first_or_404()
     if username == current_user.username:
         return render_template('main/profile.html', username=current_user.username)
     else:
@@ -195,7 +184,6 @@ def import_system_stats(character, form):
 def new_from_json():
 
     form = CharacterJSONForm()
-    user = current_user.username
     if current_user.is_authenticated:
         if form.validate_on_submit():
             from app.lib.character_json import normalize_inventory

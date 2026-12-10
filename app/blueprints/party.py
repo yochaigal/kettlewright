@@ -5,9 +5,7 @@ from flask import (
     url_for,
     request,
     flash,
-    session,
     make_response,
-    Response,
     abort,
     current_app,
 )
@@ -1144,11 +1142,9 @@ def party_inventory_container_edit_save(party_id, container_id):
     if data["mode"] == "edit":
         inventory.update_container(container_id, data["name"], slots, data["carried_by"], data["load"])
         inventory.select(int(container_id))
-        container = inventory.get_container(container_id)
     else:
         id = inventory.add_container(data["name"], slots, data["carried_by"], data["load"])
         inventory.select(id)
-        container = inventory.get_container(id)
     inventory.decorate()
     return render_template('partial/partyedit/inventory.html', party=party, inventory=inventory)
 
@@ -1336,7 +1332,7 @@ def party_inventory_item_transfer_accept(party_id, container_id, item_id):
     data = request.form
     inventory = Inventory(party)
     if data['member'] and data['member'] != "":
-        item = inventory.move_item_to_user(item_id, int(data['member']))
+        inventory.move_item_to_user(item_id, int(data['member']))
         inventory.select(int(container_id))
     inventory.setItemsWithRolls(False)
     inventory.decorate()
@@ -1361,7 +1357,7 @@ def name_list(names, shown=4):
 
 def wilderness_summary(action, participants, form, target, characters):
     """Apply one wilderness action and describe it for everyone in roll history (#305, #306)."""
-    from app.lib.wilderness import supply, make_camp, travel
+    from app.lib.wilderness import supply, make_camp
 
     who = name_list([c.name for c in participants])
     if action == 'supply':
@@ -1461,7 +1457,7 @@ def map_travel_summary(target, destination, form, who):
     """One watch of travel on one of the party's maps (#604). destination is 'map id' (its marked destination) or
     'map id:place': a hex ('c,r') of a hex map, with the hexcrawl rules, or a point (its id) of another map, with the
     Player's Guide rules."""
-    from app.lib import hexes, journeys
+    from app.lib import journeys
     from app.lib.calendar import watch
     from app.lib.campaigns import map_projection
     from app.models import PointcrawlMap, PartyPresentation

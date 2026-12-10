@@ -1,14 +1,12 @@
 # Multipurpose generator blueprint
 
-from flask import Blueprint, render_template, url_for, request, flash, session, make_response, Response, abort, redirect
+from flask import Blueprint, render_template, url_for, request, make_response, abort, redirect
 from flask_login import login_required, current_user
-from app.models import db, User, Character, Party
+from app.models import db, Character, Party
 import json
 from app.lib.inventory import Inventory
 from system.cairn.web.char_utils import generate_character
-from app.lib.data import sanitize_data
-from unidecode import unidecode
-from flask_babel import lazy_gettext as _l, _
+from flask_babel import _
 
 
 generator = Blueprint('generator', __name__)
@@ -136,7 +134,7 @@ def character_clear():
 @generator.route('/gen/character/print', methods=['POST'])
 def character_print():
     data = request.form
-    if not data or not "json_data" in data or data['json_data'] == None or data['json_data'] == '':
+    if not data or "json_data" not in data or data['json_data'] == None or data['json_data'] == '':
         print('No character data', data)
         return make_response('')
     character = parse_character(json.loads(data['json_data']))

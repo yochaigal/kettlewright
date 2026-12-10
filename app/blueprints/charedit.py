@@ -8,9 +8,7 @@ from flask import (
     url_for,
     request,
     flash,
-    session,
     make_response,
-    Response,
     abort,
     send_from_directory,
 )
@@ -36,7 +34,6 @@ from app.models import PartyRoll
 from app.lib.companions import save_item_to_companion, finish_companion_transfers, can_transfer_from
 from unidecode import unidecode
 from flask_babel import _
-from flask_babel import lazy_gettext as _l
 
 
 character_edit = Blueprint('character_edit', __name__)
@@ -296,8 +293,7 @@ def charedit_save(username, url_name):
     character.apply_thresholds()  # The system's conditions the new stats reach (kettlewright).
     for field in fields_to_update:
         setattr(character, field, sanitize_data(getattr(form, field).data))
-    err = None
-    party_code = getattr(form, 'party_code').data
+    party_code = form.party_code.data
     if party_code is None:
         pass  # The page no longer sends a join code (the party has its own section): keep the party as it is.
     elif party_code != "":
@@ -307,7 +303,6 @@ def charedit_save(username, url_name):
             add_character_to_party(character)
             character.party_code = party_code
         else:
-            party_url = None
             flash("Invalid party code: " + party_code)
     else:
         character.party_code = ""
@@ -413,7 +408,6 @@ def charedit_inplace_portrait(username, url_name):
 @character_edit.route('/charedit/inplace-portrait/<username>/<url_name>/cancel', methods=['GET'])
 def charedit_inplace_portrait_cancel(username, url_name):
     user, character = get_char_data(username, url_name)
-    portrait_src = character_portrait_link(character)
     response = make_response("Redirecting")
     response.headers["HX-Redirect"] = sheet_url(username, url_name)
     if request.values.get('sheet_context') == 'inline':
@@ -490,12 +484,12 @@ def charedit_inplace_portrait_save(username, url_name):
         if not is_url_image(custom_url):
             print("Bad image url!!!", custom_url)
         else:
-            setattr(character, "image_url", custom_url)
-            setattr(character, "custom_image", True)
+            character.image_url = custom_url
+            character.custom_image = True
             db.session.commit()
     elif selected_portrait != "" and selected_portrait != None:
-        setattr(character, "image_url", selected_portrait)
-        setattr(character, "custom_image", False)
+        character.image_url = selected_portrait
+        character.custom_image = False
         db.session.commit()
     delete_unreferenced_portrait(previous_portrait)
     response = make_response("Redirecting")
@@ -971,11 +965,9 @@ def charedit_inplace_inventory_container_edit_save(username, url_name, container
     if data["mode"] == "edit":
         inventory.update_container(container_id, data["name"], data["slots"], data["carried_by"], data["load"])
         inventory.select(int(container_id))
-        container = inventory.get_container(container_id)
     else:
         id = inventory.add_container(data["name"], data["slots"], data["carried_by"], data["load"])
         inventory.select(id)
-        container = inventory.get_container(id)
     inventory.decorate()
     return render_template(
         'partial/charedit/inventory.html',
