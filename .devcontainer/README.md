@@ -148,7 +148,7 @@ Press **F5** or go to **Run and Debug** (Ctrl+Shift+D) and select one of these c
 flask run --debug --no-debugger --host=0.0.0.0 --port=8000
 
 # Or with gunicorn (production-like, stop Flask first)
-USE_FLASK=False FLASK_DEBUG=0 gunicorn -k eventlet -w 1 -b 0.0.0.0:8000 app:application
+USE_FLASK=False FLASK_DEBUG=0 gunicorn -k gevent --preload -w 1 -b 0.0.0.0:8000 --timeout 120 wsgi:application
 ```
 
 ### Running Tests
