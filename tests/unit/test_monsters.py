@@ -840,7 +840,7 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     """#532: the whiteboard's quick rolls for a player's character: each item with a damage die in its main inventory;
     while Panicked, each rolls the weak die (a d4), as on the sheet."""
     import json
-    from app.blueprints.party import character_weapons
+    from app.blueprints.party.board import character_weapons
     from app.models import Character
 
     items = [

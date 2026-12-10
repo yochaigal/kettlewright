@@ -116,7 +116,7 @@ def token():
 @login_required
 def board(party_id):
     """The whiteboard page inside Discord, opened with a ticket (app.lib.activity.load_request_user)."""
-    from app.blueprints.party import shared_map_page
+    from app.blueprints.party.board import shared_map_page
 
     claims = g.get('activity')
     if not claims or claims['p'] != party_id:

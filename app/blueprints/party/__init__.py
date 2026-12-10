@@ -1,0 +1,9 @@
+"""The party pages: the party itself, its shared storage, its procedures and calendar, and the shared whiteboard.
+
+One blueprint (endpoints stay party.*), its routes split by area. Importing a module registers its routes.
+"""
+
+from . import board, page, storage, procedures  # noqa: F401
+from .common import party
+
+__all__ = ['party']
