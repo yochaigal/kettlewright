@@ -3,6 +3,7 @@ import {renderArticleMarkdown, articleURL} from './article-links.js';
 export const RICH_PREFIX = '<!--kw-rich-text:1-->';
 export const MAX_CONTENT = 5*1024*1024;
 export function remoteImageURL(value) {
+  // eslint-disable-next-line no-control-regex -- control characters make a URL invalid
   if (typeof value !== 'string' || /[\s\x00-\x1f\x7f\\]/.test(value) || !/^https?:\/\//.test(value)) return false;
   try {const url=new URL(value); return !!url.hostname && !url.username && !url.password;} catch {return false;}
 }
@@ -13,6 +14,7 @@ const tags = new Set(['P','BR','STRONG','B','EM','I','U','S','H2','H3','BLOCKQUO
 export function richContentHTML(value = '', references = {}) {
   const output = document.createElement('div');
   const template = document.createElement('template');
+  // eslint-disable-next-line no-unsanitized/property -- an inert <template>: its nodes are copied through the allowlist below
   template.innerHTML = value.startsWith(RICH_PREFIX) ? value.slice(RICH_PREFIX.length) : renderArticleMarkdown(value, references || {});
   function copy(source, target) {
     for (const node of source.childNodes) {

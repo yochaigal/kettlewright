@@ -101,6 +101,7 @@ export function initToolsCharacters(labels, results, notify) {
       return;
     }
     const holder = document.createElement('div');
+    // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
     holder.innerHTML = html;
     const value = id => holder.querySelector(`#${id}`)?.value || '';
     const raw = value('json_data'), snapshot = value('pcgen-snapshot'), name = value('character_name');

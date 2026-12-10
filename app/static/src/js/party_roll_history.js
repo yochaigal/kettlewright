@@ -31,6 +31,7 @@ export async function refreshRollHistory(partyId = null) {
       }
       const html = await response.text();
       if (!panel.isConnected) return;
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       panel.querySelector('.party-roll-entries').innerHTML = html;
       localizeTimes(panel);
       error.hidden = true;

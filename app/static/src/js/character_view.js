@@ -53,7 +53,7 @@ const rollDiceCallback = async (sides, item = "") => {
     // Dice come as [6, 8], [4] or, from the impaired icon, "4".
     const dice = [].concat(sides).map(Number).map((side) => `d${side}`).join("+");
     const result = await requestRoll(dice, item);
-    const shown = await dice3d.show(result);
+    await dice3d.show(result);
     const sheet = document.getElementById("character-roll");
     if (item && sheet) {
       const rolled = `${result.values.join(", ")} (${dice})`;

@@ -1,6 +1,5 @@
 // This module manages the inventory data
 
-import inventoryUI from "./inventoryUI.js";
 import utils from "./utils.js";
 import {defaultContainers, fatigueItem, slotsUsed} from "#kettlewright";
 

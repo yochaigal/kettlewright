@@ -171,7 +171,7 @@ export function graphFromResult(result, random = Math.random, tables = null, opt
   if(tables && result.mapKind==='forest' && options.generateChildren !== false
     && random()*100<Number(options.dungeonChance ?? 25)) children.push(generateSettingArticle(tables,'dungeon',random,options));
   prepareArticleDraft({body:'',children});
-  const links=children.map(child=>`- [${child.title.replace(/[\\`*\[\]<>_]/g,'\\$&')}](kw-generated/${child.draft_key})`).join('\n');
+  const links=children.map(child=>`- [${child.title.replace(/[\\`*[\]<>_]/g,'\\$&')}](kw-generated/${child.draft_key})`).join('\n');
   return {title:result.title, body:resultText(result)+(links ? `\n\n## Articles\n\n${links}` : ''), kind:result.mapKind, nodes, edges, children};
 }
 

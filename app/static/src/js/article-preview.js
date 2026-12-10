@@ -39,6 +39,7 @@ updatePreviewControls();
 document.addEventListener('click', event => {
   if (event.target.closest('[data-preview-toggle]')) setPreviewsEnabled(!previewsEnabled);
 });
+// Icons are constant markup, never user text.
 const icon = paths => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
 function close(panel) {
   panel?.resizeObserver?.disconnect();
@@ -84,10 +85,13 @@ async function show(link, url) {
   const title = bar.querySelector('.article-preview-title');
   title.textContent = link.textContent.trim();
   const drag = bar.querySelector('[data-drag]');
+  // eslint-disable-next-line no-unsanitized/property -- constant SVG
   drag.innerHTML = icon('<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>');
   const pin = bar.querySelector('[data-pin]');
+  // eslint-disable-next-line no-unsanitized/property -- constant SVG
   pin.innerHTML = icon('<path d="M8 3h8l-1 7 3 3v2H6v-2l3-3-1-7ZM12 15v6"/>');
   const dismiss = bar.querySelector('[data-close]');
+  // eslint-disable-next-line no-unsanitized/property -- constant SVG
   dismiss.innerHTML = icon('<path d="m6 6 12 12M18 6 6 18"/>');
   for (const [button, label] of [[drag, labels.move], [pin, labels.pin], [dismiss, labels.close]]) {
     button.setAttribute('aria-label', label);
@@ -154,6 +158,7 @@ async function show(link, url) {
   try {
     const response = await fetch(url, {signal: panel.controller.signal, headers: {'Accept':'text/html'}});
     if (!response.ok || response.redirected) throw new Error('Unavailable');
+    // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
     content.innerHTML = await response.text(); // Server renders sanitized rich content and escaped metadata.
     const heading = content.firstElementChild;
     if (heading?.tagName === 'H2') {

@@ -90,6 +90,7 @@ function colourset() {
 function loadBox() {
   boxLoad ??= (async () => {
     getStage();
+    // eslint-disable-next-line no-unsanitized/method -- LIBRARY is a constant path to the vendored module
     const {default: DiceBox} = await import(LIBRARY);
     const box = new DiceBox('#dice3d-stage', {
       // Dice size follows the screen so a pair still fits on a phone.

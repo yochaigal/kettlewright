@@ -188,9 +188,9 @@ const inventoryUI = {
             break;
           case "uses":
           case "charges":
-            const tagName =
-              tag === "uses" ? (uses === 1 ? "1 use" : `${uses} uses`) : `${charges}/${max_charges} charges`;
-            element = document.createTextNode(tagName);
+            element = document.createTextNode(
+              tag === "uses" ? (uses === 1 ? "1 use" : `${uses} uses`) : `${charges}/${max_charges} charges`
+            );
 
             if (this.mode === "edit") {
               const decrementIcon = createElement("span", {
@@ -344,7 +344,7 @@ const inventoryUI = {
     const hpInput = document.getElementById("hp-input");
     const hpInputMax = document.getElementById("hp-max-input");
     if (window.overburdened) {
-      if (overburdened == 'True') {
+      if (window.overburdened == 'True') {
         hpInput.classList.add("red-text");
         hpInput.value = 0;
         hpInputMax.classList.add("red-text");
@@ -415,7 +415,7 @@ const inventoryUI = {
           ...(container.id === activeContainerID ? ["inventory-container-title-selected"] : []),
           ...(slots >= container.slots ? ["red-text"] : []),
         ],
-        html: `${containerLinkText} ${slotsText}`,
+        content: `${containerLinkText} ${slotsText}`,
         events: {
           click: () => {
             this.setActiveContainer(container.id);
@@ -487,13 +487,13 @@ const inventoryUI = {
                 return createElement("i", { content: tag });
               case "uses":
               case "charges":
-                const tagName =
+                return document.createTextNode(
                   tag === "uses"
                     ? item.uses === 1
                       ? "1 use"
                       : `${item.uses} uses`
-                    : `${item.charges}/${item.max_charges} charges`;
-                return document.createTextNode(tagName);
+                    : `${item.charges}/${item.max_charges} charges`
+                );
               default:
                 return document.createTextNode(tag);
             }

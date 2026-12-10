@@ -106,7 +106,10 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
     const control = document.createElement('button');
     control.type = 'button';
     control.className = className;
-    control.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i> `;
+    const glyph = document.createElement('i');
+    glyph.className = `fa-solid ${icon}`;
+    glyph.setAttribute('aria-hidden', 'true');
+    control.append(glyph, ' ');
     control.append(text);
     return control;
   }

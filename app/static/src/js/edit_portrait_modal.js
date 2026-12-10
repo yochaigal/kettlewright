@@ -147,10 +147,6 @@ const portraitModal = {
     });
   },
 
-  getUserSelected() {
-    return this.userSelected;
-  },
-
   rollPortrait() {
     const portraitThumbnails = document.querySelectorAll(".edit-portrait-modal-thumbnail");
     const randomIndex = Math.floor(Math.random() * portraitThumbnails.length);

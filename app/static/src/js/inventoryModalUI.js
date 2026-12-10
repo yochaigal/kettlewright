@@ -168,7 +168,6 @@ const inventoryModalUI = {
       const transferButton = document.getElementById("add-edit-item-modal-transfer");
       const transferButtonIcon = transferButton.querySelector("i");
       transferButton.innerHTML = "";
-      let transferButtonText = document.createTextNode(" Character");
       transferButton.appendChild(transferButtonIcon);
       // transferButton.appendChild(transferButtonText);
     }

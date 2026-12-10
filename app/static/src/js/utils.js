@@ -16,6 +16,7 @@ export const createElement = (type, options = {}) => {
     element.textContent = options.content;
   }
   if (options.html) {
+    // eslint-disable-next-line no-unsanitized/property -- callers pass sanitized HTML; use `content` for text
     element.innerHTML = options.html;
   }
   if (options.id) {
@@ -95,6 +96,7 @@ export const getNextUniqueId = (arr) => {
 export const sanitizeStringForJSON = (str) => {
   if (str !== undefined) {
     let sanitized = str.replace(/["`()]/g, "'");
+    // eslint-disable-next-line no-control-regex -- stripping control characters is the point
     sanitized = sanitized.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, "");
     return sanitized;
   } else {

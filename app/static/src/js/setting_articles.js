@@ -38,7 +38,7 @@ export function prepareArticleDraft(draft, key='root', level=2) {
   const sections=(draft.children || []).map((child,index)=>{
     prepareArticleDraft(child,`${key}/${index}`,level+1);
     const title=(child.is_heart?'Heart · ':'')+child.title;
-    const label=title.replace(/[\\`*\[\]<>_]/g,'\\$&');
+    const label=title.replace(/[\\`*[\]<>_]/g,'\\$&');
     return `${'#'.repeat(Math.min(level,6))} [${label}](kw-generated/${child.draft_key})\n\n${child.body}`;
   });
   draft.body=[draft.body,...sections].filter(Boolean).join('\n\n');

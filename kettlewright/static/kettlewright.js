@@ -253,7 +253,7 @@ export const statBounds = rule('statBounds', (key, maximum = null) => {
 export const testTarget = rule('testTarget', (key, overloaded = false, target = null) => {
   const {save, inventory} = gameSystem();
   if (save.target == null) return null;
-  const penalty = overloaded ? ((inventory.overload_penalty || []).find(([stat]) => stat === key) || [, 0])[1] : 0;
+  const penalty = overloaded ? ((inventory.overload_penalty || []).find(([stat]) => stat === key) || [null, 0])[1] : 0;
   return (target ?? save.target) + penalty;
 }, 3);
 
@@ -298,5 +298,6 @@ export const attackDie = rule('attackDie', (conditions) => {
 // A system's own rules, loaded before any module that imports this one runs.
 const script = gameSystem().script;
 if (script) {
+  // eslint-disable-next-line no-unsanitized/method -- the script path comes from the server's game system definition
   try {await import(script);} catch (error) {console.error('Could not load the game system\'s rules', error);}
 }

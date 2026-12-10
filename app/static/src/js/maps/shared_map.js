@@ -42,7 +42,7 @@ let fogQueue = [], fogSaving = false, fogBlocked = false, fogTimer, fogFailed = 
 let playerPreview = false, theme = 'light', connected = false, lastTool;
 let socketUpdates = [];
 let waitingForImages = false, refusedBecause = '', csrfRenewals = 0;
-try {theme = localStorage.getItem('darkMode') === 'true' ? 'dark' : 'light';} catch (_) {}
+try {theme = localStorage.getItem('darkMode') === 'true' ? 'dark' : 'light';} catch (_) {/* storage blocked */}
 document.body.classList.toggle('dark-mode', theme === 'dark');
 const layer = createFogLayer({editor, getApi: () => api, warden: config.warden, onOperation: queueFog});
 // The Dungeon brush (#439) draws ordinary shapes, so saving and sync need nothing new. Players use it too while the
@@ -156,7 +156,7 @@ function renderEditor() {
 function setTheme(value, persist = true) {
   if (!['light', 'dark'].includes(value) || value === theme) return;
   theme = value; document.body.classList.toggle('dark-mode', theme === 'dark');
-  if (persist) {try {localStorage.setItem('darkMode', String(theme === 'dark'));} catch (_) {}}
+  if (persist) {try {localStorage.setItem('darkMode', String(theme === 'dark'));} catch (_) {/* storage blocked */}}
   if (api && api.getAppState().theme !== value) api.updateScene({appState: {theme: value}, captureUpdate: CaptureUpdateAction.NEVER});
 }
 

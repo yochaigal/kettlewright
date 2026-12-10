@@ -16,19 +16,6 @@ document.addEventListener("change", (event) => {
   if (event.target.name === "kw-theme") setDarkMode(event.target.value === "dark");
 });
 
-const applyDarkMode = () => {
-  if (window.location.href.endsWith("/print/")) {
-    document.body.classList.remove("dark-mode");
-    return;
-  }
-
-  if (localStorage.getItem("darkMode") === "true") {
-    document.body.classList.add("dark-mode");
-  } else {
-    document.body.classList.remove("dark-mode");
-  }
-};
-
 // Every modal closes the same way: its × (top right), Escape, or its backdrop. A native <dialog> closes itself;
 // a modal HTMX loads into #modal-anchor (inventory, Marketplace, Drop) or #dialog-anchor (creation) closes
 // through its own Cancel (which reloads what is around it), else it is cleared.

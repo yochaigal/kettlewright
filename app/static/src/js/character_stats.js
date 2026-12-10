@@ -30,6 +30,7 @@ export async function refreshCharacterStats(partyId = null) {
       const response = await fetch(panel.dataset.statsUrl, { cache: 'no-store' });
       if (!response.ok || response.redirected) throw new Error('Stats refresh failed');
       const template = document.createElement('template');
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       template.innerHTML = await response.text();
       if (!panel.isConnected) return;
       // A snapshot requested before a write must never overwrite its result.

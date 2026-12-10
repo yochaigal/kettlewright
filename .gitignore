@@ -25,3 +25,4 @@ app/static/.webassets-manifest
 
 # uv
 .venv/
+node_modules/

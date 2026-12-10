@@ -12,7 +12,10 @@ export function resultActions(actions) {
     const control = document.createElement('button');
     control.type = 'button';
     control.className = className;
-    control.innerHTML = `<i class="${icon}" aria-hidden="true"></i> `;
+    const glyph = document.createElement('i');
+    glyph.className = icon;
+    glyph.setAttribute('aria-hidden', 'true');
+    control.append(glyph, ' ');
     control.append(label);
     control.addEventListener('click', onClick);
     row.append(control);
@@ -94,6 +97,7 @@ export function initToolsResults(labels, notify) {
       content.className = 'tools-result-content';
       const body = document.createElement('div');
       body.className = 'rich-content';
+      // eslint-disable-next-line no-unsanitized/property -- callers pass richContentHTML output or a sheet the server rendered
       body.innerHTML = html;
       const text = () => card.dataset.copyText;
       const actions = resultActions(standardActions({

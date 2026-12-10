@@ -127,7 +127,7 @@ test('login redirect cannot be treated as a successful roll', async () => {
 
 
 test('monster shortcuts keep actor, save and visibility separate from Warden rolls', async () => {
-  const {context, requests, buttons, publicToggle} = roller();
+  const {context, requests, buttons} = roller();
   const monster = {dataset: {monsterRoll: '7', save: 'strength', rollUrl: '/party/1/shared-map/roll'}};
   await context.document.listeners.click({target: {closest: () => monster}});
   assert.equal(requests[0].url, '/party/1/shared-map/roll');

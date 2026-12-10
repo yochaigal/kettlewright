@@ -47,6 +47,7 @@ export async function refreshPartyMembers(partyId = null) {
         throw new Error('Party refresh failed');
       }
       const template = document.createElement('template');
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       template.innerHTML = await response.text();
       if (!panel.isConnected) return;
       const content = panel.querySelector('#party-members-content');
