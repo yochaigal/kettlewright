@@ -5,6 +5,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kettlewright</title>
+  {# CSRF: csrf.js sends this token with every HTMX request and same-origin fetch that changes something. #}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script src="{{ url_for('static', filename='src/js/csrf.js') }}"></script>
   {# The reader's font (#580, Appearance in the top bar): set before the page is drawn, like dark mode. Classic needs nothing. #}
   <script>try { var kwFont = localStorage.getItem('kw-font'); if (['press', 'book', 'plain', 'readable'].indexOf(kwFont) >= 0) document.documentElement.setAttribute('data-font', kwFont); } catch (e) {}</script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />

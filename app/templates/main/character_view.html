@@ -42,7 +42,7 @@
         {% if is_owner %}
         <button class="edit-mode button" id="delete-character-button" data-character-id="{{ character.id }}"
           data-confirm-title="{{_('Delete character')}}" data-confirm-button="{{_('Delete')}}"
-          hx-get="/delete-character/{{ character.id }}/"
+          hx-post="/delete-character/{{ character.id }}/" hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}'
           hx-confirm="{{_('Are you sure you want to delete')}} {{character.name}}?">
           <i class="fa-solid fa-trash" aria-hidden="true"></i> {{_('Delete')}}
         </button>

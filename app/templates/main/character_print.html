@@ -54,7 +54,7 @@
             /
             {{c.slots}} )</div>
           {% for it in inventory.get_items_for_container(c.id, True) %}
-          <div class="character-print-item">{{it['title'] | safe}}</div>
+          <div class="character-print-item">{{it['title'] | markdown_inline}}</div>
           {% endfor %}
           {% for slot in range([0, (c.slots | int) - inventory.container_slots(c)] | max) %}
           <div class="character-print-item character-print-empty-slot" aria-hidden="true"></div>

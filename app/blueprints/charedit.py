@@ -225,6 +225,8 @@ def charedit_save(username, url_name):
     if character.owner != current_user.id:
         abort(403)
     form = with_system_stats(CharacterEditForm)(obj=character)
+    if not FlaskForm().validate_on_submit():  # The page's CSRF token: another site can't post here.
+        abort(400)
     # The game system (kettlewright, #487): its stats and conditions; set_stat keeps a stat without a
     # column in system_stats.
     stats = stat_fields() + condition_fields()
@@ -273,6 +275,8 @@ def charedit_cancel(username, url_name):
     user, character = get_char_data(username, url_name)
     if not current_user.is_authenticated or character.owner != current_user.id:
         abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
     data = request.form
     from app.lib.ground_items import ground_revision
     ground_changed = ground_revision(data.get('old_containers')) != ground_revision(character.containers)
@@ -434,12 +438,14 @@ def charedit_export(username, url_name):
     return response
     
 # Route: rest
-@character_edit.route('/charedit/rest/<username>/<url_name>', methods=['GET'])
+@character_edit.route('/charedit/rest/<username>/<url_name>', methods=['POST'])
 @login_required
 def charedit_rest(username, url_name):
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
+    if not FlaskForm().validate_on_submit():  # It changes the sheet: a POST with the page's CSRF token.
+        abort(400)
     # The game system's rest (kettlewright): all HP in Cairn; a roll, cleared conditions, restored lists elsewhere.
     change = character.take_rest()
     db.session.commit()

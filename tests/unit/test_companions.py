@@ -884,7 +884,7 @@ def test_import_upload_errors_and_csrf(world):
     page = clients[2].get('/new_from_json/').get_data(as_text=True)
     token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page)[1]
     assert post_companion_import(clients[2], 'pet', data, 'character:1', csrf_token=token).status_code == 302
-    assert clients[2].post('/companions/import/dragon').status_code == 404
+    assert clients[2].post('/companions/import/dragon', data={'csrf_token': token}).status_code == 404
 
 
 @pytest.mark.parametrize('cid,user', [(1, 1), (1, 2), (2, 2)])

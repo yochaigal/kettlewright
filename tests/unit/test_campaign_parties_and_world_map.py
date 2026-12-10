@@ -292,6 +292,7 @@ def test_parties_is_a_section_of_its_own_and_the_old_parties_page_opens_it(setup
     """Parties and Campaigns are each a section of the top bar; the page has no switch and remembers no view."""
     app, client = setup
     assert client.get('/users/user1/parties/').location.endswith('/campaigns/?view=parties')
+    client.get('/campaigns/?view=parties')  # The first page puts the session's CSRF token in the cookie.
     parties = client.get('/campaigns/?view=parties')
     assert 'Set-Cookie' not in parties.headers and 'class="party-overviews"' in parties.text
     assert 'campaigns-view-switch' not in parties.text

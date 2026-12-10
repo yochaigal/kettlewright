@@ -124,7 +124,7 @@ def test_member_snapshot_and_controls(overview):
 
 def test_rest_and_inventory_changes_refresh_overview(overview):
     app, clients, sockets = overview
-    assert clients[2].get('/charedit/rest/user2/hero1').status_code == 200
+    assert clients[2].post('/charedit/rest/user2/hero1').status_code == 200
     assert sockets[1].get_received()[0]['name'] == 'party_members_changed'
     assert b'value="8"' in clients[1].get('/party/1/members').data
     with app.app_context():
@@ -185,9 +185,9 @@ def test_character_snapshot_preserves_effective_hp_and_rest_editor(overview):
     assert snapshot.headers['Cache-Control'] == 'no-store'
     assert b'Available HP: 0' in snapshot.data
     assert b'value="6"' in snapshot.data
-    assert clients[3].get('/charedit/rest/user2/hero1').status_code == 403
-    assert clients[1].get('/charedit/rest/user2/hero1').status_code == 200
-    rest = clients[2].get('/charedit/rest/user2/hero1')
+    assert clients[3].post('/charedit/rest/user2/hero1').status_code == 403
+    assert clients[1].post('/charedit/rest/user2/hero1').status_code == 200
+    rest = clients[2].post('/charedit/rest/user2/hero1')
     assert rest.data.count(b'class="sheet-stat-form"') == 12
     assert b'/charedit/user2/hero1/stats' in rest.data
     assert b'value="8"' in rest.data

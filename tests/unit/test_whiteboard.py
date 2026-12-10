@@ -361,7 +361,8 @@ def test_scene_reads_renew_the_csrf_token_and_expired_tokens_are_named(shared):
     app, clients, _ = shared
     html = clients[1].get(BASE).get_data(as_text=True)
     page_token = json.loads(re.search(r'id="shared-map-config" type="application/json">(.*?)</script>', html, re.S)[1])['csrfToken']
-    app.config['WTF_CSRF_ENABLED'] = True
+    # Tokens now last as long as the session (WTF_CSRF_TIME_LIMIT None); with a limit, the board still renews them.
+    app.config.update(WTF_CSRF_ENABLED=True, WTF_CSRF_TIME_LIMIT=3600)
     try:
         payload = {'version': 0, 'generation': 1, 'drawing': DRAWING}
         later = time.time() + 2 * 3600
@@ -377,8 +378,12 @@ def test_scene_reads_renew_the_csrf_token_and_expired_tokens_are_named(shared):
             assert renewed.status_code == 200
         fog_refused = clients[1].post(f'{BASE}/fog', json={'generation': 1, 'fog_version': 0, 'operation': {}})
         assert fog_refused.status_code == 400 and fog_refused.json['reason'] == 'csrf'
+        app.config['WTF_CSRF_TIME_LIMIT'] = None   # The default: the page's own token still saves hours later.
+        with patch('itsdangerous.timed.time.time', return_value=later):
+            kept = clients[1].post(URL, json={**payload, 'version': 1, 'csrf_token': page_token})
+            assert kept.status_code == 200
     finally:
-        app.config['WTF_CSRF_ENABLED'] = False
+        app.config.update(WTF_CSRF_ENABLED=False, WTF_CSRF_TIME_LIMIT=None)
 
 
 def test_refused_drawings_say_why(shared):

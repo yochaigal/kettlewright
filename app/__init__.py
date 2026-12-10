@@ -1,9 +1,10 @@
 import os
 import logging
-from flask import Flask, request
+from flask_wtf.csrf import CSRFError, CSRFProtect
+from flask import Flask, current_app, request
 from flask_migrate import Migrate
 from app.models import db
-from flask_login import LoginManager
+from flask_login import LoginManager, current_user
 from flask_mail import Mail
 from flask_socketio import SocketIO
 from flask_cors import CORS
@@ -20,6 +21,22 @@ UTC = timezone.utc
 
 migrate = Migrate()
 mail = Mail()
+
+
+class CSRFProtectJSON(CSRFProtect):
+    """Every POST, PUT, PATCH and DELETE needs the session's CSRF token: the form field csrf_token, an X-CSRFToken
+    header (static/src/js/csrf.js adds it to HTMX and fetch), or, as FlaskForm reads it too, csrf_token in a JSON
+    body (the whiteboard's saves). Exempt: requests signed another way (create_app)."""
+
+    def _get_csrf_token(self):
+        token = super()._get_csrf_token()
+        if token is None and request.is_json:
+            data = request.get_json(silent=True)
+            token = data.get(current_app.config['WTF_CSRF_FIELD_NAME']) if isinstance(data, dict) else None
+        return token if isinstance(token, str) else None
+
+
+csrf = CSRFProtectJSON()
 
 
 # Setup basic logging
@@ -101,6 +118,17 @@ def create_app():
     CORS(app, resources={r"/api/v1/*": {"origins": "*"}, r"/*": {"origins": allowed_origins}})
 
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
+    if not app.config['SECRET_KEY']:
+        # Without it Flask can't sign sessions or CSRF tokens: fail at start, not on the first sign-in.
+        raise RuntimeError('Set SECRET_KEY (a long random string) in the environment.')
+    # Cookies: never sent with another site's POST or embedded request, and only over HTTPS when the site is.
+    secure = all(origin.strip().startswith('https://') for origin in allowed_origins)
+    app.config.update(SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=secure, SESSION_COOKIE_HTTPONLY=True,
+                      REMEMBER_COOKIE_SAMESITE='Lax', REMEMBER_COOKIE_SECURE=secure, REMEMBER_COOKIE_HTTPONLY=True)
+    # A token lasts as long as the session it belongs to: a sheet or article left open for hours still saves.
+    # No Referer check over HTTPS: the Discord Activity's requests come through Discord's proxy, and the token
+    # (tied to the signed session) is the check that matters.
+    app.config.update(WTF_CSRF_TIME_LIMIT=None, WTF_CSRF_SSL_STRICT=False)
     for key in ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BOT_TOKEN'):
         app.config['DISCORD_' + key] = os.environ.get('DISCORD_' + key, '')
     app.config['DISCORD_BASE_URL'] = os.environ.get('DISCORD_BASE_URL', base_url.split(',')[0])
@@ -155,6 +183,23 @@ def create_app():
     # The whiteboard inside a Discord Activity has no cookie session; its requests carry a token (#423).
     from app.lib.activity import load_request_user
     login_manager.request_loader(load_request_user)
+
+    @app.before_request
+    def sign_in_the_activity_board():
+        """The Activity's token puts the board's CSRF secret in the session (load_request_user): load the user before
+        CSRFProtect checks the request. Registered before csrf.init_app, so it runs first."""
+        from app.lib.activity import BOARD_ENDPOINTS
+        if request.endpoint in BOARD_ENDPOINTS and request.headers.get('Authorization', '').startswith('Bearer '):
+            current_user._get_current_object()
+
+    csrf.init_app(app)
+
+    @app.errorhandler(CSRFError)
+    def csrf_refused(error):
+        # JSON callers (the whiteboard) get the refusal they act on: renew the token and try again (#399).
+        if request.is_json:
+            return {'reason': 'csrf', 'message': error.description}, 400, {'Cache-Control': 'no-store'}
+        return error.description, 400
 
     # blueprint for auth routes
     from app.blueprints import auth as auth_blueprint
@@ -216,6 +261,13 @@ def create_app():
     # The user guide, from docs/guide/ (#602).
     from .blueprints.guide import guide
     app.register_blueprint(guide)
+
+    # Signed another way, and sent without a session: Discord's interactions (an Ed25519 signature) and the
+    # Activity's sign-in (Discord's OAuth code).
+    from app.blueprints.discord import interactions
+    from app.blueprints.activity import token as activity_token
+    csrf.exempt(interactions)
+    csrf.exempt(activity_token)
 
     from .socket_events import register_socket_events
     register_socket_events(socketio)

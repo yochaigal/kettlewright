@@ -99,7 +99,7 @@
       {% endif %}
       {% endif %}
       {% if can_edit_sheet %}
-      <button class="button smaller-font" hx-get="/charedit/rest/{{username}}/{{url_name}}" hx-swap="innerHTML"
+      <button class="button smaller-font" hx-post="/charedit/rest/{{username}}/{{url_name}}" hx-vals='{{ {"csrf_token": csrf_token()} | tojson }}' hx-swap="innerHTML"
         hx-target="#character-stats-container" hx-confirm="{{_('Do you want to restore all HP?')}}"
         data-confirm-title="{{_('Rest')}}" data-confirm-button="{{_('Yes')}}" data-cancel-button="{{_('No')}}" {% if not game_system.can_recover(game_system.active_conditions(character)) %}disabled{% endif %}>{{_('Rest')}}</button>
       {% endif %}
