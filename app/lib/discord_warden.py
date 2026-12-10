@@ -257,14 +257,14 @@ def _leaf(payload):
 
 
 def party_maps(party):
-    from app.blueprints.campaigns import revealed_maps
+    from app.lib.campaigns import revealed_maps
 
     return revealed_maps(party.id)
 
 
 def travel_places(party):
     """('map id', 'Map: toward its destination') and ('map id:place', 'Map: Place') for the party's maps."""
-    from app.blueprints.party import travel_choices
+    from app.lib.travel import travel_choices
 
     places = []
     for choice in travel_choices(party):
@@ -331,7 +331,7 @@ def notify(party):
 
 
 def party_roll(party, warden, result):
-    from app.blueprints.party import fit_roll
+    from app.lib.party_utils import fit_roll
 
     db.session.add(PartyRoll(party_id=party.id, character_name=warden.username, result=fit_roll(result)))
 
@@ -346,7 +346,7 @@ def procedure(party, warden, path, values):
     import importlib
 
     pages = importlib.import_module('app.blueprints.party')  # The module: app.blueprints.party is its Blueprint.
-    from app.blueprints.party import party_characters
+    from app.lib.party_utils import party_characters
     from app.lib import calendar
     from app.lib.wilderness import dungeon_event, wilderness_event
 

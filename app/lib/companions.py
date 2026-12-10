@@ -456,10 +456,3 @@ def import_destinations(kind):
     return [('character:' + str(c.id), c) for c in characters] + [
         ('hireling:' + str(h.id), h) for h in hirelings.order_by(Companion.name) if can_manage(h)
     ]
-
-
-def render_import_page(form=None, error=None, selected='', kind=None):
-    """The Characters page with its Import dialog open: where an import starts, and where it comes back to on error."""
-    from app.main import render_characters_page
-
-    return render_characters_page(import_open=True, form=form, error=error, selected=selected, kind=kind)

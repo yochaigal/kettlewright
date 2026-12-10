@@ -50,6 +50,7 @@ from app.lib.campaign_import import (
 from app.lib.campaign_backgrounds import BackgroundError
 from app.lib.modules import MODULES, add_module
 from app.lib.campaigns import (
+    revealed_maps,
     CATEGORIES,
     MAP_KINDS,
     PATH_TYPES,
@@ -2416,19 +2417,6 @@ def party_map(party_id, map_id):
 
 
 # ----- Party map: a revealed map with the party's fog and pins -----
-
-
-def revealed_maps(party_id):
-    """The maps a party was shown (published copies of map articles), by title."""
-    rows = (
-        PartyPresentation.query.join(ContentEntry)
-        .filter(PartyPresentation.party_id == party_id, PartyPresentation.published.is_(True))
-        .all()
-    )
-    return sorted(
-        ((row.entry.pointcrawl, row) for row in rows if row.entry.pointcrawl),
-        key=lambda item: (item[1].title.casefold(), item[0].id),
-    )
 
 
 def map_presentation(party, pointcrawl):

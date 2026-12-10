@@ -13,7 +13,7 @@ from app.lib.discord_character import act, option, player_choices, player_comman
 # /warden roll kinds besides dice: the system's Warden rolls (Reaction Roll, Die of Fate in Cairn).
 WARDEN_ROLLS = {roll.key: roll.label for roll in system().warden_rolls}
 from app.models import Character, DiscordAccount, DiscordChannel, DiscordSelection, Party, User, db
-from app.blueprints.party import party_characters
+from app.lib.party_utils import party_characters
 
 
 def command_definition():
@@ -359,7 +359,7 @@ def party_link(party):
 
 def where_text(party):
     """Where the party is on each of its maps (#604), where it's headed, and its day and watch (#607)."""
-    from app.blueprints.party import travel_choices
+    from app.lib.travel import travel_choices
     from app.lib import calendar
 
     lines = [f'**{safe_name(party.name)}**']

@@ -1041,3 +1041,16 @@ def populate_realm_map(canvas, beside=True):
         pairs.add(pair)
         changed = True
     return changed
+
+
+def revealed_maps(party_id):
+    """The maps a party was shown (published copies of map articles), by title."""
+    rows = (
+        PartyPresentation.query.join(ContentEntry)
+        .filter(PartyPresentation.party_id == party_id, PartyPresentation.published.is_(True))
+        .all()
+    )
+    return sorted(
+        ((row.entry.pointcrawl, row) for row in rows if row.entry.pointcrawl),
+        key=lambda item: (item[1].title.casefold(), item[0].id),
+    )

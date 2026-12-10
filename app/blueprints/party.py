@@ -17,7 +17,14 @@ from app.forms import PartyEditForm
 from app.lib.data import load_market, sanitize_data
 from app.lib.inventory import Inventory
 from app.lib.market import Market
-from app.lib.party_utils import get_party_by_id, get_party_by_owner, remove_character_from_party
+from app.lib.party_utils import (
+    fit_roll,
+    get_party_by_id,
+    get_party_by_owner,
+    party_characters,
+    remove_character_from_party,
+)
+from app.lib.travel import travel_choices
 from app.models import db, User, Character, Party, PartyRoll, PartyMap
 from app.socket_events import party_recipient_ids, notify_roll_history_changed
 from app.lib.quick_stats import save_character_stat, save_current_stat
@@ -691,15 +698,6 @@ def shared_map_fog(party_id):
     return _board_json({'fog': fog, 'fog_version': version + 1, 'generation': generation})
 
 
-def party_characters(target_party):
-    members = json.loads(target_party.members) if target_party.members and target_party.members.strip() else []
-    by_id = {
-        character.id: character
-        for character in Character.query.filter(Character.id.in_(members), Character.party_id == target_party.id).all()
-    }
-    return [by_id[member_id] for member_id in members if member_id in by_id]
-
-
 def connected_owners(target_party, characters):
     """For the Warden only (#424): players with Kettlewright open, plus the Warden.
 
@@ -1354,13 +1352,6 @@ def wilderness_mounts(target_party, characters):
     ]
 
 
-ROLL_RESULT_LIMIT = 500  # PartyRoll.result column size
-
-
-def fit_roll(result):
-    return result if len(result) <= ROLL_RESULT_LIMIT else result[: ROLL_RESULT_LIMIT - 1] + '…'
-
-
 def name_list(names, shown=4):
     """Readable list of names that stays short in roll history."""
     if len(names) <= shown:
@@ -1464,54 +1455,6 @@ def path_travel_summary(path, who):
         who=who,
         roll=roll,
     )
-
-
-def travel_choices(target):
-    """The party's maps for the Travel dialog (#604): where it is, where it's headed, and where it can go. A hex map
-    offers its named hexes; a pointcrawl, drawn or image map the points the party was shown."""
-    from app.blueprints.campaigns import revealed_maps
-    from app.lib import hexes, journeys
-    from app.lib.campaigns import map_projection
-
-    choices = []
-    for pointcrawl, row in revealed_maps(target.id):
-        if pointcrawl.kind not in ('hex', *journeys.KINDS):
-            continue
-        travel = row.travel or {}
-        choice = {
-            'id': pointcrawl.id,
-            'title': row.title,
-            'hex': pointcrawl.kind == 'hex',
-            'goal': travel.get('goal'),
-            'url': url_for('campaigns.party_map_view', party_id=target.id, map_id=pointcrawl.id),
-        }
-        if pointcrawl.kind == 'hex':
-            grid = pointcrawl.hex_grid or hexes.default_grid()
-
-            def label(key, grid=grid):
-                name = grid['cells'].get(key, {}).get('name')
-                return f'{hexes.hex_label(key)} · {name}' if name else hexes.hex_label(key)
-
-            named = sorted(
-                (key for key, cell in grid['cells'].items() if cell.get('name') and key != travel.get('hex')),
-                key=lambda key: hexes.parse_key(key)[::-1],
-            )
-            choice.update(
-                at=label(travel['hex']) if travel.get('hex') else None,
-                goal_label=label(travel['goal']) if travel.get('goal') else None,
-                places=[(key, _('Hex %(hex)s', hex=label(key))) for key in named],
-            )
-        else:
-            points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id)['nodes']}
-            goal = travel.get('goal')
-            choice.update(
-                at=points.get(travel.get('node')) if travel.get('node') is not None else None,
-                goal_label=points.get(goal, '?') if goal is not None else None,
-                journey=travel.get('journey'),
-                places=[(node_id, title) for node_id, title in points.items() if node_id != travel.get('node')],
-            )
-        choices.append(choice)
-    return choices
 
 
 def map_travel_summary(target, destination, form, who):

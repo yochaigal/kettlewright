@@ -857,7 +857,8 @@ def convert(companion_id):
 def import_sheet(kind):
     from flask_babel import _
     from app.lib.translations import N_
-    from app.lib.companions import import_companion, import_destinations, render_import_page
+    from app.lib.companions import import_companion, import_destinations
+    from app.main import render_import_page
 
     if kind not in ('pet', 'hireling'):
         abort(404)

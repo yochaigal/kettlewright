@@ -24,7 +24,7 @@ from system.cairn.web.char_utils import (
     traits_text,
     translate_paragraphs,
 )
-from app.main import create_unique_url_name
+from app.lib.url_names import create_unique_url_name
 from unidecode import unidecode
 from flask_babel import _
 from flask_babel import lazy_gettext as _l

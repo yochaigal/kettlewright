@@ -6,7 +6,7 @@ import pytest
 from flask_babel import _, force_locale
 from flask import render_template, render_template_string
 
-from app.main import translate_events_data
+from app.lib.translations import translate_events_data
 from app.lib.companions import catalog, pet_data
 from system.cairn.web.char_utils import item_text
 from app.lib.inventory import Inventory

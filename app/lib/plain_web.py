@@ -108,7 +108,7 @@ def creation_page(method='2e'):
                 party=party,
                 form=FlaskForm(),
             ), 400
-        from app.main import create_unique_url_name
+        from app.lib.url_names import create_unique_url_name
         from app.models import db
 
         character = new_character(name, background, stats, current_user)

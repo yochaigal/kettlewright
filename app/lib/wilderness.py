@@ -103,7 +103,7 @@ def travel(path):
 
 def table_event(filename, key):
     """Roll d6 on an events table, in the viewer's language (same tables as the Tools page)."""
-    from app.main import translate_events_data
+    from app.lib.translations import translate_events_data
 
     table = json.loads((system().content.folder / 'generators' / filename).read_text())
     roll = secrets.randbelow(len(table[key]))

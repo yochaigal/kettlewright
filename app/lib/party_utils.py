@@ -73,3 +73,19 @@ def get_party_by_owner(ownername, party_url):
 def get_party_by_id(party_id):
     party = Party.query.filter_by(id=party_id).first()
     return party
+
+
+def party_characters(target_party):
+    members = json.loads(target_party.members) if target_party.members and target_party.members.strip() else []
+    by_id = {
+        character.id: character
+        for character in Character.query.filter(Character.id.in_(members), Character.party_id == target_party.id).all()
+    }
+    return [by_id[member_id] for member_id in members if member_id in by_id]
+
+
+ROLL_RESULT_LIMIT = 500  # PartyRoll.result column size
+
+
+def fit_roll(result):
+    return result if len(result) <= ROLL_RESULT_LIMIT else result[: ROLL_RESULT_LIMIT - 1] + '…'

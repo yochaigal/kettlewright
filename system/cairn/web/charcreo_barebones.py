@@ -270,7 +270,7 @@ def validation_errors(state):
 @charcreo_barebones.post('/charcreo/barebones/save')
 @login_required
 def save():
-    from app.main import create_unique_url_name
+    from app.lib.url_names import create_unique_url_name
 
     state = read_state(request.form)
     state['name'] = bleach.clean(state['name'])[:64]

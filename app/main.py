@@ -1,8 +1,3 @@
-from app.lib.translation_contexts import (
-    _EVENTS_UNTRANSLATED_KEYS,
-    _EVENTS_UNTRANSLATED_PATHS,
-    _EVENTS_TRANSLATION_CONTEXTS,
-)
 from flask import (
     Blueprint,
     render_template,
@@ -41,7 +36,8 @@ import os
 import bleach
 from flask_htmx import HTMX
 from flask_babel import _
-from app.lib.translations import translate_term
+from app.lib.translations import translate_events_data, translate_term
+from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 import datetime
 import urllib.parse
@@ -140,25 +136,9 @@ def render_characters_page(import_open=False, form=None, error=None, selected=''
     )
 
 
-def create_unique_url_name(name):
-    # Ensure the base name is properly slugified
-    url_name = slugify(name)
-
-    # Check if the base name already ends with a number pattern like "-1"
-    match = re.search(r'-(\d+)$', url_name)
-    if match:
-        base_url_name = url_name.rsplit('-', 1)[0]
-        counter = int(match.group(1)) + 1
-    else:
-        base_url_name = url_name
-        counter = 1
-
-    # Ensure uniqueness of the url_name
-    while Character.query.filter_by(owner=current_user.id, url_name=url_name).first():
-        url_name = f"{base_url_name}-{counter}"
-        counter += 1
-
-    return url_name
+def render_import_page(form=None, error=None, selected='', kind=None):
+    """The Characters page with its Import dialog open: where an import starts, and where it comes back to on error."""
+    return render_characters_page(import_open=True, form=form, error=error, selected=selected, kind=kind)
 
 
 def column_stat_fields():
@@ -214,7 +194,6 @@ def import_system_stats(character, form):
 @main.route('/new_from_json/', methods=['GET', 'POST'])
 @login_required
 def new_from_json():
-    from app.lib.companions import render_import_page
 
     form = CharacterJSONForm()
     user = current_user.username
@@ -515,32 +494,6 @@ def delete_party(party_id):
     remove_party(party)
     db.session.commit()
     return redirect(url_for('campaigns.lobby', campaign_id=campaign_id) if campaign_id else url_for('campaigns.index'))
-
-
-def translate_events_data(node, path=()):
-    if path[-2:] in _EVENTS_UNTRANSLATED_PATHS:
-        return node
-    if isinstance(node, dict):
-        translated = {
-            key: node[key] if key in _EVENTS_UNTRANSLATED_KEYS else translate_events_data(node[key], path + (key,))
-            for key in node
-        }
-        if path == ('Realm', 'Topography') and translated != node:
-            # Forest generation and terrain synonyms must use source identities.
-            translated['TerrainKeys'] = {
-                shown: source
-                for difficulty, table in node['Terrain'].items()
-                for source, shown in zip(table['Terrain'], translated['Terrain'][difficulty]['Terrain'])
-            }
-        return translated
-    if isinstance(node, list):
-        return [translate_events_data(item, path) for item in node]
-    if isinstance(node, str) and node:
-        for suffix, context in _EVENTS_TRANSLATION_CONTEXTS.items():
-            if path[-len(suffix) :] == suffix:
-                return translate_term(node, context)
-        return _(node)
-    return node
 
 
 @main.route('/tools/', methods=['GET'])

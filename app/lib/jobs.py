@@ -193,7 +193,7 @@ def add_jobs(module, jobs, extra=()):
 def history(party, text):
     """A line in the party's roll history, by whoever acted."""
     from flask_login import current_user
-    from app.blueprints.party import fit_roll
+    from app.lib.party_utils import fit_roll
 
     db.session.add(PartyRoll(party_id=party.id, character_name=current_user.username, result=fit_roll(text)))
 

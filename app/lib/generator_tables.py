@@ -24,7 +24,7 @@ MAP_TABLES = ('Dungeon', 'Forest', 'Realm', 'NPCGenerator', 'Names')
 
 
 def generator_tables(maps_only=False):
-    from app.main import translate_events_data
+    from app.lib.translations import translate_events_data
 
     data = {}
     for name in TABLE_FILES:

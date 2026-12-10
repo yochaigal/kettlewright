@@ -6,7 +6,7 @@ from app.models import db, User, Character, Party
 import json
 from app.lib.inventory import Inventory
 from system.cairn.web.char_utils import generate_character
-from app.main import sanitize_data
+from app.lib.data import sanitize_data
 from unidecode import unidecode
 from flask_babel import lazy_gettext as _l, _
 
