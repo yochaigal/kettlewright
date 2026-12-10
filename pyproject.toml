@@ -92,7 +92,7 @@ ignore = [
 "tests/**" = ["B011", "F401", "F811"]  # assert False is fine; pytest fixtures imported from other test modules look unused or redefined.
 "wsgi.py" = ["E402"]   # gevent must patch before the app is imported.
 
-# Type checking: `uv run mypy`. The bodies of functions without annotations are checked too (check_untyped_defs).
+# Type checking: `uv run mypy`. Every function needs annotated parameters and return type (disallow_untyped_defs).
 [tool.mypy]
 python_version = "3.11"
 files = ["app", "system", "kettlewright", "wsgi.py"]

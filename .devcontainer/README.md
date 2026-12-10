@@ -169,6 +169,18 @@ pytest -p no:flask tests/unit/bonds/test_json_export_and_printing.py
 pytest -p no:flask --cov=app
 ```
 
+### Lint and type checks
+
+CI runs these too; run them before pushing:
+
+```bash
+ruff check .
+ruff format --check .
+mypy
+```
+
+mypy checks `app/`, `system/` and `kettlewright/`. Every function needs type annotations for its parameters and its return value (`-> None` when it returns nothing); see `[tool.mypy]` in `pyproject.toml`.
+
 ### Initialization and post-create.sh
 
 Run `.devcontainer/post-create.sh` **inside the container**, not on the host. Both startup modes use the same script:
