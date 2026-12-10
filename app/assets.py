@@ -11,6 +11,14 @@ if TYPE_CHECKING:
     from flask_assets import Environment as AssetsEnvironment
 
 
+def make_output_dirs(directory: str, outputs: list[str]) -> None:
+    """The folders the bundles are written to, made up front. webassets makes a missing one without
+    exist_ok: apps started side by side (pytest's workers on a fresh checkout) race to make it, and the losers
+    fail with FileExistsError. Once it exists, webassets doesn't try."""
+    for output in outputs:
+        os.makedirs(os.path.dirname(os.path.join(directory, output)), exist_ok=True)
+
+
 def compile_static_assets(app: Flask) -> AssetsEnvironment:
     assets = Environment(app)
     assets.auto_build = True
@@ -56,16 +64,15 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
     assets.register('scss_all', scss)
     # Share the site's modal layout without applying its global typography/reset
     # to the standalone Excalidraw editor.
-    assets.register(
-        'board_modals',
-        Bundle(
-            'src/scss/board-modals.scss',
-            filters='libsass',
-            debug=False,
-            output='dist/css/board-modals.css',
-            depends=('**/*.scss'),
-        ),
+    board_modals = Bundle(
+        'src/scss/board-modals.scss',
+        filters='libsass',
+        debug=False,
+        output='dist/css/board-modals.css',
+        depends=('**/*.scss'),
     )
+    assets.register('board_modals', board_modals)
+    make_output_dirs(assets.directory, [scss.output, board_modals.output])
 
     if app.config['DEBUG']:
         print('Compiling static assets in debug mode', file=sys.stderr)
