@@ -171,9 +171,9 @@ def test_owner_only_and_csrf(sheet):
     assert b'character-portrait-edit' not in response.data
     with client.session_transaction() as session:
         session['_user_id'] = '1'
+    assert client.post(section_path('owner'), data={'owner': '2'}).status_code == 404
     app.config['WTF_CSRF_ENABLED'] = True
     assert client.post(section_path('notes'), data={'notes': 'No'}).status_code == 400
-    assert client.post(section_path('owner'), data={'owner': '2'}).status_code == 404
 
 
 def test_sheet_has_inline_controls_without_global_edit_button(sheet):

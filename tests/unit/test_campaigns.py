@@ -1712,7 +1712,8 @@ def test_create_new_rejects_bad_kind_and_blank_name_and_requires_csrf(setup):
     assert client.post('/campaigns/create', data={'kind': 'campaign'}).status_code == 400
     app.config['WTF_CSRF_ENABLED'] = True
     assert client.post('/campaigns/create', data={'kind': 'campaign', 'name': 'No token'}).status_code == 400
-    assert app.test_client().post('/campaigns/create', data={'kind': 'campaign', 'name': 'x'}).status_code == 302
+    # Signed out, without the session's token: the CSRF check refuses it before sign-in is asked for.
+    assert app.test_client().post('/campaigns/create', data={'kind': 'campaign', 'name': 'x'}).status_code == 400
 
 
 def test_new_article_form_ignores_unsafe_category_hint(setup):

@@ -92,3 +92,52 @@ def test_an_item_name_cannot_put_html_on_the_public_print_page(hero):
     html = app.test_client().get('/users/owner/characters/hero/print/').get_data(as_text=True)  # No login.
     assert 'Rope' in html and '<i>bulky</i>' in html
     assert '<img' not in html.split('character-print-inventories', 1)[1]
+
+
+# Global CSRF: CSRFProtect checks every request that changes something, before the route or its blueprint runs.
+EXEMPT = {'discord.interactions', 'activity.token'}   # Signed another way (Discord's signature, its OAuth code).
+
+
+def unsafe_rules(app):
+    for rule in app.url_map.iter_rules():
+        methods = (rule.methods or set()) & {'POST', 'PUT', 'PATCH', 'DELETE'}
+        if methods and rule.endpoint != 'static' and not rule.endpoint.endswith('.static'):
+            yield rule, sorted(methods)[0]
+
+
+def test_every_route_that_changes_something_refuses_a_request_without_the_token(app):
+    def value(converter):
+        return 1 if type(converter).__name__ in ('IntegerConverter', 'NumberConverter') else 'x'
+    rules = list(unsafe_rules(app))
+    assert len(rules) > 150
+    client = app.test_client()
+    with csrf_on(app), app.test_request_context():
+        from flask import url_for
+        for rule, method in rules:
+            url = url_for(rule.endpoint, **{name: value(rule._converters[name]) for name in rule.arguments})
+            response = client.open(url, method=method)
+            if rule.endpoint in EXEMPT:
+                assert b'CSRF' not in response.data, rule
+            else:
+                assert response.status_code == 400 and b'CSRF' in response.data, (rule, response.status_code)
+
+
+def test_the_token_works_as_the_header_the_page_sends(hero):
+    app, client = hero
+    with csrf_on(app):
+        html = client.get('/users/owner/characters/hero/').get_data(as_text=True)
+        token = re.search(r'<meta name="csrf-token" content="([^"]+)"', html).group(1)
+        assert 'src/js/csrf.js' in html[:html.index('</head>')]
+        assert client.post('/charedit/owner/hero/section/name', data={'name': 'Hera'}).status_code == 400
+        saved = client.post('/charedit/owner/hero/section/name', data={'name': 'Hera'}, headers={'X-CSRFToken': token})
+        assert saved.status_code == 200
+    assert character(app).name == 'Hera'
+
+
+def test_cookies_are_same_site_and_a_missing_secret_key_stops_the_app(app, monkeypatch):
+    assert app.config['SESSION_COOKIE_SAMESITE'] == 'Lax' and app.config['REMEMBER_COOKIE_SAMESITE'] == 'Lax'
+    assert app.config['SESSION_COOKIE_HTTPONLY'] and app.config['WTF_CSRF_TIME_LIMIT'] is None
+    from app import create_app
+    monkeypatch.delenv('SECRET_KEY')
+    with pytest.raises(RuntimeError, match='SECRET_KEY'):
+        create_app()

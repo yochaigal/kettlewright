@@ -153,4 +153,5 @@ def test_tools_offers_npc_save_to_all_authenticated_users(generated):
 @pytest.mark.parametrize('kind', ['party', 'monster', 'npc'])
 def test_anonymous_cannot_save_generated_characters(generated, kind):
     app, _, form, _ = generated
-    assert app.test_client().post(f'/gen/character/save/{kind}', data=form).status_code == 302
+    # Another session's token: refused by the CSRF check before sign-in is asked for.
+    assert app.test_client().post(f'/gen/character/save/{kind}', data=form).status_code == 400
