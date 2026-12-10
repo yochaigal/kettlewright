@@ -1,5 +1,8 @@
 # Multipurpose generator blueprint
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import Blueprint, render_template, url_for, request, make_response, abort, redirect
 from flask_login import login_required, current_user
 from app.models import db, Character, Party
@@ -7,13 +10,14 @@ import json
 from app.lib.inventory import Inventory
 from system.cairn.web.char_utils import generate_character
 from flask_babel import _
+from typing import Any
 
 
 generator = Blueprint('generator', __name__)
 BAREBONES = 'barebones'
 
 
-def parse_character(data):
+def parse_character(data: dict[str, Any]) -> Character:
     c = Character()
     c.armor = str(data['armor'])
     c.background = data['background']
@@ -48,7 +52,7 @@ def parse_character(data):
     c.willpower_max = data['willpower_max']
     from app.models.character import EDITIONS, EDITION_SECOND
 
-    c.edition = data.get('edition') if data.get('edition') in EDITIONS else EDITION_SECOND
+    c.edition = str(data['edition']) if data.get('edition') in EDITIONS else EDITION_SECOND
     from app.lib.companions import import_pet
 
     c.pets.extend(import_pet(pet) for pet in data.get('pets', []))
@@ -57,7 +61,7 @@ def parse_character(data):
 
 # Route: generate random character
 @generator.route('/gen/character', methods=['GET'])
-def character():
+def character() -> ResponseReturnValue:
     background = request.args.get('background')
     if background and (background == BAREBONES or background.startswith(BAREBONES + ':')):
         # "barebones" rolls a random Barebones PC; "barebones:Fighter" uses a gear package.
@@ -92,7 +96,7 @@ def character():
         json_data = json.dumps(snapshot)
         preview = parse_character(snapshot)
         inventories = []
-        for container in json.loads(preview.containers):
+        for container in json.loads(preview.containers or '[]'):
             inventory = Inventory(preview)
             inventory.select(container['id'])
             inventory.decorate()
@@ -113,7 +117,7 @@ def character():
             username='',
             url_name='',
             party=None,
-            portrait_src=url_for('static', filename='images/portraits/' + preview.image_url),
+            portrait_src=url_for('static', filename='images/portraits/' + (preview.image_url or '')),
         )
     else:
         render = render_template(
@@ -126,13 +130,13 @@ def character():
 
 # Route: clear pc generator value
 @generator.route('/gen/character/clear', methods=['GET'])
-def character_clear():
+def character_clear() -> ResponseReturnValue:
     return render_template('partial/tools/pcgen.html', pcgen_value="")
 
 
 # Route: print generated character
 @generator.route('/gen/character/print', methods=['POST'])
-def character_print():
+def character_print() -> ResponseReturnValue:
     data = request.form
     if not data or "json_data" not in data or data['json_data'] == None or data['json_data'] == '':
         print('No character data', data)
@@ -156,7 +160,7 @@ def character_print():
 
 @generator.post('/gen/character/save/<kind>')
 @login_required
-def save_character(kind):
+def save_character(kind: str) -> ResponseReturnValue:
     from flask_wtf import FlaskForm
     from itsdangerous import BadSignature
     from app.models import Campaign, ContentEntry
@@ -187,16 +191,16 @@ def save_character(kind):
         db.session.add(result)
         db.session.commit()
         return redirect(url_for('companions.sheet', companion_id=result.id))
-    target = db.get_or_404(Campaign, target_id)
-    if target.owner_id != current_user.id:
+    campaign = db.get_or_404(Campaign, target_id)
+    if campaign.owner_id != current_user.id:
         abort(403)
     from app.lib.campaigns import content_value
 
     portrait = url_for('static', filename='images/portraits/' + snapshot['image_url'], _external=True)
     body = f"![{_('Portrait')}]({portrait})\n\n" + character_markdown(snapshot)
-    result = ContentEntry(
-        owner_id=current_user.id, campaign=target, category='npc', title=snapshot['name'], body=content_value(body)
+    entry = ContentEntry(
+        owner_id=current_user.id, campaign=campaign, category='npc', title=snapshot['name'], body=content_value(body)
     )
-    db.session.add(result)
+    db.session.add(entry)
     db.session.commit()
-    return redirect(url_for('campaigns.edit_entry', entry_id=result.id))
+    return redirect(url_for('campaigns.edit_entry', entry_id=entry.id))

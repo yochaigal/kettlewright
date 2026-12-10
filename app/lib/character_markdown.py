@@ -10,12 +10,20 @@ and imported in the same language round-trips. Lost on the way: item IDs, armor
 switched off on an item, the portrait, and pet containers other than Main.
 """
 
+from __future__ import annotations
+
 from kettlewright import system
 import re
+from typing import Any, TYPE_CHECKING
 
 from flask_babel import _
 
 from app.lib.translations import translate_term
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from collections.abc import Callable
+    from kettlewright.core import GameSystem
 
 # The sheet's stats and conditions with their labels (kettlewright): (('strength', 'STR'), ..., ('hp', 'HP')).
 STATS = tuple((stat.key, stat.abbr) for stat in system().sheet_stats)
@@ -27,26 +35,26 @@ DESCRIPTION_SEPARATOR = ' — '
 MAX_MARKDOWN = 200_000
 
 
-def _uses(current, maximum):
+def _uses(current: int | str, maximum: int | str) -> str:
     return _('%(current)s/%(maximum)s uses', current=current, maximum=maximum)
 
 
-def _charges(current, maximum):
+def _charges(current: int | str, maximum: int | str) -> str:
     return _('%(current)s/%(maximum)s charges', current=current, maximum=maximum)
 
 
-def _one_line(text):
+def _one_line(text: object) -> str:
     return ' '.join(str(text or '').split())
 
 
 class _Sheet:
     """Collect blocks once, then write them as Markdown or as plain text."""
 
-    def __init__(self, markdown):
+    def __init__(self, markdown: bool) -> None:
         self.markdown = markdown
-        self.blocks = []
+        self.blocks: list[str] = []
 
-    def heading(self, level, text):
+    def heading(self, level: int, text: str) -> None:
         if self.markdown:
             self.blocks.append('#' * level + ' ' + text)
         elif level < 3:
@@ -54,38 +62,38 @@ class _Sheet:
         else:
             self.blocks.append(text + ':')
 
-    def fields(self, pairs):
+    def fields(self, pairs: list[tuple[str, str]]) -> None:
         if self.markdown:
             self.blocks.append(SEPARATOR.join(f'**{label}** {value}' for label, value in pairs))
         else:
             self.blocks.append(SEPARATOR.join(f'{label} {value}' for label, value in pairs))
 
-    def field(self, label, value):
+    def field(self, label: str, value: str) -> None:
         self.blocks.append(f'**{label}:** {value}' if self.markdown else f'{label}: {value}')
 
-    def strong(self, text):
+    def strong(self, text: str) -> None:
         self.blocks.append(f'**{text}**' if self.markdown else text)
 
-    def text(self, text):
+    def text(self, text: object) -> None:
         if text and str(text).strip():
             self.blocks.append(str(text).strip())
 
-    def bullets(self, lines):
+    def bullets(self, lines: list[str]) -> None:
         if lines:
             self.blocks.append('\n'.join('- ' + line for line in lines))
 
-    def render(self):
+    def render(self) -> str:
         return '\n\n'.join(self.blocks) + '\n'
 
 
-def _rules(data):
+def _rules(data: dict[str, Any]) -> GameSystem:
     """The game system (kettlewright, #487): the one the instance plays."""
     from kettlewright import system
 
     return system()
 
 
-def _stat_pairs(data, with_armor=True):
+def _stat_pairs(data: dict[str, Any], with_armor: bool = True) -> list[tuple[str, str]]:
     pairs = []
     for field, label in ((stat.key, stat.abbr) for stat in _rules(data).sheet_stats):
         if data.get(field) is None:
@@ -99,7 +107,7 @@ def _stat_pairs(data, with_armor=True):
     return pairs
 
 
-def item_line(item):
+def item_line(item: dict[str, Any]) -> str:
     details = []
     for tag in item.get('tags') or []:
         if tag == 'uses':
@@ -118,7 +126,7 @@ def item_line(item):
     return line
 
 
-def render_character(data, markdown=True):
+def render_character(data: dict[str, Any], markdown: bool = True) -> str:
     sheet = _Sheet(markdown)
     sheet.heading(1, _one_line(data.get('name')))
     background = translate_term(data.get('background') or '')
@@ -165,21 +173,21 @@ def render_character(data, markdown=True):
 # ----- Parsing -----
 
 
-def _labels(english):
+def _labels(english: str) -> set[str]:
     """A label as written in English and in the current language, lowercased."""
     return {english.lower(), _(english).lower()}
 
 
-def _find(labels, text):
+def _find(labels: dict[str, set[str]], text: str) -> str | None:
     text = text.strip().lower()
     return next((key for key, names in labels.items() if text in names), None)
 
 
-def _known_equipment():
+def _known_equipment() -> tuple[set[str], set[str]]:
     """Tags and item names from the built-in equipment, to undo their translation."""
     tags, names = set(EXTRA_TAGS), set()
 
-    def walk(node):
+    def walk(node: list[Any] | dict[str, Any] | int | str) -> None:
         if isinstance(node, dict):
             if isinstance(node.get('tags'), list):
                 tags.update(tag for tag in node['tags'] if isinstance(tag, str))
@@ -199,7 +207,7 @@ def _known_equipment():
     return tags, names
 
 
-def _known_backgrounds():
+def _known_backgrounds() -> set[str]:
     from app.lib.data import load_backgrounds
     from kettlewright.web import plugin
 
@@ -210,22 +218,22 @@ def _known_backgrounds():
     return names
 
 
-def _reverse(names, context=None):
-    result = {}
+def _reverse(names: set[str], context: str | None = None) -> dict[str, str]:
+    result: dict[str, str] = {}
     for name in names:
         result.setdefault(name.lower(), name)
         result.setdefault(translate_term(name, context).lower(), name)
     return result
 
 
-def _number_pattern(message):
+def _number_pattern(message: Callable[..., Any]) -> re.Pattern[str]:
     """Turn a translated '%(current)s/%(maximum)s uses' into a regex."""
     sample = message('\x00', '\x01')
     return re.compile('^' + re.escape(sample).replace('\x00', r'(\d+)').replace('\x01', r'(\d+)') + '$', re.I)
 
 
 class _Parser:
-    def __init__(self):
+    def __init__(self) -> None:
         self.sections = {key: _labels(label) for key, label in SECTIONS}
         self.sections.update(past=_labels('Your Past'), inventory=_labels('Inventory'), pets=_labels('Pets'))
         self.stats = {key: _labels(label) for key, label in STATS}
@@ -252,32 +260,32 @@ class _Parser:
 
     # -- line helpers --
 
-    def field(self, line):
+    def field(self, line: str) -> tuple[str | None, str]:
         """'**Label:** value' or 'Label: value' -> (key, value)."""
         match = re.match(r'^\*\*(.+?):\*\*\s*(.*)$', line) or re.match(r'^([^:*]+):\s*(.*)$', line)
         if not match:
-            return None, None
+            return None, ''
         return _find(self.fields, match.group(1)), match.group(2).strip()
 
-    def stat_line(self, line):
+    def stat_line(self, line: str) -> dict[str, int] | None:
         """'**STR** 3/12 · **HP** 4/6 · …' -> {'strength': 3, 'strength_max': 12, …}, or None."""
         result = {}
         for part in line.split('·'):
             match = re.match(r'^\s*\*{0,2}(.+?)\*{0,2}\s+(\d+)(?:\s*/\s*(\d+))?\s*$', part)
-            key = match and _find(self.stats, match.group(1))
-            if not key:
+            key = _find(self.stats, match.group(1)) if match else None
+            if not match or not key:
                 return None
             result[key] = int(match.group(2))
             if key in dict(STATS):
                 result[key + '_max'] = int(match.group(3) or match.group(2))
         return result or None
 
-    def item(self, line, location):
+    def item(self, line: str, location: int) -> dict[str, Any]:
         text = line[2:].strip()
         description = ''
         if DESCRIPTION_SEPARATOR in text:
             text, description = text.split(DESCRIPTION_SEPARATOR, 1)
-        item = {'name': text.strip(), 'tags': [], 'location': location}
+        item: dict[str, Any] = {'name': text.strip(), 'tags': [], 'location': location}
         match = re.match(r'^(.*\S)\s*\(([^()]*)\)$', text.strip())
         if match:
             parsed = self.item_details(match.group(2))
@@ -289,8 +297,8 @@ class _Parser:
             item['description'] = description.strip()
         return item
 
-    def item_details(self, text):
-        result = {'tags': []}
+    def item_details(self, text: str) -> dict[str, Any] | None:
+        result: dict[str, Any] = {'tags': []}
         for detail in (part.strip() for part in text.split(',')):
             for field, patterns in (('uses', self.uses), ('charges', self.charges)):
                 match = next((m for m in (p.match(detail) for p in patterns) if m), None)
@@ -307,11 +315,11 @@ class _Parser:
 
     # -- document --
 
-    def parse(self, text):
+    def parse(self, text: str) -> dict[str, Any]:
         if len(text) > MAX_MARKDOWN:
             raise ValueError('Markdown file is too large')
         lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-        data = {
+        data: dict[str, Any] = {
             'name': '',
             'background': '',
             'edition': '2e',
@@ -329,7 +337,7 @@ class _Parser:
         for stat, _label in STATS:
             data[stat] = data[stat + '_max'] = 0
         data['gold'] = 0
-        section, body = 'header', []
+        section, body = 'header', list[str]()
         chunks = []
         for line in lines:
             heading = re.match(r'^(#{1,2})\s+(.*?)\s*#*\s*$', line)
@@ -365,7 +373,7 @@ class _Parser:
                 item['location'] = 0
         return data
 
-    def header(self, data, body):
+    def header(self, data: dict[str, Any], body: list[str]) -> list[str]:
         unknown = []
         for line in body:
             if not line.strip():
@@ -389,25 +397,25 @@ class _Parser:
                 unknown.append(line)
         return unknown
 
-    def past(self, data, body):
-        entries = []
+    def past(self, data: dict[str, Any], body: list[str]) -> None:
+        entries: list[tuple[str, list[str]]] = []
         for line in body:
-            question = re.match(r'^\*\*(.+)\*\*\s*$', line.strip())
-            if question:
-                entries.append([question.group(1), []])
+            heading = re.match(r'^\*\*(.+)\*\*\s*$', line.strip())
+            if heading:
+                entries.append((heading.group(1), []))
             elif entries:
                 entries[-1][1].append(line)
         for index, (question, answer) in enumerate(entries[:2], start=1):
             data[f'background_table{index}_question'] = question.strip()
             data[f'background_table{index}_answer'] = _join(answer)
 
-    def container_heading(self, text):
+    def container_heading(self, text: str) -> tuple[str, int]:
         match = re.match(r'^(.*?)\s*\((\d+)\s+(.+?)\)$', text)
         if match and match.group(3).strip().lower() in self.slots:
             return match.group(1), int(match.group(2))
         return text, 10
 
-    def inventory(self, data, body):
+    def inventory(self, data: dict[str, Any], body: list[str]) -> None:
         location = None
         for line in body:
             heading = re.match(r'^###\s+(.*?)\s*#*\s*$', line)
@@ -424,8 +432,8 @@ class _Parser:
             elif re.match(r'^[-*]\s+', line):
                 data['items'].append(self.item(line, location or 0))
 
-    def pets(self, data, body):
-        pet = None
+    def pets(self, data: dict[str, Any], body: list[str]) -> None:
+        pet: dict[str, Any] | None = None
         for line in body:
             heading = re.match(r'^###\s+(.*?)\s*#*\s*$', line)
             if heading:
@@ -461,14 +469,14 @@ class _Parser:
             pet['notes'] = _join(pet['notes'])
 
 
-def _join(lines):
+def _join(lines: list[str]) -> str:
     return '\n'.join(lines).strip()
 
 
-def parse_character(text):
+def parse_character(text: str) -> dict[str, Any]:
     """Read a Markdown sheet into the dictionary shape of a JSON character export."""
     return _Parser().parse(text)
 
 
-def character_text(character, markdown=True):
+def character_text(character: Character, markdown: bool = True) -> str:
     return render_character(character.export_data(), markdown=markdown)

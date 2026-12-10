@@ -4,11 +4,14 @@
 builds nothing.
 """
 
+from werkzeug.wrappers import Response as WerkzeugResponse
+from typing import Any
+from flask.typing import ResponseReturnValue
 import logging
 import os
 from datetime import datetime, timedelta, timezone
 
-from flask import Flask, has_request_context, request
+from flask import Flask, Response, has_request_context, request
 import urllib.parse
 from flask_cors import CORS
 from flask_login import current_user
@@ -29,7 +32,7 @@ UTC = timezone.utc
 SUPPORTED_LOCALES = {'en'} | set(os.listdir(os.path.join(os.path.dirname(__file__), 'translations')))
 
 
-def get_locale():
+def get_locale() -> str:
     # Outside a request (CLI commands, background work, tests): English.
     if not has_request_context():
         return 'en'
@@ -46,7 +49,7 @@ def get_locale():
 _json_consolidated = False
 
 
-def consolidate_content():
+def consolidate_content() -> None:
     """Merge the system's tables kept as one file per entry (backgrounds/ and generators/ in Cairn) into the
     files the game reads (background_data.json, event_data.json; not in git). Once per process; create_app
     calls it, and so do the tests before any of them reads a table."""
@@ -62,7 +65,7 @@ def consolidate_content():
     _json_consolidated = True
 
 
-def create_app():
+def create_app() -> Flask:
     app = Flask(__name__)
     from app.lib.feature_access import init_feature_access
 
@@ -93,7 +96,7 @@ def create_app():
     from app.models import User
 
     @login_manager.user_loader
-    def load_user(user_id):
+    def load_user(user_id: str) -> User | None:
         # since the user_id is the primary key
         return db.session.get(User, int(user_id))
 
@@ -103,7 +106,7 @@ def create_app():
     login_manager.request_loader(load_request_user)
 
     @app.before_request
-    def sign_in_the_activity_board():
+    def sign_in_the_activity_board() -> None:
         """The Activity's token puts the board's CSRF secret in the session (load_request_user): load the user before
         CSRFProtect checks the request. Registered before csrf.init_app, so it runs first."""
         from app.lib.activity import BOARD_ENDPOINTS
@@ -114,7 +117,7 @@ def create_app():
     csrf.init_app(app)
 
     @app.errorhandler(CSRFError)
-    def csrf_refused(error):
+    def csrf_refused(error: CSRFError) -> ResponseReturnValue:
         # JSON callers (the whiteboard) get the refusal they act on: renew the token and try again (#399).
         if request.is_json:
             return {'reason': 'csrf', 'message': error.description}, 400, {'Cache-Control': 'no-store'}
@@ -229,7 +232,7 @@ def create_app():
 
     # Translate
     @app.template_filter("tr")
-    def tr_filter(text: str, context=None) -> str:
+    def tr_filter(text: str, context: str | None = None) -> str:
         return translate_term(text, context)
 
     # Cairn's creation pages, quick generator and traits sentence are its web plug-in's (system/cairn/web),
@@ -254,14 +257,14 @@ def create_app():
 
     # URL decode
     @app.template_filter("urldec")
-    def urldec_filter(text: str) -> str:
+    def urldec_filter(text: str | None) -> str | None:
         if not text:
             return None
         return urllib.parse.unquote_plus(text)
 
     # URL decode
     @app.template_filter("urlenc")
-    def urlenc_filter(text: str) -> str:
+    def urlenc_filter(text: str | None) -> str | None:
         if not text:
             return None
         return urllib.parse.quote_plus(text)
@@ -273,7 +276,7 @@ def create_app():
 
     # sum 2 integers
     @app.template_filter("intsum")
-    def intsum_filter(text, text2) -> str:
+    def intsum_filter(text: Any, text2: Any) -> str:
         # Handle various input types (string, int, None)
         if isinstance(text, int):
             t1 = text
@@ -293,15 +296,15 @@ def create_app():
 
     # Write error about party code
     @app.template_filter("party_code_error")
-    def party_code_error_filter(text: str) -> str:
-        if text == None:
+    def party_code_error_filter(text: str | None) -> str | None:
+        if text is None:
             return None
         if text.startswith('Invalid last party code:'):
             return text
         return None
 
     @app.context_processor
-    def inject_locale():
+    def inject_locale() -> dict[str, Any]:
         from app.lib.generator_labels import generator_labels
         from app.lib.dice_feedback import pending_dice
 
@@ -309,7 +312,7 @@ def create_app():
 
     # Dice rolled while building an htmx partial or before a redirect (app/lib/dice_feedback.py).
     @app.after_request
-    def send_queued_dice(response):
+    def send_queued_dice(response: WerkzeugResponse) -> WerkzeugResponse:
         from app.lib.dice_feedback import send_queued_dice as send
 
         return send(response, request)
@@ -317,7 +320,7 @@ def create_app():
     # ?lang= only covers its own request; the HTMX and fetch calls a page makes
     # afterwards read the kw_lang cookie, so keep the cookie in step with it.
     @app.after_request
-    def remember_lang_param(response):
+    def remember_lang_param(response: Response) -> Response:
         lang = request.args.get('lang')
         # API calls choose a language per request; they must not change the site's.
         if request.path.startswith('/api/'):
@@ -329,10 +332,10 @@ def create_app():
     return app
 
 
-_application = None
+_application: Flask | None = None
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> Flask:
     """`app:application` (Flask CLI, wsgi.py): the app, built on first use rather than when the package is imported."""
     global _application
     if name == 'application':

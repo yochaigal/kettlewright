@@ -1,6 +1,8 @@
 """The Flask extensions, created unconfigured; create_app (app/__init__.py) sets each one up for its app.
 Import them from here (or from app, which re-exports them)."""
 
+from __future__ import annotations
+
 from flask_babel import Babel
 from flask_login import LoginManager
 from flask_mail import Mail
@@ -16,7 +18,7 @@ class CSRFProtectJSON(CSRFProtect):
     header (static/src/js/csrf.js adds it to HTMX and fetch), or, as FlaskForm reads it too, csrf_token in a JSON
     body (the whiteboard's saves). Exempt: requests signed another way (create_app)."""
 
-    def _get_csrf_token(self):
+    def _get_csrf_token(self) -> str | None:
         from flask import current_app, request
 
         token = super()._get_csrf_token()

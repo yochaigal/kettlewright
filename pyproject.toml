@@ -92,14 +92,15 @@ ignore = [
 "tests/**" = ["B011", "F401", "F811"]  # assert False is fine; pytest fixtures imported from other test modules look unused or redefined.
 "wsgi.py" = ["E402"]   # gevent must patch before the app is imported.
 
-# Type checking, added a module at a time: `uv run mypy`. kettlewright/ and the JSON column types first; other code is followed
-# for types but not reported on.
+# Type checking: `uv run mypy`. Every function needs annotated parameters and return type (disallow_untyped_defs).
 [tool.mypy]
 python_version = "3.11"
-files = ["kettlewright", "app/models/types.py"]
-follow_imports = "silent"
+files = ["app", "system", "kettlewright", "wsgi.py"]
+exclude = ["^app/obsolete/"]
 ignore_missing_imports = true
 check_untyped_defs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 no_implicit_optional = true
 strict_equality = true
 warn_redundant_casts = true

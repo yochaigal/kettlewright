@@ -1,5 +1,9 @@
 """A campaign's modules: adding, viewing, exporting, and their backgrounds, items and monsters."""
 
+from __future__ import annotations
+
+from typing import Any
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     current_app,
@@ -54,7 +58,7 @@ from .common import (
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/marketplace/<slug>', methods=['POST'])
-def add_marketplace_module(campaign_id, slug):
+def add_marketplace_module(campaign_id: int, slug: str) -> ResponseReturnValue:
     """Modules Marketplace: add a bundled module (articles, maps, backgrounds) to this campaign."""
 
     campaign = owned(Campaign, campaign_id)
@@ -74,13 +78,14 @@ def add_marketplace_module(campaign_id, slug):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules', methods=['POST'])
-def new_module(campaign_id):
+def new_module(campaign_id: int) -> ResponseReturnValue:
     """A new module: empty, or with a random realm, dungeon or forest (generated in the browser)."""
     from app.lib.modules import create_module
 
     campaign = owned(Campaign, campaign_id)
     module = create_module(campaign, text_value(request.form.get('name'), 200, True))
-    kind = request.form.get('kind') if request.form.get('kind') in ('realm', 'dungeon', 'forest') else 'realm'
+    kind = request.form.get('kind', '')
+    kind = kind if kind in ('realm', 'dungeon', 'forest') else 'realm'
     if request.form.get('start') != 'random':
         db.session.commit()
         return redirect(module_page(module))
@@ -102,11 +107,11 @@ def new_module(campaign_id):
     db.session.commit()
 
     # Fallback when the browser could not generate: the map page, with only bounded, known options.
-    def percent(name, default):
+    def percent(name: str, default: int) -> int:
         value = request.form.get(name, '')
         return int(value) if value.isdigit() and int(value) <= 100 else default
 
-    options = {
+    options: dict[str, Any] = {
         'random': 1,
         'world': 1,
         'children': '1' if request.form.get('generate_children') else '0',
@@ -119,7 +124,7 @@ def new_module(campaign_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/', methods=['GET', 'POST'])
-def module_view(campaign_id, module_id):
+def module_view(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """A module: its articles, notes, maps, backgrounds and items. POST saves its settings (name, description)."""
 
     campaign, module = campaign_module(campaign_id, module_id)
@@ -160,7 +165,7 @@ def module_view(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/export')
-def module_export(campaign_id, module_id):
+def module_export(campaign_id: int, module_id: int) -> ResponseReturnValue:
     from slugify import slugify
     from app.lib.campaign_export import export_module
 
@@ -174,7 +179,7 @@ def module_export(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/delete', methods=['POST'])
-def delete_module(campaign_id, module_id):
+def delete_module(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Delete a module with its articles, maps and backgrounds. What parties were shown goes too."""
     campaign, module = campaign_module(campaign_id, module_id)
     check_version(module, request.form.get('version'))
@@ -189,7 +194,7 @@ def delete_module(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/background', methods=['GET', 'POST'])
-def module_background(campaign_id, module_id):
+def module_background(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Write a background (Markdown), edit one (?name=), or remove one. Files are added with Add files (import)."""
     from app.lib.campaign_backgrounds import (
         BackgroundError,
@@ -238,7 +243,7 @@ def module_background(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/item', methods=['GET', 'POST'])
-def module_item(campaign_id, module_id):
+def module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Write an item (Markdown), edit one (?name=), or remove one (#476). Files are added with Add files (import)."""
     from app.lib.module_items import ItemError, add_items, item_markdown, item_template, parse_item_text, remove_item
 
@@ -296,7 +301,7 @@ def module_item(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/monster', methods=['GET', 'POST'])
-def module_monster(campaign_id, module_id):
+def module_monster(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Write a monster (Markdown), edit one (?name=), or remove one (#567), as items are. Files are added with Add
     files (import)."""
     from app.lib.module_monsters import (
@@ -364,7 +369,7 @@ def module_monster(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/item/send', methods=['GET', 'POST'])
-def send_module_item(campaign_id, module_id):
+def send_module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Send a copy of a module item (#476) to a party: into its storage or a character's inventory.
     The module keeps its item."""
     from app.lib.module_items import destination, destinations, item_markdown, send_item
@@ -419,7 +424,7 @@ def send_module_item(campaign_id, module_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/reveal', methods=['POST'])
-def reveal_module(campaign_id, module_id):
+def reveal_module(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Reveal a whole module to one of the campaign's parties: every titled article and map it holds.
     The party reads the originals, as with any reveal."""
     campaign, module = campaign_module(campaign_id, module_id)

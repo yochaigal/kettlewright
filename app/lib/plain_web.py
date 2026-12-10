@@ -13,6 +13,8 @@ PDF sheets). A system that doesn't, like a new fork's, gets these instead, so th
 A system outgrows these by writing its own plug-in with the same functions (see system/cairn/web/__init__.py).
 """
 
+from __future__ import annotations
+
 import json
 import random
 
@@ -22,17 +24,27 @@ from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
 
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flask import Flask
+
+    from app.models.character import Character
+    from app.models.party import Party
+    from kettlewright.core import GameSystem
+    from werkzeug.datastructures import MultiDict
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 NAME_LIMIT = 100
 # What these parts don't offer (kettlewright.web.plugin_has): the pages leave them out.
 HAS = {'character_sheet': False, 'barebones': False, 'random_name': False}
 
 
-def init_app(app):
+def init_app(app: Flask) -> None:
     """Nothing to register: the creation page is served by the app's /new_character/ route."""
 
 
-def _stats_from(form, rules):
+def _stats_from(form: MultiDict[str, Any], rules: GameSystem) -> dict[str, int] | None:
     """The stats the page sends, within each stat's bounds; None if one is missing or out of bounds."""
     values = {}
     for stat in rules.stats:
@@ -50,7 +62,7 @@ def _stats_from(form, rules):
     return values
 
 
-def new_character(name, background, stats, owner=None):
+def new_character(name: str, background: str, stats: dict[str, int], owner: Any = None) -> Character:
     """A character of the instance's system, not yet saved."""
     from app.models import Character
 
@@ -82,7 +94,7 @@ def new_character(name, background, stats, owner=None):
 
 
 @login_required
-def creation_page(method='2e'):
+def creation_page(method: str = '2e') -> str | WerkzeugResponse | tuple[str, int]:
     """GET: the page, with the stats rolled. POST: create the character (in the party whose code is given)."""
     if method != '2e':
         abort(404)
@@ -134,7 +146,7 @@ def creation_page(method='2e'):
     )
 
 
-def roll(rules, choices=None):
+def roll(rules: GameSystem, choices: dict[str, str] | None = None) -> dict[str, int]:
     """A new character's stats by the system's rules, with the creation choices made if it offers some."""
     return (
         rules.new_character(random.SystemRandom(), choices or {})
@@ -143,7 +155,7 @@ def roll(rules, choices=None):
     )
 
 
-def random_character(background=None):
+def random_character(background: None = None) -> tuple[None, str]:
     """(None, the character's JSON) for the public API: the system's stats rolled, no gear."""
     if background:
         raise KeyError(background)
@@ -151,17 +163,19 @@ def random_character(background=None):
     return None, json.dumps(character.export_data())
 
 
-def random_name(background=None):
+def random_name(background: None = None) -> None:
     return None
 
 
-def gear_packages():
+def gear_packages() -> dict[Any, Any]:
     return {}
 
 
-def barebones_data():
+def barebones_data() -> dict[str, Any]:
     return {}
 
 
-def character_sheet(character, party, orientation, export_attributes=True):
+def character_sheet(
+    character: Character, party: Party | None, orientation: str, export_attributes: bool = True
+) -> None:
     return None

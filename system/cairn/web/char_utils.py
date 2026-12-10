@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from typing import Any
 from kettlewright import system
 from app.models import Character
 from app.lib.data import load_backgrounds, load_traits, load_bonds, load_omens
@@ -11,12 +14,12 @@ NO_ARMOR = 'No upper body protection, no helmet nor shield'
 
 
 # Retrieve character data
-def get_character(character_id):
+def get_character(character_id: int | str) -> Character | None:
     character = Character.query.filter_by(id=character_id).first()
     return character
 
 
-def item_text(item):
+def item_text(item: dict[str, Any]) -> str:
     name = translate_term(item['name'], 'equipment')
     tags = []
     for t in item['tags']:
@@ -48,7 +51,7 @@ def item_text(item):
 
 
 class TraitValue:
-    def __init__(self, name, value):
+    def __init__(self, name: str, value: str) -> None:
         self.name = name
         self.value = value
 
@@ -65,7 +68,7 @@ TRAIT_KEYS = ('physique', 'skin', 'hair', 'face', 'speech', 'clothing', 'virtue'
 
 
 # Traits in table order: Physique, Skin, Hair, Face, Speech, Clothing, Virtue, Vice
-def traits_sentence(traits):
+def traits_sentence(traits: list[TraitValue]) -> str:
     values = [translate_term(t.value, 'character trait: ' + t.name) for t in traits]
     sentence = gettext(TRAITS_SENTENCE)
     if sentence != TRAITS_SENTENCE:
@@ -120,14 +123,14 @@ def traits_sentence(traits):
     )
 
 
-def traits_text(age, traits):
+def traits_text(age: int | str, traits: list[TraitValue]) -> str:
     txt = traits_sentence(traits) + ' '
     if age != "" and int(age) > 0:
         txt += _('You are %(num)s years old.', num=age)
     return txt
 
 
-def translate_paragraphs(text):
+def translate_paragraphs(text: str | None) -> str:
     """Translate each blank-line-separated block on its own.
 
     Fieldwarden and Outrider characters get two bonds joined by a blank line;
@@ -139,13 +142,13 @@ def translate_paragraphs(text):
 
 
 class TableValue:
-    def __init__(self, question, option):
+    def __init__(self, question: str, option: dict[str, Any]) -> None:
         self.question = question
         self.option = option
 
 
 class AttrsValue:
-    def __init__(self):
+    def __init__(self) -> None:
         self.str = 10
         self.dex = 10
         self.wil = 10
@@ -154,39 +157,42 @@ class AttrsValue:
 
 
 class GeneratedCharacter:
-    def __init__(self):
+    def __init__(self) -> None:
         self.name = ""
-        self.background = None
+        self.background: dict[str, Any] | None = None
         self.background_name = ""
-        self.bond = None
-        self.bond2 = None  # Second bond for Fieldwarden/Outrider
-        self.omen = None
-        self.items = []
-        self.table1 = None
-        self.table2 = None
-        self.attributes = None
-        self.traits = []
+        self.bond: dict[str, Any] | None = None
+        self.bond2: dict[str, Any] | None = None  # Second bond for Fieldwarden/Outrider
+        self.omen: str | None = None
+        self.items: list[dict[str, Any]] = []
+        self.table1: TableValue | None = None
+        self.table2: TableValue | None = None
+        self.attributes: AttrsValue | None = None
+        self.traits: list[Any] = []
+        self.pets: list[dict[str, Any]] = []
         self.gold = 0
         self.age = 10
         self.slots = 0
         self.description = ""
-        self.containers = []
+        self.containers: list[dict[str, Any]] = []
 
-    def used_slots(self):
+    def used_slots(self) -> int:
         # The sheet's rule (kettlewright): a petty item takes no slot, even if also bulky.
         return sum(system().inventory.item_size(item) for item in self.items)
 
-    def armor(self):
+    def armor(self) -> int:
         return system().armor_value([dict(item, location=item.get('location', 0)) for item in self.items])
 
-    def container_items(self):
+    def container_items(self) -> str:
         r = []
         for c in self.containers:
             r.append(c['name'] + ' (' + str(c['slots']) + ')')
         return ", ".join(r)
 
-    def toJSON(self):
-        r = {}
+    def toJSON(self) -> dict[str, Any]:
+        # Only a generated character is exported: it has its attributes, bond and both background tables.
+        assert self.attributes and self.bond and self.table1 and self.table2, 'generate the character first'
+        r: dict[str, Any] = {}
         r['armor'] = self.attributes.armor
         if r['armor'] == NO_ARMOR:
             r['armor'] = 0
@@ -232,14 +238,14 @@ class GeneratedCharacter:
         return r
 
 
-def find_background(list, bkg):
+def find_background(list: dict[str, dict[str, Any]], bkg: str) -> str:
     keys = {}
     for k in list:
         keys[k.casefold()] = k
     return keys[bkg.casefold()]
 
 
-def generate_character(bkg):
+def generate_character(bkg: str | None) -> tuple[GeneratedCharacter, str]:
     genchar = GeneratedCharacter()
 
     bkgs = load_backgrounds()
@@ -351,7 +357,7 @@ def generate_character(bkg):
 
 # used for character creation inventory
 class DummyCharacter:
-    def __init__(self):
+    def __init__(self) -> None:
         self.name = ""
         self.background = None
         self.background_name = ""
@@ -369,8 +375,10 @@ class DummyCharacter:
         self.containers = json.dumps(system().inventory.default_containers())
 
 
-def find_background_table_option(background, tablename, option):
-    if tablename in background and 'options' in background[tablename]:
+def find_background_table_option(
+    background: dict[str, Any] | None, tablename: str, option: str | None
+) -> dict[str, Any] | None:
+    if background and tablename in background and 'options' in background[tablename]:
         for it in background[tablename]['options']:
             if 'description' not in it:
                 continue
@@ -379,7 +387,7 @@ def find_background_table_option(background, tablename, option):
     return None
 
 
-def find_bond_by_description(desc):
+def find_bond_by_description(desc: str | None) -> dict[str, Any] | None:
     bonds = load_bonds()
     for b in bonds:
         if b['description'] == desc:
@@ -387,7 +395,7 @@ def find_bond_by_description(desc):
     return None
 
 
-def roll_bond_excluding(excluded_descriptions=None):
+def roll_bond_excluding(excluded_descriptions: list[str] | None = None) -> dict[str, Any]:
     """Roll a random bond, excluding any bonds with descriptions in the excluded list."""
     if excluded_descriptions is None:
         excluded_descriptions = []
@@ -401,13 +409,13 @@ def roll_bond_excluding(excluded_descriptions=None):
     return roll_list(available_bonds)
 
 
-def random_background():
+def random_background() -> tuple[str, dict[str, Any]]:
     bkgs = load_backgrounds()
     key, background = roll_dict(bkgs)
     return key, background
 
 
-def random_name(background):
+def random_name(background: dict[str, Any] | None) -> str:
     if background != None and 'names' in background:
         return str(_(roll_list(background['names'])))
     names = []
@@ -417,31 +425,31 @@ def random_name(background):
     return str(_(roll_list(names)))
 
 
-def random_table_option(background, name):
+def random_table_option(background: dict[str, Any] | None, name: str) -> dict[str, Any] | None:
     if not background or name not in background:
         return None
     return roll_list(background[name]['options'])
 
 
 # ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
-def random_trait(name):
+def random_trait(name: str) -> str | None:
     traits = load_traits()
     if name not in traits:
         return None
     return roll_list(traits[name])
 
 
-def random_bond():
+def random_bond() -> dict[str, Any]:
     b = roll_list(load_bonds())
     return b
 
 
-def random_omen():
+def random_omen() -> str:
     b = roll_list(load_omens())
     return b
 
 
-def get_required_bonds_count(background_name, table1_option_desc=None):
+def get_required_bonds_count(background_name: str, table1_option_desc: str | None = None) -> int:
     """
     Determine how many bonds a background should have based on rules.
 

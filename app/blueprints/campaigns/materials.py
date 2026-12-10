@@ -1,5 +1,8 @@
 """Materials (articles): the library, wiki, editing, moving, deleting, and revealing to parties."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     current_app,
@@ -73,11 +76,15 @@ from .common import (
     reveal_choices,
     revealed_version,
 )
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/wiki/')
 @campaigns.route('/campaigns/<int:campaign_id>/wiki/<int:entry_id>/')
-def wiki(campaign_id, entry_id=None):
+def wiki(campaign_id: int, entry_id: int | None = None) -> ResponseReturnValue:
     """Read everything in the campaign (all its modules) as a wiki; the article editor stays the place to change it."""
     from app.lib.campaign_wiki import page_context
 
@@ -92,7 +99,7 @@ def wiki(campaign_id, entry_id=None):
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/wiki/')
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/wiki/<int:entry_id>/')
-def module_wiki(campaign_id, module_id, entry_id=None):
+def module_wiki(campaign_id: int, module_id: int, entry_id: int | None = None) -> ResponseReturnValue:
     """Read one module as a wiki: its own articles and maps."""
     from app.lib.campaign_wiki import page_context
 
@@ -111,7 +118,7 @@ def module_wiki(campaign_id, module_id, entry_id=None):
     return render_wiki(context, entry)
 
 
-def render_wiki(context, entry):
+def render_wiki(context: dict[str, Any], entry: ContentEntry | None) -> str:
     if entry is not None:
         context['reveal_parties'] = reveal_choices(entry)
         if entry.pointcrawl:
@@ -134,7 +141,7 @@ def render_wiki(context, entry):
 
 @campaigns.route('/materials/wiki/')
 @campaigns.route('/materials/wiki/<int:entry_id>/')
-def unfiled_wiki(entry_id=None):
+def unfiled_wiki(entry_id: int | None = None) -> ResponseReturnValue:
     """There are no unfiled articles any more: every article is in a module of a campaign."""
     if entry_id is not None:
         return redirect(read_url(article(entry_id)))
@@ -142,12 +149,12 @@ def unfiled_wiki(entry_id=None):
 
 
 @campaigns.route('/materials/')
-def library():
+def library() -> ResponseReturnValue:
     return redirect(url_for('campaigns.index'))
 
 
 @campaigns.route('/materials/<int:entry_id>/preview')
-def entry_preview(entry_id):
+def entry_preview(entry_id: int) -> ResponseReturnValue:
     entry = article(entry_id)
     return render_template(
         'campaigns/preview.html',
@@ -159,7 +166,7 @@ def entry_preview(entry_id):
 
 
 @campaigns.route('/materials/new', methods=['GET', 'POST'])
-def new_entry():
+def new_entry() -> ResponseReturnValue:
     """A new private article (or note) in a module. Parties see it only once it is revealed to them."""
     # What the form submits wins over the page's URL defaults.
     module = chosen_module(request.form if request.method == 'POST' else request.args)
@@ -227,9 +234,9 @@ def new_entry():
 
 
 @campaigns.route('/materials/<int:entry_id>/edit', methods=['GET', 'POST'])
-def edit_entry(entry_id):
+def edit_entry(entry_id: int) -> ResponseReturnValue:
     entry = article(entry_id)
-    if map_only(entry) and request.method == 'GET':
+    if map_only(entry) and entry.pointcrawl and request.method == 'GET':
         return redirect(url_for('campaigns.map_edit', map_id=entry.pointcrawl.id))
     previous_category = entry.category
     previous_parent = entry.parent
@@ -329,7 +336,7 @@ def edit_entry(entry_id):
 
 
 @campaigns.route('/materials/<int:entry_id>/delete', methods=['POST'])
-def delete_entry(entry_id):
+def delete_entry(entry_id: int) -> ResponseReturnValue:
     entry = article(entry_id)
     check_version(entry, request.form.get('version'))
     campaign_id = entry.campaign_id
@@ -338,7 +345,7 @@ def delete_entry(entry_id):
     return redirect(back_url)
 
 
-def materials_url(entries, campaign_id):
+def materials_url(entries: list[ContentEntry], campaign_id: int | None) -> str:
     """Where bulk and single article actions return: their module's page, else the campaign home."""
     modules = {entry.module_id for entry in entries}
     if len(modules) == 1 and None not in modules:
@@ -347,8 +354,8 @@ def materials_url(entries, campaign_id):
 
 
 @campaigns.route('/materials/bulk-delete', methods=['POST'])
-def bulk_delete():
-    signer = URLSafeTimedSerializer(current_app.secret_key, salt='material-deletion')
+def bulk_delete() -> ResponseReturnValue:
+    signer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='material-deletion')
     confirmation = request.form.get('deletion_token')
     if confirmation:
         try:
@@ -407,8 +414,8 @@ def bulk_delete():
 
 
 @campaigns.route('/materials/bulk-reveal', methods=['POST'])
-def bulk_reveal():
-    signer = URLSafeTimedSerializer(current_app.secret_key, salt='material-reveal')
+def bulk_reveal() -> ResponseReturnValue:
+    signer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='material-reveal')
     confirmation = request.form.get('reveal_token')
     if confirmation:
         try:
@@ -486,7 +493,7 @@ def bulk_reveal():
 REVEAL_MODES = ('everything', 'custom')
 
 
-def read_url(entry):
+def read_url(entry: ContentEntry) -> str:
     return (
         url_for('campaigns.wiki', campaign_id=entry.campaign_id, entry_id=entry.id)
         if entry.campaign_id
@@ -494,7 +501,7 @@ def read_url(entry):
     )
 
 
-def after_reveal(entry, party_id):
+def after_reveal(entry: ContentEntry, party_id: int) -> WerkzeugResponse:
     """Back where the action started: the article (default) or the party wiki ('party' is its old name)."""
     if request.values.get('return_to') in ('wiki', 'party'):
         return redirect(url_for('campaigns.party_wiki', party_id=party_id))
@@ -506,7 +513,7 @@ def after_reveal(entry, party_id):
 
 
 @campaigns.route('/materials/<int:entry_id>/reveal', methods=['GET', 'POST'])
-def reveal(entry_id):
+def reveal(entry_id: int) -> ResponseReturnValue:
     """Reveal one article to one party: it reads the original, and later edits reach it too.
 
     GET shows the same form as the article page's Reveal popup, as a page (the party tree links here)."""
@@ -543,7 +550,7 @@ def reveal(entry_id):
 
 
 @campaigns.route('/materials/<int:entry_id>/revoke/<int:party_id>', methods=['POST'])
-def revoke(entry_id, party_id):
+def revoke(entry_id: int, party_id: int) -> ResponseReturnValue:
     """Hide an article from one party: it no longer sees it. Revealing again shows it again."""
     entry = article(entry_id)
     party = party_access(party_id, editing=True)

@@ -1,25 +1,32 @@
+from __future__ import annotations
+
 from kettlewright import system
 from flask import abort, jsonify, request
 from flask_babel import _
 from flask_wtf import FlaskForm
 
 from app.models import db
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.companion import Companion
 
 
-def out_of_bounds(lowest, highest):
+def out_of_bounds(lowest: int, highest: int) -> str:
     if lowest == 0:
         return _('Enter a value between 0 and %(maximum)s.', maximum=highest)
     return _('Enter a value between %(minimum)s and %(maximum)s.', minimum=lowest, maximum=highest)
 
 
-def save_current_stat(character):
+def save_current_stat(character: Companion | Character) -> tuple[Any, int]:
     """Save one current stat after the caller has checked edit permission.
 
     character is a Character or Companion: its game system (kettlewright, #487) says which stats there are, and
     get_stat/set_stat keep each in its column or, for a stat without one, in its system_stats."""
     if not FlaskForm().validate_on_submit():
         abort(400)
-    field = request.form.get('stat')
+    field = request.form.get('stat', '')
     if field not in system().stat_keys:
         abort(400)
     try:
@@ -36,10 +43,10 @@ def save_current_stat(character):
     return '', 204
 
 
-def save_character_stat(character):
+def save_character_stat(character: Character) -> tuple[Any, int]:
     """Sheet controls; the caller checks owner/Warden edit permission."""
     rules = system()
-    field = request.form.get('stat')
+    field = request.form.get('stat', '')
     if field in rules.stat_keys:
         return save_current_stat(character)
     if not FlaskForm().validate_on_submit():
@@ -52,8 +59,10 @@ def save_character_stat(character):
         value = int(request.form['value'])
     except (KeyError, TypeError, ValueError):
         abort(400)
-    lowest = rules.stat(field.removesuffix('_max')).minimum if field in maxima else 0
-    maximum = 1 if field in conditions else 9999 if field == 'gold' else rules.stat(field.removesuffix('_max')).maximum
+    lowest = rules.known_stat(field.removesuffix('_max')).minimum if field in maxima else 0
+    maximum = (
+        1 if field in conditions else 9999 if field == 'gold' else rules.known_stat(field.removesuffix('_max')).maximum
+    )
     if not lowest <= value <= maximum:
         return jsonify(error=out_of_bounds(lowest, maximum)), 400
     character.set_stat(field, bool(value) if field in conditions else value)

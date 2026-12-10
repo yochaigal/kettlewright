@@ -1,5 +1,8 @@
 """Whiteboard snapshots and independent, Warden-controlled fog operations."""
 
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING
 from copy import deepcopy
 import hashlib
 import json
@@ -10,16 +13,20 @@ from uuid import NAMESPACE_URL, uuid5
 from flask import abort
 from app.lib.map_drawing import EMPTY_DRAWING, validate_drawing
 
+if TYPE_CHECKING:
+    from app.models.campaign import PointcrawlMap
+    from app.models.party_map import PartyMap
+
 
 # A player's save may not remove every unlocked object from a board this full (#437).
 CLEAR_BOARD_MINIMUM = 10
 
 
-def empty_fog():
+def empty_fog() -> dict[str, Any]:
     return {'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []}
 
 
-def board_state(row):
+def board_state(row: PartyMap | None) -> dict[str, Any]:
     return {
         'drawing': row.drawing if row else deepcopy(EMPTY_DRAWING),
         'version': row.version if row else 0,
@@ -29,7 +36,12 @@ def board_state(row):
     }
 
 
-def drawing_value(value, *, stored_files=None, reuse_files=None):
+def drawing_value(
+    value: dict[str, Any],
+    *,
+    stored_files: dict[str, dict[str, Any]] | None = None,
+    reuse_files: list[Any] | str | None = None,
+) -> dict[str, Any]:
     if reuse_files is not None:
         if (
             not isinstance(reuse_files, list)
@@ -41,7 +53,8 @@ def drawing_value(value, *, stored_files=None, reuse_files=None):
             or any(key in value['files'] for key in reuse_files)
         ):
             abort(400, 'Invalid drawing image references.')
-        value = {**value, 'files': {**{key: stored_files[key] for key in reuse_files}, **value['files']}}
+        stored = stored_files or {}
+        value = {**value, 'files': {**{key: stored[key] for key in reuse_files}, **value['files']}}
     drawing = validate_drawing(value, allow_frames=True, trusted_files=stored_files)
     state = value.get('appState', {}) if isinstance(value, dict) else {}
     color = state.get('viewBackgroundColor', '#ffffff') if isinstance(state, dict) else None
@@ -54,12 +67,12 @@ def drawing_value(value, *, stored_files=None, reuse_files=None):
 DUNGEON_PREFIX = 'dungeon-'  # The dungeon brush's shapes (whiteboard_dungeon.js): their ids say where they are.
 
 
-def dungeon_shape(element):
+def dungeon_shape(element: dict[str, Any]) -> bool:
     """A floor, wall or door of the dungeon brush: locked, never a picture."""
     return str(element.get('id', '')).startswith(DUNGEON_PREFIX) and not element.get('fileId')
 
 
-def protect_locked_elements(before, after, dungeon=False):
+def protect_locked_elements(before: dict[str, Any], after: dict[str, Any], dungeon: bool = False) -> None:
     """Players cannot move, delete or unlock objects locked by the Warden. When the Warden lets players draw the
     dungeon (#547), its floors, walls and doors are theirs to change too; everything else locked stays the Warden's."""
     elements = {e['id']: e for e in after['elements']}
@@ -90,20 +103,20 @@ def protect_locked_elements(before, after, dungeon=False):
         abort(400, 'Only the Warden can clear the whole whiteboard.')
 
 
-def integer(data, key, default=None):
+def integer(data: dict[str, Any], key: str, default: int | None = None) -> int:
     value = data.get(key, default)
     if type(value) is not int or value < 0:
         abort(400, f'Invalid {key}.')
     return value
 
 
-def source_snapshot(pointcrawl):
+def source_snapshot(pointcrawl: PointcrawlMap) -> tuple[dict[str, Any], str]:
     """Only visual data; never copy material bodies, metadata or nested maps."""
-    drawing = deepcopy(pointcrawl.drawing or EMPTY_DRAWING)
-    elements = drawing['elements']
+    drawing: dict[str, Any] = deepcopy(pointcrawl.drawing or EMPTY_DRAWING)
+    elements: list[dict[str, Any]] = drawing['elements']
     nodes = {node.id: node for node in pointcrawl.nodes}
 
-    def shape(key, kind, x, y, **values):
+    def shape(key: str, kind: str, x: float, y: float, **values: float | list[list[Any]] | str) -> dict[str, Any]:
         return {
             'id': key,
             'type': kind,
@@ -206,7 +219,7 @@ def source_snapshot(pointcrawl):
     return drawing, digest
 
 
-def fog_operation(current, operation):
+def fog_operation(current: dict[str, Any], operation: dict[str, Any] | None) -> tuple[dict[str, Any], bool]:
     if not isinstance(operation, dict):
         abort(400)
     op_id = operation.get('id')
@@ -218,7 +231,12 @@ def fog_operation(current, operation):
     kind = operation.get('type')
     if kind in ('reveal', 'cover'):
         radius, points = operation.get('radius'), operation.get('points')
-        if type(radius) not in (int, float) or not math.isfinite(radius) or not 1 <= radius <= 2000:
+        if (
+            isinstance(radius, bool)
+            or not isinstance(radius, (int, float))
+            or not math.isfinite(radius)
+            or not 1 <= radius <= 2000
+        ):
             abort(400, 'Invalid brush radius.')
         if not isinstance(points, list) or not 1 <= len(points) <= 5000:
             abort(400, 'Invalid fog stroke.')
@@ -270,7 +288,7 @@ def fog_operation(current, operation):
     return fog, True
 
 
-def board_update(before, after):
+def board_update(before: dict[str, Any], after: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Broadcast visual deltas without resending unchanged embedded images."""
     if before['generation'] != after['generation']:
         return {'state': after}

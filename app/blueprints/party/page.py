@@ -1,5 +1,8 @@
 """The party page: members, rolls, editing, leaving and deleting a party."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import json
 import uuid
 
@@ -42,7 +45,7 @@ from .common import (
 )
 
 
-def connected_owners(target_party, characters):
+def connected_owners(target_party: Party, characters: list[Character]) -> set[int | None] | None:
     """For the Warden only (#424): players with Kettlewright open, plus the Warden.
 
     None for everyone else, so players never see each other's presence.
@@ -51,12 +54,13 @@ def connected_owners(target_party, characters):
         return None
     from app.lib.presence import online_user_ids
 
-    return online_user_ids({character.owner for character in characters}) | {target_party.owner}
+    owners = {character.owner for character in characters if character.owner is not None}
+    return online_user_ids(owners) | {target_party.owner}
 
 
 @party.route('/party/<int:party_id>/members', methods=['GET'])
 @login_required
-def members(party_id):
+def members(party_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     characters = party_characters(target_party)
     response = make_response(
@@ -74,7 +78,7 @@ def members(party_id):
 
 @party.route('/party/<int:party_id>/members/<int:character_id>/stat', methods=['POST'])
 @login_required
-def update_member_stat(party_id, character_id):
+def update_member_stat(party_id: int, character_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     character = db.get_or_404(Character, character_id)
     if character.party_id != target_party.id or character.id not in json.loads(target_party.members or '[]'):
@@ -91,7 +95,9 @@ def update_member_stat(party_id, character_id):
     return save_current_stat(character)
 
 
-def get_party_data(ownername, party_url):
+def get_party_data(
+    ownername: str, party_url: str
+) -> tuple[str, list[Character], str | None, bool, bool, str, Inventory, Party]:
     owner = User.query.filter_by(username=ownername).first_or_404()
     party = Party.query.filter_by(owner=owner.id, party_url=party_url).first_or_404()
     join_code = None
@@ -123,7 +129,7 @@ def get_party_data(ownername, party_url):
 
 # Route: view party page
 @party.route('/users/<ownername>/parties/<party_url>/', methods=['GET'])
-def party_view(ownername, party_url):
+def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
     if not current_user.is_authenticated:
         return redirect(url_for('main.index'))
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
@@ -180,7 +186,7 @@ def party_view(ownername, party_url):
 
 @party.post('/warden/roll')
 @login_required
-def warden_roll():
+def warden_roll() -> ResponseReturnValue:
     from app.lib.character_rolls import publish_roll
     from app.lib.warden_rolls import roll_warden
 
@@ -208,7 +214,7 @@ def warden_roll():
 
 @party.route('/party/<int:party_id>/roll-history', methods=['GET'])
 @login_required
-def roll_history(party_id):
+def roll_history(party_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     if current_user.id not in party_recipient_ids(target_party):
         abort(403)
@@ -225,7 +231,7 @@ def roll_history(party_id):
 
 @party.route('/party/<int:party_id>/roll-history/clear', methods=['POST'])
 @login_required
-def clear_roll_history(party_id):
+def clear_roll_history(party_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     if target_party.owner != current_user.id:
         abort(403)
@@ -239,7 +245,7 @@ def clear_roll_history(party_id):
 
 # Route: redirect to character view
 @party.route('/party/show-user/<username>/<url_name>', methods=['GET'])
-def party_show_user(username, url_name):
+def party_show_user(username: str, url_name: str) -> ResponseReturnValue:
     response = make_response("Redirect")
     response.headers["HX-Redirect"] = "/users/" + username + "/characters/" + url_name + "/"
     return response
@@ -248,7 +254,7 @@ def party_show_user(username, url_name):
 # Route: edit party
 @party.route('/party/edit/<ownername>/<party_url>', methods=['GET'])
 @login_required
-def party_edit(ownername, party_url):
+def party_edit(ownername: str, party_url: str) -> ResponseReturnValue:
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
         ownername, party_url
     )
@@ -282,7 +288,7 @@ def party_edit(ownername, party_url):
 
 # Route: edit party cancel
 @party.route('/party/edit/<ownername>/<party_url>/cancel', methods=['GET', 'POST'])
-def party_edit_cancel(ownername, party_url):
+def party_edit_cancel(ownername: str, party_url: str) -> ResponseReturnValue:
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
         ownername, party_url
     )
@@ -314,7 +320,7 @@ def party_edit_cancel(ownername, party_url):
 # Route: edit party save
 @party.route('/party/edit/<ownername>/<party_url>/save', methods=['POST'])
 @login_required
-def party_edit_save(ownername, party_url):
+def party_edit_save(ownername: str, party_url: str) -> ResponseReturnValue:
     fields_to_update = ['name', 'description']
     party = get_party_by_owner(ownername, party_url)
     if party is None:
@@ -348,7 +354,7 @@ def party_edit_save(ownername, party_url):
             abort(400)
         party.calendar_style = request.form['calendar_style']
     # Backward compatibility: update item ids
-    items = json.loads(party.items)
+    items = json.loads(party.items or '[]')
     result = []
     for it in items:
         if isinstance(it["id"], int):
@@ -365,7 +371,7 @@ def party_edit_save(ownername, party_url):
 # Route: remove character from party
 @party.route('/party/remove-char/<character_id>/<ownername>/<party_url>', methods=['POST'])
 @login_required
-def party_remove_char(character_id, ownername, party_url):
+def party_remove_char(character_id: str, ownername: str, party_url: str) -> ResponseReturnValue:
     target_party = get_party_by_owner(ownername, party_url)
     if target_party is None:
         abort(404)
@@ -384,7 +390,7 @@ def party_remove_char(character_id, ownername, party_url):
 # Route: delete party
 @party.route('/party/delete/<party_id>', methods=['POST'])
 @login_required
-def party_delete(party_id):
+def party_delete(party_id: str) -> ResponseReturnValue:
     """Delete a party: its characters are kept and leave it. Back to its campaign."""
     party = get_party_by_id(party_id)
     if party is None:

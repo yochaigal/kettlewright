@@ -1,5 +1,9 @@
 """Sanitized Markdown throughout the app, including legacy rich descriptions."""
 
+from __future__ import annotations
+
+from collections.abc import MutableMapping
+from typing import Any, cast
 from html import escape
 from html.parser import HTMLParser
 import base64
@@ -57,7 +61,7 @@ MAX_IMAGE_BYTES = 500 * 1024
 MAX_IMAGE_SIDE = 1600
 
 
-def remote_image_url(value):
+def remote_image_url(value: str) -> bool:
     if not isinstance(value, str) or re.search(r'[\s\x00-\x1f\x7f\\]', value):
         return False
     try:
@@ -67,7 +71,7 @@ def remote_image_url(value):
         return False
 
 
-def optimize_image(url):
+def optimize_image(url: str) -> str:
     """Normalize uploads; never fetch external URLs. Already compact WebP is stable."""
     if LOCAL_IMAGE.fullmatch(url):
         validate_local_image(url)
@@ -82,7 +86,7 @@ def optimize_image(url):
         if len(content) > 2 * 1024 * 1024:
             abort(400, 'Optimize images before saving (maximum input: 2 MB each).')
         with Image.open(io.BytesIO(content)) as source:
-            if source.format.lower() != mime.split('/')[-1] or source.width * source.height > 25000000:
+            if (source.format or '').lower() != mime.split('/')[-1] or source.width * source.height > 25000000:
                 abort(400, 'Invalid or oversized image.')
             source.load()
             if (
@@ -108,7 +112,8 @@ def optimize_image(url):
         abort(400, 'Invalid image.')
 
 
-def safe_link(attrs, new=False):
+def safe_link(attrs: MutableMapping[tuple[str | None, str], str], new: bool = False) -> Any:
+    """bleach.linkify's callback: the link's attributes, or None to drop the link."""
     href = attrs.get((None, 'href'), '')
     if not href.lower().startswith(('https://', 'http://')) and not internal_article_url(href):
         return None
@@ -116,7 +121,7 @@ def safe_link(attrs, new=False):
     return attrs
 
 
-def internal_article_url(value):
+def internal_article_url(value: str) -> bool:
     # The editor, a party's page, and the Warden's wiki pages (campaign, module, unfiled; #591).
     return bool(
         re.fullmatch(
@@ -128,8 +133,8 @@ def internal_article_url(value):
     )
 
 
-def clean_html(html, internal_urls=()):
-    def attribute(tag, name, value):
+def clean_html(html: str, internal_urls: set[str] | tuple[Any, ...] = ()) -> str:
+    def attribute(tag: str, name: str, value: str) -> bool:
         if tag == 'a' and name == 'href':
             return (
                 value.lower().startswith(('http://', 'https://'))
@@ -148,7 +153,7 @@ def clean_html(html, internal_urls=()):
     return cleaned
 
 
-def normalize_content(text):
+def normalize_content(text: str) -> str:
     if len(text.encode()) > MAX_CONTENT_BYTES:
         abort(400, 'Description exceeds 5 MB.')
     if text.startswith(RICH_PREFIX):
@@ -159,12 +164,12 @@ def normalize_content(text):
         class Validate(HTMLParser):
             text_length = 0
 
-            def handle_data(self, data):
+            def handle_data(self, data: str) -> None:
                 self.text_length += len(data)
 
-            def handle_starttag(self, tag, attrs):
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
                 if tag == 'img':
-                    url = dict(attrs).get('src', '')
+                    url = dict(attrs).get('src') or ''
                     if url not in replacements:
                         replacements[url] = optimize_image(url)
 
@@ -181,18 +186,18 @@ def normalize_content(text):
 
     # Validate image destinations parsed by Markdown, including reference images.
     class Images(HTMLParser):
-        def handle_starttag(self, tag, attrs):
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             if tag == 'img':
-                optimize_image(dict(attrs).get('src', ''))
+                optimize_image(dict(attrs).get('src') or '')
 
-    Images().feed(markdown(text))
+    Images().feed(cast(str, markdown(text)))
     text_only = re.sub(r'data:image/[^\s)]+', '', text)
     if len(text_only) > 50000:
         abort(400, 'Description text exceeds 50000 characters.')
     return text
 
 
-def render_content(text, references=None):
+def render_content(text: str | Markup | None, references: dict[str, str] | None = None) -> Markup:
     text = text or ''
     from app.lib.article_references import ReferenceRenderer, wiki_plugin
 
@@ -203,22 +208,22 @@ def render_content(text, references=None):
     html = (
         clean_html(text[len(RICH_PREFIX) :], allowed)
         if text.startswith(RICH_PREFIX)
-        else clean_html(renderer(text), allowed)
+        else clean_html(str(renderer(text)), allowed)
     )
     html = re.sub(r'<img\b(?![^>]*\bsrc=)[^>]*>', '', html)
     return Markup(bleach.linkify(html, callbacks=[safe_link], parse_email=False, skip_tags=['pre', 'code']))
 
 
-def content_excerpt(text, limit=300):
+def content_excerpt(text: str, limit: int = 300) -> str:
     class PlainText(HTMLParser):
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
-            self.parts = []
+            self.parts: list[str] = []
 
-        def handle_data(self, value):
+        def handle_data(self, value: str) -> None:
             self.parts.append(value)
 
-        def handle_starttag(self, tag, attrs):
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             if tag in {'p', 'br', 'h2', 'h3', 'blockquote', 'li'}:
                 self.parts.append(' ')
 
@@ -227,7 +232,7 @@ def content_excerpt(text, limit=300):
     return ' '.join(''.join(parser.parts).split())[:limit]
 
 
-def render_inline(text):
+def render_inline(text: str | Markup) -> Markup:
     """Formatting for names and short fields, without nested blocks or links."""
     return Markup(
         bleach.clean(

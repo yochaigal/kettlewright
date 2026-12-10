@@ -6,26 +6,32 @@ Sent from the public Adventure database page (/adventures/) by a signed-in user;
 
 from datetime import datetime, timezone
 
-from .globals import db
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .globals import Model, db
 
 LICENSES = ('cc-by', 'cc-by-sa', 'cc0', 'other-open', 'commercial')
 PRICING = ('free', 'paid')
 STATUSES = ('new', 'read')
 
 
-class AdventureSubmission(db.Model):
+class AdventureSubmission(Model):
     __tablename__ = 'adventure_submissions'
 
-    id = db.Column(db.Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(db.Integer, primary_key=True)
     # Kept when the account is deleted: the creator also gave a contact address.
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
-    title = db.Column(db.String(200), nullable=False)
-    author = db.Column(db.String(200), nullable=False)
-    contact = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text, nullable=False, default='')
-    license = db.Column(db.String(20), nullable=False)
-    pricing = db.Column(db.String(10), nullable=False, default='free')
-    link = db.Column(db.String(500), nullable=False)
-    notes = db.Column(db.Text, nullable=False, default='')
-    status = db.Column(db.String(10), nullable=False, default='new', server_default='new')
-    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    user_id: Mapped[int | None] = mapped_column(
+        db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(db.String(200), nullable=False)
+    author: Mapped[str] = mapped_column(db.String(200), nullable=False)
+    contact: Mapped[str] = mapped_column(db.String(200), nullable=False)
+    description: Mapped[str] = mapped_column(db.Text, nullable=False, default='')
+    license: Mapped[str] = mapped_column(db.String(20), nullable=False)
+    pricing: Mapped[str] = mapped_column(db.String(10), nullable=False, default='free')
+    link: Mapped[str] = mapped_column(db.String(500), nullable=False)
+    notes: Mapped[str] = mapped_column(db.Text, nullable=False, default='')
+    status: Mapped[str] = mapped_column(db.String(10), nullable=False, default='new', server_default='new')
+    created_at: Mapped[datetime] = mapped_column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )

@@ -1,22 +1,25 @@
 """Stable, backwards-compatible slot positions inside the existing item JSON."""
 
+from __future__ import annotations
+
 from copy import deepcopy
 
 from kettlewright import system
+from typing import Any
 
 # The game system's inventory rules (kettlewright): how many slots an item takes, and when coins take one (#507).
 PETTY_GOLD_LIMIT = system().inventory.gold_slot_from
 
 
-def coins_take_a_slot(gold):
+def coins_take_a_slot(gold: int | None) -> bool:
     return system().inventory.coins_take_a_slot(gold)
 
 
-def item_size(item):
+def item_size(item: dict[str, Any]) -> int:
     return system().inventory.item_size(item)
 
 
-def arrange_slots(items, capacity, first_id=None):
+def arrange_slots(items: list[dict[str, Any]], capacity: int, first_id: str | None = None) -> dict[str, Any]:
     """Reserve saved positions, then fill gaps. Keep overloaded items visible."""
     items = [deepcopy(item) for item in items if not item.get('is_empty')]
     capacity = max(0, int(capacity))
@@ -50,9 +53,9 @@ def arrange_slots(items, capacity, first_id=None):
     rows = []
     slot = 0
     while slot < max(capacity, max(occupied, default=-1) + 1):
-        item = occupied.get(slot)
-        span = item_size(item) if item else 1
-        rows.append(dict(slot=slot, span=span, item=item, overflow=slot + span > capacity))
+        here = occupied.get(slot)
+        span = item_size(here) if here else 1
+        rows.append(dict(slot=slot, span=span, item=here, overflow=slot + span > capacity))
         slot += span
     return dict(
         rows=rows,

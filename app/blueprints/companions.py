@@ -1,5 +1,8 @@
 """Pets and hirelings have distinct entry points and shared small-sheet controls."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from kettlewright import system
 import json
 import re
@@ -24,14 +27,18 @@ from app.lib.companions import (
     finish_companion_transfers,
 )
 from app.lib.inventory import Inventory, carrying_items
-from app.lib.data import sanitize_json_content
+from app.lib.data import sanitized_json
 from app.lib.quick_stats import save_current_stat
+from typing import Any, Literal, TYPE_CHECKING, overload
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 companions = Blueprint('companions', __name__)
 
 
 @companions.app_context_processor
-def helpers():
+def helpers() -> dict[str, Any]:
     from app.lib.monsters import monster_members
 
     return dict(
@@ -48,7 +55,7 @@ def helpers():
 
 @companions.route('/parties/<int:party_id>/monsters', methods=['GET', 'POST'])
 @login_required
-def monsters(party_id):
+def monsters(party_id: int) -> ResponseReturnValue:
     from app.lib.monsters import (
         MAX_MONSTER_BATCH,
         MONSTER_ARTS,
@@ -124,7 +131,7 @@ def monsters(party_id):
 
 @companions.post('/companions/<int:companion_id>/monster')
 @login_required
-def monster_state(companion_id):
+def monster_state(companion_id: int) -> ResponseReturnValue:
     from app.lib.monsters import give_monster
 
     c = editable(companion_id)
@@ -145,7 +152,7 @@ def monster_state(companion_id):
     from app import socketio
     from app.socket_events import party_recipient_ids
 
-    party = db.session.get(Party, party_id)
+    party = db.session.get_one(Party, party_id)
     for user_id in party_recipient_ids(party):
         socketio.emit('party_actors_changed', {'party_id': party_id}, room=f'user_{user_id}')
     return redirect(
@@ -153,12 +160,23 @@ def monster_state(companion_id):
     )
 
 
-def csrf():
+def csrf() -> None:
     if not FlaskForm().validate_on_submit():
         abort(400)
 
 
-def number(field, maximum=100000, optional=False):
+@overload
+def number(field: str, maximum: int = ..., optional: Literal[False] = ...) -> int: ...
+@overload
+def number(field: str, maximum: int, optional: Literal[True]) -> int | None: ...
+@overload
+def number(field: str, *, optional: Literal[True]) -> int | None: ...
+@overload
+def number(field: str, maximum: int = ..., optional: bool = ...) -> int | None: ...
+
+
+def number(field: str, maximum: int = 100000, optional: bool = False) -> int | None:
+    """A whole number from the form, 0 to maximum (400 otherwise); None for a blank optional one."""
     value = request.form.get(field, '').strip()
     if optional and value == '':
         return None
@@ -171,36 +189,43 @@ def number(field, maximum=100000, optional=False):
     return result
 
 
-def text(field, limit, required=False):
+def text(field: str, limit: int, required: bool = False) -> str:
     result = request.form.get(field, '').strip()
     if len(result) > limit or (required and not result):
         abort(400, description='Missing or overly long text.')
     return result
 
 
-def editable(companion_id):
+def editable(companion_id: int) -> Companion:
     c = db.get_or_404(Companion, companion_id)
     if not can_manage(c):
         abort(403)
     return c
 
 
-def parent_url(c):
+def parent_url(c: Companion) -> str:
     if c.character:
         return url_for('main.character', username=c.character.owner_username, url_name=c.character.url_name)
     if c.hireling:
         return url_for('companions.sheet', companion_id=c.hireling_id)
+    assert c.party is not None  # A companion without a character or hireling belongs to a party.
     return url_for('party.party_view', ownername=c.party.owner_username, party_url=c.party.party_url) + (
         '#monsters' if c.kind == 'monster' else ''
     )
 
 
-def inventories(c, incoming=False):
+def inventories(c: Companion, incoming: bool = False) -> dict[str, Any]:
     """Only offer real party members; receiving requires control of the source."""
-    result = {}
+    result: dict[str, Any] = {}
     character = c.character
     hireling = c if c.kind in ('hireling', 'monster') else c.hireling
-    party = hireling.party if hireling else db.session.get(Party, character.party_id) if character.party_id else None
+    party = (
+        hireling.party
+        if hireling
+        else db.session.get(Party, character.party_id)
+        if character and character.party_id
+        else None
+    )
     if character and (not incoming or character.owner == current_user.id):
         result['character:' + str(character.id)] = character
     if party and party_member(party):
@@ -218,7 +243,7 @@ def inventories(c, incoming=False):
 
 @companions.route('/characters/<int:character_id>/pets/add', methods=['GET', 'POST'])
 @login_required
-def add_pet(character_id):
+def add_pet(character_id: int) -> ResponseReturnValue:
     parent = db.get_or_404(Character, character_id)
     if not can_manage_pets(parent):
         abort(403)
@@ -250,14 +275,14 @@ def add_pet(character_id):
 
 @companions.route('/parties/<int:party_id>/hirelings/add', methods=['GET', 'POST'])
 @login_required
-def add_hireling(party_id):
+def add_hireling(party_id: int) -> ResponseReturnValue:
     party = db.get_or_404(Party, party_id)
     if party.owner != current_user.id:
         abort(403)
     if request.method == 'POST':
         csrf()
         try:
-            c = new_hireling(party, request.form.get('template'))
+            c = new_hireling(party, request.form.get('template', ''))
         except ValueError:
             abort(400)
         if request.form.get('name', '').strip():
@@ -272,7 +297,7 @@ def add_hireling(party_id):
 
 @companions.route('/companions/<int:companion_id>', methods=['GET', 'POST'])
 @login_required
-def sheet(companion_id):
+def sheet(companion_id: int) -> ResponseReturnValue:
     c = db.get_or_404(Companion, companion_id)
     if c.kind == 'monster' and not can_manage(c):
         abort(403)
@@ -294,7 +319,7 @@ def sheet(companion_id):
             renamed_pet(c)
         for stat in STATS:
             value, maximum = number(stat, optional=True), number(stat + '_max', optional=True)
-            if (value is None) != (maximum is None) or (value is not None and value > maximum):
+            if (value is None) != (maximum is None) or (value is not None and maximum is not None and value > maximum):
                 abort(400, description='Current stats cannot exceed their maximum.')
             setattr(c, stat, value)
             setattr(c, stat + '_max', maximum)
@@ -303,7 +328,7 @@ def sheet(companion_id):
         c.gold = number('gold')
         if c.kind == 'hireling':
             c.daily_cost = number('daily_cost')
-            if c.party.owner == current_user.id:
+            if c.party is not None and c.party.owner == current_user.id:
                 c.shared = request.form.get('shared') == 'on'
         finish_companion_transfers(c)
         db.session.commit()
@@ -316,13 +341,13 @@ def sheet(companion_id):
 
 @companions.route('/companions/<int:companion_id>/stat', methods=['POST'])
 @login_required
-def stat(companion_id):
+def stat(companion_id: int) -> ResponseReturnValue:
     return save_current_stat(editable(companion_id))
 
 
 @companions.route('/companions/<int:companion_id>/delete', methods=['POST'])
 @login_required
-def delete(companion_id):
+def delete(companion_id: int) -> ResponseReturnValue:
     c = db.get_or_404(Companion, companion_id)
     if not can_manage(c) and not (c.kind == 'pet' and c.character and can_manage_pets(c.character)):
         abort(403)
@@ -339,7 +364,7 @@ def delete(companion_id):
 
 @companions.route('/companions/<int:companion_id>/inventory', methods=['POST'])
 @login_required
-def inventory_update(companion_id):
+def inventory_update(companion_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     items, containers = json.loads(c.items), json.loads(c.containers)
@@ -377,8 +402,8 @@ def inventory_update(companion_id):
                 abort(404)
             items.remove(item)
         else:
-            cid = number('location')
-            if not any(v['id'] == cid for v in containers):
+            location = number('location')
+            if not any(v['id'] == location for v in containers):
                 abort(400)
             if item is None:
                 item = dict(id=uuid.uuid4().hex)
@@ -386,7 +411,7 @@ def inventory_update(companion_id):
             item.update(
                 name=text('name', 200, True),
                 description=text('description', 10000),
-                location=cid,
+                location=location,
                 tags=[t.strip() for t in text('tags', 500).split(',') if t.strip()],
             )
             for field in ('uses', 'charges', 'max_charges'):
@@ -398,14 +423,14 @@ def inventory_update(companion_id):
             item['armor_active'] = request.form.get('armor_active') == 'on'
     else:
         abort(400)
-    c.items, c.containers = sanitize_json_content(json.dumps(items)), sanitize_json_content(json.dumps(containers))
+    c.items, c.containers = sanitized_json(items), sanitized_json(containers)
     db.session.commit()
     return redirect(url_for('companions.sheet', companion_id=c.id))
 
 
 @companions.route('/companions/<int:companion_id>/transfer', methods=['POST'])
 @login_required
-def transfer(companion_id):
+def transfer(companion_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     incoming = request.form.get('direction') == 'in'
@@ -420,11 +445,11 @@ def transfer(companion_id):
         location = number('location') if incoming else int(parts[1])
     except ValueError:
         abort(400)
-    Inventory(source).transfer_item(parts[1] if incoming else request.form.get('item_id'), target, location)
+    Inventory(source).transfer_item(parts[1] if incoming else request.form.get('item_id', ''), target, location)
     return redirect(url_for('companions.sheet', companion_id=c.id))
 
 
-def sheet_context(c, selected=0):
+def sheet_context(c: Companion, selected: int = 0) -> dict[str, Any]:
     from flask_wtf.csrf import generate_csrf
 
     inventory = Inventory(c)
@@ -454,7 +479,7 @@ def sheet_context(c, selected=0):
     )
 
 
-def mount_of(c):
+def mount_of(c: Companion) -> dict[str, Any] | None:
     """What a mount carries for its owner (#537): (owner, its container, its page), or None."""
     from app.lib.mounts import mount_container, owner_of
 
@@ -462,6 +487,7 @@ def mount_of(c):
     if container is None:
         return None
     owner = owner_of(c)
+    assert owner is not None  # mount_container found one in its inventory.
     url = (
         url_for('main.character', username=owner.owner_username, url_name=owner.url_name)
         if c.character
@@ -470,7 +496,7 @@ def mount_of(c):
     return dict(owner=owner, container=container, url=url)
 
 
-def inventory_response(c, selected=0):
+def inventory_response(c: Companion, selected: int = 0) -> WerkzeugResponse:
     response = make_response(render_template('partial/charview/inventory_slots.html', **sheet_context(c, selected)))
     response.headers['HX-Trigger'] = 'refresh-stats'
     return response
@@ -478,7 +504,7 @@ def inventory_response(c, selected=0):
 
 @companions.route('/companions/<int:companion_id>/containers/<int:container_id>')
 @login_required
-def select_container(companion_id, container_id):
+def select_container(companion_id: int, container_id: int) -> ResponseReturnValue:
     c = db.get_or_404(Companion, companion_id)
     if (
         (c.kind == 'monster' and not can_manage(c))
@@ -494,13 +520,13 @@ def select_container(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/<container_id>')
 @login_required
-def close_modal(companion_id, container_id):
+def close_modal(companion_id: int, container_id: str) -> ResponseReturnValue:
     return inventory_response(editable(companion_id), int(container_id) if container_id.isdigit() else 0)
 
 
 @companions.route('/companions/<int:companion_id>/inventory/item-edit/<item_id>')
 @login_required
-def item_modal(companion_id, item_id):
+def item_modal(companion_id: int, item_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     context = sheet_context(c, request.args.get('container', 0, type=int))
     item = context['inventory'].get_item(item_id)
@@ -521,7 +547,7 @@ def item_modal(companion_id, item_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/item-edit/<item_id>/save', methods=['POST'])
 @login_required
-def item_save(companion_id, item_id):
+def item_save(companion_id: int, item_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -533,7 +559,7 @@ def item_save(companion_id, item_id):
     destination = data['edit_item_container']
     moving = destination.startswith('recipient:')
     location = original['location'] if moving and original else destination
-    values = [
+    values = (
         data['edit_item_name'],
         data['edit_item_tags'],
         data['edit_item_uses'],
@@ -541,7 +567,7 @@ def item_save(companion_id, item_id):
         data['edit_item_max_charges'],
         location,
         data['edit_item_description'],
-    ]
+    )
     from werkzeug.exceptions import HTTPException
 
     try:
@@ -593,7 +619,7 @@ def item_save(companion_id, item_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/container-edit/<container_id>', methods=['GET', 'POST'])
 @login_required
-def container_modal(companion_id, container_id):
+def container_modal(companion_id: int, container_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     context = sheet_context(c)
     mode = request.args.get('mode', 'edit')
@@ -605,7 +631,7 @@ def container_modal(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/container-edit/<container_id>/save', methods=['POST'])
 @login_required
-def container_save(companion_id, container_id):
+def container_save(companion_id: int, container_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -627,7 +653,7 @@ def container_save(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/container-edit/<container_id>/delete', methods=['POST'])
 @login_required
-def container_delete(companion_id, container_id):
+def container_delete(companion_id: int, container_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -639,7 +665,7 @@ def container_delete(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/<container_id>/item-delete/<item_id>', methods=['POST'])
 @login_required
-def item_delete(companion_id, container_id, item_id):
+def item_delete(companion_id: int, container_id: str, item_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -652,7 +678,7 @@ def item_delete(companion_id, container_id, item_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/item-edit/<item_id>/amount', methods=['POST'])
 @login_required
-def item_amount(companion_id, item_id):
+def item_amount(companion_id: int, item_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -669,7 +695,7 @@ def item_amount(companion_id, item_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/<int:container_id>/fatigue', methods=['POST'])
 @login_required
-def fatigue(companion_id, container_id):
+def fatigue(companion_id: int, container_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -681,7 +707,7 @@ def fatigue(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/inventory/container-edit/<int:container_id>/clear', methods=['POST'])
 @login_required
-def container_clear(companion_id, container_id):
+def container_clear(companion_id: int, container_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -695,7 +721,7 @@ def container_clear(companion_id, container_id):
     '/companions/<int:companion_id>/inventory/container-edit/<int:container_id>/set-down', methods=['POST']
 )
 @login_required
-def container_set_down(companion_id, container_id):
+def container_set_down(companion_id: int, container_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
@@ -708,7 +734,7 @@ def container_set_down(companion_id, container_id):
 
 @companions.route('/companions/<int:companion_id>/cancel', methods=['POST'])
 @login_required
-def cancel_edit(companion_id):
+def cancel_edit(companion_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     from app.lib.character_json import normalize_inventory
@@ -718,20 +744,20 @@ def cancel_edit(companion_id):
     except (ValueError, TypeError, KeyError):
         abort(400)
     finish_companion_transfers(c, items)
-    c.items = sanitize_json_content(json.dumps(items))
-    c.containers = sanitize_json_content(json.dumps(containers))
+    c.items = sanitized_json(items)
+    c.containers = sanitized_json(containers)
     db.session.commit()
     return redirect(url_for('companions.sheet', companion_id=c.id))
 
 
 @companions.get('/companions/<int:companion_id>/portrait')
 @login_required
-def portrait(companion_id):
+def portrait(companion_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     return portrait_picker(c)
 
 
-def portrait_picker(c, error=None):
+def portrait_picker(c: Companion, error: str | None = None) -> str:
     from app.lib.data import load_images
 
     return render_template(
@@ -746,13 +772,13 @@ def portrait_picker(c, error=None):
 
 @companions.get('/companions/<int:companion_id>/portrait/cancel')
 @login_required
-def portrait_cancel(companion_id):
+def portrait_cancel(companion_id: int) -> ResponseReturnValue:
     return render_template('partial/companions/portrait.html', c=editable(companion_id), editable=True)
 
 
 @companions.post('/companions/<int:companion_id>/portrait')
 @login_required
-def portrait_save(companion_id):
+def portrait_save(companion_id: int) -> ResponseReturnValue:
     from flask_babel import _
     from app.lib.portraits import save_portrait, delete_unreferenced_portrait, validate_portrait_reference
 
@@ -780,7 +806,7 @@ def portrait_save(companion_id):
 
 @companions.get('/companions/<int:companion_id>/export')
 @login_required
-def export(companion_id):
+def export(companion_id: int) -> ResponseReturnValue:
     from io import BytesIO
     from flask import send_file
     from slugify import slugify
@@ -811,14 +837,14 @@ def export(companion_id):
 
 @companions.route('/companions/<int:companion_id>/convert', methods=['GET', 'POST'])
 @login_required
-def convert(companion_id):
+def convert(companion_id: int) -> ResponseReturnValue:
     from flask_babel import _
     from app.lib.companions import conversion_owners, convert_hireling
 
     c = db.get_or_404(Companion, companion_id)
     if c.kind != 'hireling':
         abort(400)
-    if c.party.owner != current_user.id:
+    if c.party is None or c.party.owner != current_user.id:
         abort(403)
     if request.method == 'POST':
         csrf()
@@ -826,14 +852,15 @@ def convert(companion_id):
         db.session.execute(
             db.select(Party).where(Party.id == c.party_id).with_for_update().execution_options(populate_existing=True)
         ).scalar_one()
-        c = db.session.execute(
+        locked = db.session.execute(
             db.select(Companion)
             .where(Companion.id == companion_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         ).scalar_one_or_none()
-        if c is None:
+        if locked is None:
             abort(404)
+        c = locked
     owners = conversion_owners(c.party)
     error = None
     if request.method == 'POST':
@@ -854,7 +881,7 @@ def convert(companion_id):
 
 @companions.route('/companions/import/<kind>', methods=['POST'])
 @login_required
-def import_sheet(kind):
+def import_sheet(kind: str) -> ResponseReturnValue:
     from flask_babel import _
     from app.lib.translations import N_
     from app.lib.companions import import_companion, import_destinations
@@ -905,7 +932,7 @@ def import_sheet(kind):
 
 @companions.route('/companions/<int:companion_id>/section/<section>', methods=['GET', 'POST'])
 @login_required
-def section(companion_id, section):
+def section(companion_id: int, section: str) -> ResponseReturnValue:
     from werkzeug.exceptions import HTTPException
 
     c = editable(companion_id)
@@ -914,7 +941,7 @@ def section(companion_id, section):
         section in ('daily_cost', 'access') and c.kind != 'hireling'
     ):
         abort(404)
-    if section == 'access' and c.party.owner != current_user.id:
+    if section == 'access' and (c.party is None or c.party.owner != current_user.id):
         abort(403)
     editing, error = request.args.get('view') != '1', None
     if request.method == 'POST':
@@ -955,7 +982,7 @@ def section(companion_id, section):
 
 @companions.get('/companions/<int:companion_id>/stats')
 @login_required
-def stats(companion_id):
+def stats(companion_id: int) -> ResponseReturnValue:
     c = db.get_or_404(Companion, companion_id)
     if (
         (c.kind == 'monster' and not can_manage(c))
@@ -970,7 +997,7 @@ def stats(companion_id):
 
 @companions.post('/companions/<int:companion_id>/sheet-stat')
 @login_required
-def sheet_stat(companion_id):
+def sheet_stat(companion_id: int) -> ResponseReturnValue:
     from flask import jsonify
     from werkzeug.exceptions import HTTPException
 
@@ -1008,11 +1035,11 @@ def sheet_stat(companion_id):
 
 @companions.post('/companions/<int:companion_id>/inventory/move')
 @login_required
-def item_move(companion_id):
+def item_move(companion_id: int) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     inventory = Inventory(c)
-    item = inventory.get_item(request.form.get('item_id'))
+    item = inventory.get_item(request.form.get('item_id', ''))
     if item is None:
         abort(404)
     if 'container' in request.form:
@@ -1026,7 +1053,7 @@ def item_move(companion_id):
 
 @companions.post('/companions/<int:companion_id>/inventory/item-edit/<item_id>/uses')
 @login_required
-def item_uses(companion_id, item_id):
+def item_uses(companion_id: int, item_id: str) -> ResponseReturnValue:
     c = editable(companion_id)
     csrf()
     items = json.loads(c.items)

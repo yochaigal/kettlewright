@@ -1,5 +1,9 @@
 """The party's shared storage: its containers and items, and transfers to characters."""
 
+from __future__ import annotations
+
+from flask_babel import gettext as _
+from flask.typing import ResponseReturnValue
 import json
 
 from flask import (
@@ -25,9 +29,13 @@ from .common import (
     is_party_warden,
     party,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.party import Party
 
 
-def can_edit_storage(party):
+def can_edit_storage(party: Party) -> bool:
     """The Warden and the party's players (co-owners) manage the items in shared storage."""
     if party is None or not current_user.is_authenticated:
         return False
@@ -38,7 +46,7 @@ def can_edit_storage(party):
     return party.owner == current_user.id or current_user.id in subowners
 
 
-def storage_party(party_id, write=True):
+def storage_party(party_id: str, write: bool = True) -> Party:
     party = get_party_by_id(party_id)
     if party is None:
         abort(404)
@@ -47,7 +55,7 @@ def storage_party(party_id, write=True):
     return party
 
 
-def container_party(party_id):
+def container_party(party_id: str) -> Party:
     """Adding, renaming, resizing or removing storage containers is the Warden's call."""
     party = storage_party(party_id)
     if not is_party_warden(party):
@@ -61,7 +69,7 @@ def container_party(party_id):
 # Route: edit inventory
 @party.route('/party/inventory/<party_id>/<container_id>', methods=['GET'])
 @login_required
-def party_inventory_edit(party_id, container_id):
+def party_inventory_edit(party_id: str, container_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
     if container_id != "None":
@@ -74,7 +82,7 @@ def party_inventory_edit(party_id, container_id):
 # Route: edit container dialog
 @party.route('/party/inventory/<party_id>/container-edit/<container_id>', methods=['GET'])
 @login_required
-def party_inventory_container_edit(party_id, container_id):
+def party_inventory_container_edit(party_id: str, container_id: str) -> ResponseReturnValue:
     party = container_party(party_id)
     inventory = Inventory(party)
     inventory.setItemsWithRolls(False)
@@ -97,11 +105,11 @@ def party_inventory_container_edit(party_id, container_id):
 # Route: edit container dialog save
 @party.route('/party/inventory/<party_id>/container-edit/<container_id>/save', methods=['POST'])
 @login_required
-def party_inventory_container_edit_save(party_id, container_id):
+def party_inventory_container_edit_save(party_id: str, container_id: str) -> ResponseReturnValue:
     party = container_party(party_id)
     inventory = Inventory(party)
     data = request.form
-    slots = 1
+    slots: int | str = 1
     if "slots" in data and data["slots"] != "":
         slots = data["slots"]
     if data["mode"] == "edit":
@@ -117,7 +125,7 @@ def party_inventory_container_edit_save(party_id, container_id):
 # Route: select inventory container
 @party.route('/party/inventory-select-container/<party_id>/<container_id>', methods=['GET'])
 @login_required
-def party_inventory_select_container(party_id, container_id):
+def party_inventory_select_container(party_id: str, container_id: str) -> ResponseReturnValue:
     party = storage_party(party_id, write=False)
     inventory = Inventory(party)
     inventory.select(int(container_id))
@@ -133,7 +141,7 @@ def party_inventory_select_container(party_id, container_id):
 # Route: delete container
 @party.route('/party/inventory/<party_id>/container-edit/<container_id>/delete', methods=['POST'])
 @login_required
-def party_inventory_container_delete(party_id, container_id):
+def party_inventory_container_delete(party_id: str, container_id: str) -> ResponseReturnValue:
     party = container_party(party_id)
     inventory = Inventory(party)
     data = request.form
@@ -147,7 +155,7 @@ def party_inventory_container_delete(party_id, container_id):
 # Route: edit item dialog
 @party.route('/party/inventory/<party_id>/item-edit/<item_id>', methods=['GET'])
 @login_required
-def party_inventory_item_edit(party_id, item_id):
+def party_inventory_item_edit(party_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
     inventory.setItemsWithRolls(False)
@@ -182,7 +190,7 @@ def party_inventory_item_edit(party_id, item_id):
 # Route: edit item save
 @party.route('/party/inventory/<party_id>/item-edit/<item_id>/save', methods=['POST'])
 @login_required
-def party_inventory_item_edit_save(party_id, item_id):
+def party_inventory_item_edit_save(party_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
     inventory.setItemsWithRolls(False)
@@ -214,6 +222,8 @@ def party_inventory_item_edit_save(party_id, item_id):
             data["edit_item_description"],
             armor_active=data.get("edit_item_armor_active") == "on",
         )
+        if item is None:
+            abort(404)
         inventory.select(int(item["location"]))
     else:
         item = inventory.create_item(
@@ -227,6 +237,12 @@ def party_inventory_item_edit_save(party_id, item_id):
             armor_active=data.get("edit_item_armor_active") == "on",
             source=Market().find_item_by_label(data["edit_item_name"]),
         )
+        if item is None:
+            response = make_response(
+                render_template('partial/inventory_error.html', message=_('The item does not fit in this container.'))
+            )
+            response.headers['HX-Retarget'] = '#add-edit-item-modal-error-text'
+            return response
         inventory.select(int(item["location"]))
     inventory.decorate()
     render = render_template('partial/partyedit/inventory.html', party=party, inventory=inventory)
@@ -237,7 +253,7 @@ def party_inventory_item_edit_save(party_id, item_id):
 # Route: remove inventory item
 @party.route('/party/inventory/<party_id>/<container_id>/item-delete/<item_id>', methods=['GET'])
 @login_required
-def party_inventory_delete_item(party_id, container_id, item_id):
+def party_inventory_delete_item(party_id: str, container_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
     inventory.delete_item(container_id, item_id)
@@ -252,12 +268,14 @@ def party_inventory_delete_item(party_id, container_id, item_id):
 # Route: change some amount property in item
 @party.route('/party/inventory/<party_id>/item-edit/<item_id>/amount', methods=['GET'])
 @login_required
-def party_inventory_item_edit_amount(party_id, item_id):
+def party_inventory_item_edit_amount(party_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
-    prop = request.args.get('property')
-    action = request.args.get('action')
+    prop = request.args.get('property', '')
+    action = request.args.get('action', '')
     item = inventory.change_amount(item_id, action, prop)
+    if item is None:
+        abort(404)
     inventory.select(item["location"])
     inventory.setItemsWithRolls(False)
     inventory.decorate()
@@ -267,7 +285,7 @@ def party_inventory_item_edit_amount(party_id, item_id):
 # Route: transfer item dialog
 @party.route('/party/inventory/<party_id>/item-transfer/<container_id>/<item_id>', methods=['GET'])
 @login_required
-def party_inventory_item_transfer(party_id, container_id, item_id):
+def party_inventory_item_transfer(party_id: str, container_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     inventory = Inventory(party)
     inventory.setItemsWithRolls(False)
@@ -292,7 +310,7 @@ def party_inventory_item_transfer(party_id, container_id, item_id):
 # Route: transfer item dialog accept
 @party.route('/party/inventory/<party_id>/item-transfer/<container_id>/<item_id>/transfer', methods=['POST'])
 @login_required
-def party_inventory_item_transfer_accept(party_id, container_id, item_id):
+def party_inventory_item_transfer_accept(party_id: str, container_id: str, item_id: str) -> ResponseReturnValue:
     party = storage_party(party_id)
     data = request.form
     inventory = Inventory(party)

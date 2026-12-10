@@ -1,13 +1,18 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
 from kettlewright import system
 import os
 import json
 from .paths import app_static_path
 from app.models import User, Character
 import bleach
-import sys
+from typing import Any, TypeVar, overload
+
+T = TypeVar('T')
 
 
-def load_scars():
+def load_scars() -> dict[str, str]:
     result = {}
     scars_data = system().content.load('scars', {'Scars': []})
     for s in scars_data["Scars"]:
@@ -22,7 +27,7 @@ def load_scars():
 DUPLICATE_PORTRAITS = frozenset(f'humanoid/humanoid{n}.png' for n in range(70))
 
 
-def load_images(include_categories=False):
+def load_images(include_categories: bool = False) -> list[str]:
     image_folder = os.path.join(app_static_path(), 'images', 'portraits')
     image_files = [f for f in os.listdir(image_folder) if f.endswith('.webp')]
     if include_categories:
@@ -69,9 +74,9 @@ PORTRAIT_GROUP_OVERRIDES = {
 }
 
 
-def portrait_groups(images):
+def portrait_groups(images: list[str]) -> list[tuple[str, list[Any]]]:
     """[(group, images)] for the portrait picker, in PORTRAIT_GROUPS order, each in the order given."""
-    groups = {group: [] for group in PORTRAIT_GROUPS}
+    groups: dict[str, list[str]] = {group: [] for group in PORTRAIT_GROUPS}
     for image in images:
         if image in DUPLICATE_PORTRAITS:
             continue
@@ -81,7 +86,7 @@ def portrait_groups(images):
     return [(group, items) for group, items in groups.items() if items]
 
 
-def load_omens():
+def load_omens() -> list[str]:
     result = []
     omens_data = system().content.load('omens', {'Omens': []})
     for s in omens_data["Omens"]:
@@ -90,10 +95,9 @@ def load_omens():
     return result
 
 
-def load_market():
-    result = []
+def load_market() -> list[dict[str, Any]]:
     market_data = system().content.load('marketplace', {})
-    result = []
+    result: list[dict[str, Any]] = []
     for cat in market_data:
         for name in market_data[cat]:
             item = market_data[cat][name]
@@ -104,13 +108,19 @@ def load_market():
 
 
 # Retrieve character data
-def get_char_data(username, url_name):
+def get_char_data(username: str, url_name: str) -> tuple[User, Character]:
     user = User.query.filter_by(username=username).first_or_404()
     character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
     return user, character
 
 
-def sanitize_data(data):
+@overload
+def sanitize_data(data: str) -> str: ...
+@overload
+def sanitize_data(data: T) -> T: ...
+
+
+def sanitize_data(data: Any) -> Any:
     if isinstance(data, str):
         sanitized_value = bleach.clean(data)  # Sanitize strings
         return sanitized_value
@@ -121,43 +131,35 @@ def sanitize_data(data):
         return data  # Booleans and numbers are returned as is
 
 
-def sanitize_json_content(json_str):
-    try:
-        data = json.loads(json_str)
-    except json.JSONDecodeError as e:
-        print(f"Error parsing JSON: {e}", file=sys.stderr)
-        return None
-
-    def sanitize_string(value):
-        if not isinstance(value, str):
-            return value
-        sanitized_value = bleach.clean(value, tags=['p', 'b', 'i'], attributes={'a': ['href']}, strip=True)
-        # Replace backticks with single quotes, necessary since JSON read by javascript as template literals
-        sanitized_value = sanitized_value.replace('`', "'")
-        return sanitized_value
-
-    def sanitize_json(obj):
-        if isinstance(obj, dict):
-            return {key: sanitize_json(value) for key, value in obj.items()}
-        elif isinstance(obj, list):
-            return [sanitize_json(item) for item in obj]
-        else:
-            return sanitize_string(obj)
-
-    sanitized_data = sanitize_json(data)
-    sanitized_json_str = json.dumps(sanitized_data)
-
-    return sanitized_json_str
+def _sanitize_string(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    sanitized_value = bleach.clean(value, tags=['p', 'b', 'i'], attributes={'a': ['href']}, strip=True)
+    # Replace backticks with single quotes, necessary since JSON read by javascript as template literals
+    return sanitized_value.replace('`', "'")
 
 
-def load_version():
+def _sanitize(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {key: _sanitize(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(item) for item in obj]
+    return _sanitize_string(obj)
+
+
+def sanitized_json(value: Any) -> str:
+    """value as JSON text, its strings cleaned of HTML (bleach) and backticks."""
+    return json.dumps(_sanitize(json.loads(json.dumps(value))))
+
+
+def load_version() -> str:
     ver_file_path = os.path.join(app_static_path(), 'json', 'version.json')
     with open(ver_file_path, 'r') as file:
         ver_data = json.load(file)
     return ver_data["version"]
 
 
-def load_backgrounds():
+def load_backgrounds() -> dict[str, dict[str, Any]]:
     """The backgrounds to choose from: the official ones, or a campaign's during character creation for its party."""
     from app.lib.campaign_backgrounds import active_backgrounds, official_backgrounds
 
@@ -165,24 +167,24 @@ def load_backgrounds():
     return custom if custom is not None else official_backgrounds()
 
 
-def load_traits():
+def load_traits() -> dict[str, list[str]]:
     traits_data = system().content.load('traits', {})
     return traits_data
 
 
-def load_bonds():
+def load_bonds() -> list[dict[str, Any]]:
     bonds_data = system().content.load('bonds', {'Bonds': []})
     return bonds_data["Bonds"]
 
 
 # safe dictionary value
-def sdv(dict, key, default=""):
-    if key in dict:
+def sdv(dict: Mapping[str, Any] | None, key: str, default: Any = "") -> Any:
+    if dict is not None and key in dict:
         return dict[key]
     return default
 
 
-def safeint(val):
+def safeint(val: Any) -> int:
     if val != None and val != '':
         return int(val)
     return 0

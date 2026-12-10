@@ -1,6 +1,11 @@
 """Player sheet actions. The caller checks ownership and commits the interaction."""
 
+from __future__ import annotations
+
 from kettlewright import system
+
+from collections.abc import Mapping, Sequence
+from typing import Any, TYPE_CHECKING, TypeVar
 
 from werkzeug.exceptions import HTTPException
 
@@ -9,6 +14,11 @@ from app.lib.inventory import FATIGUE_NAME, Inventory
 from app.lib.inventory_slots import item_size
 from app.lib.ground_items import drop_item, drop_container, ground_items, pickup_item
 from app.models import Party, db
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+
+EntryT = TypeVar('EntryT', bound=Mapping[str, Any])
 
 
 # The commands' choices are the game system's (kettlewright). /pc stat names: {'hp': 'hp', 'str': 'strength', ...}.
@@ -19,7 +29,7 @@ CONDITIONS = {
 }
 
 
-def stat_field(character, name):
+def stat_field(character: Character, name: Any) -> str | None:
     """'str' -> 'strength' in the game system; None for a stat it doesn't have."""
     return {stat.abbr.lower(): stat.key for stat in system().stats}.get(name)
 
@@ -29,15 +39,15 @@ ITEM_ACTIONS = ('use', 'remove', 'drop', 'transfer', 'move')
 CONTAINER = 'container:'
 
 
-def option(name, description, **kwargs):
+def option(name: str, description: str, **kwargs: int | list[dict[Any, Any]]) -> dict[str, Any]:
     return dict(type=3, name=name, description=description, **kwargs)
 
 
-def integer(name, description, minimum=0, maximum=9999, **kwargs):
+def integer(name: str, description: str, minimum: int = 0, maximum: int = 9999, **kwargs: bool) -> dict[str, Any]:
     return dict(type=4, name=name, description=description, min_value=minimum, max_value=maximum, **kwargs)
 
 
-def player_commands():
+def player_commands() -> list[tuple[str, str, list[Any]]]:
     """/pc: the selected character's sheet, dice and inventory."""
     item = option('item', 'Item in your inventory', required=True, autocomplete=True)
     container = option('container', 'Your destination container (default: main)', autocomplete=True)
@@ -141,19 +151,19 @@ def player_commands():
     ]
 
 
-def number(value, minimum=0, maximum=9999):
-    if type(value) is not int or not minimum <= value <= maximum:
+def number(value: object, minimum: int = 0, maximum: int = 9999) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
         raise ValueError(f'Enter a whole number between {minimum} and {maximum}.')
     return value
 
 
-def clean_text(value, limit):
+def clean_text(value: object, limit: int) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise ValueError(f'Enter text between 1 and {limit} characters.')
     return sanitize_data(value.strip())
 
 
-def choose_entry(entries, value):
+def choose_entry(entries: Sequence[EntryT], value: object) -> EntryT:
     matches = [entry for entry in entries if str(entry['id']) == str(value)]
     if not matches:
         matches = [entry for entry in entries if entry['name'].casefold() == str(value).casefold()]
@@ -162,7 +172,9 @@ def choose_entry(entries, value):
     return matches[0]
 
 
-def player_choices(name, focused, values, character, characters):
+def player_choices(
+    name: str, focused: str, values: dict[str, str], character: Character, characters: list[Character]
+) -> list[dict[str, str]]:
     """Only called after checking live selection and party membership."""
     query = str(values.get(focused, '')).casefold()
     if name == 'add' and focused == 'name':
@@ -199,7 +211,9 @@ def player_choices(name, focused, values, character, characters):
     ][:25]
 
 
-def act(name, values, character, characters, safe_name):
+def act(
+    name: str, values: dict[str, Any], character: Character, characters: list[Character], safe_name: Any
+) -> str | None:
     """Return private confirmation text, or None for non-player commands."""
     who = f'**{safe_name(character.name)}**'
     if name == 'drop' and str(values.get('item', '')).startswith(CONTAINER):
@@ -249,10 +263,10 @@ def act(name, values, character, characters, safe_name):
             )
         character.set_stat(field, value)
         switched = character.apply_thresholds()
-        maximum = character.get_stat(field + '_max') if system().stat(field).has_max else None
+        maximum = character.get_stat(field + '_max') if system().known_stat(field).has_max else None
         text = f'{who}: {values["stat"].upper()} {old} → {value}' + (f'/{maximum}.' if maximum is not None else '.')
         if switched:
-            text += ' Now ' + ', '.join(system().condition(key).label for key in switched) + '.'
+            text += ' Now ' + ', '.join(c.label for key in switched if (c := system().condition(key))) + '.'
         if field == 'hp' and character.hpValue()[0] != value:
             text += f' Effective HP is {character.hpValue()[0]} because of panic or inventory load.'
         return text
@@ -294,10 +308,14 @@ def act(name, values, character, characters, safe_name):
         container = choose_entry(inventory.containers, values.get('container', '0'))
         amount = number(values.get('amount', 1), 1, 10) if name == 'fatigue' else 1
         if name == 'fatigue':
+            if FATIGUE_NAME is None:
+                raise ValueError('This game system has no Fatigue.')
             item_name, tags, uses, charges, description = FATIGUE_NAME, [], 0, 0, ''
         else:
             item_name = clean_text(values.get('name'), 100)
-            catalog = next((i for i in load_market() if i['name'].casefold() == values['name'].strip().casefold()), {})
+            catalog: dict[str, Any] = next(
+                (i for i in load_market() if i['name'].casefold() == values['name'].strip().casefold()), {}
+            )
             tags = catalog.get('tags', [])
             if 'tags' in values:
                 tags = [t.strip() for t in clean_text(values['tags'], 200).split(',') if t.strip()]
@@ -314,10 +332,10 @@ def act(name, values, character, characters, safe_name):
                 clean_text(values['description'], 1000) if 'description' in values else catalog.get('description', '')
             )
         for _ in range(amount):
-            item = inventory.create_item(
+            created = inventory.create_item(
                 item_name, ','.join(tags), uses, charges, charges, container['id'], description, commit=False
             )
-            if item is None:
+            if created is None:
                 raise ValueError('Not enough free slots in that container. Nothing was added.')
         return f'{who}: added {amount} × {safe_name(item_name)} to {safe_name(container["name"])}.'
     item = choose_entry(character.item_list, values.get('item'))

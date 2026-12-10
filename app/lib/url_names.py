@@ -1,5 +1,7 @@
 """Unique URL names for the signed-in user's characters."""
 
+from __future__ import annotations
+
 import re
 
 from flask_login import current_user
@@ -8,7 +10,7 @@ from slugify import slugify
 from app.models import Character
 
 
-def create_unique_url_name(name):
+def create_unique_url_name(name: str) -> str:
     # Ensure the base name is properly slugified
     url_name = slugify(name)
 

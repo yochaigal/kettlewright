@@ -8,14 +8,21 @@ A character keeps them in sheet_lists, {list key: [entry, ...]}; an entry:
     lost        lost until the next rest (a failed check, for a list that loses on failure)
 """
 
+from __future__ import annotations
+
 import uuid
 
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from werkzeug.datastructures import MultiDict
 
 NAME_LIMIT, NOTE_LIMIT, ENTRIES_LIMIT = 100, 1000, 100
 
 
-def _number(value, lowest, highest):
+def _number(value: Any, lowest: int, highest: int) -> int | None:
     try:
         number = int(value)
     except (TypeError, ValueError):
@@ -23,7 +30,7 @@ def _number(value, lowest, highest):
     return number if lowest <= number <= highest else None
 
 
-def add_entry(character, list_key, form):
+def add_entry(character: Character, list_key: str, form: MultiDict[str, Any]) -> dict[str, Any] | None:
     """A new entry from the form ({name, note, uses_max, stat}); None if the list or the name isn't valid."""
     rules = system()
     sheet_list = rules.sheet_list(list_key)
@@ -50,13 +57,13 @@ def add_entry(character, list_key, form):
     return entry
 
 
-def find(character, list_key, entry_id):
+def find(character: Character, list_key: str, entry_id: str) -> tuple[dict[str, list[Any]], dict[str, Any] | None]:
     lists = character.lists()
     entry = next((e for e in lists.get(list_key, []) if e.get('id') == entry_id), None)
     return lists, entry
 
 
-def remove_entry(character, list_key, entry_id):
+def remove_entry(character: Character, list_key: str, entry_id: str) -> bool:
     lists, entry = find(character, list_key, entry_id)
     if entry is None:
         return False
@@ -65,7 +72,7 @@ def remove_entry(character, list_key, entry_id):
     return True
 
 
-def change_uses(character, list_key, entry_id, step):
+def change_uses(character: Character, list_key: str, entry_id: str, step: int) -> bool:
     """One use spent (step -1) or back (+1), within 0 and the entry's maximum. False if it has no uses."""
     lists, entry = find(character, list_key, entry_id)
     if entry is None or entry.get('uses_max') is None:
@@ -75,7 +82,7 @@ def change_uses(character, list_key, entry_id, step):
     return True
 
 
-def set_lost(character, list_key, entry_id, lost):
+def set_lost(character: Character, list_key: str, entry_id: str, lost: bool) -> bool:
     lists, entry = find(character, list_key, entry_id)
     if entry is None:
         return False
@@ -84,7 +91,9 @@ def set_lost(character, list_key, entry_id, lost):
     return True
 
 
-def check(character, list_key, entry_id, chosen_target=None):
+def check(
+    character: Character, list_key: str, entry_id: str, chosen_target: str | None = None
+) -> tuple[str, int | None, dict[str, Any]] | None:
     """Use an entry with a check (a spell): the roll against its stat, at the list's difficulty or the sheet's. A failure
     loses it until a rest when the list says so. Returns (save, target, entry) for the roll, or None."""
     from app.lib.character_rolls import save_target
@@ -102,20 +111,20 @@ def check(character, list_key, entry_id, chosen_target=None):
     return entry['stat'], target, entry
 
 
-def after_check(character, list_key, entry_id, success):
+def after_check(character: Character, list_key: str, entry_id: str, success: bool) -> None:
     """A failed check loses the entry until a rest (SheetList.lose_on_failure); a use is spent either way."""
     sheet_list = system().sheet_list(list_key)
     lists, entry = find(character, list_key, entry_id)
     if entry is None:
         return
-    if not success and sheet_list.lose_on_failure:
+    if not success and sheet_list is not None and sheet_list.lose_on_failure:
         entry['lost'] = True
     if entry.get('uses_max') is not None:
         entry['uses'] = max(0, (entry.get('uses') or 0) - 1)
     character.save_lists(lists)
 
 
-def clean_lists(lists):
+def clean_lists(lists: dict[str, list[dict[Any, Any]]]) -> dict[str, list[dict[Any, Any]]]:
     """An imported character's lists: only the system's lists, and only well-formed entries."""
     clean = {}
     for sheet_list in system().sheet_lists:

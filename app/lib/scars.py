@@ -14,6 +14,8 @@ A scar's effect is data in the game system's scars table (system/cairn/content/s
     condition   a condition the scar gives as soon as it is taken ('deprived')
 """
 
+from __future__ import annotations
+
 import json
 import random
 import uuid
@@ -21,14 +23,18 @@ import uuid
 from flask_babel import gettext as _, pgettext
 
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
 
 
-def scar_table():
+def scar_table() -> dict[str, dict[str, Any]]:
     """The game system's scars, by name: {'7 HP - Hamstrung': {'description': ..., 'effect': {...}}}."""
     return {scar['name']: scar for scar in system().content.load('scars', {'Scars': []})['Scars']}
 
 
-def scar_effects(character):
+def scar_effects(character: Character) -> list[dict[str, Any]]:
     """The character's scars and what each did: [{'id', 'scar', 'text', 'applied': None (pending) or {'steps': [...]}}]."""
     try:
         effects = json.loads(character.scar_effects or '[]')
@@ -37,25 +43,25 @@ def scar_effects(character):
     return [effect for effect in effects if isinstance(effect, dict) and effect.get('id') and effect.get('scar')]
 
 
-def save_effects(character, effects):
+def save_effects(character: Character, effects: list[dict[str, Any]]) -> None:
     character.scar_effects = json.dumps(effects)
 
 
-def _roll(count, faces, rng):
+def _roll(count: int, faces: int, rng: Any) -> tuple[list[int], int]:
     values = [rng.randint(1, faces) for _ in range(count)]
     return values, sum(values)
 
 
-def _dice(count, faces):
+def _dice(count: int, faces: int) -> str:
     return f"{count if count > 1 else ''}d{faces}"
 
 
-def _stat_name(key):
+def _stat_name(key: str) -> str:
     rules = system()
     return 'HP' if key == rules.hit_points.key else rules.abbr(key)
 
 
-def take_scar(character, name):
+def take_scar(character: Character, name: str) -> list[str] | None:
     """The character takes this scar: its text joins the Scars text, its effect waits for the player, and a condition
     it gives right away is set. Returns what was done (sentences in the reader's language), or None for a scar the
     table doesn't have."""
@@ -63,7 +69,7 @@ def take_scar(character, name):
     if not scar or not scar.get('effect'):
         return None
     line = f"{_(name)}: {_(scar['description'])}"
-    character.scars = f'{character.scars.rstrip()}\n\n{line}' if (character.scars or '').strip() else line
+    character.scars = f'{(character.scars or "").rstrip()}\n\n{line}' if (character.scars or '').strip() else line
     effects = scar_effects(character)
     # Its text is kept too, so deleting the scar (a mistake) can take it out again.
     effects.append({'id': uuid.uuid4().hex[:12], 'scar': name, 'applied': None, 'text': line})
@@ -76,7 +82,7 @@ def take_scar(character, name):
     return done
 
 
-def delete_scar(character, effect_id):
+def delete_scar(character: Character, effect_id: str) -> bool | None:
     """Undo picking a scar (a mistake): it leaves the list, and the text it added leaves the Scars text, unless the
     player has edited that text since. Whatever its effect changed stays. Returns None if there is no such scar,
     else whether its text was removed."""
@@ -99,13 +105,13 @@ def delete_scar(character, effect_id):
     return True
 
 
-def apply_scar(character, effect_id, rng=random):
+def apply_scar(character: Character, effect_id: str, rng: Any = random) -> list[str] | None:
     """Resolve a pending scar: returns its summary (sentences in the reader's language), or None if there is no such
     pending scar. The steps are kept as data, so each reader sees them in their own language."""
     effects = scar_effects(character)
     effect = next((e for e in effects if e['id'] == effect_id and not e.get('applied')), None)
     scar = scar_table().get(effect['scar']) if effect else None
-    if not scar or not scar.get('effect'):
+    if effect is None or not scar or not scar.get('effect'):
         return None
     rules = scar['effect']
     steps = []
@@ -150,7 +156,7 @@ def apply_scar(character, effect_id, rng=random):
     return _finish(character, effects, effect, steps)
 
 
-def describe(step):
+def describe(step: dict[str, Any]) -> str:
     """One step of a scar's effect, as a sentence in the reader's language."""
     kind = step.get('step')
     stat = _(_stat_name(step['stat'])) if step.get('stat') else ''
@@ -201,12 +207,12 @@ def describe(step):
     return ''
 
 
-def scar_summary(effect):
+def scar_summary(effect: dict[str, Any]) -> list[str]:
     """An applied scar's steps, as sentences in the reader's language."""
     return [describe(step) for step in ((effect.get('applied') or {}).get('steps') or [])]
 
 
-def _set_maximum(character, stat, maximum, new_max, current):
+def _set_maximum(character: Character, stat: str, maximum: int, new_max: int, current: int) -> None:
     """A scar changes a stat's maximum. HP keeps its current value (rest restores it), never above the new maximum;
     an attribute gains what its maximum gained, so the new score is there right away."""
     character.set_stat(stat + '_max', new_max)
@@ -216,7 +222,9 @@ def _set_maximum(character, stat, maximum, new_max, current):
         character.set_stat(stat, max(0, min(new_max, current + (new_max - maximum))))
 
 
-def _finish(character, effects, effect, steps):
+def _finish(
+    character: Character, effects: list[dict[str, Any]], effect: dict[str, Any], steps: list[dict[str, Any]]
+) -> list[str]:
     effect['applied'] = {'steps': steps}
     save_effects(character, effects)
     return [describe(step) for step in steps]

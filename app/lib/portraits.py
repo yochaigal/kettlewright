@@ -1,5 +1,7 @@
 """Validate and normalize uploaded portraits into persistent instance storage."""
 
+from __future__ import annotations
+
 import hashlib
 import re
 from io import BytesIO
@@ -9,15 +11,19 @@ from flask import current_app, url_for
 
 from app.models import Character, Companion, db
 from app.lib.translations import N_
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.datastructures import FileStorage
 
 MAX_PORTRAIT_BYTES = 2 * 1024 * 1024
 
 
-def portrait_directory():
+def portrait_directory() -> Path:
     return Path(current_app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(current_app.instance_path) / 'portraits'))
 
 
-def save_portrait(upload):
+def save_portrait(upload: FileStorage) -> str | None:
     # Serving existing uploads and cleaning up files do not need the image codec.
     from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -29,8 +35,8 @@ def save_portrait(upload):
             if image.width > 4096 or image.height > 4096:
                 raise ValueError(N_('Image dimensions must not exceed 4096 × 4096 pixels.'))
             image.load()
-            image = ImageOps.exif_transpose(image).convert('RGBA')
-            portrait = ImageOps.fit(image, (256, 256), method=Image.Resampling.LANCZOS)
+            upright = ImageOps.exif_transpose(image).convert('RGBA')
+            portrait = ImageOps.fit(upright, (256, 256), method=Image.Resampling.LANCZOS)
             portrait.info.clear()
             output = BytesIO()
             # Re-encoding discards active content, metadata and animation.
@@ -51,7 +57,7 @@ def save_portrait(upload):
     return url_for('character_edit.uploaded_portrait', filename=filename)
 
 
-def delete_unreferenced_portrait(previous_url):
+def delete_unreferenced_portrait(previous_url: str | None) -> None:
     """Remove a replaced local upload only after its last character or companion reference is gone."""
     match = re.fullmatch(r'/portraits/([0-9a-f]{64}\.webp)', previous_url or '')
     if not match:
@@ -69,7 +75,7 @@ def delete_unreferenced_portrait(previous_url):
         current_app.logger.warning('Could not remove replaced portrait %s', filename, exc_info=True)
 
 
-def validate_portrait_reference(image_url, custom_image):
+def validate_portrait_reference(image_url: str, custom_image: bool) -> None:
     """Accept bundled portraits and passive HTTP links without fetching remote URLs."""
     from urllib.parse import urlsplit
     from app.lib.data import load_images
@@ -99,7 +105,7 @@ def validate_portrait_reference(image_url, custom_image):
         raise ValueError(N_('Enter an http or https image URL.'))
 
 
-def uploaded_portraits_of(user_id):
+def uploaded_portraits_of(user_id: int) -> set[str]:
     """Uploaded portraits on a user's characters and companions, to clean up after deleting the account (#455)."""
     from app.models import Party
 

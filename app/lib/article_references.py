@@ -1,5 +1,8 @@
 """Human-readable wiki links with stable, audience-specific article bindings."""
 
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING, cast
 from html import escape
 import posixpath
 import re
@@ -14,16 +17,20 @@ from sqlalchemy.orm import Session
 from app.models import db, ContentEntry, PartyPresentation
 from app.lib.content_types import PARTY_NOTE
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from mistune import Markdown
 
-def destination(value):
+
+def destination(value: str) -> str:
     return unquote(value).strip()
 
 
-def internal_destination(value):
+def internal_destination(value: str) -> bool:
     return bool(value) and not re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:|^//|^/', value)
 
 
-def heading_id(text):
+def heading_id(text: str) -> str:
     value = unicodedata.normalize('NFKC', text).lower()
     value = re.sub(r'[^\w\s-]', '', value, flags=re.UNICODE)
     return 'kw-h-' + re.sub(r'[\s_]+', '-', value).strip('-')
@@ -34,7 +41,7 @@ TABLE_ROW = re.compile(r' {0,3}\|')
 FENCE = re.compile(r' {0,3}(`{3,}|~{3,})')
 
 
-def escape_table_wiki_pipes(text):
+def escape_table_wiki_pipes(text: str) -> str:
     """Escape the pipe in [[Target|Label]] on table rows, as GFM escapes a pipe in a cell (#463).
 
     A table splits its rows at every unescaped pipe, so a labelled link in a cell gave that row an extra cell and
@@ -59,8 +66,8 @@ def escape_table_wiki_pipes(text):
     return '\n'.join(lines)
 
 
-def wiki_plugin(md):
-    def parse(inline, match, state):
+def wiki_plugin(md: Markdown) -> None:
+    def parse(inline: Any, match: re.Match[str], state: Any) -> int:
         raw = match.group(0)[2:-2]
         target, label = (re.split(r'\\?\|', raw, maxsplit=1) + [''])[:2]
         state.append_token(
@@ -68,7 +75,7 @@ def wiki_plugin(md):
         )
         return match.end()
 
-    def escape_pipes(md, state):
+    def escape_pipes(md: Markdown, state: Any) -> None:
         state.src = escape_table_wiki_pipes(state.src)
         state.cursor_max = len(state.src)
 
@@ -76,15 +83,20 @@ def wiki_plugin(md):
     md.before_parse_hooks.append(escape_pipes)
 
 
-ast = mistune.create_markdown(renderer='ast', plugins=['strikethrough', 'table', wiki_plugin])
+_ast = mistune.create_markdown(renderer='ast', plugins=['strikethrough', 'table', wiki_plugin])
 
 
-def tokens(body):
+def ast(text: str) -> list[dict[str, Any]]:
+    """Markdown's syntax tree (the ast renderer gives a list, never the HTML string)."""
+    return cast(list[dict[str, Any]], _ast(text))
+
+
+def tokens(body: str) -> list[str]:
     if not body or body.startswith('<!--kw-rich-text:1-->'):
         return []
     result = []
 
-    def walk(items):
+    def walk(items: list[dict[str, Any]]) -> None:
         for item in items:
             if item['type'] == 'wiki_link':
                 result.append(item['attrs']['target'])
@@ -98,10 +110,12 @@ def tokens(body):
     return list(dict.fromkeys(result))
 
 
-def headings(body):
-    result, counts, parents = [], {}, []
+def headings(body: str) -> list[dict[str, str]]:
+    result: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    parents: list[tuple[int, str]] = []
 
-    def plain(items):
+    def plain(items: list[dict[str, Any]]) -> str:
         return ''.join(
             item.get('raw', item.get('attrs', {}).get('label', '')) + plain(item.get('children', [])) for item in items
         )
@@ -125,7 +139,8 @@ def headings(body):
     return result
 
 
-def resolve_token(token, source, candidates):
+def resolve_token(token: str, source: Any, candidates: list[Any]) -> Any:
+    """The article a token names: a ContentEntry, or the archive preview's stand-in for one."""
     path = token.partition('#')[0]
     if not path:
         return source
@@ -152,7 +167,12 @@ def resolve_token(token, source, candidates):
     return matches[0] if len(matches) == 1 else None
 
 
-def bind_references(source, body, previous=None, candidates=None):
+def bind_references(
+    source: Any,  # A ContentEntry, or the archive preview's stand-in for one.
+    body: str,
+    previous: dict[str, str] | None = None,
+    candidates: list[Any] | None = None,
+) -> dict[str, str]:
     if candidates is None:
         campaign_id = source.campaign.id if source.campaign is not None else source.campaign_id
         candidates = (
@@ -180,7 +200,7 @@ def bind_references(source, body, previous=None, candidates=None):
 
 
 @event.listens_for(Session, 'before_flush')
-def bind_saved_articles(session, *_):
+def bind_saved_articles(session: Session, *_: Any) -> None:
     # All editing paths (article forms, map cards and generated children) use
     # the same binding rule. Publication bindings are stored independently.
     changed = list(session.new | session.dirty)
@@ -224,7 +244,13 @@ def bind_saved_articles(session, *_):
                             row.references = bind_references(source, row.body or '', previous)
 
 
-def reference_urls(body, bindings, entries, party_id=None, link=None):
+def reference_urls(
+    body: str,
+    bindings: dict[str, str],
+    entries: dict[int, Any],
+    party_id: int | None = None,
+    link: Callable[..., Any] | None = None,
+) -> dict[str, str]:
     """Token -> URL. `link(entry_id)` overrides where an article link points."""
     result = {}
     by_key = {
@@ -267,7 +293,7 @@ def reference_urls(body, bindings, entries, party_id=None, link=None):
     return result
 
 
-def private_reference_urls(entry):
+def private_reference_urls(entry: ContentEntry) -> dict[str, str]:
     candidates = (
         ContentEntry.query.filter_by(owner_id=entry.owner_id, campaign_id=entry.campaign_id)
         .filter(ContentEntry.category != PARTY_NOTE)
@@ -277,7 +303,7 @@ def private_reference_urls(entry):
     return reference_urls(entry.body, bindings, {item.id: item for item in candidates})
 
 
-def prepare_archive_references(payload):
+def prepare_archive_references(payload: dict[str, Any]) -> None:
     from types import SimpleNamespace
 
     rows = payload['rows']
@@ -296,7 +322,7 @@ def prepare_archive_references(payload):
         if row['category'] != 'campaign'
     ]
 
-    def root(i):
+    def root(i: int) -> tuple[str, int] | int | None:
         while rows[i]['parent'] is not None:
             i = rows[i]['parent']
         if rows[i].get('existing_campaign'):
@@ -304,7 +330,7 @@ def prepare_archive_references(payload):
         return i if rows[i]['category'] == 'campaign' else None
 
     by_id = {article.id: article for article in articles}
-    explicit = {}
+    explicit: dict[int, dict[str, str]] = {}
     for link in payload.get('reference_bindings', []):
         explicit.setdefault(link['source'], {})[link['token']] = str(link['target'])
     for article in articles:
@@ -320,22 +346,23 @@ def prepare_archive_references(payload):
 
 
 class ReferenceRenderer(mistune.HTMLRenderer):
-    def __init__(self, references):
+    def __init__(self, references: dict[str, str] | None) -> None:
         super().__init__(escape=False)
-        self.references, self.heading_counts = references or {}, {}
+        self.references = references or {}
+        self.heading_counts: dict[str, int] = {}
 
-    def wiki_link(self, target, label):
+    def wiki_link(self, target: str, label: str) -> str:
         url = self.references.get(target)
         return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>' if url else escape(label)
 
-    def link(self, text, url, title=None):
+    def link(self, text: str, url: str, title: str | None = None) -> str:
         key = destination(url)
         if internal_destination(key):
             resolved = self.references.get(key)
             return f'<a href="{escape(resolved, quote=True)}">{text}</a>' if resolved else text
         return super().link(text, url, title)
 
-    def heading(self, text, level, **attrs):
+    def heading(self, text: str, level: int, **attrs: Any) -> str:
         plain = re.sub('<[^>]*>', '', text)
         from html import unescape
 

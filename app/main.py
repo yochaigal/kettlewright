@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from kettlewright import system as _system
 from flask import (
     current_app,
@@ -20,7 +23,7 @@ from . import db
 from .forms import CharacterJSONForm
 from app.lib.data import (
     sanitize_data,
-    sanitize_json_content,
+    sanitized_json,
     load_version,
     load_backgrounds,
 )
@@ -34,6 +37,10 @@ from app.lib.translations import translate_events_data
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 
 main = Blueprint('main', __name__)
@@ -41,7 +48,7 @@ htmx = HTMX(main)
 
 
 @main.route('/')
-def index():
+def index() -> ResponseReturnValue:
     # Discord opens an Activity at "/" with its launch parameters (#423). Shown here, not
     # redirected: Discord's proxy follows redirects itself, so the page stays at "/" anyway.
     if request.args.get('frame_id') and request.args.get('instance_id'):
@@ -56,13 +63,13 @@ def index():
 
 @main.route('/profile')
 @login_required
-def profile():
+def profile() -> ResponseReturnValue:
     return render_template('main/profile.html', username=current_user.username)
 
 
 @main.route('/users/<username>')
 @login_required
-def user(username):
+def user(username: str) -> ResponseReturnValue:
     User.query.filter_by(username=username).first_or_404()
     if username == current_user.username:
         return render_template('main/profile.html', username=current_user.username)
@@ -71,32 +78,38 @@ def user(username):
 
 
 @main.route('/about')
-def about():
+def about() -> ResponseReturnValue:
     version = load_version()
     return render_template('main/about.html', version=version)
 
 
 # Linked from sign-up, the About and Discord pages, and Discord's app settings (#455).
 @main.route('/terms')
-def terms():
+def terms() -> ResponseReturnValue:
     return render_template('main/terms.html')
 
 
 @main.route('/privacy')
-def privacy():
+def privacy() -> ResponseReturnValue:
     return render_template('main/privacy.html')
 
 
 @main.route('/users/<username>/characters/')
 @login_required
-def characters(username):
+def characters(username: str) -> ResponseReturnValue:
     User.query.filter_by(username=username).first_or_404()
     if username != current_user.username:
         return redirect(url_for('main.index'))
     return render_characters_page()
 
 
-def render_characters_page(import_open=False, form=None, error=None, selected='', kind=None):
+def render_characters_page(
+    import_open: bool = False,
+    form: CharacterJSONForm | None = None,
+    error: str | None = None,
+    selected: str = '',
+    kind: str | None = None,
+) -> str:
     """The current user's Characters page, with its Import dialog (open, with what went wrong, after a failed import)."""
     from app.lib.companions import import_destinations
 
@@ -124,12 +137,14 @@ def render_characters_page(import_open=False, form=None, error=None, selected=''
     )
 
 
-def render_import_page(form=None, error=None, selected='', kind=None):
+def render_import_page(
+    form: CharacterJSONForm | None = None, error: str | None = None, selected: str = '', kind: str | None = None
+) -> str:
     """The Characters page with its Import dialog open: where an import starts, and where it comes back to on error."""
     return render_characters_page(import_open=True, form=form, error=error, selected=selected, kind=kind)
 
 
-def column_stat_fields():
+def column_stat_fields() -> list[str]:
     """The system's stat fields (and their maxima) that a character keeps in a column: Cairn's."""
     from app.models import Character
 
@@ -137,7 +152,7 @@ def column_stat_fields():
     return [field for field in fields if field in Character.__table__.columns]
 
 
-def import_system_stats(character, form):
+def import_system_stats(character: Character, form: CharacterJSONForm) -> str | None:
     """An imported character's stats and conditions that the game system keeps without a column (kettlewright).
     An error message for a file of another game system (the instance plays one) or values that aren't numbers."""
     rules = _system()
@@ -181,7 +196,7 @@ def import_system_stats(character, form):
 
 @main.route('/new_from_json/', methods=['GET', 'POST'])
 @login_required
-def new_from_json():
+def new_from_json() -> ResponseReturnValue:
 
     form = CharacterJSONForm()
     if current_user.is_authenticated:
@@ -224,8 +239,8 @@ def new_from_json():
                 scars=sanitize_data(form.scars.data or ''),
                 image_url=sanitize_data(form.image_url.data or ''),
                 custom_image=string_to_bool(sanitize_data(form.custom_image.data or False)),
-                items=sanitize_json_content(json.dumps(items)),
-                containers=sanitize_json_content(json.dumps(containers)),
+                items=sanitized_json(items),
+                containers=sanitized_json(containers),
                 custom_name=sanitize_data(form.custom_name.data),
                 custom_background=sanitize_data(form.custom_background.data),
                 traits=sanitize_data(form.traits.data or ''),  # New field
@@ -257,7 +272,7 @@ def new_from_json():
             character.containers = json.dumps(
                 [
                     {key: value for key, value in container.items() if key != 'mount'}
-                    for container in json.loads(character.containers)
+                    for container in json.loads(character.containers or '[]')
                 ]
             )
             link_mounts(character)
@@ -284,7 +299,7 @@ def new_from_json():
 # then submits it through new_from_json like any JSON file, with the same checks.
 @main.post('/new_from_json/markdown')
 @login_required
-def parse_markdown_character():
+def parse_markdown_character() -> ResponseReturnValue:
     from app.lib.character_markdown import parse_character, MAX_MARKDOWN
 
     request.max_content_length = MAX_MARKDOWN * 4 + 64 * 1024
@@ -296,7 +311,7 @@ def parse_markdown_character():
         return jsonify(error=str(error)), 400
 
 
-def string_to_bool(value):
+def string_to_bool(value: bool | str) -> bool:
     if isinstance(value, bool):
         return value
     if isinstance(value, str):
@@ -305,7 +320,7 @@ def string_to_bool(value):
 
 
 @main.route('/new_character/', methods=['GET', 'POST'])
-def new_character():
+def new_character() -> ResponseReturnValue:
     if not current_user.is_authenticated:
         return make_response("Unauthorized")
     # Creation is the game system's (kettlewright): Cairn's 2e pages, in system/cairn/web.
@@ -316,7 +331,7 @@ def new_character():
 
 @main.route('/new_character/barebones/', methods=['GET'])
 @login_required
-def new_barebones_character():
+def new_barebones_character() -> ResponseReturnValue:
     from kettlewright.web import plugin
 
     if not _system().has('barebones'):  # A second way to create a character: Cairn's (kettlewright).
@@ -325,7 +340,7 @@ def new_barebones_character():
 
 
 @main.route('/users/<username>/characters/<url_name>/')
-def character(username, url_name):
+def character(username: str, url_name: str) -> ResponseReturnValue:
     user = User.query.filter_by(username=username).first_or_404()
     character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
 
@@ -337,8 +352,8 @@ def character(username, url_name):
 
     if party:
         party_name = party.name
-        owner_username = User.query.filter_by(id=party.owner).first().username
-        party_url = 'users/' + owner_username + '/parties/' + party.party_url + '/'
+        owner_username = db.session.get_one(User, party.owner).username
+        party_url = f'users/{owner_username}/parties/{party.party_url}/'
         party_description = party.description
         print('party:', party_name, party_url, party_description, file=sys.stderr)
     else:
@@ -372,7 +387,7 @@ def character(username, url_name):
 
 
 @main.route('/users/<username>/characters/<url_name>/print/')
-def print_character(username, url_name):
+def print_character(username: str, url_name: str) -> ResponseReturnValue:
     user = User.query.filter_by(username=username).first_or_404()
     character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
     party = Party.query.filter_by(id=character.party_id).first()
@@ -388,16 +403,16 @@ def print_character(username, url_name):
 
 
 @main.get('/users/<username>/characters/<url_name>/print/landscape.pdf')
-def print_character_landscape(username, url_name):
+def print_character_landscape(username: str, url_name: str) -> ResponseReturnValue:
     return _print_character_pdf(username, url_name, 'landscape')
 
 
 @main.get('/users/<username>/characters/<url_name>/print/portrait.pdf')
-def print_character_portrait(username, url_name):
+def print_character_portrait(username: str, url_name: str) -> ResponseReturnValue:
     return _print_character_pdf(username, url_name, 'portrait')
 
 
-def _print_character_pdf(username, url_name, orientation):
+def _print_character_pdf(username: str, url_name: str, orientation: str) -> WerkzeugResponse:
     from kettlewright.web import plugin
 
     user = User.query.filter_by(username=username).first_or_404()
@@ -420,7 +435,7 @@ def _print_character_pdf(username, url_name, orientation):
 
 @main.route('/delete-character/<int:character_id>/', methods=['POST'])
 @login_required
-def delete(character_id):
+def delete(character_id: int) -> ResponseReturnValue:
     character = db.get_or_404(Character, character_id)
     # A POST with the page's CSRF token: a link or another site's form can't delete a character.
     if not FlaskForm().validate_on_submit():
@@ -432,9 +447,9 @@ def delete(character_id):
 
     # remove character from party if in one
     if character.party_id:
-        party = Party.query.filter_by(id=character.party_id).first()
-        party_members = [] if party.members is None else json.loads(party.members)
-        if character.id in party_members:
+        party = db.session.get(Party, character.party_id)
+        party_members = [] if party is None or party.members is None else json.loads(party.members)
+        if party is not None and character.id in party_members:
             party_members.remove(character.id)
             party.members = json.dumps(party_members)
 
@@ -449,15 +464,15 @@ def delete(character_id):
 
 @main.route('/users/<username>/parties/', methods=['GET', 'POST'])
 @login_required
-def parties(username):
+def parties(username: str) -> ResponseReturnValue:
     """The old Parties page: the Campaigns page's Parties view, every party at once."""
     return redirect(url_for('campaigns.index', view='parties'))
 
 
 @main.route('/users/<ownername>/parties/<party_url>/tools/', methods=['POST', 'GET'])
 @login_required
-def party_tools(ownername, party_url):
-    party_id = Party.query.filter_by(owner_username=ownername, party_url=party_url).first().id
+def party_tools(ownername: str, party_url: str) -> ResponseReturnValue:
+    party_id = Party.query.filter_by(owner_username=ownername, party_url=party_url).first_or_404().id
     return render_template(
         'main/party_tools.html', username=current_user.username, user_id=current_user.id, party_id=party_id
     )
@@ -465,7 +480,7 @@ def party_tools(ownername, party_url):
 
 @main.route('/delete-party/<int:party_id>/', methods=['POST'])
 @login_required
-def delete_party(party_id):
+def delete_party(party_id: int) -> ResponseReturnValue:
     from flask_wtf.csrf import validate_csrf
     from wtforms import ValidationError
     from app.lib.campaign_parties import delete_party as remove_party
@@ -484,7 +499,7 @@ def delete_party(party_id):
 
 
 @main.route('/tools/', methods=['GET'])
-def tools():
+def tools() -> ResponseReturnValue:
     events_data = translate_events_data(_system().content.load('events', {}))
     backgrounds = load_backgrounds()
     from kettlewright.web import plugin
@@ -517,7 +532,7 @@ def tools():
 
 
 @main.route('/tools/map/', methods=['GET'])
-def tools_map():
+def tools_map() -> ResponseReturnValue:
     """A Tools result (realm, dungeon or forest) shown as a complete map, before saving anything. Open to
     everyone; signed-in Wardens save it to a module from here. The result comes from the Tools page in the
     browser (localStorage), so there is nothing to look up here."""
@@ -525,7 +540,7 @@ def tools_map():
 
 
 @main.route('/tools/map/tables', methods=['GET'])
-def tools_map_tables():
+def tools_map_tables() -> ResponseReturnValue:
     """The tables a Tools map is drawn from (public, like the Tools page itself)."""
     from app.lib.generator_tables import generator_tables
 
@@ -533,7 +548,7 @@ def tools_map_tables():
 
 
 @main.route('/reload-page')
-def reload_page():
+def reload_page() -> ResponseReturnValue:
     response = make_response("Redirecting")
     response.headers["HX-Redirect"] = request.args.get("link")
     return response
@@ -543,7 +558,7 @@ def reload_page():
 
 
 @main.route('/select-language')
-def select_language():
+def select_language() -> ResponseReturnValue:
     response = make_response("Setting language")
     lang = request.args.get('lang')
     if lang != None and lang != "":

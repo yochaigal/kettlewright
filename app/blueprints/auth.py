@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from datetime import datetime, UTC
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, current_app
@@ -36,6 +39,10 @@ from app.email import send_email
 import os
 from flask_babel import _
 import requests
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 auth = Blueprint('auth', __name__)
 
@@ -46,7 +53,7 @@ signup_code = os.environ.get('SIGNUP_CODE', 'default')
 
 
 @auth.route('/login', methods=['GET', 'POST'])
-def login():
+def login() -> ResponseReturnValue:
     # if already logged in, redirect to index
     if current_user.is_authenticated:
         return redirect(url_for('main.characters', username=current_user.username))
@@ -102,7 +109,7 @@ def login():
     return _login_page(form)
 
 
-def _login_page(form):
+def _login_page(form: LoginForm) -> str:
     """The login page, with Sign in with Google when it is set up."""
     from app.blueprints.google import enabled as google_enabled
 
@@ -111,7 +118,7 @@ def _login_page(form):
 
 @auth.route('/logout')
 @login_required
-def logout():
+def logout() -> ResponseReturnValue:
     logout_user()
     return redirect(url_for('main.index'))
 
@@ -120,7 +127,7 @@ def logout():
 
 
 @auth.route('/signup', methods=['GET', 'POST'])
-def signup():
+def signup() -> ResponseReturnValue:
     use_captcha = False
     if os.environ.get('USE_CAPTCHA') == "True":
         use_captcha = True
@@ -158,9 +165,12 @@ def signup():
             project_id = os.environ.get('CAPTCHA_PROJECT_ID')
             api_key = os.environ.get('CAPTCHA_API_KEY')
             resp = {}
-            if token:
+            # Without the keys there is nothing to ask: the check fails, as an unanswered request would.
+            if token and project_id and api_key and captcha_key:
                 try:
-                    resp = create_assessment(project_id, captcha_key, api_key, token, 'signup', request.remote_addr)
+                    resp = create_assessment(
+                        project_id, captcha_key, api_key, token, 'signup', request.remote_addr or ''
+                    )
                 except (requests.RequestException, ValueError):
                     # Do not log the request URL or payload: they contain secrets.
                     current_app.logger.warning('reCAPTCHA assessment request failed')
@@ -182,6 +192,7 @@ def signup():
         # send email to new user
         token = new_user.generate_confirmation_token()
 
+        assert new_user.email  # The signup form requires it.
         send_email(new_user.email, "Confirm Your Account", "auth/email/confirm", user=new_user, token=token)
         flash(
             Markup(
@@ -201,12 +212,12 @@ def signup():
 
 
 @auth.route('/confirm/<token>')
-def confirm(token):
+def confirm(token: str) -> ResponseReturnValue:
     # returns user id if token is valid
     confirmed_id = User.confirm_email(token)
     # confirm account in db
-    if confirmed_id:
-        user = db.session.get(User, confirmed_id)
+    user = db.session.get(User, confirmed_id) if confirmed_id else None
+    if user:  # A valid link for an account that still exists.
         user.confirmed = True
         db.session.commit()
         flash('You have confirmed your account! Please login to continue.', 'success')
@@ -222,7 +233,7 @@ def confirm(token):
 
 
 @auth.route('/resend_confirmation', methods=['GET', 'POST'])
-def resend_confirmation():
+def resend_confirmation() -> ResponseReturnValue:
     form = ResendConfirmationForm()
     if form.validate_on_submit():
         email = form.email.data.lower()
@@ -240,7 +251,7 @@ def resend_confirmation():
 
 
 @auth.route('/reset', methods=['GET', 'POST'])
-def password_reset_request():
+def password_reset_request() -> ResponseReturnValue:
     if not current_user.is_anonymous:
         return redirect(url_for('main.index'))
     form = PasswordResetRequestForm()
@@ -258,7 +269,7 @@ def password_reset_request():
 
 
 @auth.route('/reset/<token>', methods=['GET', 'POST'])
-def password_reset(token):
+def password_reset(token: str) -> ResponseReturnValue:
     if not current_user.is_anonymous:
         return redirect(url_for('main.index'))
     form = PasswordResetForm()
@@ -275,7 +286,7 @@ def password_reset(token):
 # __________ User Update Email or Password __________
 @auth.route('/account', methods=['GET', 'POST'])
 @login_required
-def account():
+def account() -> ResponseReturnValue:
     from app.blueprints.google import enabled as google_enabled
 
     return render_template(
@@ -289,7 +300,7 @@ def account():
 
 @auth.route('/change_password', methods=['GET', 'POST'])
 @login_required
-def change_password():
+def change_password() -> ResponseReturnValue:
     form = PasswordUpdateForm()
     if form.validate_on_submit():
         if current_user.verify_password(form.old_password.data):
@@ -309,7 +320,7 @@ def change_password():
 
 @auth.route('/change_email', methods=['GET', 'POST'])
 @login_required
-def change_email():
+def change_email() -> ResponseReturnValue:
     if current_user.mfa_enabled:
         flash(_('Disable email verification before changing your email address.'), 'error')
         return redirect(url_for('auth.mfa_settings'))
@@ -342,7 +353,7 @@ def change_email():
 # __________ Delete account __________
 @auth.route('/delete_account', methods=['GET', 'POST'])
 @login_required
-def delete_account():
+def delete_account() -> ResponseReturnValue:
     form = DeleteAccountForm()
 
     if form.validate_on_submit():
@@ -380,7 +391,7 @@ def delete_account():
 
 
 # ________________ CAPTCHA STUFF __________________________________
-def assessment_allows_signup(assessment):
+def assessment_allows_signup(assessment: dict[str, dict[str, Any] | None] | list[Any] | None) -> bool:
     if not isinstance(assessment, dict):
         return False
     token_properties = assessment.get('tokenProperties')
@@ -392,7 +403,8 @@ def assessment_allows_signup(assessment):
     return (
         token_properties.get('valid') is True
         and token_properties.get('action') == 'signup'
-        and type(score) in (int, float)
+        and isinstance(score, (int, float))
+        and not isinstance(score, bool)
         and 0.7 <= score <= 1.0
     )
 
@@ -406,7 +418,7 @@ def create_assessment(
     user_ip_address: str,
     # user_agent: str,
     # ja3: str,
-):
+) -> Any:
     msg = {
         "event": {
             "token": token,
@@ -423,7 +435,7 @@ def create_assessment(
     return response.json()
 
 
-def safe_next(value):
+def safe_next(value: str | None) -> str | None:
     from urllib.parse import urlsplit
 
     if (
@@ -438,7 +450,7 @@ def safe_next(value):
     return value if not parsed.scheme and not parsed.netloc else None
 
 
-def finish_login(user, remember=False, destination=None):
+def finish_login(user: User, remember: bool = False, destination: str | None = None) -> WerkzeugResponse:
     login_user(user, remember)
     user.last_login = datetime.now(UTC)
     db.session.commit()
@@ -448,7 +460,7 @@ def finish_login(user, remember=False, destination=None):
 
 @auth.route('/account/mfa', methods=['GET', 'POST'])
 @fresh_login_required
-def mfa_settings():
+def mfa_settings() -> ResponseReturnValue:
     form = MFASettingsForm()
     if form.validate_on_submit():
         if not current_user.verify_password(form.password.data):
@@ -466,7 +478,7 @@ def mfa_settings():
     return render_template('auth/mfa_settings.html', form=form, **_mfa_extras())
 
 
-def _mfa_extras():
+def _mfa_extras() -> dict[str, Any]:
     """What the settings page shows besides the email codes (#583): the app, and the trusted computers."""
     return dict(
         app_form=FlaskForm(),
@@ -478,7 +490,7 @@ def _mfa_extras():
 
 @auth.route('/account/mfa/app', methods=['GET', 'POST'])
 @fresh_login_required
-def mfa_app():
+def mfa_app() -> ResponseReturnValue:
     """Set up an authenticator app (#583): scan the QR code or type the key, then enter a code from the app.
     The key waits in the session, encrypted, until a code shows the app has it."""
     key = open_key(session['mfa_app_setup']) if session.get('mfa_app_setup') else None
@@ -511,7 +523,7 @@ def mfa_app():
 
 @auth.post('/account/mfa/app/remove')
 @fresh_login_required
-def mfa_app_remove():
+def mfa_app_remove() -> ResponseReturnValue:
     """Stop using the app (#583): codes come by email again."""
     form = MFASettingsForm()
     if form.validate_on_submit():
@@ -526,7 +538,7 @@ def mfa_app_remove():
 
 @auth.post('/account/mfa/forget')
 @fresh_login_required
-def mfa_forget():
+def mfa_forget() -> ResponseReturnValue:
     """Forget every trusted computer (#583): each asks for a code at its next sign-in."""
     if FlaskForm().validate_on_submit():
         forget_devices(current_user)
@@ -535,7 +547,7 @@ def mfa_forget():
 
 
 @auth.route('/mfa/verify', methods=['GET', 'POST'])
-def mfa_verify():
+def mfa_verify() -> ResponseReturnValue:
     pending = session.get('mfa_pending', {})
     challenge = pending_challenge(pending.get('nonce'))
     if challenge is None:
@@ -566,7 +578,7 @@ def mfa_verify():
 
 
 @auth.post('/mfa/resend')
-def mfa_resend():
+def mfa_resend() -> ResponseReturnValue:
     if not FlaskForm().validate_on_submit():
         return '', 400
     pending = session.get('mfa_pending', {})
@@ -596,7 +608,7 @@ def mfa_resend():
 
 @auth.route('/reauthenticate', methods=['GET', 'POST'])
 @login_required
-def reauthenticate():
+def reauthenticate() -> ResponseReturnValue:
     form = MFASettingsForm()
     if form.validate_on_submit():
         if current_user.verify_password(form.password.data):

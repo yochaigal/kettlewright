@@ -6,6 +6,10 @@ article, and whether the website's rolls post to the channel. Each result goes t
 publicly, to the channel. Only the bound party's Warden can use it.
 """
 
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING
+
 from flask import g, url_for
 from werkzeug.datastructures import MultiDict
 
@@ -23,6 +27,11 @@ from app.models import (
     db,
 )
 
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.discord import DiscordAccount
+    from collections.abc import Callable
+
 PATHS = [
     dict(name='Road', value='road'),
     dict(name='Trail', value='trail'),
@@ -33,15 +42,15 @@ LEVELS = [dict(name='Easy', value='easy'), dict(name='Tough', value='tough'), di
 PIN_COLORS = ('red', 'orange', 'yellow', 'green', 'blue', 'purple')
 
 
-def subcommand(name, description, options=()):
+def subcommand(name: str, description: str, options: list[dict[str, Any]] | tuple[Any, ...] = ()) -> dict[str, Any]:
     return dict(type=1, name=name, description=description, options=list(options))
 
 
-def group(name, description, subcommands):
+def group(name: str, description: str, subcommands: list[dict[str, Any]]) -> dict[str, Any]:
     return dict(type=2, name=name, description=description, options=subcommands)
 
 
-def command_definition():
+def command_definition() -> dict[str, Any]:
     from app.lib.discord_commands import warden_roll_options
 
     return dict(
@@ -182,7 +191,7 @@ def command_definition():
     )
 
 
-def command_parts(payload):
+def command_parts(payload: dict[str, Any]) -> tuple[tuple[str, ...], dict[str, Any]]:
     """('wilderness', 'travel') and the values of a /warden command; ('pin',) for a subcommand without a group."""
     data = payload.get('data', {})
     if data.get('name') != 'warden' or len(data.get('options', [])) != 1:
@@ -196,7 +205,7 @@ def command_parts(payload):
     return (first['name'],), {o['name']: o.get('value') for o in first.get('options', [])}
 
 
-def warden_party(payload, account):
+def warden_party(payload: dict[str, Any], account: DiscordAccount | None) -> Party:
     from app.lib.discord_commands import linked_party, not_connected
 
     if not account or not db.session.get(User, account.user_id):
@@ -207,7 +216,7 @@ def warden_party(payload, account):
     return party
 
 
-def autocomplete(payload, account):
+def autocomplete(payload: dict[str, Any], account: DiscordAccount | None) -> dict[str, Any]:
     """Places for travel, hex maps for a pin, articles to reveal: the bound party's, for its Warden."""
     try:
         path, values = command_parts(payload)
@@ -225,7 +234,7 @@ def autocomplete(payload, account):
                 },
             }
         party = warden_party(payload, account)
-        focused = next((o for o in _leaf(payload).get('options', []) if o.get('focused')), {})
+        focused: dict[str, Any] = next((o for o in _leaf(payload).get('options', []) if o.get('focused')), {})
         query = str(focused.get('value') or '').casefold()
         if path == ('wilderness', 'travel'):
             choices = travel_places(party)
@@ -251,18 +260,18 @@ def autocomplete(payload, account):
         return {'type': 8, 'data': {'choices': []}}
 
 
-def _leaf(payload):
+def _leaf(payload: dict[str, Any]) -> dict[str, Any]:
     first = payload['data']['options'][0]
     return first['options'][0] if first.get('type') == 2 else first
 
 
-def party_maps(party):
+def party_maps(party: Party) -> list[tuple[PointcrawlMap, PartyPresentation]]:
     from app.lib.campaigns import revealed_maps
 
     return revealed_maps(party.id)
 
 
-def travel_places(party):
+def travel_places(party: Party) -> list[tuple[str, str]]:
     """('map id', 'Map: toward its destination') and ('map id:place', 'Map: Place') for the party's maps."""
     from app.lib.travel import travel_choices
 
@@ -276,7 +285,7 @@ def travel_places(party):
     return places
 
 
-def campaign_articles(party, query=''):
+def campaign_articles(party: Party, query: str = '') -> list[ContentEntry]:
     """The campaign's articles the Warden can reveal: not pin notes or party notes."""
     from app.lib.content_types import MAP_NOTE, PARTY_NOTE
 
@@ -290,7 +299,7 @@ def campaign_articles(party, query=''):
     return entries.order_by(ContentEntry.title, ContentEntry.id).limit(25).all()
 
 
-def execute(payload, account):
+def execute(payload: dict[str, Any], account: DiscordAccount | None) -> tuple[dict[str, Any], Any]:
     """Return (Discord response, a callable to run after the commit, or a roll's notification)."""
     from app.lib.discord_commands import reply, safe_name
 
@@ -302,11 +311,12 @@ def execute(payload, account):
             raise not_connected()
         return bind_channel(payload, account.user_id, path[0], values), None
     party = warden_party(payload, account)
+    assert account is not None  # warden_party raised without one.
     if path == ('roll',):  # A tuple: the roll's notification, as for /pc roll.
         from app.lib.discord_commands import execute_warden_roll
 
         return execute_warden_roll(payload, values, account.user_id, party)
-    warden = db.session.get(User, account.user_id)
+    warden = db.session.get_one(User, account.user_id)
     g.acting_name = warden.username  # Travel logs say who moved the party.
     if path == ('feed',):
         return feed(payload, party, values), None
@@ -319,8 +329,8 @@ def execute(payload, account):
     return reply(f'**Warden**: {safe_name(result)}', private=False), notify(party)
 
 
-def notify(party):
-    def after_commit():
+def notify(party: Party) -> Callable[..., Any]:
+    def after_commit() -> None:
         from app.lib.campaigns import notify_parties
         from app.socket_events import notify_roll_history_changed
 
@@ -330,18 +340,18 @@ def notify(party):
     return after_commit
 
 
-def party_roll(party, warden, result):
+def party_roll(party: Party, warden: User, result: str) -> None:
     from app.lib.party_utils import fit_roll
 
     db.session.add(PartyRoll(party_id=party.id, character_name=warden.username, result=fit_roll(result)))
 
 
-def in_play(characters):
+def in_play(characters: list[Character]) -> list[Character]:
     """Characters still in play (not Dead in Cairn): they take part in the party's procedures."""
     return [c for c in characters if not system().has_effect(system().active_conditions(c), 'out_of_play')]
 
 
-def procedure(party, warden, path, values):
+def procedure(party: Party, warden: User, path: tuple[str, ...], values: dict[str, Any]) -> str:
     """Run one procedure with the party page's own code and return its line for the roll history."""
     from app.lib import party_procedures as procedures
     from app.lib.party_utils import party_characters
@@ -409,7 +419,7 @@ def procedure(party, warden, path, values):
     return summarize(action, participants, form, party, characters)
 
 
-def pin(party, warden, values):
+def pin(party: Party, warden: User, values: dict[str, str]) -> dict[str, Any]:
     """A pin in a hex of a party's hex map: a party note, as a member's pin on the map page."""
     from app.lib import hexes
     from app.lib.content_types import PARTY_NOTE
@@ -422,7 +432,7 @@ def pin(party, warden, values):
         if pointcrawl is not None and pointcrawl.kind == 'hex'
         else None
     )
-    if row is None:
+    if pointcrawl is None or row is None:
         raise ValueError('Choose one of the party’s hex maps from the list.')
     grid = pointcrawl.hex_grid or hexes.default_grid()
     label = str(values.get('hex', ''))
@@ -458,7 +468,7 @@ def pin(party, warden, values):
     )
 
 
-def reveal(party, values):
+def reveal(party: Party, values: dict[str, str]) -> dict[str, Any]:
     """Reveal one of the campaign's articles to the party (its pins marked Reveal with the map too), and share its
     title, the start of its text and a link in the channel."""
     from app.lib.campaigns import reveal_entry, reveal_with_map
@@ -488,7 +498,7 @@ def reveal(party, values):
     return reply('\n'.join(lines), private=False)
 
 
-def _is_article(party, entry):
+def _is_article(party: Party, entry: ContentEntry) -> bool:
     from app.lib.content_types import MAP_NOTE, PARTY_NOTE
 
     return (
@@ -498,7 +508,7 @@ def _is_article(party, entry):
     )
 
 
-def summary_text(body, limit=280):
+def summary_text(body: str, limit: int = 280) -> str:
     """The first paragraph of an article's Markdown, without headings, images or markup, cut at a word."""
     import re
 
@@ -517,7 +527,7 @@ def summary_text(body, limit=280):
     return ''
 
 
-def feed(payload, party, values):
+def feed(payload: dict[str, Any], party: Party, values: dict[str, bool]) -> dict[str, Any]:
     """Whether the website's rolls and procedures for this party post to this channel."""
     from flask import current_app
     from app.lib.discord_commands import reply
@@ -527,7 +537,7 @@ def feed(payload, party, values):
         raise ValueError('Choose true or false.')
     if on and not current_app.config.get('DISCORD_BOT_TOKEN'):
         raise ValueError('This site cannot post to Discord: its administrator has not set a bot token.')
-    binding = db.session.get(DiscordChannel, (payload['guild_id'], payload['channel_id']))
+    binding = db.session.get_one(DiscordChannel, (payload['guild_id'], payload['channel_id']))
     binding.feed = on
     if on:
         return reply(

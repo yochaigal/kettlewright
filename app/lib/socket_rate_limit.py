@@ -1,22 +1,24 @@
 """Per-user event limits shared by workers when Redis is enabled."""
 
+from __future__ import annotations
+
 from threading import Lock
 from time import monotonic
 from weakref import WeakSet
 
 
 class SocketRateLimiter:
-    _instances = WeakSet()
+    _instances: WeakSet[SocketRateLimiter] = WeakSet()
 
     @classmethod
-    def reset_all(cls):
+    def reset_all(cls) -> None:
         """Forget in-process counts (tests share one app, so limits must not carry over)."""
         for limiter in list(cls._instances):
             with limiter.lock:
                 limiter.windows.clear()
 
-    def __init__(self, redis_url=None):
-        self.windows = {}
+    def __init__(self, redis_url: str | None = None) -> None:
+        self.windows: dict[str, tuple[float, int]] = {}
         self.lock = Lock()
         SocketRateLimiter._instances.add(self)
         self.redis = None
@@ -25,7 +27,7 @@ class SocketRateLimiter:
 
             self.redis = Redis.from_url(redis_url, socket_connect_timeout=1, socket_timeout=1)
 
-    def allow(self, user_id, event, limit, seconds):
+    def allow(self, user_id: int | str, event: str, limit: int, seconds: int) -> bool:
         key = f'kettlewright:socket-limit:{user_id}:{event}'
         if self.redis is not None:
             # Set expiry atomically with the first increment, across all workers.

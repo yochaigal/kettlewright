@@ -4,6 +4,9 @@
 # hidden JSON fields so rerolling one table (say, the weapon) keeps the random
 # results of the others, such as a background's spellbook.
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from kettlewright import system
 import json
 
@@ -34,12 +37,16 @@ from app.lib.roll import roll_list, roll_multi_dice
 from app.models import Character, db
 from app.models.character import EDITION_BAREBONES
 from app.lib.dice_feedback import queue_dice
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.datastructures import MultiDict
 
 charcreo_barebones = Blueprint('charcreo_barebones', __name__)
 
 
 @charcreo_barebones.before_request
-def party_background_table():
+def party_background_table() -> None:
     """Creating a character for a party (its join code in the form): roll on the party's background table."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_barebones
 
@@ -48,7 +55,9 @@ def party_background_table():
 
 TRAIT_NAMES = ("Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice")
 # Form field -> (stat, faces, count): the system's creation dice (kettlewright), e.g. 'str': ('strength', 6, 3).
-ATTRIBUTES = {stat.abbr.lower(): (stat.key, stat.roll[1], stat.roll[0]) for stat in system().sheet_stats}
+ATTRIBUTES = {
+    stat.abbr.lower(): (stat.key, stat.roll[1], stat.roll[0]) for stat in system().sheet_stats if stat.roll is not None
+}
 # Hidden JSON item groups, in inventory order.
 GROUPS = ('start_items', 'bkg_items', 'armor_items', 'weapon_items', 'gear_items', 'package_items')
 TABLES = {
@@ -60,14 +69,14 @@ TABLES = {
 DEFAULT_PORTRAIT = 'default-portrait.webp'
 
 
-def _int(value):
+def _int(value: Any) -> int | None:
     try:
         return int(value)
     except (TypeError, ValueError):
         return None
 
 
-def _items(value):
+def _items(value: str | None) -> list[dict[str, Any]]:
     try:
         items = json.loads(value or '[]')
     except ValueError:
@@ -75,7 +84,7 @@ def _items(value):
     return items if isinstance(items, list) else []
 
 
-def read_state(data):
+def read_state(data: dict[Any, Any] | MultiDict[str, Any]) -> dict[str, Any]:
     state = {
         key: (data.get(key) or '').strip()
         for key in ('name', 'gear_source', 'portrait_src', 'custom_image', 'party_code')
@@ -94,21 +103,21 @@ def read_state(data):
     return state
 
 
-def set_table(state, field, index):
+def set_table(state: dict[str, Any], field: str, index: int) -> None:
     table, group, resolve = TABLES[field]
     state[field] = index
     state[group] = resolve(index) if index else []
 
 
-def set_package(state, source):
+def set_package(state: dict[str, Any], source: str) -> None:
     state['gear_source'] = source
     state['package_items'] = package_items(source) if source != GEAR_BACKGROUND else []
 
 
-def roll_field(state, field, animate=False):
+def roll_field(state: dict[str, Any], field: str, animate: bool = False) -> None:
     """Roll one field; with animate, the dice also roll in 3D (single rolls only, not Roll All)."""
 
-    def dice(faces, count):
+    def dice(faces: int, count: int) -> int:
         values, total = roll_multi_dice(faces, count)
         if animate:
             queue_dice(values, faces)
@@ -135,7 +144,7 @@ def roll_field(state, field, animate=False):
         abort(404)
 
 
-def roll_missing(state, everything=False):
+def roll_missing(state: dict[str, Any], everything: bool = False) -> None:
     if everything or not state['start_items']:
         state['start_items'] = starting_items()
     for field in ('name', 'age', 'str', 'dex', 'wil', 'hp', 'gold'):
@@ -153,25 +162,25 @@ def roll_missing(state, everything=False):
         roll_field(state, 'portrait')
 
 
-def selected_groups(state):
+def selected_groups(state: dict[str, Any]) -> list[list[dict[str, Any]]]:
     if state['gear_source'] != GEAR_BACKGROUND:
         return [state['package_items']]
     return [state[group] for group in GROUPS if group != 'package_items']
 
 
-def background_label(state):
+def background_label(state: dict[str, Any]) -> str:
     if state['gear_source'] != GEAR_BACKGROUND:
         return state['gear_source']
     return background_name(state['background']) if state['background'] else ''
 
 
-def traits_sentence(state):
+def traits_sentence(state: dict[str, Any]) -> str:
     if not all(state[name] for name in TRAIT_NAMES):
         return ''
     return traits_text(state['age'] or '', [TraitValue(name, state[name]) for name in TRAIT_NAMES])
 
 
-def render_form(state):
+def render_form(state: dict[str, Any]) -> str:
     items, containers = build_inventory(selected_groups(state))
     character = DummyCharacter()
     character.items = json.dumps(items)
@@ -200,13 +209,13 @@ def render_form(state):
     )
 
 
-def new_state():
+def new_state() -> dict[str, Any]:
     state = read_state({})
     state['start_items'] = starting_items()
     return state
 
 
-def creation_page():
+def creation_page() -> str:
     """The Barebones creator. With ?party=<join code> the character rolls on that party's background table
     (the official d100 and/or its campaign's module backgrounds) and joins the party when saved."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_barebones
@@ -225,7 +234,7 @@ def creation_page():
 
 
 @charcreo_barebones.post('/charcreo/barebones/change/<field>')
-def change(field):
+def change(field: str) -> ResponseReturnValue:
     state = read_state(request.form)
     if field in TABLES:
         set_table(state, field, state[field])
@@ -235,7 +244,7 @@ def change(field):
 
 
 @charcreo_barebones.post('/charcreo/barebones/roll/<field>')
-def roll(field):
+def roll(field: str) -> ResponseReturnValue:
     state = read_state(request.form)
     if field in ('all', 'remaining'):
         roll_missing(state, everything=field == 'all')
@@ -245,7 +254,7 @@ def roll(field):
 
 
 @charcreo_barebones.post('/charcreo/barebones/swap')
-def swap():
+def swap() -> ResponseReturnValue:
     state = read_state(request.form)
     first, second = (ATTRIBUTES.get(request.form.get(f'swap_attribute_{n}', '')) for n in (1, 2))
     if first and second and first is not ATTRIBUTES['hp'] and second is not ATTRIBUTES['hp']:
@@ -253,7 +262,7 @@ def swap():
     return render_form(state)
 
 
-def validation_errors(state):
+def validation_errors(state: dict[str, Any]) -> list[str]:
     """Same checks and messages as the Second Edition creator."""
     errors = []
     if not background_label(state):
@@ -268,7 +277,7 @@ def validation_errors(state):
 
 @charcreo_barebones.post('/charcreo/barebones/save')
 @login_required
-def save():
+def save() -> ResponseReturnValue:
     from app.lib.url_names import create_unique_url_name
 
     state = read_state(request.form)

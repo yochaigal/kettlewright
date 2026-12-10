@@ -9,11 +9,14 @@ are done the party reaches the point. Hex maps use the hexcrawl rules instead (a
 A party's place on such a map is its presentation's travel: {'node': id, 'goal': id, 'journey': {...}, 'log': [...]}.
 """
 
+from __future__ import annotations
+
 from datetime import datetime, timezone
 
 from app.lib.hexes import LOG_LIMIT
 from app.lib.translations import N_
 from app.lib.wilderness import LOST_ON
+from typing import Any
 
 PATHS = {'road': 0, 'trail': 1, 'wilderness': 2}
 DISTANCES = {'short': 1, 'medium': 2, 'long': 3}
@@ -23,18 +26,18 @@ VAST = (0, 1, 2)
 KINDS = ('realm', 'forest', 'freeform', 'image')
 
 
-def empty():
+def empty() -> dict[str, list[Any] | None]:
     return {'node': None, 'log': []}
 
 
-def watches(path, distance, terrain, vast=0):
+def watches(path: str, distance: str, terrain: str, vast: int = 0) -> int:
     """A journey's length in watches, from the Warden's choices. ValueError for one that isn't."""
     if path not in PATHS or distance not in DISTANCES or terrain not in TERRAINS or vast not in VAST:
         raise ValueError(N_('Choose the path, distance and terrain of the journey.'))
     return PATHS[path] + DISTANCES[distance] + TERRAINS[terrain] + vast
 
 
-def place(travel, node, *, by):
+def place(travel: dict[str, Any] | None, node: int, *, by: str) -> dict[str, Any]:
     """The Warden puts the party at a point. A journey under way ends; its destination stays unless it is here."""
     travel = {**empty(), **(travel or {})}
     if node == travel['node']:
@@ -50,7 +53,7 @@ def place(travel, node, *, by):
     return travel
 
 
-def set_goal(travel, node):
+def set_goal(travel: dict[str, Any] | None, node: int | None) -> dict[str, Any]:
     """The Warden marks the point the party heads for, or clears it (None). A new destination is a new journey."""
     travel = {**empty(), **(travel or {})}
     if node == travel.get('goal'):
@@ -62,7 +65,9 @@ def set_goal(travel, node):
     return travel
 
 
-def travel_watch(travel, *, path, distance, terrain, vast=0, by='', rng=None):
+def travel_watch(
+    travel: dict[str, Any], *, path: str, distance: str, terrain: str, vast: int = 0, by: str = '', rng: Any = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """One watch of the journey to the party's destination. The first watch sets the journey from the Warden's
     choices; later ones keep it. Returns travel and what happened:
     {'path', 'roll' (None on a road), 'lost', 'done', 'watches', 'arrived', 'goal'}."""

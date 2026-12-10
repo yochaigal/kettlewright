@@ -6,13 +6,20 @@ IntegerField for each stat and its maximum, and a BooleanField for each conditio
 The stats and conditions a form saves come from the same system (stat_fields, condition_fields).
 """
 
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING
+
 from wtforms import BooleanField, IntegerField
 from wtforms.validators import InputRequired, NumberRange
 
 from kettlewright import system
 
+if TYPE_CHECKING:
+    from kettlewright.core import GameSystem
 
-def stat_fields():
+
+def stat_fields() -> list[str]:
     """Every stat field and its maximum, in the sheet's order: strength_max, strength, ... hp_max, hp. A stat without a
     maximum of its own (Stat.has_max) has no _max field."""
     return [
@@ -22,14 +29,14 @@ def stat_fields():
     ]
 
 
-def condition_fields():
+def condition_fields() -> list[str]:
     return list(system().condition_keys)
 
 
-_FORMS = {}
+_FORMS: dict[Any, Any] = {}
 
 
-def with_system_stats(form_class):
+def with_system_stats(form_class: Any) -> Any:
     """form_class, plus fields for the system's stats and conditions that it doesn't declare (made once)."""
     rules = system()
     key = (form_class, rules.key)
@@ -38,7 +45,7 @@ def with_system_stats(form_class):
     return _FORMS[key]
 
 
-def _build(form_class, rules):
+def _build(form_class: Any, rules: GameSystem) -> Any:
     extra = {}
     for stat in rules.stats:
         fields = (

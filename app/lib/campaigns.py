@@ -1,5 +1,7 @@
 """Authorization and explicit player projections for warden content."""
 
+from __future__ import annotations
+
 import math
 import random
 from flask import abort, current_app
@@ -28,6 +30,10 @@ from app.lib.content_types import (
     legacy_point_type,
     accepts_article_parent,
 )
+from typing import Any, TYPE_CHECKING, TypeVar
+
+if TYPE_CHECKING:
+    from flask_sqlalchemy.query import Query
 
 PATH_TYPES = ('standard', 'hidden', 'conditional')
 # An image map (#506) is a picture with pins: its drawing is one locked image (maps/editor.js).
@@ -35,12 +41,15 @@ PATH_TYPES = ('standard', 'hidden', 'conditional')
 MAP_KINDS = ('realm', 'dungeon', 'forest', 'freeform', 'image', 'hex')
 
 
-def article_map_kind(kind):
+def article_map_kind(kind: str) -> str:
     """The map kind an article's type gives: image and hex maps are freeform maps with a picture or a grid."""
     return 'freeform' if kind in ('image', 'hex') else kind
 
 
-def owned(model, object_id):
+OwnedT = TypeVar('OwnedT', Campaign, PointcrawlMap, ContentEntry)
+
+
+def owned(model: type[OwnedT], object_id: int) -> OwnedT:
     obj = db.get_or_404(model, object_id)
     owner_id = obj.entry.owner_id if isinstance(obj, PointcrawlMap) else obj.owner_id
     if owner_id != current_user.id:
@@ -48,7 +57,7 @@ def owned(model, object_id):
     return obj
 
 
-def delete_party_notes(party_id):
+def delete_party_notes(party_id: int) -> None:
     """Party notes exist only for their party: delete them with it. The caller commits."""
     from app.lib.content_types import PARTY_NOTE
 
@@ -60,20 +69,20 @@ def delete_party_notes(party_id):
         db.session.delete(entry)
 
 
-def party_access(party_id, editing=False):
+def party_access(party_id: int, editing: bool = False) -> Party:
     party = db.get_or_404(Party, party_id)
     if party.owner != current_user.id if editing else current_user.id not in party_recipient_ids(party):
         abort(403)
     return party
 
 
-def text_value(value, limit=50000, required=False):
+def text_value(value: str | None, limit: int = 50000, required: bool = False) -> str:
     if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
         abort(400, 'Invalid or missing text.')
     return value.strip()
 
 
-def integer(value):
+def integer(value: Any) -> int:
     try:
         if isinstance(value, bool):
             raise ValueError()
@@ -86,12 +95,12 @@ def integer(value):
 PIN_COLORS = ('red', 'orange', 'yellow', 'green', 'blue', 'purple')
 
 
-def pin_color(value):
+def pin_color(value: str | None) -> str:
     """A colour a pin may have, or the default one."""
     return value if value in PIN_COLORS else PIN_COLORS[0]
 
 
-def coordinate(value):
+def coordinate(value: Any) -> float:
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -101,16 +110,16 @@ def coordinate(value):
     return number
 
 
-def check_version(obj, supplied):
+def check_version(obj: Any, supplied: Any) -> None:
     if integer(supplied) != (obj.version if obj else 0):
         abort(409, 'This content changed in another tab. Reload before saving.')
 
 
-def campaign_for(value):
+def campaign_for(value: str | None) -> Campaign | None:
     return owned(Campaign, integer(value)) if value not in (None, '') else None
 
 
-def publishable_party(entry, party_id):
+def publishable_party(entry: ContentEntry, party_id: int) -> Party:
     """A party I run that may be shown this article: one of the article's campaign's parties.
 
     Unfiled articles can be shown to any of my parties, and a party already shown the article
@@ -125,11 +134,11 @@ def publishable_party(entry, party_id):
     return party
 
 
-def content_value(value):
+def content_value(value: str) -> str:
     return normalize_content(text_value(value, 5 * 1024 * 1024))
 
 
-def map_related_ids(entry):
+def map_related_ids(entry: ContentEntry) -> set[int]:
     """Structural links follow geometry, including maps created before this feature."""
     targets = set()
     if entry.pointcrawl:
@@ -143,18 +152,18 @@ def map_related_ids(entry):
     return targets - {entry.id}
 
 
-def map_only(entry):
+def map_only(entry: ContentEntry) -> bool:
     """A map and nothing else: no text of its own, and not a point on another map (a dungeon point with its
     rooms' map is an article with a map). Maps are listed and opened apart from articles."""
     return entry.pointcrawl is not None and not entry.map_nodes and not (entry.body or '').strip()
 
 
-def article_entries(entries):
+def article_entries(entries: list[ContentEntry]) -> list[ContentEntry]:
     """The articles among these entries: maps (and their pins' notes) are listed apart."""
     return [entry for entry in entries if not map_only(entry) and entry.category != 'map_note']
 
 
-def reveal_entry(entry, party):
+def reveal_entry(entry: ContentEntry, party: Party) -> PartyPresentation:
     """Show one article (or map) to a party: it reads the original. Returns its row. The caller commits."""
     # A row added earlier in this request is not in the database yet (autoflush is off): reuse it, or the
     # same article revealed twice in one save (a pin marked Reveal with the map, and Also reveal its pins)
@@ -178,7 +187,7 @@ def reveal_entry(entry, party):
     return row
 
 
-def reveal_with_map(entry, party):
+def reveal_with_map(entry: ContentEntry, party: Party) -> None:
     """A map was shown to a party: show it the pins marked Reveal with the map too (#482). The caller commits."""
     if entry.pointcrawl is not None:
         for node in entry.pointcrawl.nodes:
@@ -191,7 +200,7 @@ def reveal_with_map(entry, party):
 PIN_SIZES = {'small': 16, 'medium': 24, 'large': 34}  # Pin size (#482, #494): the map draws markers 18, 26 or 38 wide.
 
 
-def campaign_maps(campaign):
+def campaign_maps(campaign: Campaign | None) -> list[PointcrawlMap]:
     """The campaign's maps (map articles and articles with a map), by title."""
     if campaign is None:
         return []
@@ -203,12 +212,12 @@ def campaign_maps(campaign):
     )
 
 
-def world_map(campaign):
+def world_map(campaign: Campaign | None) -> PointcrawlMap | None:
     """The campaign's World Map, or None (no campaign, or none chosen yet)."""
     return next((item for item in campaign_maps(campaign) if item.world_map), None)
 
 
-def set_world_map(campaign, pointcrawl):
+def set_world_map(campaign: Campaign, pointcrawl: PointcrawlMap | None) -> None:
     """Make pointcrawl (one of the campaign's maps) its World Map; None: it has none. The caller commits."""
     for item in campaign_maps(campaign):
         if item.world_map and item is not pointcrawl:
@@ -217,7 +226,7 @@ def set_world_map(campaign, pointcrawl):
         pointcrawl.world_map = True
 
 
-def material_hierarchy(entries):
+def material_hierarchy(entries: list[ContentEntry]) -> list[dict[str, Any]]:
     """Project existing map containment, without turning POIs into root cards.
 
     Locations may be reused and legacy maps may contain cycles. Expand each
@@ -229,7 +238,7 @@ def material_hierarchy(entries):
         pointcrawl.id: pointcrawl.entry_id
         for pointcrawl in PointcrawlMap.query.filter(PointcrawlMap.entry_id.in_(by_id)).all()
     }
-    children = {entry_id: {} for entry_id in by_id}
+    children: dict[int | None, dict[int, None]] = {entry_id: {} for entry_id in by_id}  # Ordered sets of child ids.
     contained = set()
     for entry in by_id.values():
         if entry.parent_id in by_id:
@@ -257,8 +266,8 @@ def material_hierarchy(entries):
             contained.add(edge.entry_id)
     expanded = set()
 
-    def branch(entry_id, number=None, depth=0):
-        item = {'entry': by_id[entry_id], 'number': number, 'children': []}
+    def branch(entry_id: int, number: int | None = None, depth: int = 0) -> dict[str, Any]:
+        item: dict[str, Any] = {'entry': by_id[entry_id], 'number': number, 'children': []}
         if entry_id in expanded or depth >= 20:
             return item
         expanded.add(entry_id)
@@ -275,7 +284,9 @@ def material_hierarchy(entries):
     return roots
 
 
-def material_deletion_plan(selected, owner_id, campaign_id):
+def material_deletion_plan(
+    selected: list[ContentEntry], owner_id: int, campaign_id: int | None
+) -> tuple[dict[int, ContentEntry], dict[int, PointcrawlMap]]:
     """Follow containment, never arbitrary related-material links; tolerate cycles."""
     entries, maps = {}, {}
     pending = list(selected)
@@ -307,7 +318,9 @@ def material_deletion_plan(selected, owner_id, campaign_id):
     return entries, maps
 
 
-def map_deletion_plan(pointcrawl, owner_id, campaign_id):
+def map_deletion_plan(
+    pointcrawl: PointcrawlMap, owner_id: int, campaign_id: int
+) -> tuple[dict[int, ContentEntry], dict[int, PointcrawlMap]]:
     """Delete a map and keep its articles (#613): its places, paths and the maps inside them stay, as articles.
 
     Only the map goes, with its pins' own notes; an article that also has text keeps its text and loses its map.
@@ -325,7 +338,9 @@ def map_deletion_plan(pointcrawl, owner_id, campaign_id):
     return entries, maps
 
 
-def delete_material_plan(entries, maps, drop_maps=()):
+def delete_material_plan(
+    entries: dict[int, ContentEntry], maps: dict[int, PointcrawlMap], drop_maps: tuple[Any, ...] | set[int] = ()
+) -> None:
     """Delete the planned entries; drop_maps are maps deleted on their own, their article kept (#613)."""
     audiences = set()
     for pointcrawl in maps.values():
@@ -343,7 +358,7 @@ def delete_material_plan(entries, maps, drop_maps=()):
     notify_parties(audiences)
 
 
-def known_entries(party_id):
+def known_entries(party_id: int) -> dict[int, dict[str, Any]]:
     """Only independently published fields; never serialize an ORM original."""
     from app.lib.campaign_wiki import first_image
 
@@ -373,8 +388,8 @@ def known_entries(party_id):
             edges = row.entry.map_edges
             if edges and not any(
                 edge.map.entry_id in known
-                and db.session.get(MapNode, edge.source_id).entry_id in known
-                and db.session.get(MapNode, edge.target_id).entry_id in known
+                and db.session.get_one(MapNode, edge.source_id).entry_id in known
+                and db.session.get_one(MapNode, edge.target_id).entry_id in known
                 for edge in edges
             ):
                 known.pop(row.entry_id, None)
@@ -391,18 +406,18 @@ def known_entries(party_id):
     return known
 
 
-def party_knowledge_tree(party_id):
+def party_knowledge_tree(party_id: int) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
     # Maps are listed apart (the party opens them from its Map button); paths live on their maps.
     entries = {
         entry_id: entry
         for entry_id, entry in known_entries(party_id).items()
         if not entry['map_only']
         and entry['category'] != 'map_note'
-        and (entry['category'] != 'path' or not db.session.get(ContentEntry, entry_id).map_edges)
+        and (entry['category'] != 'path' or not db.session.get_one(ContentEntry, entry_id).map_edges)
     }
     hierarchy = material_hierarchy(ContentEntry.query.filter(ContentEntry.id.in_(entries)).all())
 
-    def published_items(items):
+    def published_items(items: list[dict[str, Any]]) -> None:
         for item in items:
             item['entry'] = entries[item['entry'].id]
             published_items(item['children'])
@@ -411,12 +426,12 @@ def party_knowledge_tree(party_id):
     return list(entries.values()), hierarchy
 
 
-def map_projection(pointcrawl, party_id=None):
+def map_projection(pointcrawl: PointcrawlMap, party_id: int | None = None) -> dict[str, Any]:
     known = known_entries(party_id) if party_id is not None else None
     if known is not None and pointcrawl.entry_id not in known:
         abort(404)
 
-    def content(entry):
+    def content(entry: ContentEntry) -> dict[str, Any] | None:
         if known is not None:
             return known.get(entry.id)
         return {
@@ -428,6 +443,7 @@ def map_projection(pointcrawl, party_id=None):
         }
 
     root = content(pointcrawl.entry)
+    assert root is not None  # A party only gets here for a map it was shown (checked above).
     result = {
         'id': pointcrawl.id,
         'kind': pointcrawl.kind,
@@ -491,7 +507,7 @@ def map_projection(pointcrawl, party_id=None):
         )
     visible = {node['id'] for node in result['nodes']}
     # Expose the seed relationship only when both articles are visible.
-    terrain_nodes = {
+    terrain_nodes: dict[int | None, int] = {
         node.entry_id: node.id for node in pointcrawl.nodes if node.id in visible and node.entry.category == 'terrain'
     }
     parents = {node.id: node.entry.parent_id for node in pointcrawl.nodes}
@@ -517,7 +533,7 @@ def map_projection(pointcrawl, party_id=None):
     return result
 
 
-def notify_parties(party_ids):
+def notify_parties(party_ids: set[int] | list[int]) -> None:
     from app import socketio
 
     for party_id in set(party_ids):
@@ -531,11 +547,11 @@ def notify_parties(party_ids):
                 current_app.logger.exception('Unable to notify party about published content')
 
 
-def entry_audiences(entry):
+def entry_audiences(entry: ContentEntry) -> set[int]:
     return {p.party_id for p in entry.presentations if p.published}
 
 
-def save_geometry(pointcrawl, data, *, nested_draft=False):
+def save_geometry(pointcrawl: PointcrawlMap, data: dict[str, Any], *, nested_draft: bool = False) -> None:
     """Save geometry and explicitly edited private cards with separate version checks."""
     check_version(pointcrawl, data.get('version'))
     if 'drawing' in data:
@@ -551,7 +567,7 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
     existing_nodes = {n.id: n for n in pointcrawl.nodes}
     existing_edges = {e.id: e for e in pointcrawl.edges}
 
-    def edit_card(entry, item):
+    def edit_card(entry: ContentEntry, item: dict[str, Any]) -> None:
         if not item.get('content_changed'):
             return
         check_version(entry, item.get('entry_version'))
@@ -600,9 +616,10 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
             node = MapNode(map=pointcrawl, entry=entry)
             db.session.add(node)
         else:
-            node = existing_nodes.get(integer(key))
-            if node is None:
+            found_node = existing_nodes.get(integer(key))
+            if found_node is None:
                 abort(400, 'Location does not belong to this map.')
+            node = found_node
             edit_card(node.entry, item)
         if node.entry.id in used_entries:
             abort(400, 'A location can appear only once on a map.')
@@ -688,9 +705,10 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
             edge = MapEdge(map=pointcrawl, entry=entry)
             db.session.add(edge)
         else:
-            edge = existing_edges.get(integer(key))
-            if edge is None or edge.id in used_edges:
+            found_edge = existing_edges.get(integer(key))
+            if found_edge is None or found_edge.id in used_edges:
                 abort(400, 'Invalid path.')
+            edge = found_edge
             edit_card(edge.entry, item)
         edge.source_id, edge.target_id = source.id, target.id
         used_edges.add(edge.id)
@@ -716,7 +734,7 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
     pointcrawl.version += 1
 
 
-def save_hex_grid(pointcrawl, value):
+def save_hex_grid(pointcrawl: PointcrawlMap, value: dict[str, Any]) -> None:
     """A hex map's grid (#520). When its hexes change size or orientation, the parties' pins stay in their hexes.
 
     The map's own pins come in the saved graph, already moved by the editor. The caller saves the rest."""
@@ -728,7 +746,7 @@ def save_hex_grid(pointcrawl, value):
     pointcrawl.hex_grid = grid
 
 
-def point_category(item, fallback='custom'):
+def point_category(item: dict[str, Any], fallback: str = 'custom') -> str:
     category = item.get('category') or item.get('poi_kind') or fallback
     if category == 'location':
         category = legacy_point_type(item.get('title'))
@@ -737,19 +755,21 @@ def point_category(item, fallback='custom'):
     return category
 
 
-def heart_value(item, category, fallback=False):
+def heart_value(item: dict[str, Any], category: str, fallback: bool = False) -> bool:
     value = item.get('is_heart', fallback)
     if not isinstance(value, bool) or (value and category != 'settlement'):
         abort(400, 'Only a settlement can be the Heart.')
     return value
 
 
-def save_article_children(parent, children, *, body=None):
+def save_article_children(
+    parent: ContentEntry, children: list[dict[str, Any]], *, body: str | None = None
+) -> str | None:
     """Persist a reviewed draft with server-owned ancestry and a bounded size."""
     remaining = 1000
     drafts, created = {}, []
 
-    def create(owner, rows, depth):
+    def create(owner: ContentEntry, rows: list[dict[str, Any]] | dict[Any, Any], depth: int) -> None:
         nonlocal remaining
         if not isinstance(rows, list) or depth > 10:
             abort(400, 'Invalid article hierarchy.')
@@ -791,7 +811,7 @@ def save_article_children(parent, children, *, body=None):
     db.session.flush()
     from urllib.parse import quote
 
-    def resolve(text, entry):
+    def resolve(text: str, entry: ContentEntry) -> str:
         references = dict(entry.references or {})
         for key, child in drafts.items():
             placeholder = f'](kw-generated/{key})'
@@ -807,7 +827,7 @@ def save_article_children(parent, children, *, body=None):
     return resolve(body, parent) if body is not None else None
 
 
-def article_descendant_ids(entry):
+def article_descendant_ids(entry: ContentEntry) -> set[int]:
     pending, descendants = [entry], set()
     while pending:
         child = pending.pop()
@@ -822,13 +842,14 @@ def article_descendant_ids(entry):
     return descendants
 
 
-def article_parent_choices(entries, entry=None):
+def article_parent_choices(entries: Query, entry: ContentEntry | None = None) -> list[dict[str, str]]:
     excluded = article_descendant_ids(entry) if entry else set()
     choices = []
     for item in entries:
         if item.id in excluded:
             continue
-        titles, seen, cursor = [], set(), item
+        titles: list[str] = []
+        seen, cursor = set(), item
         while (
             cursor
             and cursor.owner_id == item.owner_id
@@ -851,7 +872,7 @@ def article_parent_choices(entries, entry=None):
     return choices
 
 
-def set_article_parent(entry, value, *, previous_category=None):
+def set_article_parent(entry: ContentEntry, value: str | int | None, *, previous_category: str | None = None) -> None:
     parent = owned(ContentEntry, integer(value)) if value not in (None, '') else None
     if parent and (parent.campaign.id if parent.campaign else None) != (entry.campaign.id if entry.campaign else None):
         abort(400, 'Choose a parent in the same campaign.')
@@ -872,14 +893,14 @@ def set_article_parent(entry, value, *, previous_category=None):
         entry.parent = parent
 
 
-def ensure_article_map(entry):
+def ensure_article_map(entry: ContentEntry) -> PointcrawlMap | None:
     """A realm is a map: give it its canvas. Other articles stay text until someone makes them a map."""
     if entry.category != 'realm' or entry.pointcrawl:
         return entry.pointcrawl
     return attach_map(entry)
 
 
-def attach_map(entry):
+def attach_map(entry: ContentEntry) -> PointcrawlMap:
     """Make an article a map (on purpose): a canvas that places its existing child articles as points.
 
     Where the article is a point on other maps, its point leads into the new map."""
@@ -894,7 +915,7 @@ def attach_map(entry):
     if kind == 'realm':
         populate_realm_map(canvas)
         return canvas
-    points = []
+    points: list[ContentEntry] = []
     for child in entry.children:
         if child.category == 'pois':
             points.extend(row for row in child.children if row.category in POINT_TYPES)
@@ -914,13 +935,13 @@ def attach_map(entry):
     return canvas
 
 
-def ensure_article_tree_maps(entry):
+def ensure_article_tree_maps(entry: ContentEntry) -> None:
     for child in entry.children:
         ensure_article_tree_maps(child)
     ensure_article_map(entry)
 
 
-def place_new_realm_poi(entry):
+def place_new_realm_poi(entry: ContentEntry) -> None:
     """Place a newly attached POI without restoring deliberately removed points."""
     parent = entry.parent
     realm = parent.parent if parent and parent.category == 'pois' else None
@@ -931,6 +952,7 @@ def place_new_realm_poi(entry):
     # Populate a missing realm canvas from persisted IDs and campaign keys.
     db.session.flush()
     canvas = ensure_article_map(realm)
+    assert canvas is not None  # A realm always gets its canvas.
     if any(node.entry is entry for node in canvas.nodes):
         return
     if len(canvas.nodes) >= 200:
@@ -941,16 +963,22 @@ def place_new_realm_poi(entry):
     canvas.version += 1
 
 
-def populate_realm_map(canvas, beside=True):
+def populate_realm_map(canvas: PointcrawlMap, beside: bool = True) -> bool:
     """Place existing setting articles without duplicating or moving saved points.
 
     beside: put the terrains to the right of points already on the map (an upgrade, which never moves them).
     A map just generated passes False: its locations are scattered over the realm area (realmSpots in
     content_generators.js), and its terrains are spread over that same area, around them (#494)."""
     root = canvas.entry
-    terrains, landmarks, waters, forests, pois, paths = [], [], [], [], [], []
+    # Landmarks, waters and forests are kept with the terrain they lie in (None: none).
+    terrains: list[ContentEntry] = []
+    landmarks: list[tuple[ContentEntry, ContentEntry | None]] = []
+    waters: list[tuple[ContentEntry, ContentEntry | None]] = []
+    forests: list[tuple[ContentEntry, ContentEntry | None]] = []
+    pois: list[ContentEntry] = []
+    paths: list[ContentEntry] = []
 
-    def geography(entry, terrain=None):
+    def geography(entry: ContentEntry, terrain: ContentEntry | None = None) -> None:
         if entry.category == 'terrain':
             terrains.append(entry)
             terrain = entry
@@ -976,7 +1004,7 @@ def populate_realm_map(canvas, beside=True):
             pois.append(child)
         elif child.category == 'path':
             paths.append(child)
-    existing = {node.entry: node for node in canvas.nodes}
+    existing: dict[ContentEntry | None, MapNode] = {node.entry: node for node in canvas.nodes}
     new_points = set(terrains + [entry for entry, _ in landmarks + waters + forests] + pois) - set(existing)
     if len(existing) + len(new_points) > 200:
         abort(400, 'A map supports up to 200 points of interest.')
@@ -985,7 +1013,7 @@ def populate_realm_map(canvas, beside=True):
     number = max((node.number for node in canvas.nodes), default=0)
     changed = False
 
-    def place(entry, x, y):
+    def place(entry: ContentEntry, x: float, y: float) -> MapNode:
         nonlocal number, changed
         if entry.owner_id != root.owner_id or entry.campaign_id != root.campaign_id:
             abort(409, 'Geography must belong to the same campaign and owner.')
@@ -1000,7 +1028,7 @@ def populate_realm_map(canvas, beside=True):
     # A digital die drop: spaced, scattered seeds instead of a row of boxes.
     # Persist their positions once; upgrades never move existing map objects.
     rng = random.Random(root.id)
-    regions = []
+    regions: list[MapNode] = []
     for entry in terrains:
         candidates = [(offset + rng.randrange(1600), 350 + rng.randrange(1200)) for _ in range(40)]
         x, y = max(
@@ -1042,7 +1070,7 @@ def populate_realm_map(canvas, beside=True):
     return changed
 
 
-def revealed_maps(party_id):
+def revealed_maps(party_id: int) -> list[tuple[PointcrawlMap, PartyPresentation]]:
     """The maps a party was shown (published copies of map articles), by title."""
     rows = (
         PartyPresentation.query.join(ContentEntry)

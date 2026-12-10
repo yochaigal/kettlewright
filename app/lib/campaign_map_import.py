@@ -1,5 +1,7 @@
 """Validate portable map references before any private originals are created."""
 
+from __future__ import annotations
+
 import json
 import posixpath
 from pathlib import PurePosixPath
@@ -10,10 +12,11 @@ from app.lib.campaigns import coordinate
 from app.lib.content_types import ARTICLE_MAP_KINDS, HEX_ARTICLE_TYPES, POINT_TYPES
 from app.lib.map_drawing import validate_drawing, validate_node_geometry
 from app.lib.hexes import default_grid, validate_grid
+from typing import Any, NoReturn
 
 
-def read_json(text, name):
-    def mapping(pairs):
+def read_json(text: str | None, name: str) -> dict[str, Any]:
+    def mapping(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         result = {}
         for key, value in pairs:
             if key in result:
@@ -21,16 +24,18 @@ def read_json(text, name):
             result[key] = value
         return result
 
-    def invalid_constant(value):
+    def invalid_constant(value: str) -> NoReturn:
         raise ValueError(f'Invalid JSON number: {value}')
 
+    if text is None:  # A file that was skipped (not text).
+        raise ValueError(f'{name}: invalid JSON (not a text file).')
     try:
         return json.loads(text, object_pairs_hook=mapping, parse_constant=invalid_constant)
     except (ValueError, TypeError, RecursionError) as exc:
         raise ValueError(f'{name}: invalid JSON ({exc}).') from exc
 
 
-def prepare_maps(payload, files):
+def prepare_maps(payload: dict[str, Any], files: dict[str, str | None]) -> None:
     rows = payload['rows']
     ids = {row['id']: i for i, row in enumerate(rows) if row['id']}
     used = set()
@@ -47,7 +52,7 @@ def prepare_maps(payload, files):
         else posixpath.commonpath([str(PurePosixPath(name).parent) for name in files])
     )
 
-    def path_for(reference):
+    def path_for(reference: str) -> str:
         if isinstance(reference, str) and reference.endswith('#map') and reference in files:
             return reference  # The block of a map file (format 2).
         if not isinstance(reference, str) or not reference:
@@ -62,19 +67,19 @@ def prepare_maps(payload, files):
             raise ValueError(f'Missing map file: {reference}')
         return name
 
-    def article(ref):
+    def article(ref: object) -> int:
         if not isinstance(ref, str) or ref not in ids or rows[ids[ref]]['category'] == 'campaign':
             raise ValueError(f'Unknown article ID: {ref}')
         return ids[ref]
 
-    def campaign_root(i):
+    def campaign_root(i: int) -> tuple[str, int] | int | None:
         while rows[i]['parent'] is not None:
             i = rows[i]['parent']
         if rows[i].get('existing_campaign'):
             return ('existing', rows[i]['existing_campaign']['id'])
         return i if rows[i]['category'] == 'campaign' else None
 
-    def same_campaign(source, target):
+    def same_campaign(source: int, target: int) -> None:
         if campaign_root(source) != campaign_root(target):
             raise ValueError('Map and link references must stay within the same campaign.')
 
@@ -101,7 +106,7 @@ def prepare_maps(payload, files):
         raise ValueError('Invalid manifest map list.')
     cache = {}
 
-    def load(name):
+    def load(name: str) -> dict[str, Any]:
         if name not in cache:
             cache[name] = read_json(files[name], name)
         if not isinstance(cache[name], dict):

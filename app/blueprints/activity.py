@@ -1,6 +1,10 @@
 """The party whiteboard as a Discord Activity (#423). See app/lib/activity.py and docs/discord.md."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import os
+from typing import TYPE_CHECKING, cast
 
 import requests
 from flask import (
@@ -15,12 +19,16 @@ from flask import (
     send_from_directory,
     url_for,
 )
+from flask.sansio.blueprints import BlueprintSetupState
 from flask_babel import _
 from flask_login import login_required
 from werkzeug.routing import PathConverter
 
 from app.lib import activity as tokens
 from app.models import DiscordAccount
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 activity = Blueprint('activity', __name__)
 API = 'https://discord.com/api/v10'
@@ -34,20 +42,24 @@ class EsmPath(PathConverter):
 
 
 # Registered before the routes below are added.
-activity.record_once(lambda state: state.app.url_map.converters.setdefault('esm', EsmPath))
+def _register_esm(state: BlueprintSetupState) -> None:
+    state.app.url_map.converters.setdefault('esm', EsmPath)
 
 
-def _no_store(response):
+activity.record_once(_register_esm)
+
+
+def _no_store(response: WerkzeugResponse) -> WerkzeugResponse:
     response.headers['Cache-Control'] = 'no-store'
     return response
 
 
-def _refuse(reason, message, status=403, link=None):
+def _refuse(reason: str, message: str, status: int = 403, link: str | None = None) -> WerkzeugResponse:
     return _no_store(make_response(jsonify(reason=reason, message=message, link=link), status))
 
 
 @activity.get('/activity')
-def launch():
+def launch() -> ResponseReturnValue:
     """The page that signs in. Discord opens the Activity at "/", where main.index shows this too."""
     from app.blueprints.discord import enabled
 
@@ -59,7 +71,7 @@ def launch():
 
 
 @activity.post('/activity/token')
-def token():
+def token() -> ResponseReturnValue:
     """Exchange the SDK's authorization code for a ticket to the board of the channel's party.
 
     No CSRF token: the request carries a single-use code that only Discord can issue for this app.
@@ -114,7 +126,7 @@ def token():
 
 @activity.get('/activity/board/<int:party_id>')
 @login_required
-def board(party_id):
+def board(party_id: int) -> ResponseReturnValue:
     """The whiteboard page inside Discord, opened with a ticket (app.lib.activity.load_request_user)."""
     from app.blueprints.party.board import shared_map_page
 
@@ -128,20 +140,19 @@ def board(party_id):
 
 
 @activity.get('/activity/static/<path:filename>')
-def static(filename):
+def static(filename: str) -> ResponseReturnValue:
     """Static files for the Activity. Whiteboard modules have their bare imports rewritten."""
+    static_folder = cast(str, current_app.static_folder)
     if filename.startswith('src/js/') and filename.endswith('.js'):
-        path = os.path.join(current_app.static_folder, filename)
-        if not os.path.realpath(path).startswith(
-            os.path.realpath(current_app.static_folder) + os.sep
-        ) or not os.path.isfile(path):
+        path = os.path.join(static_folder, filename)
+        if not os.path.realpath(path).startswith(os.path.realpath(static_folder) + os.sep) or not os.path.isfile(path):
             abort(404)
         with open(path, encoding='utf-8') as file:
             response = make_response(tokens.rewrite_imports(file.read()))
         response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
         response.headers['Cache-Control'] = 'no-cache'
         return response
-    response = send_from_directory(current_app.static_folder, filename)
+    response = send_from_directory(static_folder, filename)
     if filename.endswith('.js'):
         # Browsers refuse a module without a JavaScript type, and not every server's MIME table knows .js.
         response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
@@ -149,7 +160,7 @@ def static(filename):
 
 
 @activity.get('/<esm:path>')
-def esm(path):
+def esm(path: str) -> ResponseReturnValue:
     """An esm.sh module the board imports by a root-relative path, served from Kettlewright.
 
     Not a redirect to Discord's /esm mapping: Discord's proxy follows redirects itself, against

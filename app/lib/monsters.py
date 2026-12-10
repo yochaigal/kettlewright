@@ -1,11 +1,21 @@
 """Cairn stat blocks and party-owned monster instances."""
 
+from __future__ import annotations
+
 from kettlewright import system
 import json
 import re
 from functools import lru_cache
+from typing import Any, TYPE_CHECKING, cast
+
+from sqlalchemy.engine import CursorResult
 
 from app.models import Companion, Character, db
+
+if TYPE_CHECKING:
+    from app.models.party import Party
+    from kettlewright.core import Stat
+    from pathlib import Path
 
 
 # The art a party's new monsters get: Kettlewright's tokens, or Oozejar's Illustrated Bestiary
@@ -14,12 +24,12 @@ MONSTER_ARTS = ('kettlewright', 'oozejar')
 MAX_MONSTER_BATCH = 100
 
 
-def catalog_path():
+def catalog_path() -> Path:
     """The system's bestiary (kettlewright)."""
     return system().content.path('monsters')
 
 
-def _monster_body(markdown):
+def _monster_body(markdown: str) -> str:
     body = markdown.lstrip('\ufeff').replace('\r\n', '\n').replace('\r', '\n').strip()
     # A leading separator before a monster is not YAML front matter.
     front_matter = re.match(r'\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|$)', body, re.S)
@@ -37,11 +47,13 @@ def _monster_body(markdown):
     return body
 
 
-def parse_monsters(markdown):
+def parse_monsters(markdown: str) -> list[dict[str, Any]]:
     """Validate the entire import before any instances are created."""
     if not isinstance(markdown, str) or len(markdown.encode('utf-8')) > 65536:
         raise ValueError('Choose a Markdown monster file smaller than 64 KB.')
-    blocks, lines, fence = [], [], None
+    blocks: list[str] = []
+    lines: list[str] = []
+    fence = None
     for line in _monster_body(markdown).splitlines():
         marker = re.match(r'^ {0,3}(`{3,}|~{3,})', line)
         if marker:
@@ -71,12 +83,12 @@ def parse_monsters(markdown):
     return templates
 
 
-def monster_default(stat):
+def monster_default(stat: Stat) -> int:
     """An attribute a monster's stat line leaves out: 10 (Cairn's average), or 0 when 10 is out of its bounds."""
     return 10 if stat.minimum <= 10 <= stat.maximum else max(stat.minimum, 0)
 
 
-def parse_monster(markdown):
+def parse_monster(markdown: str) -> dict[str, Any]:
     if not isinstance(markdown, str) or len(markdown.encode('utf-8')) > 65536:
         raise ValueError('Choose a Markdown monster file smaller than 64 KB.')
     body = _monster_body(markdown)
@@ -97,7 +109,7 @@ def parse_monster(markdown):
     # The stat line's labels are the game system's (kettlewright): HP, Armor, STR, DEX and WIL in Cairn; its armor's
     # name too (AC). A number may be signed (a modifier: -1 SPD). An attribute that isn't given
     # is its default (monster_default: 10 in Cairn, 0 for a modifier).
-    result = dict(name=name, armor=0, **{stat.key: monster_default(stat) for stat in rules.attributes})
+    result: dict[str, Any] = dict(name=name, armor=0, **{stat.key: monster_default(stat) for stat in rules.attributes})
     fields = {
         rules.hit_points.abbr: rules.hit_points.key,
         'Armor': 'armor',
@@ -126,7 +138,7 @@ def parse_monster(markdown):
     return result
 
 
-def monster_catalog(art='kettlewright'):
+def monster_catalog(art: str = 'kettlewright') -> dict[str, dict[str, Any]]:
     templates = system().content.load('monsters', {})  # A system without a bestiary has an empty one (kettlewright).
     for template in templates.values():
         template['art'] = {choice: monster_portrait(template['name'], choice) for choice in MONSTER_ARTS}
@@ -134,7 +146,7 @@ def monster_catalog(art='kettlewright'):
     return templates
 
 
-def localized_monster_catalog(art='kettlewright'):
+def localized_monster_catalog(art: str = 'kettlewright') -> dict[str, dict[str, Any]]:
     """The bestiary in the reader's language, for pages and new monsters. Portraits and
     keys stay tied to the English names, so they are set before translating."""
     from flask_babel import gettext
@@ -155,16 +167,16 @@ def localized_monster_catalog(art='kettlewright'):
 
 
 @lru_cache(maxsize=1)
-def _monster_portraits(version):
+def _monster_portraits(version: int) -> dict[str, str]:
     return json.loads(catalog_path().with_name('monster-portraits.json').read_text())
 
 
-def monster_portraits():
+def monster_portraits() -> dict[str, str]:
     path = catalog_path().with_name('monster-portraits.json')
     return _monster_portraits(path.stat().st_mtime_ns) if path.is_file() else {}  # None in a system without them.
 
 
-def monster_portrait(name, art='kettlewright'):
+def monster_portrait(name: str, art: str = 'kettlewright') -> str:
     """A bestiary monster's portrait in the given art. A name outside the bestiary has no Oozejar
     token, so it gets Kettlewright's."""
     from slugify import slugify
@@ -175,7 +187,7 @@ def monster_portrait(name, art='kettlewright'):
     return monster_portraits().get(slug, 'monster/monster11.png')
 
 
-def new_monster(party, template):
+def new_monster(party: Party | None, template: dict[str, Any]) -> Companion:
     from app.lib.companions import STATS, import_pet
 
     data = dict(
@@ -184,7 +196,8 @@ def new_monster(party, template):
         gold=0,
         items=[],
         containers=[dict(id=0, name='Main', slots=10)],
-        image_url=template.get('image_url') or monster_portrait(template['name'], party.monster_art),
+        image_url=template.get('image_url')
+        or monster_portrait(template['name'], party.monster_art if party else 'kettlewright'),
     )
     data.pop('labels', None)
     data.pop('art', None)
@@ -201,14 +214,14 @@ def new_monster(party, template):
     return c
 
 
-def number_monsters(party, instances):
+def number_monsters(party: Party, instances: list[Companion]) -> None:
     """Several of the same monster at once get numbers (Goblin 1, Goblin 2…), so their tokens, rolls and
     HP can be told apart (#375). Numbering continues after the party's monsters already numbered."""
     import re
     from collections import Counter
 
     counts = Counter(c.name for c in instances)
-    taken = {}
+    taken: dict[str, int] = {}
     for c in party.monsters:
         if c in instances:
             continue
@@ -223,7 +236,7 @@ def number_monsters(party, instances):
         c.name = f'{base} {taken[base]}'
 
 
-def give_monster(c, character):
+def give_monster(c: Companion, character: Character) -> None:
     if (
         c.kind != 'monster'
         or c.party is None
@@ -243,12 +256,12 @@ def give_monster(c, character):
             image_url=c.image_url or monster_portrait(c.role or c.name, c.party.monster_art),
         )
     )
-    if moved.rowcount != 1:
+    if cast(CursorResult, moved).rowcount != 1:
         raise ValueError('This monster has already been transferred.')
     db.session.expire_all()
 
 
-def monster_members(party):
+def monster_members(party: Party) -> list[Character]:
     return (
         Character.query.filter(Character.party_id == party.id, Character.id.in_(json.loads(party.members or '[]')))
         .order_by(Character.name)
@@ -256,7 +269,7 @@ def monster_members(party):
     )
 
 
-def attack_dice(attack):
+def attack_dice(attack: str) -> list[str]:
     """Extract distinct supported damage expressions without inventing attacks."""
     from app.lib.character_rolls import parse_dice
 

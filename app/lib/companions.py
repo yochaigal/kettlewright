@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import uuid
 from random import randint, choice
@@ -5,20 +7,26 @@ from flask_babel import _
 from flask_login import current_user
 from app.models import db, Character, Companion, Party
 from app.lib.character_json import normalize_inventory
-from app.lib.data import sanitize_json_content
+from app.lib.data import sanitized_json
 from app.lib.translations import N_
 from kettlewright import system
 from types import SimpleNamespace
+from typing import Any, TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from app.lib.inventory import Inventory
+    from app.models.user import User
 
 STATS = system().stat_keys  # HP and the attributes (kettlewright)
 
 
-def catalog(kind):
+def catalog(kind: str) -> Any:
+    """The system's hirelings (a list) or pets (by key)."""
     return system().content.load('hirelings' if kind == 'hireling' else 'pets', [] if kind == 'hireling' else {})
 
 
-def party_member(party):
-    if not current_user.is_authenticated:
+def party_member(party: Party | None) -> bool:
+    if party is None or not current_user.is_authenticated:
         return False
     return (
         party.owner == current_user.id
@@ -33,26 +41,29 @@ def party_member(party):
     )
 
 
-def can_manage_pets(character):
+def can_manage_pets(character: Character) -> bool:
     if not current_user.is_authenticated:
         return False
     party = source_party(character)
     return character.owner == current_user.id or (party is not None and party.owner == current_user.id)
 
 
-def can_manage(companion):
+def can_manage(companion: Companion) -> bool:
     if not current_user.is_authenticated:
         return False
-    if companion.kind == 'monster':
-        return companion.party.owner == current_user.id
-    if companion.kind == 'hireling':
-        return companion.party.owner == current_user.id or (companion.shared and party_member(companion.party))
+    if companion.kind in ('monster', 'hireling'):
+        party = companion.party
+        if party is None:
+            return False
+        if companion.kind == 'monster':
+            return party.owner == current_user.id
+        return party.owner == current_user.id or bool(companion.shared and party_member(party))
     if companion.character:
         return companion.character.owner == current_user.id
-    return can_manage(companion.hireling)
+    return companion.hireling is not None and can_manage(companion.hireling)
 
 
-def can_roll(companion):
+def can_roll(companion: Companion | None) -> bool:
     if companion is None or not current_user.is_authenticated:
         return False
     if companion.kind == 'pet':
@@ -60,7 +71,7 @@ def can_roll(companion):
     return can_manage(companion)
 
 
-def companion_party(companion):
+def companion_party(companion: Companion) -> Party | None:
     if companion.kind in ('hireling', 'monster'):
         return companion.party
     if companion.character:
@@ -70,7 +81,7 @@ def companion_party(companion):
     return None
 
 
-def pet_data(template, parent):
+def pet_data(template: dict[str, Any], parent: Character | Companion) -> dict[str, Any]:
     notes = template.get('notes', '')
     notes = _(notes) if notes else ''
     # A pet that is one of several animals (the Alchemical Tattoo: a dog, a cat or a bird, #582) rolls which one:
@@ -110,7 +121,8 @@ def pet_data(template, parent):
     return result
 
 
-def starting_pets(parent, options):
+def starting_pets(parent: Any, options: list[dict[str, Any] | None]) -> list[Companion]:
+    # parent: the new Character, or the quick generator's stand-in for one.
     """Resolve explicit background rewards before descriptions are translated."""
     templates = catalog('pet')
     keys = dict.fromkeys(key for option in options if option for key in option.get('pets', []))
@@ -118,10 +130,10 @@ def starting_pets(parent, options):
     return [import_pet(pet_data(templates.get(key) or dict(name=key), parent)) for key in keys]
 
 
-def import_pet(data):
+def import_pet(data: dict[str, Any] | list[Any]) -> Companion:
     if not isinstance(data, dict):
         raise ValueError('Invalid pet')
-    result = {}
+    result: dict[str, Any] = {}
     for field, limit in (('name', 100), ('role', 100), ('attack', 200), ('notes', 10000)):
         value = data.get(field, '')
         if not isinstance(value, str) or len(value) > limit:
@@ -142,9 +154,7 @@ def import_pet(data):
         ):
             raise ValueError('Invalid pet maximum')
     items, containers = normalize_inventory(json.dumps(data.get('items', [])), json.dumps(data.get('containers', [])))
-    result.update(
-        items=sanitize_json_content(json.dumps(items)), containers=sanitize_json_content(json.dumps(containers))
-    )
+    result.update(items=sanitized_json(items), containers=sanitized_json(containers))
     from app.lib.portraits import validate_portrait_reference
 
     image_url, custom_image = data.get('image_url') or '', data.get('custom_image', False)
@@ -153,7 +163,7 @@ def import_pet(data):
     return Companion(kind='pet', **result)
 
 
-def new_hireling(party, role):
+def new_hireling(party: Party, role: str) -> Companion:
     """A hireling of this role (#529): its gear and pets from the catalog (the Cairn SRD's hirelings), its stats rolled,
     a random name, traits and portrait."""
     from app.lib.data import load_images, load_traits
@@ -193,7 +203,7 @@ def new_hireling(party, role):
     return companion
 
 
-def source_party(source):
+def source_party(source: Character | Party) -> Party | None:
     if isinstance(source, Party):
         return source
     party = db.session.get(Party, source.party_id) if source.party_id else None
@@ -202,7 +212,7 @@ def source_party(source):
     return None
 
 
-def can_transfer_from(source):
+def can_transfer_from(source: Character | Party) -> bool:
     if not current_user.is_authenticated:
         return False
     if isinstance(source, Party):
@@ -211,7 +221,7 @@ def can_transfer_from(source):
     return source.owner == current_user.id or (party is not None and party.owner == current_user.id)
 
 
-def companion_destinations(source):
+def companion_destinations(source: Character | Party) -> list[dict[str, Any]]:
     """Receiving equipment doesn't grant permission to edit a companion's sheet."""
     if not can_transfer_from(source):
         return []
@@ -240,7 +250,7 @@ def companion_destinations(source):
     return destinations
 
 
-def transfer_record_key(source):
+def transfer_record_key(source: Party | Companion | Character) -> str:
     return (
         ('party' if isinstance(source, Party) else 'companion' if isinstance(source, Companion) else 'character')
         + ':'
@@ -248,16 +258,17 @@ def transfer_record_key(source):
     )
 
 
-def save_item_to_companion(inventory, item_id, destination):
+def save_item_to_companion(inventory: Inventory, item_id: str, destination: str) -> None:
     """Use the existing item editor; save edits and the move in one transaction."""
     from flask import abort, request
     from flask_wtf import FlaskForm
 
-    if not can_transfer_from(inventory.character):
+    holder = inventory.character
+    if not isinstance(holder, (Character, Party)) or not can_transfer_from(holder):
         abort(403)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    target = next((d for d in companion_destinations(inventory.character) if d['value'] == destination), None)
+    target = next((d for d in companion_destinations(holder) if d['value'] == destination), None)
     if target is None:
         abort(403)
     item = inventory.get_item(item_id)
@@ -278,11 +289,11 @@ def save_item_to_companion(inventory, item_id, destination):
         commit=False,
     )
     inventory.transfer_item(item_id, target['companion'], target['container']['id'])
-    record_transfer(inventory.character, target['companion'], item_id)
+    record_transfer(holder, target['companion'], item_id)
     inventory.select(original_location)
 
 
-def record_transfer(source, target, item_id):
+def record_transfer(source: Character | Party | Companion, target: Companion | Character, item_id: str) -> None:
     from flask import session
 
     records = session.get('companion_item_transfers', {})
@@ -290,7 +301,9 @@ def record_transfer(source, target, item_id):
     session['companion_item_transfers'] = records
 
 
-def finish_companion_transfers(source, restored_items=None):
+def finish_companion_transfers(
+    source: Party | Companion | Character, restored_items: list[dict[str, Any]] | None = None
+) -> None:
     """Cancel an edit without duplicating items already handed to companions."""
     from flask import session
 
@@ -301,6 +314,7 @@ def finish_companion_transfers(source, restored_items=None):
         return
     restored_ids = {str(it['id']) for it in restored_items}
     current_ids = {str(it['id']) for it in json.loads(source.items or '[]')}
+    companion: Companion | Character | Party | None
     for companion_id, item_id in transfers:
         if item_id not in restored_ids:
             continue
@@ -308,11 +322,12 @@ def finish_companion_transfers(source, restored_items=None):
             companion = db.session.get(Companion, companion_id)
         else:
             kind, target_id = companion_id.split(':', 1)
-            companion = db.session.get(
-                {'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)
+            companion = cast(
+                'Companion | Character | Party | None',
+                db.session.get({'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)),
             )
-        target_items = json.loads(companion.items) if companion else []
-        if any(str(it['id']) == item_id for it in target_items):
+        target_items = json.loads(companion.items or '[]') if companion else []
+        if companion is not None and any(str(it['id']) == item_id for it in target_items):
             companion.items = json.dumps([it for it in target_items if str(it['id']) != item_id])
         elif item_id not in current_ids:
             # It has since moved elsewhere or the companion was deleted.
@@ -320,10 +335,12 @@ def finish_companion_transfers(source, restored_items=None):
             restored_items[:] = [it for it in restored_items if str(it['id']) != item_id]
 
 
-def conversion_owners(party):
+def conversion_owners(party: Party | None) -> list[User]:
     """The keeper and owners of current party characters can receive a PC."""
     from app.models import User
 
+    if party is None:
+        return []
     owner_ids = {party.owner}
     owner_ids.update(
         owner
@@ -334,7 +351,7 @@ def conversion_owners(party):
     return User.query.filter(User.id.in_(owner_ids)).order_by(User.username).all()
 
 
-def convert_hireling(c, owner):
+def convert_hireling(c: Companion, owner: User) -> Character:
     """Move a hireling and their pets into a PC in the same transaction."""
     from slugify import slugify
 
@@ -405,9 +422,11 @@ def convert_hireling(c, owner):
     character.armor = str(character.armorValue())
     db.session.add(character)
     db.session.flush()
-    members = json.loads(c.party.members or '[]')
+    party = c.party
+    assert party is not None  # A hireling is always in a party; the caller checked it.
+    members = json.loads(party.members or '[]')
     members.append(character.id)
-    c.party.members = json.dumps(members)
+    party.members = json.dumps(members)
     # Both parent relationships use delete-orphan. Reparent in one UPDATE
     # rather than orphaning a pet through the relationship collection.
     db.session.execute(
@@ -420,7 +439,7 @@ def convert_hireling(c, owner):
     return character
 
 
-def import_companion(data, kind):
+def import_companion(data: dict[str, Any], kind: str) -> Companion:
     """Read an exported sheet; ownership and sharing always come from the UI."""
     if not isinstance(data, dict) or data.get('kind') != kind:
         raise ValueError('Choose an exported JSON file of the selected creature type.')
@@ -441,7 +460,7 @@ def import_companion(data, kind):
     return companion
 
 
-def import_destinations(kind):
+def import_destinations(kind: str) -> list[tuple[str, Any]]:
     """Return only parents the current user can add this kind of creature to."""
     if kind == 'hireling':
         return [('party:' + str(p.id), p) for p in Party.query.filter_by(owner=current_user.id).order_by(Party.name)]

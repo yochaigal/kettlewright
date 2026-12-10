@@ -11,12 +11,20 @@ load_backgrounds() returns it for the rest of the request. Characters keep a cop
 of what they rolled, so later changes never alter them.
 """
 
+from __future__ import annotations
+
+from typing import Any, TYPE_CHECKING
 import re
 from kettlewright import system
 import copy
 import json
 
 from flask import g, has_app_context
+
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
+    from app.models.campaign import Module
+    from app.models.party import Party
 
 MAX_BACKGROUNDS = 100
 MAX_NAME = 64
@@ -33,11 +41,11 @@ class BackgroundError(ValueError):
     pass
 
 
-def official_backgrounds():
+def official_backgrounds() -> dict[str, dict[str, Any]]:
     return system().content.load('backgrounds', {})
 
 
-def _text(value, where, limit=MAX_TEXT, required=False):
+def _text(value: str | None, where: str, limit: int = MAX_TEXT, required: bool = False) -> str:
     if value is None and not required:
         return ''
     if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
@@ -45,13 +53,13 @@ def _text(value, where, limit=MAX_TEXT, required=False):
     return value.strip()
 
 
-def _integer(value, where, low=0, high=1000):
+def _integer(value: Any, where: str, low: int = 0, high: int = 1000) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
         raise BackgroundError(f'{where}: expected a whole number from {low} to {high}.')
     return value
 
 
-def _list(value, where, limit=MAX_LIST):
+def _list(value: Any, where: str, limit: int = MAX_LIST) -> list[Any]:
     if value is None:
         return []
     if not isinstance(value, list) or len(value) > limit:
@@ -59,10 +67,10 @@ def _list(value, where, limit=MAX_LIST):
     return value
 
 
-def _item(item, where):
+def _item(item: dict[str, Any], where: str) -> dict[str, Any]:
     if not isinstance(item, dict):
         raise BackgroundError(f'{where}: an item must be an object with a name.')
-    clean = {
+    clean: dict[str, Any] = {
         'name': _text(item.get('name'), f'{where} name', ITEM_TEXT['name'], True),
         'tags': [_text(tag, f'{where} tag', 40, True) for tag in _list(item.get('tags'), f'{where} tags', MAX_TAGS)],
     }
@@ -78,10 +86,10 @@ def _item(item, where):
     return clean
 
 
-def _container(container, where):
+def _container(container: dict[str, Any], where: str) -> dict[str, Any]:
     if not isinstance(container, dict):
         raise BackgroundError(f'{where}: a container must be an object with a name and slots.')
-    clean = {
+    clean: dict[str, Any] = {
         'name': _text(container.get('name'), f'{where} name', 100, True),
         'slots': _integer(container.get('slots'), f'{where} slots', 0, 100),
     }
@@ -92,20 +100,20 @@ def _container(container, where):
     return clean
 
 
-def known_pets():
+def known_pets() -> list[str]:
     return list(system().content.load('pets', {}))
 
 
-def _pet(name, where):
+def _pet(name: str, where: str) -> str:
     """A pet from the pet catalog (the system's pets table) comes with its stats; any other name (a Dog, a Beast
     Hound, #579) is a custom pet whose stats are filled in on its sheet."""
     return _text(name, where, 100, True)
 
 
-def _option(option, where):
+def _option(option: dict[str, Any], where: str) -> dict[str, Any]:
     if not isinstance(option, dict):
         raise BackgroundError(f'{where}: an option must be an object with a description.')
-    clean = {'description': _text(option.get('description'), f'{where} description', required=True)}
+    clean: dict[str, Any] = {'description': _text(option.get('description'), f'{where} description', required=True)}
     if option.get('items'):  # No items is the same as none listed (Markdown writes neither).
         clean['items'] = [_item(item, f'{where} item') for item in _list(option['items'], f'{where} items')]
     if 'pets' in option:
@@ -121,7 +129,7 @@ def _option(option, where):
     return clean
 
 
-def _table(table, where):
+def _table(table: dict[str, Any], where: str) -> dict[str, Any]:
     if not isinstance(table, dict):
         raise BackgroundError(f'{where}: expected an object with a question and options.')
     options = _list(table.get('options'), f'{where} options', MAX_OPTIONS)
@@ -133,7 +141,7 @@ def _table(table, where):
     }
 
 
-def validate_background(name, data):
+def validate_background(name: str, data: dict[str, Any] | list[Any]) -> tuple[str, dict[str, Any]]:
     """One background, cleaned to the keys character creation reads. Raises BackgroundError."""
     name = _text(name, 'Background name', MAX_NAME, True)
     if name == 'Custom':
@@ -144,7 +152,7 @@ def validate_background(name, data):
     names = [_text(item, f'{where} name', MAX_NAME, True) for item in _list(data.get('names'), f'{where} names')]
     if not names:
         raise BackgroundError(f'{where}: add at least one character name.')
-    clean = {
+    clean: dict[str, Any] = {
         'background_description': _text(
             data.get('background_description'), f'{where} background_description', required=True
         ),
@@ -165,7 +173,7 @@ def validate_background(name, data):
     return name, clean
 
 
-def add_backgrounds(module, backgrounds):
+def add_backgrounds(module: Module, backgrounds: dict[str, dict[str, Any]]) -> None:
     """Add or replace a module's backgrounds by name. The caller commits."""
     merged = dict(module.backgrounds or {})
     merged.update(backgrounds)
@@ -174,20 +182,20 @@ def add_backgrounds(module, backgrounds):
     module.backgrounds = merged
 
 
-def remove_background(module, name):
+def remove_background(module: Module, name: str) -> None:
     remaining = {key: value for key, value in (module.backgrounds or {}).items() if key != name}
     module.backgrounds = remaining or None
 
 
-def custom_backgrounds(campaign):
+def custom_backgrounds(campaign: Campaign | None) -> dict[str, dict[str, Any]]:
     """The backgrounds of the campaign's modules; a later module's background replaces an earlier one of that name."""
-    custom = {}
+    custom: dict[str, Any] = {}
     for module in campaign.modules if campaign is not None else []:
         custom.update(module.backgrounds or {})
     return custom
 
 
-def party_backgrounds(party):
+def party_backgrounds(party: Party) -> dict[str, dict[str, Any]]:
     """What a party's characters choose from: official ones (unless the party hides them), then its campaign's
     modules' ones. A module background with an official name replaces it. Never empty: with no module
     backgrounds the official ones are offered even when hidden."""
@@ -197,13 +205,13 @@ def party_backgrounds(party):
     return backgrounds
 
 
-def background_panel(party):
+def background_panel(party: Party) -> dict[str, Any]:
     """The party page's Backgrounds section (Warden): the official switch, the modules' backgrounds, the result."""
     modules = [module for module in (party.campaign.modules if party.campaign else []) if module.backgrounds]
     return {
         'official': party.official_backgrounds,
         'official_count': len(official_backgrounds()),
-        'modules': [(module, sorted(module.backgrounds)) for module in modules],
+        'modules': [(module, sorted(module.backgrounds or {})) for module in modules],
         'offered': sorted(party_backgrounds(party)),
         'fallback': not party.official_backgrounds and not modules,
         # Cairn Barebones: the d100 table, the same module backgrounds (name and starting gear).
@@ -214,12 +222,12 @@ def background_panel(party):
     }
 
 
-def official_barebones():
+def official_barebones() -> list[dict[str, Any]]:
     """The Cairn Barebones d100 background table: a name and its items."""
     return list(system().content.load('barebones', {'backgrounds': []})['backgrounds'])
 
 
-def party_barebones_backgrounds(party):
+def party_barebones_backgrounds(party: Party) -> list[dict[str, Any]]:
     """What a party's Barebones characters roll on: the official d100 table (unless the party hides it), then its
     campaign's module backgrounds as a name and their starting gear (Barebones has no background tables). A module
     background with an official name replaces it. Never empty: without module backgrounds the official table stays."""
@@ -233,13 +241,13 @@ def party_barebones_backgrounds(party):
     return [row for row in official_barebones() if row['name'] not in names] + custom
 
 
-def use_party_barebones(party):
+def use_party_barebones(party: Party | None) -> None:
     """For the rest of this request, Barebones creation rolls on the party's background table."""
     if party is not None and (custom_backgrounds(party.campaign) or not party.official_barebones):
         g.barebones_backgrounds = party_barebones_backgrounds(party)
 
 
-def has_custom_options(party):
+def has_custom_options(party: Party) -> bool:
     return bool(custom_backgrounds(party.campaign)) or not party.official_backgrounds
 
 
@@ -324,13 +332,13 @@ KEYWORDS = (
 KNOWN_TAGS = ('petty', 'bulky', 'blast')
 
 
-def _localized():
+def _localized() -> bool:
     from flask import has_request_context
 
     return has_request_context()
 
 
-def section_headings():
+def section_headings() -> dict[str, str]:
     """The section headings in the reader's language (English outside a request)."""
     if not _localized():
         return dict(SECTION_HEADINGS)
@@ -339,7 +347,7 @@ def section_headings():
     return {key: pgettext('background section', heading) for key, heading in SECTION_HEADINGS.items()}
 
 
-def _forms(word):
+def _forms(word: str) -> list[str]:
     """Every form of a format word that is read: the English one and the reader's ones."""
     forms = [word]
     if _localized():
@@ -349,7 +357,7 @@ def _forms(word):
     return list(dict.fromkeys(form.casefold() for form in forms))
 
 
-def shown_words(localized):
+def shown_words(localized: bool) -> dict[str, Any]:
     """The format words as they are written: in English, or in the reader's language."""
     words = {word: word for word in KEYWORDS}
     tags = {tag: tag for tag in KNOWN_TAGS}
@@ -366,18 +374,18 @@ def shown_words(localized):
     }
 
 
-def _alternatives(word):
+def _alternatives(word: str) -> str:
     return '|'.join(re.escape(form) for form in _forms(word))
 
 
-def _section_key(heading):
+def _section_key(heading: str) -> str | None:
     key = SECTIONS.get(heading.casefold())
     if key is None:
         key = {shown.casefold(): key for key, shown in section_headings().items()}.get(heading.casefold())
     return key
 
 
-def _known_tag(token):
+def _known_tag(token: str) -> str:
     """A known tag written in the reader's language, as its English tag (else the token as written)."""
     lower = token.casefold()
     if lower in KNOWN_TAGS:
@@ -391,7 +399,7 @@ def _known_tag(token):
     return token
 
 
-def _pet_name(name):
+def _pet_name(name: str) -> str:
     """A pet written by its name in the reader's language, as its catalog name."""
     pets = known_pets()
     if name in pets or not _localized():
@@ -405,7 +413,7 @@ DASH = re.compile(r'\s+(?:—|--)\s+')
 BRACKETS = re.compile(r'^(?P<name>.*?)\s*\[(?P<tags>[^\[\]]*)\]\s*$')
 
 
-def _split(line):
+def _split(line: str) -> tuple[str, list[str], str | None]:
     """'Name [a, b] — description' -> (name, [tokens], description or None)."""
     parts = DASH.split(line, maxsplit=1)
     head, description = parts[0].strip(), (parts[1].strip() if len(parts) > 1 else None)
@@ -415,14 +423,14 @@ def _split(line):
     return match.group('name').strip(), [t.strip() for t in match.group('tags').split(',') if t.strip()], description
 
 
-def _md_item(line, where):
+def _md_item(line: str, where: str) -> dict[str, Any]:
     name, tokens, description = _split(line)
     return item_from_tokens(name, tokens, description, where)
 
 
-def item_from_tokens(name, tokens, description, where):
+def item_from_tokens(name: str, tokens: list[str], description: str | None, where: str) -> dict[str, Any]:
     """An item from its name, its bracket tokens ([petty, uses 3, charges 2/3]) and description (or None)."""
-    item = {'name': name, 'tags': []}
+    item: dict[str, Any] = {'name': name, 'tags': []}
     for token in tokens:
         lower = token.casefold()
         uses = re.fullmatch(rf'(?:{_alternatives("uses")})\s+(\d+)', lower)
@@ -447,9 +455,9 @@ def item_from_tokens(name, tokens, description, where):
     return _item(item, where)
 
 
-def _md_container(line, where):
+def _md_container(line: str, where: str) -> dict[str, Any]:
     name, tokens, _ = _split(line)
-    container = {'name': name}
+    container: dict[str, Any] = {'name': name}
     for token in tokens:
         lower = token.casefold()
         slots = re.fullmatch(rf'(\d+)\s+(?:{_alternatives("slots")}|slot)', lower)
@@ -466,7 +474,7 @@ def _md_container(line, where):
     return _container(container, where)
 
 
-def _md_reward(option, line, where):
+def _md_reward(option: dict[str, Any], line: str, where: str) -> None:
     lower = line.casefold()
     gold = re.fullmatch(rf'\+?(\d+)\s*(?:{_alternatives("gold")}|gp)', lower)
     gear = re.fullmatch(rf'(?:{_alternatives("gear table")}):?\s*(\d+)', lower)
@@ -484,9 +492,9 @@ def _md_reward(option, line, where):
         option.setdefault('items', []).append(_md_item(line, where))
 
 
-def _list_items(lines, where):
-    """Top-level '- ' entries, each with the nested '- ' lines under it."""
-    entries = []
+def _list_items(lines: list[str], where: str) -> list[list[Any]]:
+    """Top-level '- ' entries, each with the nested '- ' lines under it: [text, [nested lines]]."""
+    entries: list[list[Any]] = []
     for line in lines:
         if not line.strip():
             continue
@@ -503,20 +511,23 @@ def _list_items(lines, where):
     return entries
 
 
-def background_from_markdown(title, body):
+def background_from_markdown(title: str, body: str) -> tuple[str, dict[str, Any]]:
     """One background from a Markdown body (after its front matter). Raises BackgroundError."""
     where = f'Background "{title}"'
-    description, sections, current = [], [], None
+    description: list[str] = []
+    sections: list[tuple[str, list[str]]] = []  # (## heading, its lines)
+    current: list[str] | None = None
     for line in body.splitlines():
-        heading = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
-        if heading:
-            current = [heading.group(1).strip(), []]
-            sections.append(current)
+        heading_match = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
+        if heading_match:
+            current = []
+            sections.append((heading_match.group(1).strip(), current))
         elif current is None:
             description.append(line)
         else:
-            current[1].append(line)
-    data, tables = {'background_description': '\n'.join(description).strip()}, []
+            current.append(line)
+    data: dict[str, Any] = {'background_description': '\n'.join(description).strip()}
+    tables: list[dict[str, Any]] = []
     for heading, lines in sections:
         key = _section_key(heading)
         if key == 'names':
@@ -533,9 +544,9 @@ def background_from_markdown(title, body):
                 _md_container(text, f'{where} starting container') for text, _ in _list_items(lines, where)
             ]
         else:
-            options = []
+            options: list[dict[str, Any]] = []
             for text, rewards in _list_items(lines, f'{where} "{heading}"'):
-                option = {'description': text}
+                option: dict[str, Any] = {'description': text}
                 for reward in rewards:
                     _md_reward(option, reward, f'{where} "{heading}"')
                 options.append(option)
@@ -548,7 +559,7 @@ def background_from_markdown(title, body):
     return validate_background(title, data)
 
 
-def _item_markdown(item, shown=None):
+def _item_markdown(item: dict[str, Any], shown: dict[str, Any] | None = None) -> str:
     shown = shown or shown_words(False)
     words, tags = shown['words'], shown['tags']
     tokens = []
@@ -564,14 +575,14 @@ def _item_markdown(item, shown=None):
     if 'armor_active' in item:
         tokens.append(words['armor active'] if item['armor_active'] else words['armor inactive'])
     # Counts that no tag shows (say "1 use" written as a plain tag): key=value keeps them.
-    shown = {'uses'} if 'uses' in item.get('tags', []) else set()
-    shown |= {'charges', 'max_charges'} if 'charges' in item.get('tags', []) else set()
-    tokens += [f'{key}={item[key]}' for key in ITEM_INTEGERS if key in item and key not in shown]
+    counted = {'uses'} if 'uses' in item.get('tags', []) else set()
+    counted |= {'charges', 'max_charges'} if 'charges' in item.get('tags', []) else set()
+    tokens += [f'{key}={item[key]}' for key in ITEM_INTEGERS if key in item and key not in counted]
     line = item['name'] + (f' [{", ".join(tokens)}]' if tokens else '')
     return line + (f' — {item["description"]}' if 'description' in item else '')
 
 
-def _container_markdown(container, shown=None):
+def _container_markdown(container: dict[str, Any], shown: dict[str, Any] | None = None) -> str:
     words = (shown or shown_words(False))['words']
     tokens = [f'{container["slots"]} {words["slots"]}']
     if 'carried_by' in container:
@@ -581,7 +592,7 @@ def _container_markdown(container, shown=None):
     return f'{container["name"]} [{", ".join(tokens)}]'
 
 
-def background_markdown(name, background, localized=False):
+def background_markdown(name: str, background: dict[str, Any], localized: bool = False) -> str:
     """The Markdown file for a background: it reads back as the same background. Files are in English;
     localized=True writes the headings and format words in the reader's language (the editor, the wiki)."""
     shown = shown_words(localized)
@@ -617,13 +628,13 @@ def background_markdown(name, background, localized=False):
     return '\n'.join(lines) + '\n'
 
 
-def _shown_pet(pet):
+def _shown_pet(pet: str) -> str:
     from flask_babel import gettext
 
     return gettext(pet)
 
 
-def background_template():
+def background_template() -> str:
     """What "New background" starts from, in the reader's language."""
     if not _localized():
         return BACKGROUND_TEMPLATE
@@ -632,7 +643,7 @@ def background_template():
     return gettext(BACKGROUND_TEMPLATE)
 
 
-def parse_background_text(text, source='background'):
+def parse_background_text(text: str, source: str = 'background') -> dict[str, dict[str, Any]]:
     """One Markdown background, as a Warden wrote or uploaded it (Markdown is the only format people write)."""
     stripped = text.lstrip('\ufeff').strip()
     if stripped.startswith('{') or stripped.startswith('['):
@@ -649,13 +660,13 @@ def parse_background_text(text, source='background'):
     return {name: background}
 
 
-def use_party_backgrounds(party):
+def use_party_backgrounds(party: Party) -> None:
     """For the rest of this request, character creation uses the party's backgrounds."""
     if party is not None and has_custom_options(party):
         g.campaign_backgrounds = party_backgrounds(party)
 
 
-def active_backgrounds():
+def active_backgrounds() -> dict[str, dict[str, Any]] | None:
     """The campaign backgrounds set for this request, or None for the official ones."""
     if not has_app_context():
         return None
@@ -663,7 +674,7 @@ def active_backgrounds():
     return copy.deepcopy(backgrounds) if backgrounds is not None else None
 
 
-def party_for_code(code):
+def party_for_code(code: str | None) -> Party | None:
     """The party with this join code, or None."""
     from app.models import Party
 

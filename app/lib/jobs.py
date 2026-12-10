@@ -18,11 +18,19 @@ The Warden can release it back to the board, or mark it done (its pay goes to th
 is a line in the party's roll history.
 """
 
+from __future__ import annotations
+
 import re
 
 from flask_babel import gettext as _
 
 from app.models import ContentEntry, Job, PartyRoll, db
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
+    from app.models.campaign import Module
+    from app.models.party import Party
 
 MAX_JOBS = 200
 
@@ -62,14 +70,14 @@ class JobError(ValueError):
 # ----- Markdown: the editor, Jobs files and export -----
 
 
-def _target(value):
+def _target(value: str) -> str:
     """A [[link]] (or a plain title) as the title it names; '' for none."""
     value = (value or '').strip()
     match = LINK.match(value)
     return (match[1] if match else value).strip()
 
 
-def jobs_from_markdown(body, where='Jobs'):
+def jobs_from_markdown(body: str, where: str = 'Jobs') -> dict[str, dict[str, str]]:
     """Jobs from a Jobs file's body (after any front matter): {title: job}, in order, where a job is {pay, giver,
     destination, travel, details} and giver and destination are article titles. Raises JobError."""
     lines = (body or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
@@ -103,7 +111,7 @@ def jobs_from_markdown(body, where='Jobs'):
     return found
 
 
-def parse_job_text(text):
+def parse_job_text(text: str) -> tuple[str, dict[str, str]]:
     """One job written in the editor: (title, job). Raises JobError."""
     found = jobs_from_markdown(text)
     if len(found) != 1:
@@ -111,7 +119,7 @@ def parse_job_text(text):
     return next(iter(found.items()))
 
 
-def job_markdown(job):
+def job_markdown(job: Job) -> str:
     """A job (a row) as the editor and export write it."""
     lines = [f'### {job.title}']
     for label, value in (
@@ -126,11 +134,11 @@ def job_markdown(job):
     return text + (f'\n{job.details.strip()}\n' if job.details.strip() else '')
 
 
-def job_template():
+def job_template() -> str:
     return JOB_TEMPLATE
 
 
-def jobs_file(title, jobs):
+def jobs_file(title: str, jobs: list[Job]) -> str:
     """A Jobs file (type: Jobs) with every job, for export."""
     body = '\n'.join(job_markdown(job) for job in jobs)
     return f'---\nlayout: default\ntitle: "{title}"\ntype: Jobs\n---\n{body}'
@@ -139,7 +147,9 @@ def jobs_file(title, jobs):
 # ----- A job's articles: its quest-giver and destination -----
 
 
-def find_article(campaign, title, module=None, extra=()):
+def find_article(
+    campaign: Campaign, title: str, module: Module | None = None, extra: tuple[Any, ...] = ()
+) -> ContentEntry | None:
     """The campaign's article with this title (any case): the module's first, then the campaign's; extra (articles
     being imported, not in the database yet) before both. None if there's none."""
     key = (title or '').strip().casefold()
@@ -159,7 +169,9 @@ def find_article(campaign, title, module=None, extra=()):
     )
 
 
-def apply_job(job, data, campaign, module, strict=True, extra=()):
+def apply_job(
+    job: Job, data: dict[str, str], campaign: Campaign, module: Module, strict: bool = True, extra: tuple[Any, ...] = ()
+) -> list[Any]:
     """Fill a job row from parsed Markdown. A quest-giver or destination that names no article is an error (strict,
     the editor) or left out (an import, which says so in its warnings). Returns the titles left out."""
     missing = []
@@ -174,7 +186,7 @@ def apply_job(job, data, campaign, module, strict=True, extra=()):
     return missing
 
 
-def add_jobs(module, jobs, extra=()):
+def add_jobs(module: Module, jobs: dict[str, dict[str, Any]], extra: tuple[Any, ...] = ()) -> list[Any]:
     """Add jobs to a module (from a Jobs file), as drafts. Returns warnings: links to no article. The caller commits."""
     if len(module.jobs) + len(jobs) > MAX_JOBS:
         raise JobError(f'A module can have at most {MAX_JOBS} jobs.')
@@ -190,7 +202,7 @@ def add_jobs(module, jobs, extra=()):
 # ----- The board -----
 
 
-def history(party, text):
+def history(party: Party, text: str) -> None:
     """A line in the party's roll history, by whoever acted."""
     from flask_login import current_user
     from app.lib.party_utils import fit_roll
@@ -198,11 +210,11 @@ def history(party, text):
     db.session.add(PartyRoll(party_id=party.id, character_name=current_user.username, result=fit_roll(text)))
 
 
-def _with_pay(job):
+def _with_pay(job: Job) -> str:
     return f'{job.title} · {job.pay}' if job.pay else job.title
 
 
-def take(job, party):
+def take(job: Job, party: Party) -> None:
     """The party takes a posted job: it's theirs, and they're shown its quest-giver and destination."""
     from app.lib.campaigns import reveal_entry
 
@@ -215,7 +227,7 @@ def take(job, party):
     history(party, _('Job taken: %(job)s', job=_with_pay(job)))
 
 
-def release(job):
+def release(job: Job) -> None:
     """Back on the board: its party no longer has it (what they were shown, they keep)."""
     if job.status != 'taken':
         raise JobError('This job is not taken.')
@@ -224,7 +236,7 @@ def release(job):
         history(party, _('Job released: %(job)s', job=job.title))
 
 
-def finish(job, done):
+def finish(job: Job, done: bool) -> None:
     """Done (its pay goes to the party's Stash) or failed. The job stays with its party, on the board's Completed."""
     from app.lib.module_items import send_item
 
@@ -244,7 +256,7 @@ def finish(job, done):
         history(job.party, _('Job done: %(job)s', job=job.title))
 
 
-def set_status(job, status):
+def set_status(job: Job, status: str) -> None:
     """The Warden's moves that touch no party: post a draft, take a posted job back to draft, reopen a finished one."""
     allowed = {'post': ('draft',), 'draft': ('posted',), 'reopen': ('done', 'failed')}
     if job.status not in allowed[status]:
@@ -254,11 +266,11 @@ def set_status(job, status):
     job.status = 'posted' if status in ('post', 'reopen') else 'draft'
 
 
-def board(campaign, party=None):
+def board(campaign: Campaign, party: Party | None = None) -> dict[str, list[Job]]:
     """The campaign's jobs by board column: {'draft', 'posted', 'taken', 'completed'}, each newest last. A party's
     board: posted for everyone, and its own taken jobs apart from the others'."""
     jobs = Job.query.filter_by(campaign_id=campaign.id).order_by(Job.id).all() if campaign is not None else []
-    columns = {'draft': [], 'posted': [], 'taken': [], 'mine': [], 'completed': []}
+    columns: dict[str, list[Job]] = {'draft': [], 'posted': [], 'taken': [], 'mine': [], 'completed': []}
     for job in jobs:
         if job.status in ('done', 'failed'):
             columns['completed'].append(job)

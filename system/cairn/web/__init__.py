@@ -13,8 +13,20 @@ bring its own.
     character_pdf.py        the PDF sheets, drawn on Cairn's own sheets (pdf_templates/)
 """
 
+from __future__ import annotations
 
-def init_app(app):
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.party import Party
+    from flask import Flask
+    from system.cairn.web.char_utils import GeneratedCharacter
+    from system.cairn.web.character_pdf import BarebonesSheet
+    from system.cairn.web.character_pdf import CharacterSheet
+
+
+def init_app(app: Flask) -> None:
     from system.cairn.web.char_utils import traits_sentence
     from system.cairn.web.charcreo import character_create
     from system.cairn.web.charcreo_barebones import charcreo_barebones
@@ -26,7 +38,7 @@ def init_app(app):
     app.add_template_global(traits_sentence)
 
 
-def creation_page(method='2e'):
+def creation_page(method: str = '2e') -> str:
     """The page that creates a character this way: '2e' or 'barebones'."""
     if method == 'barebones':
         from system.cairn.web.charcreo_barebones import creation_page as page
@@ -35,16 +47,17 @@ def creation_page(method='2e'):
     return page()
 
 
-def random_character(background=None):
+def random_character(background: str | None = None) -> tuple[GeneratedCharacter, str]:
     """A random character for the public API: (generated, JSON). background: a background's name, or 'barebones'
     / 'barebones:<package>' for a Barebones one. KeyError for an unknown background or package."""
     if background == 'barebones' or (background or '').startswith('barebones:'):
-        from system.cairn.web.barebones import gear_packages, generate_character
+        from system.cairn.web.barebones import gear_packages
+        from system.cairn.web.barebones import generate_character as generate_barebones
 
-        package = background.partition(':')[2] or None
+        package = (background or '').partition(':')[2] or None
         if package and package not in gear_packages():
             raise KeyError(package)
-        return generate_character(package)
+        return generate_barebones(package)
     from app.lib.data import load_backgrounds
     from system.cairn.web.char_utils import generate_character
 
@@ -53,26 +66,28 @@ def random_character(background=None):
     return generate_character(background or None)
 
 
-def gear_packages():
+def gear_packages() -> list[str]:
     from system.cairn.web.barebones import gear_packages as packages
 
     return packages()
 
 
-def barebones_data():
+def barebones_data() -> dict[str, list[dict[Any, Any]]]:
     """The Barebones tables, with the background table this request rolls on (a party's, or the official d100)."""
     from system.cairn.web.barebones import barebones_data as data
 
     return data()
 
 
-def random_name(background=None):
+def random_name(background: None = None) -> str:
     from system.cairn.web.char_utils import random_name as name
 
     return name(background)
 
 
-def character_sheet(character, party, orientation, export_attributes=True):
+def character_sheet(
+    character: Character, party: Party | None, orientation: str, export_attributes: bool = True
+) -> CharacterSheet | BarebonesSheet:
     """The character's PDF sheet (a reportlab drawing; .draw() gives the bytes)."""
     from system.cairn.web.character_pdf import character_sheet as sheet
 

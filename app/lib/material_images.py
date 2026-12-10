@@ -1,5 +1,7 @@
 """Description images in persistent storage, with the same access as their text."""
 
+from __future__ import annotations
+
 import base64
 import re
 from pathlib import Path
@@ -12,18 +14,19 @@ from sqlalchemy.orm import Session
 
 from app.models import db, Campaign, ContentEntry, Party, PartyPresentation
 from app.lib.portraits import portrait_directory
+from typing import Any
 
 LOCAL_IMAGE = re.compile(r'/material-images/([1-9][0-9]*)/([0-9a-f]{32}\.webp)')
 
 
-def article_image(entry):
+def article_image(entry: ContentEntry) -> str | None:
     """An article's picture for its card and cover: its own image (#476), else the first one in its text."""
     from app.lib.campaign_wiki import first_image
 
     return entry.image or first_image(entry.body) if entry is not None else None
 
 
-def image_value(value):
+def image_value(value: str | None) -> str:
     """The Image field of the article form: empty (none), an upload (a data URL, stored on save),
     an image URL, or the stored picture it already has."""
     from app.lib.rich_content import optimize_image
@@ -39,15 +42,15 @@ def image_value(value):
     return value
 
 
-def image_directory():
+def image_directory() -> Path:
     return Path(current_app.config.get('MATERIAL_IMAGE_UPLOAD_FOLDER', portrait_directory().parent / 'material-images'))
 
 
-def image_references(body):
+def image_references(body: str) -> set[str]:
     return {match.group(0) for match in LOCAL_IMAGE.finditer(body or '')}
 
 
-def validate_local_image(url):
+def validate_local_image(url: str) -> None:
     from flask import g
 
     match = LOCAL_IMAGE.fullmatch(url)
@@ -59,14 +62,14 @@ def validate_local_image(url):
         abort(400, 'This image is no longer available.')
 
 
-def externalize_images(body, owner_id, candidates):
+def externalize_images(body: str | None, owner_id: int | None, candidates: set[str]) -> str | None:
     from app.lib.rich_content import optimize_image
 
     if not body:
         return body
     replacements = {}
 
-    def replace(match):
+    def replace(match: re.Match[str]) -> str:
         data_url = match[1]
         if data_url not in replacements:
             optimized = optimize_image(data_url)
@@ -87,14 +90,14 @@ def externalize_images(body, owner_id, candidates):
 IMAGE_FIELDS = {ContentEntry: ('body', 'image'), PartyPresentation: ('body',), Campaign: ('image',), Party: ('image',)}
 
 
-def image_owner(row):
+def image_owner(row: Party | Campaign | ContentEntry | PartyPresentation) -> int | None:
     if isinstance(row, PartyPresentation):
         return row.entry.owner_id
     return row.owner if isinstance(row, Party) else row.owner_id
 
 
 @event.listens_for(Session, 'before_flush')
-def store_description_images(session, flush_context, instances):
+def store_description_images(session: Session, flush_context: Any, instances: None) -> None:
     candidates = session.info.setdefault('material_image_candidates', set())
     for row in set(session.new) | set(session.dirty) | set(session.deleted):
         fields = IMAGE_FIELDS.get(type(row))
@@ -112,7 +115,7 @@ def store_description_images(session, flush_context, instances):
                 setattr(row, field, externalize_images(getattr(row, field), owner_id, candidates))
 
 
-def image_in_use(filename):
+def image_in_use(filename: str) -> bool:
     """Whether any text, or any article's, campaign's or party's own image (#476), still shows this stored picture."""
     return any(
         model.query.filter(getattr(model, field).contains(filename)).first() is not None
@@ -121,7 +124,7 @@ def image_in_use(filename):
     )
 
 
-def cleanup_images():
+def cleanup_images() -> None:
     """Call after the transaction; retain files used by any original or saved version."""
     candidates = db.session.info.pop('material_image_candidates', set())
     for url in candidates:
@@ -138,7 +141,7 @@ def cleanup_images():
             current_app.logger.warning('Could not remove unused material image %s', url, exc_info=True)
 
 
-def remove_owner_images(owner_id):
+def remove_owner_images(owner_id: int) -> None:
     """After an account is deleted (#455): remove its description images that nothing still shows."""
     folder = image_directory() / str(int(owner_id))
     if not folder.is_dir():

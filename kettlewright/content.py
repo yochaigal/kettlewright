@@ -11,10 +11,11 @@ A table is named in the system's `tables` ({'traits': 'traits.json'}); an unname
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 
 @lru_cache(maxsize=64)
-def _text(path, mtime):
+def _text(path: str, mtime: int) -> str:
     with open(path, encoding='utf-8') as file:
         return file.read()
 
@@ -23,20 +24,26 @@ _REQUIRED = object()
 
 
 class Content:
-    def __init__(self, folder, tables):
+    def __init__(self, folder: str | Path | None, tables: dict[str, str] | None) -> None:
         self.folder = Path(folder) if folder else None
         self.tables = tables or {}
 
-    def path(self, name):
+    def path(self, name: str) -> Path:
         """The file of the table with this name. KeyError for a system without content."""
         if self.folder is None:
             raise KeyError(name)
         return self.folder / self.tables.get(name, f'{name}.json')
 
-    def has(self, name):
+    def subfolder(self, name: str) -> Path:
+        """A folder of tables kept as a set of files ('generators'). KeyError for a system without content."""
+        if self.folder is None:
+            raise KeyError(name)
+        return self.folder / name
+
+    def has(self, name: str) -> bool:
         return self.folder is not None and self.path(name).is_file()
 
-    def load(self, name, default=_REQUIRED):
+    def load(self, name: str, default: Any = _REQUIRED) -> Any:
         """The table, parsed: a fresh copy each call, so a caller may change it. The file's text is cached per
         modification time, so an edited file is read again.
 

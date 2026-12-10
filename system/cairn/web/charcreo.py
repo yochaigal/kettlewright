@@ -1,7 +1,12 @@
 # Character creation blueprint
 
+from __future__ import annotations
+
+from collections.abc import Mapping
+from flask.typing import ResponseReturnValue
+from typing import Any, TYPE_CHECKING
 from kettlewright import system
-from flask import Blueprint, render_template, url_for, request, make_response
+from flask import Blueprint, abort, render_template, url_for, request, make_response
 from flask_login import current_user
 from app.models import db, Character
 import bleach
@@ -31,12 +36,15 @@ from app.lib.dice_feedback import queue_dice
 import urllib.parse
 import json
 
+if TYPE_CHECKING:
+    from kettlewright.core import Stat
+
 
 character_create = Blueprint('character_create', __name__)
 
 
 @character_create.before_request
-def campaign_character_options():
+def campaign_character_options() -> None:
     """Creating a character for a party: its campaign's backgrounds replace or extend the official ones."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_backgrounds
 
@@ -45,7 +53,7 @@ def campaign_character_options():
         use_party_backgrounds(party)
 
 
-def rebuild_names(names):
+def rebuild_names(names: list[str]) -> list[tuple[str, Any]]:
     result = [('', _l('Name (d10)...')), ('Custom', _l('** Custom **'))]
     for name in names:
         translated = str(_(name))
@@ -53,7 +61,7 @@ def rebuild_names(names):
     return result
 
 
-def rebuild_all_names():
+def rebuild_all_names() -> list[tuple[str, Any]]:
     backgrounds = load_backgrounds()
     result = [('', _l('Name (d10)...')), ('Custom', _l('** Custom **'))]
     for bkg in backgrounds:
@@ -63,14 +71,14 @@ def rebuild_all_names():
     return result
 
 
-def get_background(form):
+def get_background(form: CharacterForm) -> dict[str, Any] | None:
     bkgs = load_backgrounds()
     if form.background.data and form.background.data != '' and form.background.data != 'Custom':
         return bkgs[form.background.data]
     return None
 
 
-def update_name_choices(form):
+def update_name_choices(form: CharacterForm) -> None:
     background = get_background(form)
     if background != None:
         form.name.choices = rebuild_names(background['names'])
@@ -78,13 +86,13 @@ def update_name_choices(form):
         form.name.choices = rebuild_all_names()
 
 
-def update_bonds_required_count(custom_fields, form):
+def update_bonds_required_count(custom_fields: dict[str, Any], form: Any) -> None:
     table1_option = custom_fields.get('background_table1_select', '')
     background_name = form.background.data if form.background.data else ''
     custom_fields['bonds_required_count'] = get_required_bonds_count(background_name, table1_option)
 
 
-def clear_second_bond_if_needed(custom_fields, form):
+def clear_second_bond_if_needed(custom_fields: dict[str, Any], form: Any) -> bool:
     """Clear second bond if only one bond is required. Returns True if bond was cleared."""
     update_bonds_required_count(custom_fields, form)
     bonds_required = custom_fields['bonds_required_count']
@@ -108,14 +116,14 @@ def clear_second_bond_if_needed(custom_fields, form):
     return False
 
 
-def update_bond_display(custom_fields, form):
+def update_bond_display(custom_fields: dict[str, Any], form: CharacterForm) -> None:
     bonds_text = custom_fields['bonds_selected'] or ''
     if custom_fields.get('bonds_required_count', 1) == 2 and custom_fields['bonds_selected_2']:
         bonds_text += ('\n\n' + custom_fields['bonds_selected_2']) if bonds_text else custom_fields['bonds_selected_2']
     form.bonds.process_data(bonds_text)
 
 
-def roll_second_bond_if_needed(custom_fields):
+def roll_second_bond_if_needed(custom_fields: dict[str, Any]) -> None:
     """Roll a second bond if required and not already selected."""
     bonds_required = custom_fields.get('bonds_required_count', 1)
 
@@ -133,7 +141,7 @@ def roll_second_bond_if_needed(custom_fields):
                 custom_fields['bond_items_2'] = '[]'
 
 
-def get_custom_fields(data):
+def get_custom_fields(data: Mapping[str, Any]) -> dict[str, Any]:
     result = {}
     names = [
         "background_table1_select",
@@ -182,7 +190,7 @@ def get_custom_fields(data):
 
 
 # Fill all needed data from request
-def process_form_data(data):
+def process_form_data(data: Mapping[str, Any]) -> tuple[CharacterForm, dict[str, Any], dict[str, Any] | None]:
     form = CharacterForm(formdata=data)
     custom_fields = get_custom_fields(data)
     background = get_background(form)
@@ -211,7 +219,7 @@ def process_form_data(data):
     return form, custom_fields, background
 
 
-def process_dict_data(data):
+def process_dict_data(data: Mapping[str, Any]) -> tuple[CharacterForm, dict[str, Any], dict[str, Any] | None]:
     form = CharacterForm(data=data)
     custom_fields = get_custom_fields(data)
     background = get_background(form)
@@ -241,7 +249,7 @@ def process_dict_data(data):
 
 
 # update items in inventory
-def update_items(custom_fields):
+def update_items(custom_fields: dict[str, Any]) -> None:
     if custom_fields['inventory']:
         custom_fields['inventory'].remove_items(0)
     for cat in ["bond_items", "bond_items_2", "t1_items", "t2_items", "bkg_items"]:
@@ -263,7 +271,7 @@ def update_items(custom_fields):
     update_containers(custom_fields)
 
 
-def update_containers(custom_fields):
+def update_containers(custom_fields: dict[str, Any]) -> None:
     """Rebuild creation containers from the background and both table answers."""
     inventory = custom_fields.get('inventory')
     if not inventory:
@@ -292,7 +300,7 @@ def update_containers(custom_fields):
 
 
 # update additional gold
-def update_gold(custom_fields, field, gold):
+def update_gold(custom_fields: dict[str, Any], field: str, gold: Any) -> int:
     if not gold or gold == "":
         custom_fields[field] = 0
         return 0
@@ -302,14 +310,14 @@ def update_gold(custom_fields, field, gold):
 
 # Route: edit new character portrait
 @character_create.route('/charcreo/portrait', methods=['GET'])
-def charedit_inplace_portrait():
+def charedit_inplace_portrait() -> ResponseReturnValue:
     portrait_src = request.args.get('src')
     images = load_images(include_categories=True)
     custom_image = request.args.get("custom_image")
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
-    portrait_src = urllib.parse.quote_plus(portrait_src)
+    portrait_src = urllib.parse.quote_plus(portrait_src or "")
     return render_template(
         'partial/charcreo/portrait.html',
         images=images,
@@ -321,7 +329,7 @@ def charedit_inplace_portrait():
 
 # Route: edit new character portrait - cancel
 @character_create.route('/charcreo/portrait/cancel', methods=['GET'])
-def charcreo_portrait_cancel():
+def charcreo_portrait_cancel() -> ResponseReturnValue:
     ps = request.args.get("src")
 
     if ps is None or ps == "":
@@ -333,7 +341,7 @@ def charcreo_portrait_cancel():
     if custom_image is None or custom_image == "":
         custom_image = "false"
 
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
 
@@ -347,7 +355,7 @@ def charcreo_portrait_cancel():
 
 # Route: edit new character portrait - save
 @character_create.route('/charcreo/portrait/save', methods=['POST'])
-def charcreo_portrait_save():
+def charcreo_portrait_save() -> ResponseReturnValue:
     data = request.form
     custom_url = data['custom-url']
     selected_portrait = data['selected-portrait']
@@ -372,7 +380,7 @@ def charcreo_portrait_save():
         custom_image = "false"
     if custom_image == "true":
         portrait_src = urllib.parse.quote_plus(portrait_src)
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
     return render_template(
@@ -385,7 +393,7 @@ def charcreo_portrait_save():
 
 # route: select background
 @character_create.route('/charcreo/select-background', methods=['POST'])
-def charcreo_select_background():
+def charcreo_select_background() -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     custom_fields["background_table1_select"] = None
     custom_fields["background_table2_select"] = None
@@ -406,7 +414,7 @@ def charcreo_select_background():
 
 # route: roll background
 @character_create.route('/charcreo/roll-background', methods=['POST'])
-def charcreo_roll_background():
+def charcreo_roll_background() -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     key, background = random_background()
     form.background.process_data(key)
@@ -431,14 +439,14 @@ def charcreo_roll_background():
 
 # route: select name
 @character_create.route('/charcreo/select-name', methods=['POST'])
-def charcreo_select_name():
+def charcreo_select_name() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     return render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
 
 
 # route: roll name
 @character_create.route('/charcreo/roll-name', methods=['POST'])
-def charcreo_roll_name():
+def charcreo_roll_name() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     lst = form.name.choices[2:]
     name, _ = roll_list(lst)
@@ -448,7 +456,7 @@ def charcreo_roll_name():
 
 # route: select background table
 @character_create.route('/charcreo/bkg-table-select/<num>', methods=['POST'])
-def charcreo_bkg_table_select(num):
+def charcreo_bkg_table_select(num: str) -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     opt = None
     gfield = None
@@ -477,8 +485,10 @@ def charcreo_bkg_table_select(num):
 
 # route: roll background table
 @character_create.route('/charcreo/bkg-table-roll/<nr>', methods=['POST'])
-def charcreo_bkg_table_roll(nr):
+def charcreo_bkg_table_roll(nr: str) -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
+    if background is None:
+        abort(400)
     if nr == "1":
         lst = background['table1']['options']
         field = "background_table1_select"
@@ -505,7 +515,7 @@ def charcreo_bkg_table_roll(nr):
     return response
 
 
-def queued_roll(faces, count):
+def queued_roll(faces: int, count: int) -> int:
     """Roll count dice and show them as 3D dice after the htmx swap (app/lib/dice_feedback.py)."""
     values, total = roll_multi_dice(faces, count)
     queue_dice(values, faces)
@@ -513,17 +523,17 @@ def queued_roll(faces, count):
 
 
 # route: roll attribute
-def _creation_stats(attributes_only=False):
+def _creation_stats(attributes_only: bool = False) -> dict[str, Stat]:
     """The stats a new character rolls, by their short name in the form: 'str' -> the STR stat (kettlewright)."""
     stats = system().attributes if attributes_only else system().sheet_stats
     return {stat.abbr.lower(): stat for stat in stats}
 
 
 @character_create.route('/charcreo/attr-roll/<atype>', methods=['POST'])
-def charcreo_attr_roll(atype):
+def charcreo_attr_roll(atype: str) -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     stat = _creation_stats().get(atype)
-    if stat:
+    if stat and stat.roll:
         count, faces = stat.roll
         field = getattr(form, stat.key + '_max')
         field.data = queued_roll(faces, count)
@@ -533,7 +543,7 @@ def charcreo_attr_roll(atype):
 
 # route: swap attributes
 @character_create.route('/charcreo/attr-swap', methods=['POST'])
-def charcreo_swap_attr():
+def charcreo_swap_attr() -> ResponseReturnValue:
     """Swap two attributes once (not HP), as Cairn allows when creating a character."""
     data = request.form
     form, custom_fields, _ = process_form_data(data)
@@ -548,7 +558,7 @@ def charcreo_swap_attr():
 
 # route: select trait
 @character_create.route('/charcreo/trait-select/<ttype>', methods=['POST'])
-def charcreo_trait_select(ttype):
+def charcreo_trait_select(ttype: str) -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     names = ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
     tts = []
@@ -560,7 +570,7 @@ def charcreo_trait_select(ttype):
 
 # route: roll traits
 @character_create.route('/charcreo/trait-roll', methods=['POST'])
-def charcreo_trait_roll():
+def charcreo_trait_roll() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     names = ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
     tts = []
@@ -573,7 +583,7 @@ def charcreo_trait_roll():
 
 # route: age roll
 @character_create.route('/charcreo/age-roll', methods=['POST'])
-def charcreo_age_roll():
+def charcreo_age_roll() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     _, total = roll_multi_dice(20, 2)
     custom_fields['age'] = total + 10
@@ -583,7 +593,7 @@ def charcreo_age_roll():
 # route: select bond or omen
 @character_create.route('/charcreo/bonds-omen-select/<tp>', methods=['POST'])
 @character_create.route('/charcreo/bonds-omen-select/<tp>/<bond_num>', methods=['POST'])
-def charcreo_bonds_select(tp, bond_num='1'):
+def charcreo_bonds_select(tp: str, bond_num: str = '1') -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     if tp == 'b':
         if bond_num == '1':
@@ -614,7 +624,7 @@ def charcreo_bonds_select(tp, bond_num='1'):
 # route: bond roll
 @character_create.route('/charcreo/bond-roll', methods=['POST'])
 @character_create.route('/charcreo/bond-roll/<bond_num>', methods=['POST'])
-def charcreo_bond_roll(bond_num='1'):
+def charcreo_bond_roll(bond_num: str = '1') -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
 
     # Collect already selected bonds to avoid duplicates
@@ -653,7 +663,7 @@ def charcreo_bond_roll(bond_num='1'):
 
 # route: omen roll
 @character_create.route('/charcreo/omen-roll', methods=['POST'])
-def charcreo_omen_roll():
+def charcreo_omen_roll() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     o = roll_list(load_omens())
     custom_fields['omens_selected'] = o
@@ -663,7 +673,7 @@ def charcreo_omen_roll():
 
 # route: gold roll
 @character_create.route('/charcreo/gold-roll', methods=['POST'])
-def charcreo_gold_roll():
+def charcreo_gold_roll() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     total = queued_roll(6, 3)
     custom_fields['gold'] = total
@@ -672,14 +682,14 @@ def charcreo_gold_roll():
 
 # route: refresh items
 @character_create.route('/charcreo/refresh-items', methods=['POST'])
-def charcreo_refresh_items():
+def charcreo_refresh_items() -> ResponseReturnValue:
     form, custom_fields, _ = process_form_data(request.form)
     return render_template('partial/charcreo/items.html', form=form, custom_fields=custom_fields)
 
 
 # route: refresh ABO (Age/Bonds/Omens) section
 @character_create.route('/charcreo/refresh-abo', methods=['POST'])
-def charcreo_refresh_abo():
+def charcreo_refresh_abo() -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
 
     bond_changed = clear_second_bond_if_needed(custom_fields, form)
@@ -697,9 +707,9 @@ def charcreo_refresh_abo():
 
 # route: roll all character data
 @character_create.route('/charcreo/roll-all', methods=['GET'])
-def charcreo_roll_all():
+def charcreo_roll_all() -> ResponseReturnValue:
     # roll values
-    data = {'party_code': request.args.get('party_code', '')}
+    data: dict[str, Any] = {'party_code': request.args.get('party_code', '')}
     key, background = random_background()
     name = random_name(background)
     data['bkg_items'] = json.dumps(sdv(background, 'starting_gear', []))
@@ -709,8 +719,8 @@ def charcreo_roll_all():
     t2 = random_table_option(background, 'table2')
     data['t1_items'] = json.dumps(sdv(t1, 'items', []))
     data['t2_items'] = json.dumps(sdv(t2, 'items', []))
-    data['background_table1_select'] = t1['description']
-    data['background_table2_select'] = t2['description']
+    data['background_table1_select'] = sdv(t1, 'description')
+    data['background_table2_select'] = sdv(t2, 'description')
     bond = roll_list(load_bonds())
     data['bonds_select'] = bond['description']
     data['bond_items'] = json.dumps(sdv(bond, 'items', []))
@@ -725,7 +735,7 @@ def charcreo_roll_all():
     data['age'] = total + 10
 
     # prepare form
-    form, custom_fields, background = process_dict_data(data)
+    form, custom_fields, _chosen = process_dict_data(data)
     update_items(custom_fields)
     tnames = ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
     tts = []
@@ -735,6 +745,7 @@ def charcreo_roll_all():
     form.traits.process_data(traits_text(custom_fields['age'], tts))
     # The attributes, then HP, with the system's creation dice (kettlewright): 3d6 and 1d6 in Cairn.
     for stat in system().sheet_stats:
+        assert stat.roll is not None  # Every stat of Cairn's has creation dice.
         count, faces = stat.roll
         _, total = roll_multi_dice(faces, count)
         field = getattr(form, stat.key + '_max')
@@ -767,7 +778,7 @@ DEFAULT_PORTRAIT = urllib.parse.quote_plus("/static/images/portraits/default-por
 
 # route: roll remaining character data
 @character_create.route('/charcreo/roll-remaining', methods=['POST'])
-def charcreo_roll_remaining():
+def charcreo_roll_remaining() -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     if not custom_fields['background']:
         key, background = random_background()
@@ -779,6 +790,7 @@ def charcreo_roll_remaining():
         form.background.process_data(key)
         form.custom_background.process_data("")
         form.name.choices = rebuild_names(background['names'])
+    assert background is not None  # The form's, or the one rolled above.
     if not form.name.data or form.name.data == '':
         form.name.process_data(random_name(background))
     if not custom_fields['background_table1_select']:
@@ -861,7 +873,7 @@ def charcreo_roll_remaining():
     return response
 
 
-def check_char_sanity(form):
+def check_char_sanity(form: CharacterForm) -> tuple[bool, list[str] | None]:
     errors = []
     if not form.background.data:
         errors.append('<li>Required background selection</li>')
@@ -884,7 +896,7 @@ def check_char_sanity(form):
 # Route: save character
 # Note: values are translated here, because we need to put text in character fields
 @character_create.route('/charcreo/save', methods=['POST'])
-def charcreo_save():
+def charcreo_save() -> ResponseReturnValue:
     form, custom_fields, background = process_form_data(request.form)
     form.custom_background.data = bleach.clean(form.custom_background.data)
     form.custom_name.data = bleach.clean(form.custom_name.data)
@@ -901,7 +913,7 @@ def charcreo_save():
 
     sane, errors = check_char_sanity(form)
     if not sane:
-        return render_template('partial/modal/save_char_error.html', error="<ul>" + "".join(errors) + "</ul>")
+        return render_template('partial/modal/save_char_error.html', error="<ul>" + "".join(errors or []) + "</ul>")
 
     # add character to db
 
@@ -994,11 +1006,11 @@ def charcreo_save():
 
 # Route: save character error cancel
 @character_create.route('/charcreo/save/error', methods=['GET'])
-def charcreo_save_error_cancel():
+def charcreo_save_error_cancel() -> str:
     return ""
 
 
-def creation_page():
+def creation_page() -> str:
     """The 2e creation page (/new_character/): a new character, or one for the party whose code is given."""
     form = CharacterForm()
     portrait_src = "default-portrait.webp"
@@ -1015,7 +1027,7 @@ def creation_page():
         use_party_backgrounds(party)
         form = CharacterForm()
         form.party_code.data = party.join_code
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['background'] = None
     custom_fields['traits'] = load_traits()
     custom_fields['bonds'] = load_bonds()

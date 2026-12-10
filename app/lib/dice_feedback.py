@@ -6,15 +6,21 @@ that redirects call queue_dice(); the values then reach the browser after the re
   * redirect or full page: kept in the session and rendered once by base.html (pending_dice).
 """
 
+from __future__ import annotations
+
 import json
 
 from flask import g, session
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 SESSION_KEY = 'dice3d_pending'
 MAX_DICE = 12
 
 
-def queue_dice(values, sides):
+def queue_dice(values: list[int], sides: int | list[int]) -> None:
     """Animate these server values (e.g. [3, 5], [6, 6]) once the response reaches the browser."""
     values, sides = list(values), list(sides) if not isinstance(sides, int) else [sides] * len(values)
     if len(values) != len(sides) or not values:
@@ -25,7 +31,7 @@ def queue_dice(values, sides):
     pending['sides'].extend(sides[:room])
 
 
-def send_queued_dice(response, request):
+def send_queued_dice(response: WerkzeugResponse, request: Any) -> WerkzeugResponse:
     """after_request: hand the queued dice to the browser in the way this response can carry them."""
     pending = g.pop('dice3d', None)
     if not pending:
@@ -45,6 +51,6 @@ def send_queued_dice(response, request):
     return response
 
 
-def pending_dice():
+def pending_dice() -> dict[str, list[int]] | None:
     """For base.html: dice queued before a redirect (or while rendering this page), shown once."""
     return session.pop(SESSION_KEY, None) or g.pop('dice3d', None)

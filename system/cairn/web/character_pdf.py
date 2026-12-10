@@ -1,5 +1,7 @@
 """Fill the Cairn character sheets without clipping character data (#142)."""
 
+from __future__ import annotations
+
 from kettlewright import system
 from functools import lru_cache
 from html import unescape
@@ -8,6 +10,7 @@ import json
 from pathlib import Path
 import re
 from threading import Lock
+from typing import Any, TYPE_CHECKING, TypedDict, cast
 from urllib.parse import unquote
 from xml.sax.saxutils import escape
 
@@ -25,11 +28,40 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 
 from app.lib.portraits import portrait_directory
 
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.party import Party
+    from pypdf import PageObject
+
 
 ASSETS = Path(__file__).resolve().parent / 'pdf_templates'  # Cairn's sheets (cairn-2e-*.pdf, barebones)
 # Coordinates use points measured from the top-left of each original A4 sheet.
-LAYOUTS = {
-    'landscape': dict(
+XY = tuple[float, float]
+XYW = tuple[float, float, float]  # x, top, width
+Box = tuple[float, float, float, float]
+
+
+class Layout(TypedDict):
+    page_size: XY
+    portrait: Box
+    name: XYW
+    background: XYW
+    deprived: XY
+    status: XYW
+    attributes: list[Box]  # current x, current top, maximum x, maximum top
+    armor: XY
+    gold: XY
+    inventory: Box  # x, top, line height, width
+    fatigue: XY
+    petty: list[XYW]
+    traits: list[XYW]
+    bonds: list[XYW]
+    omens: list[XYW]
+    notes: list[XYW]
+
+
+LAYOUTS: dict[str, Layout] = {
+    'landscape': Layout(
         page_size=(841.89, 595.276),
         portrait=(252.5, 185.5, 105, 105),
         name=(48, 164, 157),
@@ -47,7 +79,7 @@ LAYOUTS = {
         omens=[(362, 508 + i * 16.5, 140) for i in range(4)],
         notes=[(523, 410 + i * 16.5, 229) for i in range(10)],
     ),
-    'portrait': dict(
+    'portrait': Layout(
         page_size=(595.321191, 841.921684),
         portrait=(87, 216, 110, 110),
         name=(65, 282, 155),
@@ -71,13 +103,13 @@ _font_lock = Lock()
 
 
 @lru_cache(maxsize=1)
-def _register_fonts():
+def _register_fonts() -> None:
     with _font_lock:
         pdfmetrics.registerFont(TTFont(FONT, str(ASSETS / 'fonts/DejaVuSerif.ttf')))
         pdfmetrics.registerFont(TTFont(BOLD, str(ASSETS / 'fonts/DejaVuSerif-Bold.ttf')))
 
 
-def plain_text(value):
+def plain_text(value: str | None) -> str:
     value = str(value or '').replace('\r\n', '\n').replace('\r', '\n')
     value = re.sub(r'<\s*br\s*/?\s*>|</\s*(?:p|div|li)\s*>', '\n', value, flags=re.I)
     # Markdown's bold and italics (answers name items in bold, #536; notes): the sheet shows the words, not the marks.
@@ -86,7 +118,7 @@ def plain_text(value):
     return unescape(bleach.clean(value, tags=[], strip=True)).strip()
 
 
-def _take_line(value, width, font=FONT, size=9):
+def _take_line(value: str, width: float, font: str = FONT, size: float = 9) -> tuple[str, str]:
     """Wrap at a word boundary, including unbroken names and URLs."""
     value = value.lstrip(' ')
     used, space = 0, 0
@@ -102,7 +134,7 @@ def _take_line(value, width, font=FONT, size=9):
     return value, ''
 
 
-def _portrait(character):
+def _portrait(character: Character) -> ImageReader | None:
     """Read only managed uploads/built-ins; never fetch a user URL on the server."""
     value = unquote(character.image_url or '')
     if character.custom_image:
@@ -111,7 +143,7 @@ def _portrait(character):
         root = portrait_directory().resolve()
         path = root / value.rsplit('/', 1)[-1]
     else:
-        root = (Path(current_app.static_folder) / 'images/portraits').resolve()
+        root = (Path(cast(str, current_app.static_folder)) / 'images/portraits').resolve()
         path = (root / (value or 'default-portrait.webp')).resolve()
     if not path.resolve().is_relative_to(root) or not path.is_file():
         return None
@@ -125,7 +157,7 @@ def _portrait(character):
         return None
 
 
-def _item_title(item):
+def _item_title(item: dict[str, Any]) -> str:
     from app.lib.translations import translate_term
 
     details = []
@@ -147,7 +179,7 @@ def _item_title(item):
     return name + (' (' + ', '.join(details) + ')' if details else '')
 
 
-def _flatten_prefilled_fields(page):
+def _flatten_prefilled_fields(page: PageObject) -> None:
     """Stamp form fields that already hold a value onto the page, as they look.
 
     The Barebones sheet prints its trait labels ("Physique: ") as pre-filled
@@ -175,7 +207,13 @@ def _flatten_prefilled_fields(page):
 
 
 class CharacterSheet:
-    def __init__(self, character, party=None, orientation='landscape', export_attributes=True):
+    def __init__(
+        self,
+        character: Character,
+        party: Party | None = None,
+        orientation: str = 'landscape',
+        export_attributes: bool = True,
+    ) -> None:
         _register_fonts()
         self.orientation = orientation
         self.layout = LAYOUTS[orientation]
@@ -183,21 +221,32 @@ class CharacterSheet:
         self.character = character
         self.party = party
         self.export_attributes = export_attributes
-        self.sections = []
+        self.sections: list[tuple[str, str]] = []
         self.buffer = BytesIO()
         self.canvas = canvas.Canvas(self.buffer, pagesize=self.page_size)
 
-    def text(self, value, x, top, size=9, font=FONT, centered=False):
+    def text(
+        self, value: str | int | None, x: float, top: float, size: float = 9, font: str = FONT, centered: bool = False
+    ) -> None:
         self.canvas.setFont(font, size)
         draw = self.canvas.drawCentredString if centered else self.canvas.drawString
         draw(x, self.page_size[1] - top, str(value if value is not None else ''))
 
-    def section(self, title, value):
+    def section(self, title: str, value: str | None) -> None:
         value = plain_text(value)
         if value:
             self.sections.append((str(title), value))
 
-    def single_line(self, value, x, top, width, size=9, font=FONT, title=None):
+    def single_line(
+        self,
+        value: str,
+        x: float,
+        top: float,
+        width: float,
+        size: float = 9,
+        font: str = FONT,
+        title: str | None = None,
+    ) -> None:
         value = plain_text(value).replace('\n', ' ')
         while size > 9 and pdfmetrics.stringWidth(value, font, size) > width:
             size = max(9, size - 0.5)
@@ -208,7 +257,7 @@ class CharacterSheet:
             value = prefix + '...'
         self.text(value, x, top, size, font)
 
-    def ruled(self, title, value, lines):
+    def ruled(self, title: str, value: str | None, lines: list[tuple[float, float, float]]) -> None:
         value = plain_text(value)
         rest = value
         rendered = []
@@ -222,7 +271,7 @@ class CharacterSheet:
         for line, x, top, width in rendered:
             self.single_line(line, x, top, width)
 
-    def draw(self):
+    def draw(self) -> BytesIO:
         c = self.character
         layout = self.layout
         portrait = _portrait(c)
@@ -298,7 +347,7 @@ class CharacterSheet:
         self.companion_sections()
         return self.finish(ASSETS / f'cairn-2e-{self.orientation}-a4.pdf', f'{c.name} - Cairn {self.orientation} A4')
 
-    def container_sections(self, items):
+    def container_sections(self, items: list[dict[str, Any]]) -> None:
         """Other containers, odd capacities and orphaned items go to the appendix."""
         c = self.character
         for container in json.loads(c.containers or '[]'):
@@ -312,7 +361,7 @@ class CharacterSheet:
             _('Unassigned items'), '\n'.join(_item_title(it) for it in items if it.get('location') not in known_ids)
         )
 
-    def companion_sections(self):
+    def companion_sections(self) -> None:
         c = self.character
         for pet in c.pets:
             stats = ' · '.join(
@@ -333,7 +382,7 @@ class CharacterSheet:
         if self.party:
             self.section(_('Party'), self.party.name + '\n' + (self.party.description or ''))
 
-    def finish(self, template_path, title):
+    def finish(self, template_path: Path, title: str) -> BytesIO:
         """Stamp the drawn page onto the sheet template and append overflow pages."""
         self.canvas.save()
         writer = PdfWriter(clone_from=PdfReader(template_path))
@@ -351,7 +400,7 @@ class CharacterSheet:
         output.seek(0)
         return output
 
-    def appendix(self):
+    def appendix(self) -> BytesIO:
         buffer = BytesIO()
         style = ParagraphStyle('body', fontName=FONT, fontSize=11, leading=16, spaceAfter=12, splitLongWords=True)
         heading = ParagraphStyle(
@@ -365,7 +414,7 @@ class CharacterSheet:
             # Keep short sections (such as party name + description) on one page.
             story.extend([KeepTogether(section)] if len(value) <= 300 else section)
 
-        def header(pdf, document):
+        def header(pdf: Any, document: Any) -> None:
             pdf.saveState()
             pdf.setFont(BOLD, 15)
             title = plain_text(self.character.name) + ' - ' + _('Additional notes')
@@ -385,11 +434,11 @@ class CharacterSheet:
         return buffer
 
 
-def landscape_character_pdf(character, party=None):
+def landscape_character_pdf(character: Character, party: Party | None = None) -> BytesIO:
     return CharacterSheet(character, party).draw()
 
 
-def portrait_character_pdf(character, party=None):
+def portrait_character_pdf(character: Character, party: Party | None = None) -> BytesIO:
     return CharacterSheet(character, party, orientation='portrait').draw()
 
 
@@ -413,7 +462,7 @@ TRAIT_LABEL_BASELINE = 5.749
 
 
 @lru_cache(maxsize=1)
-def _barebones_template():
+def _barebones_template() -> tuple[tuple[float, float], dict[str, tuple[Any, ...]]]:
     """Page size and field name -> (x0, y0, x1, y1) in PDF points, read from the fillable sheet."""
     page = PdfReader(BAREBONES_TEMPLATE).pages[0]
     fields = {}
@@ -426,7 +475,7 @@ def _barebones_template():
     return (float(page.mediabox.width), float(page.mediabox.height)), fields
 
 
-def split_traits(text):
+def split_traits(text: str | None) -> tuple[dict[str, str] | None, str]:
     """Recover the eight trait words and the age from a stored trait sentence.
 
     Characters keep traits as one sentence, but this sheet has a line per trait.
@@ -460,19 +509,19 @@ def split_traits(text):
 class BarebonesSheet(CharacterSheet):
     """Cairn Barebones Edition sheet (A4), filled at its form field positions."""
 
-    def __init__(self, character, party=None, export_attributes=True):
+    def __init__(self, character: Character, party: Party | None = None, export_attributes: bool = True) -> None:
         super().__init__(character, party, export_attributes=export_attributes)
         self.orientation = 'barebones'
         self.page_size, self.fields = _barebones_template()
         self.canvas = canvas.Canvas(self.buffer, pagesize=self.page_size)
 
-    def _baseline_top(self, rect, size):
+    def _baseline_top(self, rect: tuple[float, float, float, float], size: int) -> float:
         """Top-left 'top' coordinate placing text vertically centred in a field."""
         x0, y0, x1, y1 = rect
         baseline = y0 + (y1 - y0 - size * 0.7) / 2
         return self.page_size[1] - baseline
 
-    def field_text(self, name, value, size=11, font=FONT, title=None):
+    def field_text(self, name: str, value: str, size: int = 11, font: str = FONT, title: str | None = None) -> None:
         rect = self.fields[name]
         left = max(rect[0], TRAIT_LABEL_ENDS.get(name, 0)) + 2
         if name in TRAIT_LABEL_ENDS:
@@ -481,21 +530,21 @@ class BarebonesSheet(CharacterSheet):
             top = self._baseline_top(rect, size)
         self.single_line(value, left, top, rect[2] - left - 2, size, font, title)
 
-    def field_number(self, name, value, size=22):
+    def field_number(self, name: str, value: int | str | None, size: int = 22) -> None:
         if value is None or value == '':
             return
         x0, y0, x1, y1 = self.fields[name]
         size = min(size, (y1 - y0) * 0.8)
         self.text(value, (x0 + x1) / 2, self._baseline_top((x0, y0, x1, y1), size), size, BOLD, centered=True)
 
-    def field_lines(self, name, value, title, leading=13):
+    def field_lines(self, name: str, value: str | None, title: str, leading: int = 13) -> None:
         """Wrap text into a multi-line field; the rest goes to the appendix."""
         x0, y0, x1, y1 = self.fields[name]
         count = int((y1 - y0 - 4) // leading)
         top = self.page_size[1] - y1 + leading
         self.ruled(title, value, [(x0 + 3, top + i * leading, x1 - x0 - 6) for i in range(count)])
 
-    def draw(self):
+    def draw(self) -> BytesIO:
         c = self.character
         portrait = _portrait(c)
         if portrait:
@@ -573,7 +622,9 @@ class BarebonesSheet(CharacterSheet):
         return self.finish(BAREBONES_TEMPLATE, f'{c.name} - Cairn Barebones A4')
 
 
-def character_sheet(character, party=None, orientation='landscape', export_attributes=True):
+def character_sheet(
+    character: Character, party: Party | None = None, orientation: str = 'landscape', export_attributes: bool = True
+) -> CharacterSheet | BarebonesSheet:
     """The printable sheet for a character's edition."""
     if getattr(character, 'edition', None) == 'barebones':
         return BarebonesSheet(character, party, export_attributes=export_attributes)
