@@ -44,7 +44,7 @@ For local development, follow the [Dev Container instructions](.devcontainer/REA
 
        docker run -d --name kettlewright --env-file ~/docker/kettlewright/.env -v kettlewright_db:/app/instance -p 8000:8000 --restart always yochaigal/kettlewright
 
-3. Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to access Kettlewright.
+3. Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to access Kettlewright in your browser.
 
 ## After Kettlewright Has Been Installed
 
