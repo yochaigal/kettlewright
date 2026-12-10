@@ -1,6 +1,6 @@
 import json
 from app.models import db, Character
-from app.lib import load_market
+from app.lib.data import load_market
 from app.lib.translations import translate_term
 
 

@@ -2,7 +2,8 @@ import json
 import re
 from html import unescape
 
-from app.lib import Inventory, Market
+from app.lib.inventory import Inventory
+from app.lib.market import Market
 from app.models import Character, db
 
 

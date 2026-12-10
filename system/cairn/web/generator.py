@@ -3,10 +3,10 @@
 from flask import Blueprint, render_template, url_for, request, flash, session, make_response, Response, abort, redirect
 from flask_login import login_required, current_user
 from app.models import db, User, Character, Party
-from app.forms import *
+import json
+from app.lib.inventory import Inventory
+from system.cairn.web.char_utils import generate_character
 from app.main import sanitize_data
-from app.lib import *
-from system.cairn.web.char_utils import *  # Cairn's characters and tables (moved from app.lib).
 from unidecode import unidecode
 from flask_babel import lazy_gettext as _l, _
 

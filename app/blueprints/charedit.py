@@ -18,9 +18,16 @@ from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from app.models import db, User, Character, Party
 from app.lib.system_forms import condition_fields, stat_fields, with_system_stats
-from app.forms import *
+import json
+import uuid
+from app.forms import CharacterEditForm
+from app.lib.data import get_char_data, load_images, load_market, load_omens
+from app.lib.inventory import Inventory
+from app.lib.market import Market
+from app.lib.party_utils import add_character_to_party, remove_character_from_party
+from app.lib.paths import character_portrait_link, is_url_image
+from app.lib.roll import roll_list
 from app.main import sanitize_data
-from app.lib import *
 from app.models.character import BACKGROUND_FIELDS
 from app.lib.quick_stats import save_character_stat
 from app.lib.character_permissions import can_edit_character

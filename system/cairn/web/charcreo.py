@@ -4,10 +4,27 @@ from kettlewright import system
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, make_response, Response
 from flask_login import current_user
 from app.models import db, User, Character, Party
-from app.forms import *
+import bleach
+from app.forms import CharacterForm
+from app.lib.data import load_backgrounds, load_bonds, load_images, load_omens, load_traits, sdv
+from app.lib.inventory import Inventory, starting_containers
+from app.lib.party_utils import add_character_to_party
+from app.lib.paths import is_url_image
+from app.lib.roll import roll_list, roll_multi_dice
+from system.cairn.web.char_utils import (
+    DummyCharacter,
+    TraitValue,
+    find_background_table_option,
+    find_bond_by_description,
+    get_required_bonds_count,
+    random_background,
+    random_name,
+    random_table_option,
+    roll_bond_excluding,
+    traits_text,
+    translate_paragraphs,
+)
 from app.main import create_unique_url_name
-from app.lib import *
-from system.cairn.web.char_utils import *  # Cairn's characters and tables (moved from app.lib).
 from unidecode import unidecode
 from flask_babel import _
 from flask_babel import lazy_gettext as _l

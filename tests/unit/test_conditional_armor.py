@@ -2,7 +2,7 @@ import json
 
 import pytest
 from app.models import Character, Party, db
-from app.lib import Inventory
+from app.lib.inventory import Inventory
 
 
 @pytest.mark.parametrize(

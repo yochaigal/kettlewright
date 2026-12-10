@@ -91,7 +91,7 @@ def test_portrait_category_labels_are_translated(app_with_babel, locale):
 
 
 def test_unchanged_translated_item_text_keeps_english_source(app_with_babel):
-    from app.lib import Inventory
+    from app.lib.inventory import Inventory
 
     description = (
         'Its scream frightens away all who hear it (save WIL or flee). '
@@ -126,7 +126,7 @@ def test_unchanged_translated_item_text_keeps_english_source(app_with_babel):
 
 
 def test_library_item_created_with_translated_name_keeps_english_source(app_with_babel):
-    from app.lib import Inventory
+    from app.lib.inventory import Inventory
     from app.lib.market import Market
     from app.lib.translations import translate_term
 

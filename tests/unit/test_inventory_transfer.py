@@ -3,7 +3,7 @@ import json
 import pytest
 from werkzeug.exceptions import BadRequest
 from app.models import Character, Party, db
-from app.lib import Inventory
+from app.lib.inventory import Inventory
 
 
 @pytest.fixture

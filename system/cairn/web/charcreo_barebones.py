@@ -324,7 +324,7 @@ def save():
     db.session.add(character)
     # Created for a party (Join a party): the character joins it.
     from app.lib.campaign_backgrounds import party_for_code
-    from app.lib import add_character_to_party
+    from app.lib.party_utils import add_character_to_party
 
     party = party_for_code(state['party_code'])
     if party is not None:

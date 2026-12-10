@@ -4,7 +4,7 @@ import uuid
 from app.lib.data import safeint
 from app.models import db, Party, Character, Companion
 from kettlewright import system
-from app.lib import sdv
+from app.lib.data import sdv
 from flask_babel import _
 from app.lib.translations import translate_term
 from flask import abort

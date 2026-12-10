@@ -21,9 +21,7 @@ from .models import User, Character, Party
 from .models.character import EDITIONS, EDITION_SECOND
 from . import db
 from .forms import CharacterForm, CharacterEditForm, CharacterJSONForm, PartyForm, PartyEditForm
-from app.lib import (
-    character_portrait_link,
-    Inventory,
+from app.lib.data import (
     sanitize_data,
     sanitize_json_content,
     load_version,
@@ -32,6 +30,8 @@ from app.lib import (
     load_bonds,
     load_omens,
 )
+from app.lib.inventory import Inventory
+from app.lib.paths import character_portrait_link
 import sys
 import json
 from urllib.parse import quote
