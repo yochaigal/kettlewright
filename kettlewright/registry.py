@@ -22,14 +22,14 @@ class UnknownGameSystem(LookupError):
 
 def configured_key():
     """The key GAME_SYSTEM names; the systems package's DEFAULT when it is not set."""
-    key = os.environ.get('GAME_SYSTEM') or getattr(importlib.import_module(PACKAGE), 'DEFAULT', '')
+    key = os.environ.get('GAME_SYSTEM') or str(getattr(importlib.import_module(PACKAGE), 'DEFAULT', ''))
     return key.strip().lower()
 
 
 def available():
     """The systems an instance can play: the packages in system/."""
     module = importlib.import_module(PACKAGE)
-    return sorted(path.parent.name for path in Path(module.__file__).parent.glob('*/__init__.py'))
+    return sorted(path.parent.name for base in module.__path__ for path in Path(base).glob('*/__init__.py'))
 
 
 def register(game_system):

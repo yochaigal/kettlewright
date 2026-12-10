@@ -35,6 +35,8 @@ jobs:
         run: |
           uv run --frozen ruff check .
           uv run --frozen ruff format --check .
+      - name: mypy
+        run: uv run --frozen mypy
       - name: ESLint
         run: npm run lint
       - name: Prettier

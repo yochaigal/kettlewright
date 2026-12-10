@@ -32,6 +32,7 @@ and a lint job.
 ```bash
 uv run ruff check .          # Python lint (settings in pyproject.toml)
 uv run ruff format .         # Python formatting
+uv run mypy                  # type checking, kettlewright/ for now ([tool.mypy] in pyproject.toml)
 npm ci                       # ESLint and Prettier, pinned in package-lock.json
 npm run lint                 # ESLint (eslint.config.js)
 npm run format               # Prettier, JavaScript only for now (.prettierrc.json)

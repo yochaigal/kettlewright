@@ -513,6 +513,8 @@ class GameSystem:
     def level_up(self, values, choices=None, rng=random):
         """A new level's changes, {stat: value}, and what was rolled: ({...}, {'die', 'rolled', 'gain'})."""
         rules = self.advancement
+        if rules is None:
+            raise ValueError(f'{self.key} has no advancement rules')
         level = (values.get(rules.level) or 0) + 1
         changes = {rules.level: level, rules.xp: 0, rules.xp + '_max': rules.per_level * level}
         die = (
