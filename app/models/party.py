@@ -1,5 +1,6 @@
 from sqlalchemy.sql import func
 from .globals import db
+from .types import Container, Item, JSONText, json_list
 
 
 class Party(db.Model):
@@ -29,6 +30,8 @@ class Party(db.Model):
     owner_username = db.Column(db.String(100))
     items = db.Column(db.String)
     containers = db.Column(db.String)
+    item_list = JSONText[list[Item]]('items', json_list)
+    container_list = JSONText[list[Container]]('containers', json_list)
     events = db.Column(db.String)
     version = db.Column(db.Integer, nullable=False, default=0)
     # The party's day in the game system's calendar (#147): days since its first (Vald: 1 Mourning 7728), and the

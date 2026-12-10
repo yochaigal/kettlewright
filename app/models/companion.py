@@ -1,9 +1,8 @@
 """Small sheets for party hirelings and character (or hireling) pets."""
 
-import json
 from flask import url_for
 from .globals import db
-from .types import LenientInteger
+from .types import Container, Item, JSONText, LenientInteger, json_list
 from kettlewright import system
 from .game_stats import SystemStats
 
@@ -35,6 +34,8 @@ class Companion(SystemStats, db.Model):
     notes = db.Column(db.Text, nullable=False, default='')
     items = db.Column(db.Text, nullable=False, default='[]')
     containers = db.Column(db.Text, nullable=False, default='[{"id": 0, "name": "Main", "slots": 10}]')
+    item_list = JSONText[list[Item]]('items', json_list)
+    container_list = JSONText[list[Container]]('containers', json_list)
     public_notes = db.Column(db.Text, nullable=False, default='', server_default='')
     shared = db.Column(db.Boolean, nullable=False, default=True)
     # Stats of the game system that have no column of their own (#487; see game_stats.py).
@@ -77,7 +78,7 @@ class Companion(SystemStats, db.Model):
         return attack_dice(self.attack)
 
     def armorValue(self):
-        return system().armor_value(json.loads(self.items or '[]'), base=self.armor)
+        return system().armor_value(self.item_list, base=self.armor)
 
     def export(self):
         fields = (
@@ -99,5 +100,5 @@ class Companion(SystemStats, db.Model):
             'custom_image',
         )
         result = {field: getattr(self, field) for field in fields}
-        result.update(items=json.loads(self.items or '[]'), containers=json.loads(self.containers or '[]'))
+        result.update(items=self.item_list, containers=self.container_list)
         return result

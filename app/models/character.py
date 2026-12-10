@@ -1,7 +1,7 @@
 from sqlalchemy.sql import func
 import json
 from .globals import db
-from .types import LenientInteger
+from .types import Container, Item, JSONText, LenientInteger, json_dict, json_list
 from .game_stats import SystemStats
 from kettlewright import system
 
@@ -72,6 +72,10 @@ class Character(SystemStats, db.Model):
     party_id = db.Column(db.Integer)
     edition = db.Column(db.String(16), nullable=False, default=EDITION_SECOND, server_default=EDITION_SECOND)
 
+    # Typed views of the JSON columns (types.py).
+    item_list = JSONText[list[Item]]('items', json_list)
+    container_list = JSONText[list[Container]]('containers', json_list)
+
     def to_dict(self):  # convert to python dictionary
         return {
             'id': self.id,
@@ -108,7 +112,7 @@ class Character(SystemStats, db.Model):
     def mainCapacity(self):
         rules = system()
         stats = {stat.key: self.get_stat(stat.key) for stat in rules.stats} if rules.inventory.capacity_from else None
-        return rules.capacity(_json_list(self.containers), stats)
+        return rules.capacity(self.container_list, stats)
 
     # Returns True if the main inventory is full.
     def overburdened(self):
@@ -122,11 +126,11 @@ class Character(SystemStats, db.Model):
     def armorValue(self):
         rules = system()  # An armor class reads a stat's modifier (DEX, kettlewright).
         stats = {stat.key: self.get_stat(stat.key) for stat in rules.stats} if rules.armor.base_stat else None
-        return rules.armor_value(_json_list(self.items), stats=stats)
+        return rules.armor_value(self.item_list, stats=stats)
 
     # Slots used in the main inventory, coins included (#507).
     def occupiedMainSlots(self):
-        return system().inventory.occupied_main_slots(_json_list(self.items), self.gold)
+        return system().inventory.occupied_main_slots(self.item_list, self.gold)
 
     # Free slots in the main inventory; extra containers have their own capacity.
     def freeMainSlots(self):
@@ -134,7 +138,7 @@ class Character(SystemStats, db.Model):
 
     # The game system's creation choices made ({'class': 'fighter'}) and the sheet's lists (kettlewright, #487).
     def choices(self):
-        return system().choices_made(_json_dict(self.system_choices))
+        return system().choices_made(json_dict(self.system_choices))
 
     def set_choices(self, choices):
         self.system_choices = json.dumps(system().choices_made(choices), sort_keys=True)
@@ -145,7 +149,7 @@ class Character(SystemStats, db.Model):
     def lists(self):
         """{list key: [entry, ...]} for the system's lists; an entry: {'id', 'name', 'note', 'uses', 'uses_max',
         'stat', 'lost'}."""
-        data = _json_dict(self.sheet_lists)
+        data = json_dict(self.sheet_lists)
         return {
             entry.key: [e for e in data.get(entry.key, []) if isinstance(e, dict)] for entry in system().sheet_lists
         }
@@ -172,8 +176,8 @@ class Character(SystemStats, db.Model):
         # A game system's stats without a column (#487) are listed like the others: {'luck': 7, 'luck_max': 9}.
         data.update(self._extra_stats())
         data['game_system'] = system().key  # The system it plays: another instance only imports one of its own.
-        data['items'] = _json_list(self.items)
-        data['containers'] = json.loads(self.containers or '[]')
+        data['items'] = self.item_list
+        data['containers'] = self.container_list
         data['armor'] = self.armorValue()
         data['pets'] = [pet.export() for pet in self.pets]
         data['system_choices'] = self.choices()
@@ -183,21 +187,3 @@ class Character(SystemStats, db.Model):
     # Serialize object to JSON
     def toJSON(self):
         return json.dumps(self.export_data(), indent=4, sort_keys=True)
-
-
-def _json_list(text):
-    """A stored JSON list of objects (items, containers): [] when it isn't one, and without entries that aren't
-    objects (#600)."""
-    try:
-        data = json.loads(text or '[]')
-    except (TypeError, ValueError):
-        return []
-    return [entry for entry in data if isinstance(entry, dict)] if isinstance(data, list) else []
-
-
-def _json_dict(text):
-    try:
-        data = json.loads(text or '{}')
-    except (TypeError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}

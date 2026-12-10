@@ -15,12 +15,12 @@ def supply(party, participants, bonus=0):
         raise ValueError(N_('Select at least one participant.'))
     sides = DICE[min(len(participants) - 1 + bonus, len(DICE) - 1)]
     amount = secrets.randbelow(sides) + 1
-    items = json.loads(party.items or '[]')
-    if not any(c['id'] == 0 for c in json.loads(party.containers or '[]')):
+    items = party.item_list
+    if not any(c['id'] == 0 for c in party.container_list):
         raise ValueError(N_('Party storage needs a Main container.'))
     for _ in range(amount):
         items.append(dict(id=uuid.uuid4().hex, name='Rations', tags=['uses'], uses=3, location=0))
-    party.items = json.dumps(items)
+    party.item_list = items
     return sides, amount
 
 
@@ -48,7 +48,7 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
     """Feed everyone, then rest. Returns who ate from where, and who shed or kept Fatigue."""
     if not participants:
         raise ValueError(N_('Select at least one participant.'))
-    storage = json.loads(party.items or '[]')
+    storage = party.item_list
     inventories = []
     report = dict(
         rested=[c.name for c in participants],
@@ -59,7 +59,7 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
         still_deprived=[],
     )
     for member in [*participants, *mounts]:
-        items = json.loads(member.items or '[]')
+        items = member.item_list
         if consume_ration(items):
             report['from_packs'] += 1
         elif consume_ration(storage):
@@ -82,8 +82,8 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
             if len(rested) != len(items) and member in participants:
                 report['fatigue_removed'].append(member.name)
             items = rested
-        member.items = json.dumps(items)
-    party.items = json.dumps(storage)
+        member.item_list = items
+    party.item_list = storage
     return report
 
 

@@ -1,7 +1,6 @@
 """Player sheet actions. The caller checks ownership and commits the interaction."""
 
 from kettlewright import system
-import json
 
 from werkzeug.exceptions import HTTPException
 
@@ -175,10 +174,10 @@ def player_choices(name, focused, values, character, characters):
             for i in ground_items(party)
         ]
     elif name in ITEM_ACTIONS and focused == 'item':
-        containers = {c['id']: c['name'] for c in json.loads(character.containers or '[]')}
+        containers = {c['id']: c['name'] for c in character.container_list}
         candidates = [
             (f'{i["name"][:40]} — {str(containers.get(i["location"], i["location"]))[:15]} (#{i["id"]})', str(i['id']))
-            for i in json.loads(character.items or '[]')
+            for i in character.item_list
             if 'carrying' not in i
         ]
         if name == 'drop':  # A container goes with its contents (not the main inventory).
@@ -188,7 +187,7 @@ def player_choices(name, focused, values, character, characters):
                 if key != 0
             ]
     elif name in ('add', 'move') and focused == 'container':
-        candidates = [(f'{c["name"]} (#{c["id"]})', str(c['id'])) for c in json.loads(character.containers or '[]')]
+        candidates = [(f'{c["name"]} (#{c["id"]})', str(c['id'])) for c in character.container_list]
     elif name == 'transfer' and focused == 'character':
         candidates = [(f'{c.name} (#{c.id})', str(c.id)) for c in characters if c.id != character.id]
     else:
@@ -204,7 +203,7 @@ def act(name, values, character, characters, safe_name):
     """Return private confirmation text, or None for non-player commands."""
     who = f'**{safe_name(character.name)}**'
     if name == 'drop' and str(values.get('item', '')).startswith(CONTAINER):
-        container = choose_entry(json.loads(character.containers or '[]'), values['item'][len(CONTAINER) :])
+        container = choose_entry(character.container_list, values['item'][len(CONTAINER) :])
         try:
             drop_container(character.id, character.owner, character.party_id, container['id'], values.get('place'))
         except HTTPException as error:
@@ -277,7 +276,7 @@ def act(name, values, character, characters, safe_name):
         return None
     inventory = Inventory(character)
     if name == 'inventory':
-        items = json.loads(character.items or '[]')
+        items = character.item_list
         pages = max(1, (len(items) + 4) // 5)
         page = number(values.get('page', 1), 1, pages)
         containers = {c['id']: c['name'] for c in inventory.containers}
@@ -321,7 +320,7 @@ def act(name, values, character, characters, safe_name):
             if item is None:
                 raise ValueError('Not enough free slots in that container. Nothing was added.')
         return f'{who}: added {amount} × {safe_name(item_name)} to {safe_name(container["name"])}.'
-    item = choose_entry(json.loads(character.items or '[]'), values.get('item'))
+    item = choose_entry(character.item_list, values.get('item'))
     if 'carrying' in item:
         raise ValueError('Manage carrying markers through their container in KW.')
     if name == 'use':
@@ -338,13 +337,13 @@ def act(name, values, character, characters, safe_name):
         if remaining == 0 and remove_empty:
             inventory.delete_item(item['location'], item['id'], commit=False)
             return f'{who}: used {safe_name(item["name"])} and removed the exhausted item.'
-        items = json.loads(character.items)
+        items = character.item_list
         for entry in items:
             if str(entry['id']) == str(item['id']):
                 if resource == 'uses':
                     entry['max_uses'] = max(entry.get('max_uses', entry['uses']), entry['uses'])
                 entry[resource] = remaining
-        character.items = json.dumps(items)
+        character.item_list = items
         return f'{who}: {safe_name(item["name"])} — {remaining} {resource} remaining.'
     if name == 'remove':
         inventory.delete_item(item['location'], item['id'], commit=False)
@@ -374,10 +373,10 @@ def act(name, values, character, characters, safe_name):
         raise ValueError('Destination container has insufficient free slots.')
     inventory.pin_slots(item['location'])
     inventory.pin_slots(target['id'])
-    items = json.loads(character.items)
+    items = character.item_list
     for entry in items:
         if str(entry['id']) == str(item['id']):
             entry['location'] = target['id']
             entry.pop('slot', None)
-    character.items = json.dumps(items)
+    character.item_list = items
     return f'{who}: moved {safe_name(item["name"])} to {safe_name(target["name"])}.'
