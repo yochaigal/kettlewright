@@ -1,0 +1,70 @@
+// Motion: one set of timings and entrances for the whole app (modals, dialogs, alerts, menus, toasts, cards).
+// Imported once, by modals.scss, so the main stylesheet and the map page's (board-modals.scss) both carry it.
+// campaigns.css and shared_map.css are plain CSS: they use the custom properties below.
+//
+//   --motion-fast    hover and focus feedback (cards, buttons)
+//   --motion-base    things that appear: a modal, a dialog, a menu, a toast
+//   --motion-ease    decelerating: quick start, soft landing
+//
+// Readers who ask for less motion (prefers-reduced-motion) get the same fades, without movement or scaling.
+
+:root {
+  --motion-fast: .15s;
+  --motion-base: .2s;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+// The keyframes move with `scale` and `translate`, not `transform`: they add to the transform that centres a
+// modal card or a dialog (translate(-50%, -50%)) instead of replacing it.
+@keyframes kw-fade-in { from { opacity: 0; } }
+@keyframes kw-fade-out { to { opacity: 0; } }
+@keyframes kw-pop-in { from { opacity: 0; scale: .96; translate: 0 6px; } }
+@keyframes kw-pop-out { to { opacity: 0; scale: .97; } }
+@keyframes kw-slide-in-right { from { translate: 100% 0; } }
+
+@mixin kw-enter($name: kw-pop-in) { animation: $name var(--motion-base) var(--motion-ease); }
+
+// Every modal: the Bulma-style .modal (and the cards HTMX inserts without one), native <dialog>s, and their
+// backdrops. A .modal is display: none until .is-active, so its card replays the entrance each time it opens.
+.modal-background,
+dialog[open]::backdrop { @include kw-enter(kw-fade-in); }
+.modal-card,
+dialog[open] { @include kw-enter; }
+
+// A modal HTMX renders again while it is open (the shared marketplace after each search or purchase) keeps still:
+// src/js/motion.js marks it.
+.kw-no-enter,
+.kw-no-enter :is(.modal-card, .modal-background) { animation: none; }
+
+// SweetAlert (utils.styledAlert / styledConfirm, the language picker) enters and leaves like the rest. Its own
+// classes come after ours, hence the doubled classes.
+.swal2-popup.modal-alert.swal2-show { @include kw-enter; }
+.swal2-popup.modal-alert.swal2-hide { animation: kw-pop-out .12s ease-in forwards; }
+
+// Toasts fade away when they close (Alpine's x-transition:leave on campaigns/flashes.html and the party page).
+.toast-leave { transition: opacity var(--motion-base) ease-in, translate var(--motion-base) ease-in; }
+.toast-leave-end { opacity: 0; translate: 0 .5em; }
+
+// The phone menus: the backdrop fades in, the navigation slides in from the right (the wiki's sidebar already slides).
+.navbar-backdrop,
+.wiki-backdrop { @include kw-enter(kw-fade-in); }
+@media screen and (max-width: 760px) {
+  .navbar-menu.is-active { @include kw-enter(kw-slide-in-right); }
+}
+
+// Moving between pages: a short cross-fade where the browser can (cross-document view transitions).
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: var(--motion-base); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-base: .12s; }
+  .modal-card,
+  dialog[open],
+  .swal2-popup.modal-alert.swal2-show { animation-name: kw-fade-in; }
+  .swal2-popup.modal-alert.swal2-hide { animation-name: kw-fade-out; }
+  .navbar-menu.is-active { animation: none; }
+  .toast-leave-end { translate: none; }
+}

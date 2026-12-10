@@ -36,8 +36,11 @@
     padding: 0; list-style: none;
     a { position: relative; display: flex; flex-direction: column; gap: .4rem; height: 100%; box-sizing: border-box;
       padding: 1.6rem 1.4rem 1.4rem; border: 1px solid $kw-hairline; border-radius: 8px; color: inherit;
-      text-decoration: none; transition: border-color .15s, transform .15s;
-      &:hover, &:focus-visible { border-color: var(--fg); transform: translateY(-2px); }
+      text-decoration: none; box-shadow: var(--card-shadow);
+      transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+        transform var(--motion-fast) var(--motion-ease);
+      &:hover, &:focus-visible { border-color: var(--card-border-hover); box-shadow: var(--card-shadow-hover);
+        transform: var(--card-lift); }
       &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } }
     .adventures-step-number { position: absolute; top: 1.2rem; right: 1.2rem; }
     i { font-size: 2.2rem; opacity: .8; }
@@ -105,8 +108,12 @@
   .adventures-listed-card { display: flex; flex-direction: column; gap: .3rem; color: inherit; text-decoration: none;
     strong { line-height: 1.3; }
     &:hover strong { text-decoration: underline; }
+    &:is(:hover, :focus-visible) .marketplace-cover { border-color: var(--card-border-hover);
+      box-shadow: var(--card-shadow-hover); transform: var(--card-lift); }
     .marketplace-cover { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px;
-      border: 1px solid $kw-hairline; background: $kw-tint;
+      border: 1px solid $kw-hairline; background: $kw-tint; box-shadow: var(--card-shadow);
+      transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+        transform var(--motion-fast) var(--motion-ease);
       img { width: 100%; height: 100%; object-fit: cover; } } }
 
   // The team's list of submissions.
