@@ -1,5 +1,7 @@
-from flask_assets import Bundle, Environment
+import os
 import sys
+
+from flask_assets import Bundle, Environment
 
 
 def compile_static_assets(app):
@@ -14,6 +16,10 @@ def compile_static_assets(app):
     if app.config['DEBUG']:
         assets.cache = False
         assets.manifest = False  # Disable manifest in debug mode
+    else:
+        # webassets makes its cache folder without exist_ok; apps built side by side (test workers, a fresh
+        # checkout) can race to make it. Making it here first is safe for all of them.
+        os.makedirs(os.path.join(app.static_folder, '.webassets-cache'), exist_ok=True)
 
     scss = Bundle(
         'src/scss/magic.css/normalize.css',
