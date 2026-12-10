@@ -9,8 +9,8 @@
   "scripts": {
     "test": "node --test 'tests/js/**/*.test.mjs'",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "prettier --write \"**/*.{js,mjs}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs}\""
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

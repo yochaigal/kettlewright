@@ -24,7 +24,23 @@ node --test 'tests/js/**/*.test.mjs'
 Tests can be started from the repository root or from `tests/`; `conftest.py`
 switches to the repository root because the app uses paths relative to it.
 
-GitHub Actions runs both suites on every pull request (`.github/workflows/tests.yml`).
+GitHub Actions runs both suites on every pull request (`.github/workflows/tests.yml`),
+and a lint job.
+
+## Linting and formatting
+
+```bash
+uv run ruff check .          # Python lint (settings in pyproject.toml)
+uv run ruff format .         # Python formatting
+npm ci                       # ESLint and Prettier, pinned in package-lock.json
+npm run lint                 # ESLint (eslint.config.js)
+npm run format               # Prettier, JavaScript only for now (.prettierrc.json)
+
+uv run pre-commit install    # run them on every commit (.pre-commit-config.yaml)
+```
+
+Formatting-only commits are listed in `.git-blame-ignore-revs`; `git config blame.ignoreRevsFile
+.git-blame-ignore-revs` makes `git blame` skip them (GitHub does this already).
 
 ## Writing tests
 

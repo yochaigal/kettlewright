@@ -1,0 +1,25 @@
+# pre-commit: `uv run pre-commit install` once, then the hooks run on every commit.
+# The hooks call the project's own tools (uv.lock, package-lock.json), so they match CI.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+      - id: eslint
+        name: eslint
+        entry: npx --no-install eslint --no-warn-ignored
+        language: system
+        files: \.m?js$
+      - id: prettier
+        name: prettier
+        entry: npx --no-install prettier --write --ignore-unknown
+        language: system
+        files: \.m?js$
