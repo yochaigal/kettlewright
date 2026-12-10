@@ -1,4 +1,5 @@
 """Regression tests for issue #212: character routes must check who is editing."""
+
 import json
 
 import pytest
@@ -9,12 +10,24 @@ from tests.helpers import login
 @pytest.fixture
 def setup(app_with_babel):
     with app_with_babel.app_context():
-        db.session.add_all([User(id=1, username='owner'), User(id=2, username='outsider'),
-                            User(id=3, username='warden')])
+        db.session.add_all(
+            [User(id=1, username='owner'), User(id=2, username='outsider'), User(id=3, username='warden')]
+        )
         db.session.add(Party(id=1, owner=3, name='Party', party_url='party', members='[1]', join_code='JOIN'))
-        db.session.add(Character(id=1, owner=1, name='Hero', url_name='hero', background='Test',
-                                 gold=10, party_id=1, party_code='JOIN', items='[]',
-                                 containers='[{"id":0,"name":"Main","slots":10}]'))
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                name='Hero',
+                url_name='hero',
+                background='Test',
+                gold=10,
+                party_id=1,
+                party_code='JOIN',
+                items='[]',
+                containers='[{"id":0,"name":"Main","slots":10}]',
+            )
+        )
         db.session.commit()
     return app_with_babel, app_with_babel.test_client()
 
@@ -99,4 +112,3 @@ def test_retired_editor_opens_the_sheet(setup):
     response = client.get('/charedit/owner/hero')
     assert response.status_code == 302 and response.location.endswith('/users/owner/characters/hero/')
     assert client.get('/charedit/owner/nobody').status_code == 404
-

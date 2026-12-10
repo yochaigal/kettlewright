@@ -13,12 +13,14 @@ export function encode(canvas) {
 
 export function shrinkSize(width, height, max = MAX_SIDE) {
   const scale = Math.min(1, max / Math.max(width, height));
-  return {width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale))};
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
 export default function articleImage() {
   return {
-    value: '', preview: '', error: '',
+    value: '',
+    preview: '',
+    error: '',
     init() {
       this.value = this.$el.dataset.value || '';
       this.preview = this.$el.dataset.preview || '';
@@ -28,21 +30,29 @@ export default function articleImage() {
       event.target.value = '';
       this.error = '';
       if (!file) return;
-      if (file.size > MAX_FILE) {this.error = this.$el.dataset.tooBig; return;}
+      if (file.size > MAX_FILE) {
+        this.error = this.$el.dataset.tooBig;
+        return;
+      }
       try {
         const bitmap = await createImageBitmap(file);
         const size = shrinkSize(bitmap.width, bitmap.height);
         const canvas = document.createElement('canvas');
-        canvas.width = size.width; canvas.height = size.height;
+        canvas.width = size.width;
+        canvas.height = size.height;
         canvas.getContext('2d').drawImage(bitmap, 0, 0, size.width, size.height);
         bitmap.close?.();
         const picture = encode(canvas);
         if (!picture.startsWith('data:image/')) throw new Error('Not drawn');
         this.value = this.preview = picture;
       } catch (_) {
-        this.error = this.$el.dataset.unreadable;  // Not a picture the browser can open, or too big to draw.
+        this.error = this.$el.dataset.unreadable; // Not a picture the browser can open, or too big to draw.
       }
     },
-    clear() {this.value = ''; this.preview = ''; this.error = '';},
+    clear() {
+      this.value = '';
+      this.preview = '';
+      this.error = '';
+    },
   };
 }

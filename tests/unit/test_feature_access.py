@@ -4,15 +4,20 @@ import pytest
 from flask import Flask
 from flask_login import LoginManager, login_user
 
-from app.lib.feature_access import (init_feature_access, user_features_enabled,
-                                    party_features_enabled, require_party_features)
+from app.lib.feature_access import (
+    init_feature_access,
+    user_features_enabled,
+    party_features_enabled,
+    require_party_features,
+)
 from app.models import db, User, PartyMap, PartyPresentation
 from test_campaigns import setup, login, create_entry, reveal, description_image
 from test_shared_map import shared, URL, DRAWING
 
 
-@pytest.mark.parametrize('raw, expected', [(None, set()), ('', set()), (' , \n ', set()),
-    ('1, 2\n3\t2', {1, 2, 3}), ('001,12', {1, 12})])
+@pytest.mark.parametrize(
+    'raw, expected', [(None, set()), ('', set()), (' , \n ', set()), ('1, 2\n3\t2', {1, 2, 3}), ('001,12', {1, 12})]
+)
 def test_environment_lists(monkeypatch, raw, expected):
     monkeypatch.setenv('LOCAL_FEATURE_ACCESS', 'False')
     for key in ('FEATURE_TEST_USER_IDS', 'FEATURE_TEST_PARTY_IDS'):
@@ -51,22 +56,44 @@ def test_audiences_remain_available_for_future_experiments(monkeypatch):
         assert party_features_enabled(2)
         require_party_features(2)
         from werkzeug.exceptions import NotFound
+
         with pytest.raises(NotFound):
             require_party_features(1)
         login_user(User(id=2))
         assert not user_features_enabled()
 
 
-@pytest.mark.parametrize('url', ['/campaigns/', '/campaigns/1/wiki/', '/materials/',
-    '/materials/new', '/materials/import-archive', '/maps/new', '/maps/tables', '/articles/tables'])
+@pytest.mark.parametrize(
+    'url',
+    [
+        '/campaigns/',
+        '/campaigns/1/wiki/',
+        '/materials/',
+        '/materials/new',
+        '/materials/import-archive',
+        '/maps/new',
+        '/maps/tables',
+        '/articles/tables',
+    ],
+)
 def test_authoring_pages_are_available_without_tester_ids(setup, url):
     _, client = setup
     assert client.get(url, follow_redirects=True).status_code == 200
 
 
-@pytest.mark.parametrize('url', ['/campaigns/', '/materials/new', '/materials/import-archive',
-    '/maps/new', '/party/1/materials/', '/party/1/materials/data',
-    '/party/1/shared-map', '/party/1/shared-map/scene'])
+@pytest.mark.parametrize(
+    'url',
+    [
+        '/campaigns/',
+        '/materials/new',
+        '/materials/import-archive',
+        '/maps/new',
+        '/party/1/materials/',
+        '/party/1/materials/data',
+        '/party/1/shared-map',
+        '/party/1/shared-map/scene',
+    ],
+)
 def test_released_features_still_require_login(setup, url):
     app, _ = setup
     client = app.test_client()
@@ -117,6 +144,7 @@ def test_images_follow_ownership_membership_and_publication(setup):
     app, client = setup
     entry_id = create_entry(client, body=description_image(client))
     from app.models import ContentEntry
+
     with app.app_context():
         stored = db.session.get(ContentEntry, entry_id).body
     url = re.search(r'src="([^"]+)"', stored)[1]
@@ -139,6 +167,7 @@ def test_images_follow_ownership_membership_and_publication(setup):
 def test_navigation_and_tools_are_released(setup):
     app, client = setup
     from app.models import Character
+
     with app.app_context():
         character = db.session.get(Character, 1)
         character.owner_username, character.url_name = 'user2', 'player-a'
@@ -165,6 +194,7 @@ def test_tools_show_any_map_result_as_a_map_without_saving(setup):
     """#473: a realm, dungeon or forest from Tools can be seen as a complete map before saving, by anyone;
     a signed-in Warden saves that map to a module from there."""
     import json
+
     app, client = setup
     guest = app.test_client()
     tools = guest.get('/tools/').text
@@ -204,6 +234,7 @@ def test_shared_map_still_requires_current_membership(shared):
 
 def test_content_notifications_reach_all_parties_but_only_current_members(shared):
     from app.lib.campaigns import notify_parties
+
     app, _, sockets = shared
     with app.app_context():
         notify_parties([1, 2])

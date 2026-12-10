@@ -21,7 +21,7 @@ The server uses `--no-debugger` to disable Flask's browser debugger while keepin
 
 If a build fails with `ReadTimeoutError` while downloading from `files.pythonhosted.org`, retry the build command above. Dependency installation uses a 120-second socket timeout and up to 10 connection attempts to tolerate slow connections; a persistent network outage still requires restoring access.
 
-If `requirements.txt` changes (for example, to add Pillow for portrait uploads), run `docker compose -f .devcontainer/docker-compose.yml up -d --build app`. A restart applies migrations but does not install new dependencies. Packages installed manually with `pip` inside a running container are lost when that container is recreated from the old image. Uploaded portraits persist in `instance/portraits` on the host, alongside the SQLite database. Material-description images persist in the neighboring `instance/material-images` folder.
+If `pyproject.toml` or `uv.lock` changes (for example, to add Pillow for portrait uploads), run `docker compose -f .devcontainer/docker-compose.yml up -d --build app`. A restart applies migrations but does not install new dependencies. Packages installed by hand inside a running container are lost when that container is recreated from the old image. Uploaded portraits persist in `instance/portraits` on the host, alongside the SQLite database. Material-description images persist in the neighboring `instance/material-images` folder.
 
 ```bash
 # Stop containers (the SQLite database stays in instance/)
@@ -117,7 +117,7 @@ Roll on the **Development Environment Setup** table (d6):
 ## What's Included
 
 - Python 3.11
-- All dependencies from `requirements.txt`
+- All dependencies from `uv.lock`, including the dev group (pytest, ruff, mypy, pre-commit)
 - SQLite database (in `instance/` directory)
 - Git and GitHub CLI
 - VS Code extensions for Python, Docker, and web development
@@ -127,8 +127,6 @@ Roll on the **Development Environment Setup** table (d6):
 ## Local feature access
 
 Campaigns, Articles, generators and Whiteboard are released and do not require tester IDs or a local override. Ownership and party membership checks remain active. The dev-container Compose service still sets `LOCAL_FEATURE_ACCESS=True` to bypass `FEATURE_TEST_USER_IDS` and `FEATURE_TEST_PARTY_IDS` for future experimental features. A host-run local Flask process can opt into the same behavior through its local `.env`. Leave this flag unset or false in production. Tests for experimental audiences and released access should run with `-e LOCAL_FEATURE_ACCESS=False`.
-
-Markdown needs `mistune==3.2.0` from `requirements.txt`. To update a currently running dev container without a full rebuild, run `docker compose -f .devcontainer/docker-compose.yml exec -T app pip install 'mistune==3.2.0'`. Future image builds install it normally.
 
 ## Running the Application
 

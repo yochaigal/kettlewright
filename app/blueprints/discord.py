@@ -1,4 +1,5 @@
 """HTTP interactions and OAuth account linking for the optional Discord app."""
+
 import hmac
 import json
 import secrets
@@ -29,16 +30,23 @@ def snowflake(value):
 
 
 def enabled():
-    return all(current_app.config.get('DISCORD_' + key) for key in
-               ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BASE_URL'))
+    return all(
+        current_app.config.get('DISCORD_' + key)
+        for key in ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BASE_URL')
+    )
 
 
 def bot_invite_url():
     app_id = current_app.config.get('DISCORD_APPLICATION_ID')
     if not app_id:
         return ''
-    return 'https://discord.com/oauth2/authorize?' + urlencode(dict(
-        client_id=app_id, scope='bot applications.commands', permissions=current_app.config.get('DISCORD_BOT_PERMISSIONS', 0)))
+    return 'https://discord.com/oauth2/authorize?' + urlencode(
+        dict(
+            client_id=app_id,
+            scope='bot applications.commands',
+            permissions=current_app.config.get('DISCORD_BOT_PERMISSIONS', 0),
+        )
+    )
 
 
 @discord.route('/account/discord', methods=['GET', 'POST'])
@@ -66,10 +74,23 @@ def settings():
             abort(400)
         state = secrets.token_urlsafe(32)
         session['discord_oauth'] = dict(state=state, user_id=current_user.id, expires=int(time.time()) + 600)
-        return redirect('https://discord.com/oauth2/authorize?' + urlencode(dict(
-            client_id=current_app.config['DISCORD_APPLICATION_ID'], response_type='code', scope='identify',
-            state=state, redirect_uri=site_url(url_for('discord.oauth_callback')))))
-    response = current_app.make_response(render_template('auth/discord.html', form=form, account=account, enabled=enabled(), bot_invite_url=bot_invite_url()))
+        return redirect(
+            'https://discord.com/oauth2/authorize?'
+            + urlencode(
+                dict(
+                    client_id=current_app.config['DISCORD_APPLICATION_ID'],
+                    response_type='code',
+                    scope='identify',
+                    state=state,
+                    redirect_uri=site_url(url_for('discord.oauth_callback')),
+                )
+            )
+        )
+    response = current_app.make_response(
+        render_template(
+            'auth/discord.html', form=form, account=account, enabled=enabled(), bot_invite_url=bot_invite_url()
+        )
+    )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -78,17 +99,28 @@ def settings():
 @login_required
 def oauth_callback():
     state = session.pop('discord_oauth', None)
-    if (not state or state['user_id'] != current_user.id or state['expires'] < time.time()
-            or not hmac.compare_digest(state['state'], request.args.get('state', ''))):
+    if (
+        not state
+        or state['user_id'] != current_user.id
+        or state['expires'] < time.time()
+        or not hmac.compare_digest(state['state'], request.args.get('state', ''))
+    ):
         abort(400)
     if request.args.get('error') or not request.args.get('code') or not enabled():
         flash(_('Discord connection was cancelled. Please try again.'), 'error')
         return redirect(url_for('discord.settings'))
     try:
-        response = requests.post(API + '/oauth2/token', data=dict(
-            client_id=current_app.config['DISCORD_APPLICATION_ID'],
-            client_secret=current_app.config['DISCORD_CLIENT_SECRET'], grant_type='authorization_code',
-            code=request.args['code'], redirect_uri=site_url(url_for('discord.oauth_callback'))), timeout=5)
+        response = requests.post(
+            API + '/oauth2/token',
+            data=dict(
+                client_id=current_app.config['DISCORD_APPLICATION_ID'],
+                client_secret=current_app.config['DISCORD_CLIENT_SECRET'],
+                grant_type='authorization_code',
+                code=request.args['code'],
+                redirect_uri=site_url(url_for('discord.oauth_callback')),
+            ),
+            timeout=5,
+        )
         response.raise_for_status()
         token = response.json()['access_token']
         response = requests.get(API + '/users/@me', headers={'Authorization': 'Bearer ' + token}, timeout=5)
@@ -96,12 +128,19 @@ def oauth_callback():
         identity = response.json()
         if not snowflake(identity.get('id')):
             raise ValueError('Invalid identity')
-        if (db.session.get(DiscordAccount, current_user.id)
-                or DiscordAccount.query.filter_by(discord_id=identity['id']).first()):
+        if (
+            db.session.get(DiscordAccount, current_user.id)
+            or DiscordAccount.query.filter_by(discord_id=identity['id']).first()
+        ):
             flash(_('An account is already connected. Disconnect it before linking again.'), 'error')
         else:
-            db.session.add(DiscordAccount(user_id=current_user.id, discord_id=identity['id'],
-                display_name=str(identity.get('global_name') or identity.get('username') or identity['id'])[:100]))
+            db.session.add(
+                DiscordAccount(
+                    user_id=current_user.id,
+                    discord_id=identity['id'],
+                    display_name=str(identity.get('global_name') or identity.get('username') or identity['id'])[:100],
+                )
+            )
             db.session.commit()
             flash(_('Discord connected. Use /kw select in your party’s channel.'), 'success')
     except (requests.RequestException, ValueError, KeyError, TypeError, IntegrityError):
@@ -123,6 +162,7 @@ def interactions():
         abort(413)
     from nacl.exceptions import BadSignatureError
     from nacl.signing import VerifyKey
+
     timestamp = request.headers.get('X-Signature-Timestamp', '')
     try:
         if abs(time.time() - int(timestamp)) > 300:
@@ -130,8 +170,9 @@ def interactions():
         raw = request.get_data()
         if len(raw) > 65536:
             abort(413)
-        VerifyKey(bytes.fromhex(public_key)).verify(timestamp.encode() + raw,
-            bytes.fromhex(request.headers.get('X-Signature-Ed25519', '')))
+        VerifyKey(bytes.fromhex(public_key)).verify(
+            timestamp.encode() + raw, bytes.fromhex(request.headers.get('X-Signature-Ed25519', ''))
+        )
     except (ValueError, BadSignatureError):
         abort(401)
     payload = request.get_json(silent=True)
@@ -145,17 +186,25 @@ def interactions():
     if not isinstance(member, dict) or not isinstance(member.get('user'), dict):
         return jsonify(reply('Use Kettlewright commands in a server channel.'))
     discord_id = member['user'].get('id')
-    if not all(snowflake(v) for v in (discord_id, payload.get('guild_id'), payload.get('channel_id'), payload.get('id'))):
+    if not all(
+        snowflake(v) for v in (discord_id, payload.get('guild_id'), payload.get('channel_id'), payload.get('id'))
+    ):
         abort(400)
     limiter = current_app.extensions['discord_limiter']
     try:
         allowed = limiter.allow(discord_id, 'interaction', 40, 10)
     except Exception:
-        return jsonify({'type': 8, 'data': {'choices': []}} if payload['type'] == 4
-                       else reply('Commands are temporarily unavailable. Please try again.'))
+        return jsonify(
+            {'type': 8, 'data': {'choices': []}}
+            if payload['type'] == 4
+            else reply('Commands are temporarily unavailable. Please try again.')
+        )
     if not allowed:
-        return jsonify({'type': 8, 'data': {'choices': []}} if payload['type'] == 4
-                       else reply('Too many commands. Please wait a moment.'))
+        return jsonify(
+            {'type': 8, 'data': {'choices': []}}
+            if payload['type'] == 4
+            else reply('Too many commands. Please wait a moment.')
+        )
     account = DiscordAccount.query.filter_by(discord_id=discord_id).first()
     # /warden (#607) is the Warden's command; /kw, /pc and their buttons everyone's.
     warden = payload['type'] != 3 and isinstance(payload.get('data'), dict) and payload['data'].get('name') == 'warden'
@@ -220,11 +269,12 @@ def register(guild, dry_run):
             response = requests.post(API + path, json=definition, headers={'Authorization': 'Bot ' + token}, timeout=10)
             response.raise_for_status()
         except requests.RequestException:
-            raise click.ClickException('Discord command registration failed. Check credentials, access and network.') from None
+            raise click.ClickException(
+                'Discord command registration failed. Check credentials, access and network.'
+            ) from None
         click.echo(f'Registered /{definition["name"]}' + (f' in server {guild}.' if guild else ' globally.'))
 
 
 @discord.record_once
 def init_limiter(state):
-    from app import redis_url
-    state.app.extensions['discord_limiter'] = SocketRateLimiter(redis_url)
+    state.app.extensions['discord_limiter'] = SocketRateLimiter(state.app.config.get('REDIS_URL'))

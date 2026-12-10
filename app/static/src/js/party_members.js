@@ -1,4 +1,4 @@
-import { initializeStatEditor, updateStatElement } from "./quick_stats.js";
+import { initializeStatEditor, updateStatElement } from './quick_stats.js';
 
 // Keep one authoritative snapshot, and preserve inputs while a player is editing.
 const states = new WeakMap();
@@ -47,11 +47,13 @@ export async function refreshPartyMembers(partyId = null) {
         throw new Error('Party refresh failed');
       }
       const template = document.createElement('template');
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       template.innerHTML = await response.text();
       if (!panel.isConnected) return;
       const content = panel.querySelector('#party-members-content');
-      const current = new Map([...content.querySelectorAll('[data-character-id]')]
-        .map(member => [member.dataset.characterId, member]));
+      const current = new Map(
+        [...content.querySelectorAll('[data-character-id]')].map((member) => [member.dataset.characterId, member]),
+      );
       // Reuse focused/unsaved rows; do not blur inputs on every socket event.
       const next = [...template.content.children];
       for (const incoming of next) {
@@ -65,8 +67,8 @@ export async function refreshPartyMembers(partyId = null) {
       }
       for (const removed of current.values()) removed.remove();
       // Remove an obsolete empty-state message when the first member joins.
-      if (next.some(node => node.dataset.characterId)) {
-        content.querySelectorAll(':scope > p').forEach(node => node.remove());
+      if (next.some((node) => node.dataset.characterId)) {
+        content.querySelectorAll(':scope > p').forEach((node) => node.remove());
       } else {
         content.replaceChildren(...next);
       }
@@ -82,7 +84,7 @@ export async function refreshPartyMembers(partyId = null) {
 // "Connected only" (#424): the Warden hides characters whose players do not have
 // Kettlewright open. The members list marks each card data-online; the party
 // actions' pickers follow it, so a hidden character is never ticked by default.
-const connectedKey = panel => `party-connected-only-${panel.dataset.partyId}`;
+const connectedKey = (panel) => `party-connected-only-${panel.dataset.partyId}`;
 
 function connectedOnly(panel) {
   return panel.querySelector('[data-connected-only]')?.getAttribute('aria-pressed') === 'true';
@@ -92,16 +94,18 @@ export function applyConnectedFilter(panel = document.getElementById('party-memb
   if (!panel) return;
   const enabled = connectedOnly(panel);
   panel.classList.toggle('party-connected-only', enabled);
-  const offline = new Set([...panel.querySelectorAll('[data-character-id][data-online="0"]')]
-    .map(member => member.dataset.characterId));
+  const offline = new Set(
+    [...panel.querySelectorAll('[data-character-id][data-online="0"]')].map((member) => member.dataset.characterId),
+  );
   const summary = panel.querySelector('.party-presence-summary');
   if (summary) {
     const total = panel.querySelectorAll('[data-character-id][data-online]').length;
     summary.hidden = !enabled;
     summary.textContent = summary.dataset.template
-      .replace('%(connected)s', String(total - offline.size)).replace('%(hidden)s', String(offline.size));
+      .replace('%(connected)s', String(total - offline.size))
+      .replace('%(hidden)s', String(offline.size));
   }
-  document.querySelectorAll('.wilderness-choice input[name="participants"]').forEach(input => {
+  document.querySelectorAll('.wilderness-choice input[name="participants"]').forEach((input) => {
     const hide = enabled && offline.has(input.value);
     const label = input.closest('.wilderness-choice');
     if (hide && !label.hidden) {
@@ -122,33 +126,49 @@ export function initializePartyMembers() {
   const storageKey = `party-layout-${panel.dataset.partyId}`;
   function setLayout(layout) {
     panel.classList.toggle('party-compact', layout === 'compact');
-    panel.querySelectorAll('[data-party-layout]').forEach(button => {
+    panel.querySelectorAll('[data-party-layout]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.partyLayout === layout));
     });
   }
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved === 'cards' || saved === 'compact') setLayout(saved);
-  } catch (_) { /* Storage is optional. */ }
-  panel.querySelectorAll('[data-party-layout]').forEach(button => {
+  } catch (_) {
+    /* Storage is optional. */
+  }
+  panel.querySelectorAll('[data-party-layout]').forEach((button) => {
     button.addEventListener('click', () => {
       setLayout(button.dataset.partyLayout);
-      try { localStorage.setItem(storageKey, button.dataset.partyLayout); } catch (_) { /* Optional. */ }
+      try {
+        localStorage.setItem(storageKey, button.dataset.partyLayout);
+      } catch (_) {
+        /* Optional. */
+      }
     });
   });
 
   const toggle = panel.querySelector('[data-connected-only]');
   if (toggle) {
-    try { toggle.setAttribute('aria-pressed', String(localStorage.getItem(connectedKey(panel)) === 'on')); } catch (_) { /* Optional. */ }
+    try {
+      toggle.setAttribute('aria-pressed', String(localStorage.getItem(connectedKey(panel)) === 'on'));
+    } catch (_) {
+      /* Optional. */
+    }
     toggle.addEventListener('click', () => {
       const enabled = !connectedOnly(panel);
       toggle.setAttribute('aria-pressed', String(enabled));
-      try { localStorage.setItem(connectedKey(panel), enabled ? 'on' : 'off'); } catch (_) { /* Optional. */ }
+      try {
+        localStorage.setItem(connectedKey(panel), enabled ? 'on' : 'off');
+      } catch (_) {
+        /* Optional. */
+      }
       applyConnectedFilter(panel);
       if (enabled) refreshPartyMembers(panel.dataset.partyId);
     });
     // Presence changes are not pushed: check again every 30 seconds while the page is visible.
-    setInterval(() => { if (!document.hidden) refreshPartyMembers(panel.dataset.partyId); }, 30000);
+    setInterval(() => {
+      if (!document.hidden) refreshPartyMembers(panel.dataset.partyId);
+    }, 30000);
   }
   applyConnectedFilter(panel);
 

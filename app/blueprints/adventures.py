@@ -1,12 +1,13 @@
 """The adventure database's public page for creators (#559).
 
-    /adventures/                    what the database is, how to write an adventure in Markdown, free or paid, and a
-                                    form to offer one (anyone may read; signed-in users check files and submit)
-    /adventures/check               an adventure's files, checked as an import would read them, nothing saved
-    /adventures/submit              the form: kept for the team (AdventureSubmission), and mailed to
-                                    ADVENTURE_SUBMISSIONS_EMAIL when it is set
-    /adventures/submissions         the team's list: users named in ADMIN_USERNAMES (comma-separated)
+/adventures/                    what the database is, how to write an adventure in Markdown, free or paid, and a
+                                form to offer one (anyone may read; signed-in users check files and submit)
+/adventures/check               an adventure's files, checked as an import would read them, nothing saved
+/adventures/submit              the form: kept for the team (AdventureSubmission), and mailed to
+                                ADVENTURE_SUBMISSIONS_EMAIL when it is set
+/adventures/submissions         the team's list: users named in ADMIN_USERNAMES (comma-separated)
 """
+
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -39,8 +40,12 @@ class SubmissionForm(FlaskForm):
     contact = StringField(_l('Contact email'), validators=[DataRequired(), Email(), Length(max=200)])
     description = TextAreaField(_l('What is it about?'), validators=[DataRequired(), Length(max=2000)])
     license = SelectField(_l('License'), choices=LICENSE_CHOICES, validators=[DataRequired()])
-    pricing = RadioField(_l('Free or paid'), choices=(('free', _l('Free')), ('paid', _l('Paid'))), default='free',
-                         validators=[DataRequired()])
+    pricing = RadioField(
+        _l('Free or paid'),
+        choices=(('free', _l('Free')), ('paid', _l('Paid'))),
+        default='free',
+        validators=[DataRequired()],
+    )
     link = StringField(_l('Where to get it'), validators=[DataRequired(), URL(require_tld=True), Length(max=500)])
     notes = TextAreaField(_l('Anything else for us?'), validators=[Optional(), Length(max=2000)])
 
@@ -62,14 +67,23 @@ def limits():
 
 def page(form=None, check=None, status=200):
     from app.lib.modules import MODULES, SOURCE, bundle_contents, bundle_cover
-    listed = [dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug), contents=bundle_contents(slug))
-              for slug, info in MODULES.items()]
+
+    listed = [
+        dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug), contents=bundle_contents(slug))
+        for slug, info in MODULES.items()
+    ]
     if form is None:
         form = SubmissionForm()
         if current_user.is_authenticated:
             form.contact.data = current_user.email
-    return render_template('adventures/index.html', form=form, listed=listed, check=check,
-                           check_form=FlaskForm(), is_admin=is_admin(current_user)), status
+    return render_template(
+        'adventures/index.html',
+        form=form,
+        listed=listed,
+        check=check,
+        check_form=FlaskForm(),
+        is_admin=is_admin(current_user),
+    ), status
 
 
 @adventures.route('/adventures/')
@@ -84,6 +98,7 @@ def check_files():
     saved: a creator checks the files before offering or selling them."""
     from app.lib.campaign_import import ImportError as ArchiveError, MAX_FILE, preview_archive, single_file_preview
     from app.lib.modules import preview_counts
+
     if not FlaskForm().validate_on_submit():
         abort(400)
     upload = request.files.get('archive')
@@ -97,12 +112,20 @@ def check_files():
         elif name.endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
             preview = preview_archive(upload.stream.read(MAX_CHECK + 1), owner_id=current_user.id)
         else:
-            raise ArchiveError(_('Unsupported file type. Upload a .md file or put your Markdown articles in a ZIP, TAR or TAR.GZ archive.'))
+            raise ArchiveError(
+                _(
+                    'Unsupported file type. Upload a .md file or put your Markdown articles in a ZIP, TAR or TAR.GZ archive.'
+                )
+            )
     except ArchiveError as error:
         check['errors'] = [str(error)]
     else:
-        check.update(errors=preview['errors'], warnings=preview['warnings'], counts=preview_counts(preview),
-                     title=next((row.get('title') for row in preview['rows'] if row['category'] == 'campaign'), None))
+        check.update(
+            errors=preview['errors'],
+            warnings=preview['warnings'],
+            counts=preview_counts(preview),
+            title=next((row.get('title') for row in preview['rows'] if row['category'] == 'campaign'), None),
+        )
     if request.headers.get('HX-Request'):
         return render_template('adventures/check_result.html', check=check)
     return page(check=check)
@@ -115,19 +138,36 @@ def submit():
     if not form.validate_on_submit():
         return page(form=form, status=400)
     since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1)
-    if AdventureSubmission.query.filter(AdventureSubmission.user_id == current_user.id,
-                                        AdventureSubmission.created_at >= since).count() >= DAILY_LIMIT:
+    if (
+        AdventureSubmission.query.filter(
+            AdventureSubmission.user_id == current_user.id, AdventureSubmission.created_at >= since
+        ).count()
+        >= DAILY_LIMIT
+    ):
         flash(_('You have sent several adventures today. Please try again tomorrow.'), 'error')
         return redirect(url_for('adventures.index') + '#submit')
     submission = AdventureSubmission(
-        user_id=current_user.id, title=form.title.data.strip(), author=form.author.data.strip(),
-        contact=form.contact.data.strip(), description=form.description.data.strip(), license=form.license.data,
-        pricing=form.pricing.data, link=form.link.data.strip(), notes=(form.notes.data or '').strip())
+        user_id=current_user.id,
+        title=form.title.data.strip(),
+        author=form.author.data.strip(),
+        contact=form.contact.data.strip(),
+        description=form.description.data.strip(),
+        license=form.license.data,
+        pricing=form.pricing.data,
+        link=form.link.data.strip(),
+        notes=(form.notes.data or '').strip(),
+    )
     db.session.add(submission)
     db.session.commit()
     notify(submission)
-    flash(_('Thank you! We will read about %(title)s and write to you at %(contact)s.',
-            title=submission.title, contact=submission.contact), 'success')
+    flash(
+        _(
+            'Thank you! We will read about %(title)s and write to you at %(contact)s.',
+            title=submission.title,
+            contact=submission.contact,
+        ),
+        'success',
+    )
     return redirect(url_for('adventures.index') + '#submit')
 
 
@@ -137,9 +177,15 @@ def notify(submission):
     if not address or not current_app.config.get('MAIL_SERVER'):
         return
     from app.email import send_email
+
     try:
-        send_email(address, f'Adventure submission: {submission.title}', 'adventures/email/submission',
-                   submission=submission, licenses=dict(LICENSE_CHOICES))
+        send_email(
+            address,
+            f'Adventure submission: {submission.title}',
+            'adventures/email/submission',
+            submission=submission,
+            licenses=dict(LICENSE_CHOICES),
+        )
     except Exception:  # The submission is kept: the team still reads it on the page.
         current_app.logger.exception('Unable to mail an adventure submission')
 
@@ -150,8 +196,9 @@ def submissions():
     if not is_admin(current_user):
         abort(404)
     rows = AdventureSubmission.query.order_by(AdventureSubmission.status, AdventureSubmission.created_at.desc()).all()
-    return render_template('adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES),
-                           status_form=FlaskForm())
+    return render_template(
+        'adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES), status_form=FlaskForm()
+    )
 
 
 @adventures.post('/adventures/submissions/<int:submission_id>/status')

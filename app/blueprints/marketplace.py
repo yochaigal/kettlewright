@@ -1,9 +1,11 @@
 from kettlewright import system
 from flask_login import login_required
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session, make_response, Response, abort
+from flask import Blueprint, render_template, request, make_response, abort
 from flask_wtf import FlaskForm
-from app.lib import get_char_data, load_market, Market, Inventory
-from app.models import db, User, Character, Party
+from app.lib.data import get_char_data
+from app.lib.inventory import Inventory
+from app.lib.market import Market
+from app.models import db, Character, Party
 import json
 from flask_babel import _
 from app.lib.companions import can_transfer_from
@@ -28,7 +30,7 @@ def marketplace_show(username, url_name, container_id):
     market = Market()
     inventory = Inventory(character)
     container = inventory.get_container(container_id)
-    capacity = int(container["slots"])-int(inventory.container_slots(container))
+    capacity = int(container["slots"]) - int(inventory.container_slots(container))
     cats = request.args.get("categories")
     if cats != None and cats != "":
         market.set_categories(cats.split(","))
@@ -39,7 +41,17 @@ def marketplace_show(username, url_name, container_id):
         market.set_filter(filter)
     else:
         market.set_filter("")
-    return render_template('partial/modal/marketplace.html', user=user, character=character, username=username, url_name=url_name, market=market, container=container, capacity=capacity)
+    return render_template(
+        'partial/modal/marketplace.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        market=market,
+        container=container,
+        capacity=capacity,
+    )
+
 
 # Route: buy items
 @marketplace.route('/marketplace/<username>/<url_name>/<container_id>/buy', methods=['POST'])
@@ -59,11 +71,19 @@ def marketplace_buy(username, url_name, container_id):
     if data["current-cart"] != None and len(data["current-cart"]) > 0:
         items = market.buy(json.loads(data["current-cart"]))
         for it in items:
-            inventory.create_item(it["name"], ",".join(it["tags"]), it["uses"], it["charges"], it["max_charges"],container_id,it["description"])
+            inventory.create_item(
+                it["name"],
+                ",".join(it["tags"]),
+                it["uses"],
+                it["charges"],
+                it["max_charges"],
+                container_id,
+                it["description"],
+            )
     inventory.select(0)
     inventory.decorate()
     response = make_response("Redirect")
-    response.headers["HX-Redirect"] = "/users/"+username+"/characters/"+url_name+"/"
+    response.headers["HX-Redirect"] = "/users/" + username + "/characters/" + url_name + "/"
     return response
 
 
@@ -71,19 +91,21 @@ def marketplace_buy(username, url_name, container_id):
 @marketplace.route('/marketplace/<username>/<url_name>/cancel', methods=['GET'])
 def marketplace_cancel(username, url_name):
     response = make_response("Redirect")
-    response.headers["HX-Redirect"] = "/users/"+username+"/characters/"+url_name+"/"
+    response.headers["HX-Redirect"] = "/users/" + username + "/characters/" + url_name + "/"
     return response
 
 
 def get_shared_market_inventory(party_id, container_id):
     from flask import abort
     from flask_login import current_user
+
     party = db.session.get(Party, party_id)
     if party is None:
         abort(404)
     members = json.loads(party.members or '[]')
-    member = Character.query.filter(Character.id.in_(members), Character.party_id == party.id,
-                                    Character.owner == current_user.id).first()
+    member = Character.query.filter(
+        Character.id.in_(members), Character.party_id == party.id, Character.owner == current_user.id
+    ).first()
     if party.owner != current_user.id and member is None:
         abort(403)
     inventory = Inventory(party)
@@ -97,6 +119,7 @@ def get_shared_market_inventory(party_id, container_id):
 @login_required
 def marketplace_party(party_id, container_id):
     import uuid
+
     party, inventory, container = get_shared_market_inventory(party_id, container_id)
     market = Market()
     message = None
@@ -120,6 +143,13 @@ def marketplace_party(party_id, container_id):
                 message = _('%(item)s added.', item=_(name))
     search = request.values.get('filter', '').strip()
     items = [item for item in market.get_market_items() if search.casefold() in item['name'].casefold()]
-    return render_template('partial/modal/marketplace_party.html', party=party, container=container,
-                           items=items, search=search, message=message, error=error,
-                           capacity=int(container['slots']) - inventory.container_slots(container))
+    return render_template(
+        'partial/modal/marketplace_party.html',
+        party=party,
+        container=container,
+        items=items,
+        search=search,
+        message=message,
+        error=error,
+        capacity=int(container['slots']) - inventory.container_slots(container),
+    )

@@ -1,6 +1,6 @@
 """Player sheet actions. The caller checks ownership and commits the interaction."""
+
 from kettlewright import system
-import json
 
 from werkzeug.exceptions import HTTPException
 
@@ -14,13 +14,16 @@ from app.models import Party, db
 # The commands' choices are the game system's (kettlewright). /pc stat names: {'hp': 'hp', 'str': 'strength', ...}.
 STATS = {stat.abbr.lower(): stat.key for stat in system().stats}
 # /pc condition choices: conditions a player sets (not one that puts a character out of play, like Dead).
-CONDITIONS = {condition.key: condition.label for condition in system().conditions
-              if 'out_of_play' not in condition.effects}
+CONDITIONS = {
+    condition.key: condition.label for condition in system().conditions if 'out_of_play' not in condition.effects
+}
 
 
 def stat_field(character, name):
     """'str' -> 'strength' in the game system; None for a stat it doesn't have."""
     return {stat.abbr.lower(): stat.key for stat in system().stats}.get(name)
+
+
 ITEM_ACTIONS = ('use', 'remove', 'drop', 'transfer', 'move')
 # /pc drop's autocomplete value for a container: it is dropped with its contents.
 CONTAINER = 'container:'
@@ -31,8 +34,7 @@ def option(name, description, **kwargs):
 
 
 def integer(name, description, minimum=0, maximum=9999, **kwargs):
-    return dict(type=4, name=name, description=description, min_value=minimum,
-                max_value=maximum, **kwargs)
+    return dict(type=4, name=name, description=description, min_value=minimum, max_value=maximum, **kwargs)
 
 
 def player_commands():
@@ -41,44 +43,101 @@ def player_commands():
     container = option('container', 'Your destination container (default: main)', autocomplete=True)
     return [
         ('sheet', 'Show your selected character in the channel', []),
-        ('roll', 'Roll dice for your selected character', [
-            option('dice', 'For example d20, 2d6 or d6+d8; omit to show dice buttons', max_length=30)]),
-        ('stat', 'Change a current stat on your selected character', [
-            option('stat', 'Stat to change', required=True,
-                   choices=[dict(name=s.upper(), value=s) for s in STATS]),
-            integer('value', 'Amount to add/subtract, or the new value with mode:set', -9999, required=True),
-            option('mode', 'Default: change by the amount', choices=[
-                dict(name='Change by amount', value='change'), dict(name='Set value', value='set')])]),
-        ('condition', 'Set or clear a condition on your character', [
-            option('condition', 'Condition', required=True, choices=[
-                dict(name=label, value=key) for key, label in CONDITIONS.items()]),
-            dict(type=5, name='active', description='True to apply, false to clear', required=True)]),
+        (
+            'roll',
+            'Roll dice for your selected character',
+            [option('dice', 'For example d20, 2d6 or d6+d8; omit to show dice buttons', max_length=30)],
+        ),
+        (
+            'stat',
+            'Change a current stat on your selected character',
+            [
+                option('stat', 'Stat to change', required=True, choices=[dict(name=s.upper(), value=s) for s in STATS]),
+                integer('value', 'Amount to add/subtract, or the new value with mode:set', -9999, required=True),
+                option(
+                    'mode',
+                    'Default: change by the amount',
+                    choices=[dict(name='Change by amount', value='change'), dict(name='Set value', value='set')],
+                ),
+            ],
+        ),
+        (
+            'condition',
+            'Set or clear a condition on your character',
+            [
+                option(
+                    'condition',
+                    'Condition',
+                    required=True,
+                    choices=[dict(name=label, value=key) for key, label in CONDITIONS.items()],
+                ),
+                dict(type=5, name='active', description='True to apply, false to clear', required=True),
+            ],
+        ),
         ('fatigue', 'Add Fatigue to your main inventory', [integer('amount', 'How much Fatigue (default: 1)', 1, 10)]),
         ('inventory', 'Privately list your items and containers', [integer('page', 'Inventory page', 1)]),
-        ('add', 'Add a catalog item or a custom item to your inventory', [
-            option('name', 'Choose from the catalog or enter a custom name', required=True,
-                   autocomplete=True, max_length=100), container,
-            option('tags', 'Custom tags separated by commas, e.g. bulky,d8,uses', max_length=200),
-            integer('uses', 'Remaining uses'), integer('charges', 'Remaining and maximum charges'),
-            option('description', 'Item description', max_length=1000)]),
-        ('use', 'Spend uses or charges; optionally remove the exhausted item', [item,
-            integer('amount', 'How many to spend (default: 1)', 1),
-            option('resource', 'Counter to spend (default: uses)', choices=[
-                dict(name=s, value=s) for s in ('uses', 'charges')]),
-            dict(type=5, name='remove-empty', description='Remove the item when this counter reaches zero')]),
+        (
+            'add',
+            'Add a catalog item or a custom item to your inventory',
+            [
+                option(
+                    'name',
+                    'Choose from the catalog or enter a custom name',
+                    required=True,
+                    autocomplete=True,
+                    max_length=100,
+                ),
+                container,
+                option('tags', 'Custom tags separated by commas, e.g. bulky,d8,uses', max_length=200),
+                integer('uses', 'Remaining uses'),
+                integer('charges', 'Remaining and maximum charges'),
+                option('description', 'Item description', max_length=1000),
+            ],
+        ),
+        (
+            'use',
+            'Spend uses or charges; optionally remove the exhausted item',
+            [
+                item,
+                integer('amount', 'How many to spend (default: 1)', 1),
+                option(
+                    'resource',
+                    'Counter to spend (default: uses)',
+                    choices=[dict(name=s, value=s) for s in ('uses', 'charges')],
+                ),
+                dict(type=5, name='remove-empty', description='Remove the item when this counter reaches zero'),
+            ],
+        ),
         ('remove', 'Permanently remove an item (including Fatigue)', [item]),
-        ('drop', 'Leave an item, or a container with its contents, on the ground', [
-            option('item', 'An item, or one of your containers', required=True, autocomplete=True),
-            option('place', 'Where are you leaving it?', required=True, max_length=200)]),
+        (
+            'drop',
+            'Leave an item, or a container with its contents, on the ground',
+            [
+                option('item', 'An item, or one of your containers', required=True, autocomplete=True),
+                option('place', 'Where are you leaving it?', required=True, max_length=200),
+            ],
+        ),
         ('ground', 'List items on the ground and where they were dropped', [integer('page', 'Items page', 1)]),
-        ('pickup', 'Pick up an item from the ground into your main inventory', [
-            option('item', 'Item on the ground in this party', required=True, autocomplete=True)]),
-        ('move', 'Move an item between your personal containers', [item,
-            option('container', 'Your destination container', required=True, autocomplete=True)]),
-        ('transfer', 'Give one of your items to another character in this party', [item,
-            option('character', 'Recipient character (main inventory)', required=True, autocomplete=True)]),
-        ('note', 'Append text to your character notes without replacing them', [
-            option('text', 'Text to append; not posted to the channel', required=True, max_length=2000)]),
+        (
+            'pickup',
+            'Pick up an item from the ground into your main inventory',
+            [option('item', 'Item on the ground in this party', required=True, autocomplete=True)],
+        ),
+        (
+            'move',
+            'Move an item between your personal containers',
+            [item, option('container', 'Your destination container', required=True, autocomplete=True)],
+        ),
+        (
+            'transfer',
+            'Give one of your items to another character in this party',
+            [item, option('character', 'Recipient character (main inventory)', required=True, autocomplete=True)],
+        ),
+        (
+            'note',
+            'Append text to your character notes without replacing them',
+            [option('text', 'Text to append; not posted to the channel', required=True, max_length=2000)],
+        ),
     ]
 
 
@@ -110,43 +169,61 @@ def player_choices(name, focused, values, character, characters):
         candidates = [(i['name'], i['name']) for i in load_market()]
     elif name == 'pickup' and focused == 'item':
         party = db.session.get(Party, character.party_id)
-        candidates = [(f'{i["name"][:30]} — {i.get("ground_place", "")[:28]} (#{i["id"]})', str(i['id']))
-                      for i in ground_items(party)]
+        candidates = [
+            (f'{i["name"][:30]} — {i.get("ground_place", "")[:28]} (#{i["id"]})', str(i['id']))
+            for i in ground_items(party)
+        ]
     elif name in ITEM_ACTIONS and focused == 'item':
-        containers = {c['id']: c['name'] for c in json.loads(character.containers or '[]')}
-        candidates = [(f'{i["name"][:40]} — {str(containers.get(i["location"], i["location"]))[:15]} (#{i["id"]})', str(i['id']))
-                      for i in json.loads(character.items or '[]') if 'carrying' not in i]
+        containers = {c['id']: c['name'] for c in character.container_list}
+        candidates = [
+            (f'{i["name"][:40]} — {str(containers.get(i["location"], i["location"]))[:15]} (#{i["id"]})', str(i['id']))
+            for i in character.item_list
+            if 'carrying' not in i
+        ]
         if name == 'drop':  # A container goes with its contents (not the main inventory).
-            candidates += [(f'{name_} — container and contents (#{key})', f'{CONTAINER}{key}')
-                           for key, name_ in containers.items() if key != 0]
+            candidates += [
+                (f'{name_} — container and contents (#{key})', f'{CONTAINER}{key}')
+                for key, name_ in containers.items()
+                if key != 0
+            ]
     elif name in ('add', 'move') and focused == 'container':
-        candidates = [(f'{c["name"]} (#{c["id"]})', str(c['id']))
-                      for c in json.loads(character.containers or '[]')]
+        candidates = [(f'{c["name"]} (#{c["id"]})', str(c['id'])) for c in character.container_list]
     elif name == 'transfer' and focused == 'character':
         candidates = [(f'{c.name} (#{c.id})', str(c.id)) for c in characters if c.id != character.id]
     else:
         candidates = []
-    return [dict(name=label[:100], value=value) for label, value in candidates
-            if query in label.casefold() or query == value.casefold()][:25]
+    return [
+        dict(name=label[:100], value=value)
+        for label, value in candidates
+        if query in label.casefold() or query == value.casefold()
+    ][:25]
 
 
 def act(name, values, character, characters, safe_name):
     """Return private confirmation text, or None for non-player commands."""
     who = f'**{safe_name(character.name)}**'
     if name == 'drop' and str(values.get('item', '')).startswith(CONTAINER):
-        container = choose_entry(json.loads(character.containers or '[]'), values['item'][len(CONTAINER):])
+        container = choose_entry(character.container_list, values['item'][len(CONTAINER) :])
         try:
             drop_container(character.id, character.owner, character.party_id, container['id'], values.get('place'))
         except HTTPException as error:
             raise ValueError(error.description) from error
-        return f'{who}: dropped {safe_name(container["name"])} with its contents — {safe_name(values["place"].strip())}.'
+        return (
+            f'{who}: dropped {safe_name(container["name"])} with its contents — {safe_name(values["place"].strip())}.'
+        )
     if name == 'ground':
         items = ground_items(db.session.get(Party, character.party_id))
         pages = max(1, (len(items) + 2) // 3)
         page = number(values.get('page', 1), 1, pages)
-        lines = [f'• {safe_name(i["name"][:80])} — {safe_name(i.get("ground_place", "")[:200])}'
-                 for i in items[(page - 1) * 3:page * 3]]
-        return f'**on the ground** ({page}/{pages})\n' + ('\n'.join(lines) or 'No items.') + '\nUse /pc pickup to pick an item up.'
+        lines = [
+            f'• {safe_name(i["name"][:80])} — {safe_name(i.get("ground_place", "")[:200])}'
+            for i in items[(page - 1) * 3 : page * 3]
+        ]
+        return (
+            f'**on the ground** ({page}/{pages})\n'
+            + ('\n'.join(lines) or 'No items.')
+            + '\nUse /pc pickup to pick an item up.'
+        )
     if name == 'pickup':
         items = ground_items(db.session.get(Party, character.party_id))
         item = choose_entry(items, values.get('item'))
@@ -166,8 +243,10 @@ def act(name, values, character, characters, safe_name):
         # Within the stat's bounds (kettlewright): its maximum, or -3..+3 for a modifier.
         lowest, highest = system().stat_bounds(field, character.get_stat(field + '_max') or 0)
         if not lowest <= value <= highest:
-            raise ValueError(f'The resulting {values["stat"].upper()} must be between {lowest} and {highest}. '
-                             'No changes saved; use mode:set to record the intended value.')
+            raise ValueError(
+                f'The resulting {values["stat"].upper()} must be between {lowest} and {highest}. '
+                'No changes saved; use mode:set to record the intended value.'
+            )
         character.set_stat(field, value)
         switched = character.apply_thresholds()
         maximum = character.get_stat(field + '_max') if system().stat(field).has_max else None
@@ -188,24 +267,29 @@ def act(name, values, character, characters, safe_name):
         text = clean_text(values.get('text'), 2000)
         notes = (character.notes or '') + ('\n' if character.notes else '') + text
         if len(notes) > 2000:
-            raise ValueError('Character notes would exceed 2000 characters. Edit them in KW first; nothing was appended.')
+            raise ValueError(
+                'Character notes would exceed 2000 characters. Edit them in KW first; nothing was appended.'
+            )
         character.notes = notes
         return f'Note appended to {who} in KW.'
     if name not in (*ITEM_ACTIONS, 'add', 'fatigue', 'inventory'):
         return None
     inventory = Inventory(character)
     if name == 'inventory':
-        items = json.loads(character.items or '[]')
+        items = character.item_list
         pages = max(1, (len(items) + 4) // 5)
         page = number(values.get('page', 1), 1, pages)
         containers = {c['id']: c['name'] for c in inventory.containers}
         lines = []
-        for item in items[(page - 1) * 5:page * 5]:
+        for item in items[(page - 1) * 5 : page * 5]:
             counters = ''.join(f' · {key}: {item[key]}' for key in ('uses', 'charges') if key in item)
             location = safe_name(containers.get(item['location'], str(item['location']))[:80])
             lines.append(f'• {safe_name(item["name"][:100])} — {location}{counters}')
-        return (f'{who} — inventory ({page}/{pages})\n' + ('\n'.join(lines) or 'No items.') +
-                '\nUse /pc use, remove, drop, move or transfer; autocomplete identifies each item.')
+        return (
+            f'{who} — inventory ({page}/{pages})\n'
+            + ('\n'.join(lines) or 'No items.')
+            + '\nUse /pc use, remove, drop, move or transfer; autocomplete identifies each item.'
+        )
     if name in ('add', 'fatigue'):
         container = choose_entry(inventory.containers, values.get('container', '0'))
         amount = number(values.get('amount', 1), 1, 10) if name == 'fatigue' else 1
@@ -226,14 +310,17 @@ def act(name, values, character, characters, safe_name):
             for resource in ('uses', 'charges'):
                 if resource in values and resource not in tags:
                     tags.append(resource)
-            description = clean_text(values['description'], 1000) if 'description' in values else catalog.get('description', '')
+            description = (
+                clean_text(values['description'], 1000) if 'description' in values else catalog.get('description', '')
+            )
         for _ in range(amount):
-            item = inventory.create_item(item_name, ','.join(tags), uses, charges, charges,
-                                         container['id'], description, commit=False)
+            item = inventory.create_item(
+                item_name, ','.join(tags), uses, charges, charges, container['id'], description, commit=False
+            )
             if item is None:
                 raise ValueError('Not enough free slots in that container. Nothing was added.')
         return f'{who}: added {amount} × {safe_name(item_name)} to {safe_name(container["name"])}.'
-    item = choose_entry(json.loads(character.items or '[]'), values.get('item'))
+    item = choose_entry(character.item_list, values.get('item'))
     if 'carrying' in item:
         raise ValueError('Manage carrying markers through their container in KW.')
     if name == 'use':
@@ -250,13 +337,13 @@ def act(name, values, character, characters, safe_name):
         if remaining == 0 and remove_empty:
             inventory.delete_item(item['location'], item['id'], commit=False)
             return f'{who}: used {safe_name(item["name"])} and removed the exhausted item.'
-        items = json.loads(character.items)
+        items = character.item_list
         for entry in items:
             if str(entry['id']) == str(item['id']):
                 if resource == 'uses':
                     entry['max_uses'] = max(entry.get('max_uses', entry['uses']), entry['uses'])
                 entry[resource] = remaining
-        character.items = json.dumps(items)
+        character.item_list = items
         return f'{who}: {safe_name(item["name"])} — {remaining} {resource} remaining.'
     if name == 'remove':
         inventory.delete_item(item['location'], item['id'], commit=False)
@@ -286,10 +373,10 @@ def act(name, values, character, characters, safe_name):
         raise ValueError('Destination container has insufficient free slots.')
     inventory.pin_slots(item['location'])
     inventory.pin_slots(target['id'])
-    items = json.loads(character.items)
+    items = character.item_list
     for entry in items:
         if str(entry['id']) == str(item['id']):
             entry['location'] = target['id']
             entry.pop('slot', None)
-    character.items = json.dumps(items)
+    character.item_list = items
     return f'{who}: moved {safe_name(item["name"])} to {safe_name(target["name"])}.'

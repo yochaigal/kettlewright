@@ -1,4 +1,5 @@
 """Shared party ground storage for web and Discord; callers own the transaction."""
+
 import json
 import uuid
 
@@ -8,22 +9,30 @@ from sqlalchemy import update
 from app.lib.inventory import FATIGUE_NAME, Inventory
 from app.lib.inventory_slots import item_size
 from app.models import Character, Party, db
+from app.models.types import json_list
 
 GROUND_NAME = 'on the ground'
 
 
 def ground_container(party):
-    return next((c for c in json.loads(party.containers or '[]') if c.get('on_the_ground')), None)
+    return next((c for c in party.container_list if c.get('on_the_ground')), None)
 
 
 def ground_items(party):
     container = ground_container(party)
-    return [i for i in json.loads(party.items or '[]') if container and i['location'] == container['id']]
+    return [i for i in party.item_list if container and i['location'] == container['id']]
 
 
 def owned_members(party, user_id):
-    return Character.query.filter(Character.id.in_(json.loads(party.members or '[]')),
-                                  Character.party_id == party.id, Character.owner == user_id).order_by(Character.id).all()
+    return (
+        Character.query.filter(
+            Character.id.in_(json.loads(party.members or '[]')),
+            Character.party_id == party.id,
+            Character.owner == user_id,
+        )
+        .order_by(Character.id)
+        .all()
+    )
 
 
 def validate_place(place):
@@ -33,15 +42,15 @@ def validate_place(place):
 
 
 def ground_revision(containers):
-    return next((c.get('ground_revision', 0) for c in json.loads(containers or '[]') if c['id'] == 0), 0)
+    return next((c.get('ground_revision', 0) for c in json_list(containers) if c['id'] == 0), 0)
 
 
 def mark_ground_change(character):
-    containers = json.loads(character.containers or '[]')
+    containers = character.container_list
     for container in containers:
         if container['id'] == 0:
             container['ground_revision'] = container.get('ground_revision', 0) + 1
-    character.containers = json.dumps(containers)
+    character.container_list = containers
 
 
 def preserve_ground(party, items, containers):
@@ -50,19 +59,22 @@ def preserve_ground(party, items, containers):
     ground_ids = {c['id'] for c in containers if c.get('on_the_ground')}
     if current:
         ground_ids.add(current['id'])
-    return ([i for i in items if i['location'] not in ground_ids] + ground_items(party),
-            [c for c in containers if c['id'] not in ground_ids] + ([current] if current else []))
+    return (
+        [i for i in items if i['location'] not in ground_ids] + ground_items(party),
+        [c for c in containers if c['id'] not in ground_ids] + ([current] if current else []),
+    )
 
 
 def ensure_ground(party, size):
-    containers = json.loads(party.containers or '[]')
+    containers = party.container_list
     target = next((c for c in containers if c.get('on_the_ground')), None)
     if target is None:
-        target = dict(id=max((c['id'] for c in containers), default=0) + 1,
-                      name=GROUND_NAME, slots=0, on_the_ground=True)
+        target = dict(
+            id=max((c['id'] for c in containers), default=0) + 1, name=GROUND_NAME, slots=0, on_the_ground=True
+        )
         containers.append(target)
     target['slots'] = sum(item_size(i) for i in ground_items(party)) + size
-    party.containers = json.dumps(containers)
+    party.container_list = containers
     party.items = party.items or '[]'
     return target['id']
 
@@ -73,8 +85,12 @@ def locked_context(character_id, user_id, party_id):
     if db.session.get_bind().dialect.name == 'sqlite':
         # SQLite ignores FOR UPDATE. Acquire its write lock before re-reading
         # the source, so simultaneous web pickups cannot both use an old copy.
-        db.session.execute(update(Party).where(Party.id == party_id).values(items=Party.items)
-                           .execution_options(synchronize_session=False))
+        db.session.execute(
+            update(Party)
+            .where(Party.id == party_id)
+            .values(items=Party.items)
+            .execution_options(synchronize_session=False)
+        )
     party = Party.query.filter_by(id=party_id).with_for_update().populate_existing().first()
     character = Character.query.filter_by(id=character_id).with_for_update().populate_existing().first()
     if not character or character.owner != user_id:
@@ -96,13 +112,13 @@ def drop_item(character_id, user_id, party_id, item_id, place):
     target_id = ensure_ground(party, item_size(item))
     inventory.pin_slots(item['location'])
     moved = inventory.transfer_item(item_id, party, target_id, commit=False, ground_action=True)
-    entries = json.loads(party.items)
+    entries = party.item_list
     for entry in entries:
         if str(entry['id']) == str(item_id):
             entry.pop('slot', None)
             entry['ground_place'] = place
             entry['dropped_by'] = character.name
-    party.items = json.dumps(entries)
+    party.item_list = entries
     mark_ground_change(character)
     return moved, party
 
@@ -110,7 +126,7 @@ def drop_item(character_id, user_id, party_id, item_id, place):
 def drop_container(character_id, user_id, party_id, container_id, place):
     place = validate_place(place)
     character, party = locked_context(character_id, user_id, party_id)
-    containers = json.loads(character.containers or '[]')
+    containers = character.container_list
     root = next((c for c in containers if str(c['id']) == str(container_id)), None)
     if root is None:
         abort(404, description='This container is no longer in your inventory.')
@@ -124,28 +140,37 @@ def drop_container(character_id, user_id, party_id, container_id, place):
         included.update(children)
     if 0 in included:
         abort(400, description='The main inventory cannot be dropped.')
-    items = json.loads(character.items or '[]')
+    items = character.item_list
     contents = [i for i in items if i['location'] in included]
     if any(i['name'] == FATIGUE_NAME for i in contents):
         abort(400, description='Clear Fatigue before dropping this container.')
     # Carrying markers in containers left on the character are detached with
     # the bundle. Picking it up places those markers in the new owner's main bag.
-    markers = [i for i in items if i['location'] not in included and str(i.get('carrying')) in {str(c) for c in included}]
+    markers = [
+        i for i in items if i['location'] not in included and str(i.get('carrying')) in {str(c) for c in included}
+    ]
     bundle = dict(containers=[c for c in containers if c['id'] in included], items=contents, markers=markers)
-    entry = dict(id=uuid.uuid4().hex, name=root['name'], location=ensure_ground(party, 1), tags=[],
-                 ground_place=place, dropped_by=character.name, ground_bundle=bundle)
+    entry = dict(
+        id=uuid.uuid4().hex,
+        name=root['name'],
+        location=ensure_ground(party, 1),
+        tags=[],
+        ground_place=place,
+        dropped_by=character.name,
+        ground_bundle=bundle,
+    )
     removed = {str(i['id']) for i in contents + markers}
-    character.items = json.dumps([i for i in items if str(i['id']) not in removed])
-    character.containers = json.dumps([c for c in containers if c['id'] not in included])
-    party.items = json.dumps(json.loads(party.items) + [entry])
+    character.item_list = [i for i in items if str(i['id']) not in removed]
+    character.container_list = [c for c in containers if c['id'] not in included]
+    party.item_list = party.item_list + [entry]
     mark_ground_change(character)
     return entry, party
 
 
 def pickup_container(character, party, item):
     bundle = item['ground_bundle']
-    containers = json.loads(character.containers or '[]')
-    items = json.loads(character.items or '[]')
+    containers = character.container_list
+    items = character.item_list
     source_items = bundle['items'] + bundle['markers']
     existing_ids = {str(i['id']) for i in items}
     if any(str(i['id']) in existing_ids for i in source_items):
@@ -167,14 +192,14 @@ def pickup_container(character, party, item):
         if 'carrying' in entry:
             entry['carrying'] = mapping[int(entry['carrying'])]
     inventory.pin_slots(0)
-    items = json.loads(character.items)
+    items = character.item_list
     for entry in bundle['markers']:
         entry['location'] = 0
         entry['carrying'] = mapping[int(entry['carrying'])]
         entry.pop('slot', None)
-    character.containers = json.dumps(containers + bundle['containers'])
-    character.items = json.dumps(items + source_items)
-    party.items = json.dumps([i for i in json.loads(party.items) if str(i['id']) != str(item['id'])])
+    character.container_list = containers + bundle['containers']
+    character.item_list = items + source_items
+    party.item_list = [i for i in party.item_list if str(i['id']) != str(item['id'])]
 
 
 def pickup_item(character_id, user_id, party_id, item_id):
@@ -188,11 +213,11 @@ def pickup_item(character_id, user_id, party_id, item_id):
         return item, party
     Inventory(character).pin_slots(0)
     moved = Inventory(party).transfer_item(item_id, character, commit=False, ground_action=True)
-    entries = json.loads(character.items)
+    entries = character.item_list
     for entry in entries:
         if str(entry['id']) == str(item_id):
             for key in ('ground_place', 'dropped_by', 'slot'):
                 entry.pop(key, None)
-    character.items = json.dumps(entries)
+    character.item_list = entries
     mark_ground_change(character)
     return moved, party

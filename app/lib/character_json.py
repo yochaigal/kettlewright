@@ -1,4 +1,5 @@
 """Normalize old and current inventory exports before storing an imported character."""
+
 import json
 import uuid
 

@@ -3,6 +3,7 @@
 Map roots, locations and paths share the same publication boundary. Geometry
 contains no player-facing prose.
 """
+
 from sqlalchemy import event
 from sqlalchemy.orm import declared_attr, Session
 from datetime import datetime, timezone
@@ -33,13 +34,12 @@ class Campaign(Versioned, db.Model):
     modules = db.relationship('Module', backref='campaign', cascade='all, delete-orphan', order_by='Module.id')
 
 
-
-
 class Module(Versioned, db.Model):
     """Content a campaign is built from: articles, notes, maps, backgrounds and items.
 
     Created in the campaign (blank or randomly generated), added from the Modules
     Marketplace (slug names the bundled module) or uploaded; exported as an archive."""
+
     __tablename__ = 'modules'
     id = db.Column(db.Integer, primary_key=True)
     campaign_id = db.Column(db.Integer, db.ForeignKey('campaigns.id', ondelete='CASCADE'), nullable=False, index=True)
@@ -121,11 +121,14 @@ class PartyPresentation(Versioned, db.Model):
 
 class MapPin(db.Model):
     """A pin a party placed on a revealed map: a party note (title and text) with a position."""
+
     __tablename__ = 'map_pins'
     id = db.Column(db.Integer, primary_key=True)
     map_id = db.Column(db.Integer, db.ForeignKey('pointcrawl_maps.id', ondelete='CASCADE'), nullable=False)
     party_id = db.Column(db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), nullable=False)
-    entry_id = db.Column(db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True)
+    entry_id = db.Column(
+        db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True
+    )
     x = db.Column(db.Float, nullable=False)
     y = db.Column(db.Float, nullable=False)
     color = db.Column(db.String(16), nullable=True)  # One of PIN_COLORS (#533); none is the first, red.
@@ -139,7 +142,9 @@ class MapPin(db.Model):
 class PointcrawlMap(Versioned, db.Model):
     __tablename__ = 'pointcrawl_maps'
     id = db.Column(db.Integer, primary_key=True)
-    entry_id = db.Column(db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True)
+    entry_id = db.Column(
+        db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True
+    )
     kind = db.Column(db.String(20), nullable=False, default='dungeon')
     drawing = db.Column(db.JSON, nullable=True)
     # Its campaign's World Map (#482, #488): the party's World Map button opens it. One per campaign
@@ -149,7 +154,9 @@ class PointcrawlMap(Versioned, db.Model):
     pin_size = db.Column(db.String(10), nullable=False, default='medium', server_default='medium')
     # A hex map's grid (#520): orientation, hex size, columns, rows and its painted hexes (app/lib/hexes.py).
     hex_grid = db.Column(db.JSON, nullable=True)
-    entry = db.relationship('ContentEntry', backref=db.backref('pointcrawl', uselist=False, cascade='all, delete-orphan'))
+    entry = db.relationship(
+        'ContentEntry', backref=db.backref('pointcrawl', uselist=False, cascade='all, delete-orphan')
+    )
     nodes = db.relationship('MapNode', foreign_keys='MapNode.map_id', cascade='all, delete-orphan', backref='map')
     edges = db.relationship('MapEdge', cascade='all, delete-orphan', backref='map')
     entrances = db.relationship('MapNode', foreign_keys='MapNode.nested_map_id', backref='nested_map')
@@ -178,7 +185,9 @@ class MapEdge(db.Model):
     __tablename__ = 'map_edges'
     id = db.Column(db.Integer, primary_key=True)
     map_id = db.Column(db.Integer, db.ForeignKey('pointcrawl_maps.id', ondelete='CASCADE'), nullable=False, index=True)
-    entry_id = db.Column(db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True)
+    entry_id = db.Column(
+        db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, unique=True
+    )
     source_id = db.Column(db.Integer, db.ForeignKey('map_nodes.id', ondelete='CASCADE'), nullable=False)
     target_id = db.Column(db.Integer, db.ForeignKey('map_nodes.id', ondelete='CASCADE'), nullable=False)
     entry = db.relationship('ContentEntry', backref=db.backref('map_edges', cascade='all, delete-orphan'))
@@ -190,8 +199,14 @@ def file_new_articles(session, context, instances):
 
     Code that creates articles names their module; anything else lands in its parent's
     module, else the campaign's first module (created when the campaign has none)."""
-    pending = [obj for obj in session.new if isinstance(obj, ContentEntry)
-               and obj.module is None and obj.module_id is None and obj.category != 'party_note']
+    pending = [
+        obj
+        for obj in session.new
+        if isinstance(obj, ContentEntry)
+        and obj.module is None
+        and obj.module_id is None
+        and obj.category != 'party_note'
+    ]
     while pending:
         waiting = []
         for entry in pending:
@@ -219,6 +234,7 @@ def mirror_revealed_articles(session, context, instances):
 
     There are no party versions; a party's copy (PartyPresentation) always mirrors the original."""
     from sqlalchemy import inspect as inspect_state
+
     for entry in [obj for obj in session.dirty if isinstance(obj, ContentEntry)]:
         state = inspect_state(entry)
         if not any(state.attrs[name].history.has_changes() for name in MIRRORED):

@@ -1,4 +1,5 @@
 """Sanitized Markdown throughout the app, including legacy rich descriptions."""
+
 from html import escape
 from html.parser import HTMLParser
 import base64
@@ -16,11 +17,39 @@ from PIL import Image, ImageOps
 from app.lib.material_images import LOCAL_IMAGE, validate_local_image
 
 RICH_PREFIX = '<!--kw-rich-text:1-->'
-TAGS = {'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'h2', 'h3',
-        'blockquote', 'ol', 'ul', 'li', 'a', 'img', 'del', 'h1', 'h4', 'h5', 'h6',
-        'pre', 'code', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td'}
-markdown = mistune.create_markdown(escape=False, hard_wrap=True,
-    plugins=['strikethrough', 'table', 'url'])
+TAGS = {
+    'p',
+    'br',
+    'strong',
+    'b',
+    'em',
+    'i',
+    'u',
+    's',
+    'h2',
+    'h3',
+    'blockquote',
+    'ol',
+    'ul',
+    'li',
+    'a',
+    'img',
+    'del',
+    'h1',
+    'h4',
+    'h5',
+    'h6',
+    'pre',
+    'code',
+    'hr',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td',
+}
+markdown = mistune.create_markdown(escape=False, hard_wrap=True, plugins=['strikethrough', 'table', 'url'])
 MAX_CONTENT_BYTES = 5 * 1024 * 1024
 IMAGE_URL = re.compile(r'^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$')
 
@@ -33,8 +62,7 @@ def remote_image_url(value):
         return False
     try:
         url = urlsplit(value)
-        return (url.scheme in {'http', 'https'} and bool(url.hostname)
-                and url.username is None and url.password is None)
+        return url.scheme in {'http', 'https'} and bool(url.hostname) and url.username is None and url.password is None
     except ValueError:
         return False
 
@@ -57,9 +85,13 @@ def optimize_image(url):
             if source.format.lower() != mime.split('/')[-1] or source.width * source.height > 25000000:
                 abort(400, 'Invalid or oversized image.')
             source.load()
-            if (source.format == 'WEBP' and not getattr(source, 'is_animated', False)
-                    and max(source.size) <= MAX_IMAGE_SIDE and len(content) <= MAX_IMAGE_BYTES
-                    and not any(source.info.get(key) for key in ('exif', 'xmp', 'icc_profile'))):
+            if (
+                source.format == 'WEBP'
+                and not getattr(source, 'is_animated', False)
+                and max(source.size) <= MAX_IMAGE_SIDE
+                and len(content) <= MAX_IMAGE_BYTES
+                and not any(source.info.get(key) for key in ('exif', 'xmp', 'icc_profile'))
+            ):
                 return url
             image = ImageOps.exif_transpose(source).convert('RGBA')
             image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), Image.Resampling.LANCZOS)
@@ -69,7 +101,9 @@ def optimize_image(url):
                     image.save(output, format='WEBP', quality=quality, method=4)
                     if output.tell() <= MAX_IMAGE_BYTES:
                         return 'data:image/webp;base64,' + base64.b64encode(output.getvalue()).decode()
-                image = image.resize((max(1, int(image.width * .8)), max(1, int(image.height * .8))), Image.Resampling.LANCZOS)
+                image = image.resize(
+                    (max(1, int(image.width * 0.8)), max(1, int(image.height * 0.8))), Image.Resampling.LANCZOS
+                )
     except (ValueError, OSError, binascii.Error, Image.DecompressionBombError):
         abort(400, 'Invalid image.')
 
@@ -84,20 +118,33 @@ def safe_link(attrs, new=False):
 
 def internal_article_url(value):
     # The editor, a party's page, and the Warden's wiki pages (campaign, module, unfiled; #591).
-    return bool(re.fullmatch(r'(?:/materials/[1-9]\d*/edit|/party/[1-9]\d*/materials/[1-9]\d*'
-                             r'|/campaigns/[1-9]\d*(?:/modules/[1-9]\d*)?/wiki/[1-9]\d*/|/materials/wiki/[1-9]\d*/)'
-                             r'(?:#kw-h-[\w-]+)?', value))
+    return bool(
+        re.fullmatch(
+            r'(?:/materials/[1-9]\d*/edit|/party/[1-9]\d*/materials/[1-9]\d*'
+            r'|/campaigns/[1-9]\d*(?:/modules/[1-9]\d*)?/wiki/[1-9]\d*/|/materials/wiki/[1-9]\d*/)'
+            r'(?:#kw-h-[\w-]+)?',
+            value,
+        )
+    )
 
 
 def clean_html(html, internal_urls=()):
     def attribute(tag, name, value):
         if tag == 'a' and name == 'href':
-            return value.lower().startswith(('http://', 'https://')) or internal_article_url(value) and value in internal_urls
+            return (
+                value.lower().startswith(('http://', 'https://'))
+                or internal_article_url(value)
+                and value in internal_urls
+            )
         if tag in {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'} and name == 'id':
             return bool(re.fullmatch(r'kw-h-[\w-]+', value))
-        return tag == 'img' and (name == 'alt' or name == 'src' and (bool(IMAGE_URL.fullmatch(value)) or remote_image_url(value) or bool(LOCAL_IMAGE.fullmatch(value))))
-    cleaned = bleach.clean(html, tags=TAGS, attributes=attribute,
-                           protocols=['http', 'https', 'data'], strip=True)
+        return tag == 'img' and (
+            name == 'alt'
+            or name == 'src'
+            and (bool(IMAGE_URL.fullmatch(value)) or remote_image_url(value) or bool(LOCAL_IMAGE.fullmatch(value)))
+        )
+
+    cleaned = bleach.clean(html, tags=TAGS, attributes=attribute, protocols=['http', 'https', 'data'], strip=True)
     return cleaned
 
 
@@ -105,7 +152,7 @@ def normalize_content(text):
     if len(text.encode()) > MAX_CONTENT_BYTES:
         abort(400, 'Description exceeds 5 MB.')
     if text.startswith(RICH_PREFIX):
-        html = clean_html(text[len(RICH_PREFIX):])
+        html = clean_html(text[len(RICH_PREFIX) :])
 
         replacements = {}
 
@@ -120,6 +167,7 @@ def normalize_content(text):
                     url = dict(attrs).get('src', '')
                     if url not in replacements:
                         replacements[url] = optimize_image(url)
+
         parser = Validate()
         parser.feed(html)
         if parser.text_length > 50000:
@@ -130,11 +178,13 @@ def normalize_content(text):
         if len(html.encode()) + len(RICH_PREFIX) > MAX_CONTENT_BYTES:
             abort(400, 'Description exceeds 5 MB.')
         return RICH_PREFIX + html
+
     # Validate image destinations parsed by Markdown, including reference images.
     class Images(HTMLParser):
         def handle_starttag(self, tag, attrs):
             if tag == 'img':
                 optimize_image(dict(attrs).get('src', ''))
+
     Images().feed(markdown(text))
     text_only = re.sub(r'data:image/[^\s)]+', '', text)
     if len(text_only) > 50000:
@@ -145,10 +195,16 @@ def normalize_content(text):
 def render_content(text, references=None):
     text = text or ''
     from app.lib.article_references import ReferenceRenderer, wiki_plugin
-    renderer = mistune.create_markdown(renderer=ReferenceRenderer(references), hard_wrap=True,
-        plugins=['strikethrough', 'table', 'url', wiki_plugin])
+
+    renderer = mistune.create_markdown(
+        renderer=ReferenceRenderer(references), hard_wrap=True, plugins=['strikethrough', 'table', 'url', wiki_plugin]
+    )
     allowed = set((references or {}).values())
-    html = clean_html(text[len(RICH_PREFIX):], allowed) if text.startswith(RICH_PREFIX) else clean_html(renderer(text), allowed)
+    html = (
+        clean_html(text[len(RICH_PREFIX) :], allowed)
+        if text.startswith(RICH_PREFIX)
+        else clean_html(renderer(text), allowed)
+    )
     html = re.sub(r'<img\b(?![^>]*\bsrc=)[^>]*>', '', html)
     return Markup(bleach.linkify(html, callbacks=[safe_link], parse_email=False, skip_tags=['pre', 'code']))
 
@@ -173,5 +229,8 @@ def content_excerpt(text, limit=300):
 
 def render_inline(text):
     """Formatting for names and short fields, without nested blocks or links."""
-    return Markup(bleach.clean(str(render_content(text)),
-        tags={'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code'}, strip=True).strip())
+    return Markup(
+        bleach.clean(
+            str(render_content(text)), tags={'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code'}, strip=True
+        ).strip()
+    )

@@ -14,19 +14,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-from app.models import db
+from app.models import db  # noqa: E402 (the environment above comes first)
+from app import consolidate_content  # noqa: E402
+
+# The system's merged tables exist before any test reads one, with or without an app (#624).
+consolidate_content()
 
 
 def _build_app():
     """create_app() binds the database engine from SQLALCHEMY_DATABASE_URI (in-memory SQLite, set above)."""
     from app import create_app
+
     app = create_app()
-    app.config.update({
-        "TESTING": True,
-        "SECRET_KEY": "test-secret-key",
-        "WTF_CSRF_ENABLED": False,
-        "USE_REDIS": False,
-    })
+    app.config.update(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "test-secret-key",
+            "WTF_CSRF_ENABLED": False,
+            "USE_REDIS": False,
+        }
+    )
     return app
 
 
@@ -88,9 +95,7 @@ def fresh_app():
 
 @pytest.fixture
 def app_with_babel(app):
-    """App fixture with Babel initialized for tests that need translation."""
-    from flask_babel import Babel
-    Babel(app, locale_selector=lambda: 'en')
+    """The app. create_app now sets up Babel itself; this name stays for the tests that ask for it."""
     return app
 
 
@@ -117,6 +122,7 @@ def runner(app):
 def fresh_presence():
     """Every test starts with nobody connected (#424), so socket events never depend on test order."""
     import app.lib.presence as presence
+
     presence._presence = presence.Presence()
     yield presence._presence
     presence._presence = None
@@ -126,5 +132,6 @@ def fresh_presence():
 def fresh_rate_limits():
     """Socket and Discord limits are per process; a shared test app must not carry counts between tests."""
     from app.lib.socket_rate_limit import SocketRateLimiter
+
     SocketRateLimiter.reset_all()
     yield

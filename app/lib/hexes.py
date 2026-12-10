@@ -5,6 +5,7 @@ A hex is named by its column and row ("c,r", from 0), shown as the usual four di
 corner is at (0, 0) of the map's drawing, so pins, the party's fog and the drawing share one set of coordinates.
 The same maths is in app/static/src/js/maps/hexes.js; keep the two in step.
 """
+
 import math
 import re
 
@@ -21,8 +22,16 @@ KEY = re.compile(r'^(\d{1,2}),(\d{1,2})$')
 LOG_LIMIT = 200  # A party's travel log keeps its most recent moves.
 
 # Fill and outline of each terrain on the whiteboard (whiteboard_snapshot); the map draws them in hexes.js.
-TERRAIN_COLORS = {'plains': '#e9f2c9', 'forest': '#b7d9a8', 'hills': '#e6d3a3', 'mountains': '#cfc6bd',
-                  'swamp': '#bfd3b8', 'water': '#b9dcf2', 'desert': '#f4e3b5', 'tundra': '#e6eef2'}
+TERRAIN_COLORS = {
+    'plains': '#e9f2c9',
+    'forest': '#b7d9a8',
+    'hills': '#e6d3a3',
+    'mountains': '#cfc6bd',
+    'swamp': '#bfd3b8',
+    'water': '#b9dcf2',
+    'desert': '#f4e3b5',
+    'tundra': '#e6eef2',
+}
 
 
 def default_grid():
@@ -49,8 +58,13 @@ def center(grid, col, row):
 def corners(grid, col, row):
     x, y = center(grid, col, row)
     start = 0 if grid['orientation'] == 'flat' else 30
-    return [(x + grid['size'] * math.cos(math.radians(start + 60 * i)),
-             y + grid['size'] * math.sin(math.radians(start + 60 * i))) for i in range(6)]
+    return [
+        (
+            x + grid['size'] * math.cos(math.radians(start + 60 * i)),
+            y + grid['size'] * math.sin(math.radians(start + 60 * i)),
+        )
+        for i in range(6)
+    ]
 
 
 def _axial(grid, col, row):
@@ -128,7 +142,10 @@ def validate_grid(value):
         name = ' '.join(name.split())
         if not inside(grid, *place) or not (terrain or name):
             continue
-        grid['cells'][f'{place[0]},{place[1]}'] = {**({'terrain': terrain} if terrain else {}), **({'name': name} if name else {})}
+        grid['cells'][f'{place[0]},{place[1]}'] = {
+            **({'terrain': terrain} if terrain else {}),
+            **({'name': name} if name else {}),
+        }
     return grid
 
 
@@ -148,17 +165,29 @@ def snapshot_shapes(grid, room):
     keys = [f'{col},{row}' for row in range(grid['rows']) for col in range(grid['cols'])]
     keys.sort(key=lambda key: key not in grid['cells'])
     shapes = []
-    for key in keys[:max(0, room)]:
+    for key in keys[: max(0, room)]:
         col, row = parse_key(key)
         points = corners(grid, col, row)
         x0, y0 = points[0]
         terrain = grid['cells'].get(key, {}).get('terrain')
         xs, ys = [p[0] for p in points], [p[1] for p in points]
-        shapes.append({'id': f'hex-{col}-{row}', 'type': 'line', 'x': x0, 'y': y0,
-                       'width': max(xs) - min(xs), 'height': max(ys) - min(ys),
-                       'points': [[px - x0, py - y0] for px, py in points] + [[0, 0]],
-                       'strokeColor': '#8a8577', 'backgroundColor': TERRAIN_COLORS.get(terrain, 'transparent'),
-                       'fillStyle': 'solid', 'strokeWidth': 1, 'roughness': 0, 'locked': True})
+        shapes.append(
+            {
+                'id': f'hex-{col}-{row}',
+                'type': 'line',
+                'x': x0,
+                'y': y0,
+                'width': max(xs) - min(xs),
+                'height': max(ys) - min(ys),
+                'points': [[px - x0, py - y0] for px, py in points] + [[0, 0]],
+                'strokeColor': '#8a8577',
+                'backgroundColor': TERRAIN_COLORS.get(terrain, 'transparent'),
+                'fillStyle': 'solid',
+                'strokeWidth': 1,
+                'roughness': 0,
+                'locked': True,
+            }
+        )
     return shapes
 
 
@@ -170,6 +199,7 @@ def travel_move(grid, travel, fog, key, *, warden, by):
     from datetime import datetime, timezone
     from uuid import uuid4
     from app.lib.whiteboard import fog_operation
+
     place = parse_key(key)
     if place is None or not inside(grid, *place):
         abort(400, 'Choose a hex of the map.')
@@ -182,8 +212,11 @@ def travel_move(grid, travel, fog, key, *, warden, by):
         return travel, fog
     at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     # Its destination (#604) stays; partial progress toward a hex does not, from a new hex.
-    travel = {**{k: v for k, v in travel.items() if k != 'progress'}, 'hex': key,
-              'log': ([{'hex': key, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT]}
+    travel = {
+        **{k: v for k, v in travel.items() if k != 'progress'},
+        'hex': key,
+        'log': ([{'hex': key, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT],
+    }
     if travel.get('goal') == key:
         travel.pop('goal')
     if fog.get('enabled'):
@@ -216,8 +249,16 @@ def set_goal(grid, travel, key):
 # Hexcrawl travel (#604): a Travel action spends one watch. The hex entered sets the difficulty: Easy crosses 2 hexes
 # in a watch, Tough 1, Perilous half (a second watch reaches it). Tough and Perilous risk getting lost: 2 or 3 in 6.
 DIFFICULTIES = ('easy', 'tough', 'perilous')
-TERRAIN_DIFFICULTY = {'plains': 'easy', 'forest': 'tough', 'hills': 'tough', 'desert': 'tough', 'tundra': 'tough',
-                      'water': 'tough', 'mountains': 'perilous', 'swamp': 'perilous'}
+TERRAIN_DIFFICULTY = {
+    'plains': 'easy',
+    'forest': 'tough',
+    'hills': 'tough',
+    'desert': 'tough',
+    'tundra': 'tough',
+    'water': 'tough',
+    'mountains': 'perilous',
+    'swamp': 'perilous',
+}
 UNPAINTED = 'tough'  # A hex the Warden has not painted: wilderness of no particular kind.
 COST = {'easy': 1, 'tough': 2, 'perilous': 4}  # In half hexes; a watch moves 2.
 WATCH_PROGRESS = 2
@@ -272,6 +313,7 @@ def hex_travel(grid, travel, fog, *, difficulty=None, night=False, by='', rng=No
     harder at night (night travel is slower and more treacherous); the Warden may set one for the watch instead. Returns travel, fog and what happened:
     {'difficulty', 'roll' (None when it can't get lost), 'lost', 'face', 'entered' [keys], 'partial', 'arrived'}."""
     import secrets
+
     rng = rng or secrets.SystemRandom()
     travel = {'hex': None, 'log': [], **(travel or {})}
     if not travel['hex']:
@@ -281,8 +323,18 @@ def hex_travel(grid, travel, fog, *, difficulty=None, night=False, by='', rng=No
     current, goal = parse_key(travel['hex']), parse_key(travel['goal'])
     path = [f'{c},{r}' for c, r in route(grid, current, goal)]
     first = difficulty or terrain_difficulty(grid, path[0], night)
-    report = {'difficulty': first, 'roll': None, 'lost': False, 'face': None, 'entered': [], 'partial': False,
-              'arrived': False, 'goal': travel['goal'], 'next': path[0], 'night': night and not difficulty}
+    report = {
+        'difficulty': first,
+        'roll': None,
+        'lost': False,
+        'face': None,
+        'entered': [],
+        'partial': False,
+        'arrived': False,
+        'goal': travel['goal'],
+        'next': path[0],
+        'night': night and not difficulty,
+    }
     if LOST_ON[first]:
         report['roll'] = rng.randint(1, 6)
         report['lost'] = report['roll'] <= LOST_ON[first]

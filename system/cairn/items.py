@@ -31,5 +31,17 @@ TAG_GROUPS = (
     ('d4', 'd6', 'd8', 'd10', 'd12'),
     tuple(tag for tag, _ in ARMOR_TAGS),
 )
-TAGS = ('bulky', 'petty', 'uses', 'charges', 'blast', 'bonus defense', 'd4', 'd6', 'd8', 'd10', 'd12',
-        *(tag for tag, _ in ARMOR_TAGS))
+TAGS = (
+    'bulky',
+    'petty',
+    'uses',
+    'charges',
+    'blast',
+    'bonus defense',
+    'd4',
+    'd6',
+    'd8',
+    'd10',
+    'd12',
+    *(tag for tag, _ in ARMOR_TAGS),
+)

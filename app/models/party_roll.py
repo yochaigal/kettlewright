@@ -19,20 +19,24 @@ class PartyRoll(db.Model):
     result = db.Column(db.String(500), nullable=False)
     # The party's calendar_day when it happened (#581), so the calendar page shows each day's history; NULL before.
     calendar_day = db.Column(db.Integer, nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False,
-                           default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     @classmethod
     def latest(cls, party_id, viewer_id):
-        return cls.query.filter_by(party_id=party_id).filter(
-            db.or_(cls.private_user_id.is_(None), cls.private_user_id == viewer_id)
-        ).order_by(cls.id.desc()).limit(20).all()
+        return (
+            cls.query.filter_by(party_id=party_id)
+            .filter(db.or_(cls.private_user_id.is_(None), cls.private_user_id == viewer_id))
+            .order_by(cls.id.desc())
+            .limit(20)
+            .all()
+        )
 
 
 @event.listens_for(Session, 'before_flush')
 def date_new_rolls(session, context, instances):
     """Each new history entry is dated with its party's day (#581): after Next day, the new one."""
     from .party import Party
+
     for roll in [obj for obj in session.new if isinstance(obj, PartyRoll) and obj.calendar_day is None]:
         party = session.get(Party, roll.party_id) if roll.party_id is not None else None
         if party is not None:

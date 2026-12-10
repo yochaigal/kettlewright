@@ -12,22 +12,60 @@ from app.models import Character, Party, User, db
 def ground_game(app_with_babel):
     app = app_with_babel
     with app.app_context():
-        db.session.add_all([User(id=i, username=name) for i, name in enumerate(('alice', 'bob', 'warden', 'outsider'), 1)])
-        db.session.add(Party(id=1, owner=3, name='Party', party_url='test', members='[1,2]', items='[]',
-                             containers='[{"id":0,"name":"Storage","slots":10}]'))
-        db.session.add_all([Character(id=i, owner=i, name=name, url_name=name.lower(), background='Test',
-            party_id=1 if i < 3 else None, items='[]',
-            containers='[{"id":0,"name":"Main","slots":10}]') for i, name in enumerate(('Alice', 'Bob', 'Warden'), 1)])
+        db.session.add_all(
+            [User(id=i, username=name) for i, name in enumerate(('alice', 'bob', 'warden', 'outsider'), 1)]
+        )
+        db.session.add(
+            Party(
+                id=1,
+                owner=3,
+                name='Party',
+                party_url='test',
+                members='[1,2]',
+                items='[]',
+                containers='[{"id":0,"name":"Storage","slots":10}]',
+            )
+        )
+        db.session.add_all(
+            [
+                Character(
+                    id=i,
+                    owner=i,
+                    name=name,
+                    url_name=name.lower(),
+                    background='Test',
+                    party_id=1 if i < 3 else None,
+                    items='[]',
+                    containers='[{"id":0,"name":"Main","slots":10}]',
+                )
+                for i, name in enumerate(('Alice', 'Bob', 'Warden'), 1)
+            ]
+        )
         source = db.session.get(Character, 1)
-        source.items = json.dumps([
-            dict(id='torch', name='Torch', tags=['uses'], uses=2, max_uses=3, location=0, description='Keep this description'),
-            dict(id='marker', name='Carrying Chest', tags=[], location=0, carrying=2),
-            dict(id='gem', name='Gem', tags=['petty'], location=2),
-            dict(id='inner-marker', name='Carrying Pouch', tags=[], location=2, carrying=4),
-            dict(id='key', name='Key', tags=['petty'], location=4)])
-        source.containers = json.dumps([dict(id=0, name='Main', slots=10),
-            dict(id=2, name='Chest', slots=4, carried_by=0, load=1),
-            dict(id=4, name='Pouch', slots=2, carried_by=2, load=1)])
+        source.items = json.dumps(
+            [
+                dict(
+                    id='torch',
+                    name='Torch',
+                    tags=['uses'],
+                    uses=2,
+                    max_uses=3,
+                    location=0,
+                    description='Keep this description',
+                ),
+                dict(id='marker', name='Carrying Chest', tags=[], location=0, carrying=2),
+                dict(id='gem', name='Gem', tags=['petty'], location=2),
+                dict(id='inner-marker', name='Carrying Pouch', tags=[], location=2, carrying=4),
+                dict(id='key', name='Key', tags=['petty'], location=4),
+            ]
+        )
+        source.containers = json.dumps(
+            [
+                dict(id=0, name='Main', slots=10),
+                dict(id=2, name='Chest', slots=4, carried_by=0, load=1),
+                dict(id=4, name='Pouch', slots=2, carried_by=2, load=1),
+            ]
+        )
         db.session.commit()
     return app
 
@@ -49,8 +87,11 @@ def snapshot(app):
 
 
 def drop(client, kind='item', object_id='torch', place='Beside the bridge'):
-    return client.post(f'/characters/1/drop/{kind}/{object_id}', data={'place': place, 'inventory_context': 'sheet'},
-                       headers={'HX-Request': 'true'})
+    return client.post(
+        f'/characters/1/drop/{kind}/{object_id}',
+        data={'place': place, 'inventory_context': 'sheet'},
+        headers={'HX-Request': 'true'},
+    )
 
 
 def test_web_drop_requires_place_preserves_details_and_shared_pickup(ground_game):
@@ -104,14 +145,18 @@ def test_drop_container_moves_nested_contents_and_restores_carrying(ground_game)
     assert all(word in page.data for word in (b'Chest', b'In the cellar', b'Gem', b'Key', b'Contents'))
     with app.app_context():
         # Occupied IDs at the destination must be remapped, not overwritten.
-        db.session.get(Character, 2).containers = '[{"id":0,"name":"Main","slots":0},{"id":2,"name":"Existing","slots":1}]'
+        db.session.get(
+            Character, 2
+        ).containers = '[{"id":0,"name":"Main","slots":0},{"id":2,"name":"Existing","slots":1}]'
         db.session.commit()
     before = snapshot(app)
     response = bob.post(f'/party/1/ground/{dropped_id}/pickup', data={'character': '2'})
     assert b'Not enough free slots' in response.data
     assert snapshot(app) == before
     with app.app_context():
-        db.session.get(Character, 2).containers = '[{"id":0,"name":"Main","slots":10},{"id":2,"name":"Existing","slots":1}]'
+        db.session.get(
+            Character, 2
+        ).containers = '[{"id":0,"name":"Main","slots":10},{"id":2,"name":"Existing","slots":1}]'
         db.session.commit()
     bob.post(f'/party/1/ground/{dropped_id}/pickup', data={'character': '2'})
     with app.app_context():
@@ -177,8 +222,9 @@ def test_old_cancel_does_not_duplicate_dropped_container_or_erase_ground(ground_
     before = snapshot(app)
     drop(alice, 'container', '2')
     dropped = snapshot(app)
-    response = alice.post('/charedit/alice/alice/cancel', data={
-        'old_items': before[0], 'old_containers': before[1], 'old_gold': '0'})
+    response = alice.post(
+        '/charedit/alice/alice/cancel', data={'old_items': before[0], 'old_containers': before[1], 'old_gold': '0'}
+    )
     assert response.status_code == 200
     after = snapshot(app)
     assert after[:4] == dropped[:4]

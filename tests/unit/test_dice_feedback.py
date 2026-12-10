@@ -1,4 +1,5 @@
 """Dice rolled inside htmx partials or before redirects reach the browser as 3D dice."""
+
 import json
 
 from flask import Flask, redirect, render_template_string
@@ -33,6 +34,7 @@ def make_app():
     @app.post('/nothing')
     def nothing():
         return 'ok'
+
     return app
 
 
@@ -65,6 +67,7 @@ def test_queue_is_capped_and_ignores_mismatched_input():
     app = make_app()
     with app.test_request_context():
         from flask import g
+
         queue_dice([1, 2], [6])
         assert 'dice3d' not in g
         queue_dice([1] * 20, 6)

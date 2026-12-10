@@ -7,6 +7,7 @@ A character keeps them in sheet_lists, {list key: [entry, ...]}; an entry:
     stat        the stat its check rolls against, for a list with checks
     lost        lost until the next rest (a failed check, for a list that loses on failure)
 """
+
 import uuid
 
 from kettlewright import system
@@ -32,8 +33,12 @@ def add_entry(character, list_key, form):
     lists = character.lists()
     if len(lists[list_key]) >= ENTRIES_LIMIT:
         return None
-    entry = {'id': uuid.uuid4().hex[:10], 'name': name, 'note': (form.get('note') or '').strip()[:NOTE_LIMIT],
-             'lost': False}
+    entry = {
+        'id': uuid.uuid4().hex[:10],
+        'name': name,
+        'note': (form.get('note') or '').strip()[:NOTE_LIMIT],
+        'lost': False,
+    }
     if sheet_list.uses:
         uses = _number(form.get('uses_max'), 0, 99)
         entry['uses_max'] = entry['uses'] = uses if uses is not None else 1
@@ -83,13 +88,17 @@ def check(character, list_key, entry_id, chosen_target=None):
     """Use an entry with a check (a spell): the roll against its stat, at the list's difficulty or the sheet's. A failure
     loses it until a rest when the list says so. Returns (save, target, entry) for the roll, or None."""
     from app.lib.character_rolls import save_target
+
     rules = system()
     sheet_list = rules.sheet_list(list_key)
     lists, entry = find(character, list_key, entry_id)
     if sheet_list is None or entry is None or entry.get('lost') or not entry.get('stat'):
         return None
-    target = sheet_list.check_target if sheet_list.check_target is not None else save_target(
-        character, entry['stat'], chosen_target)
+    target = (
+        sheet_list.check_target
+        if sheet_list.check_target is not None
+        else save_target(character, entry['stat'], chosen_target)
+    )
     return entry['stat'], target, entry
 
 
@@ -114,15 +123,21 @@ def clean_lists(lists):
         for entry in (lists or {}).get(sheet_list.key, [])[:ENTRIES_LIMIT]:
             if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name'].strip():
                 continue
-            kept = {'id': str(entry.get('id') or uuid.uuid4().hex[:10])[:20], 'name': entry['name'].strip()[:NAME_LIMIT],
-                    'note': str(entry.get('note') or '')[:NOTE_LIMIT], 'lost': entry.get('lost') is True}
+            kept = {
+                'id': str(entry.get('id') or uuid.uuid4().hex[:10])[:20],
+                'name': entry['name'].strip()[:NAME_LIMIT],
+                'note': str(entry.get('note') or '')[:NOTE_LIMIT],
+                'lost': entry.get('lost') is True,
+            }
             if sheet_list.uses:
                 top = _number(entry.get('uses_max'), 0, 99)
                 kept['uses_max'] = top if top is not None else 1
                 used = _number(entry.get('uses'), 0, kept['uses_max'])
                 kept['uses'] = used if used is not None else kept['uses_max']
             if sheet_list.check_stats:
-                kept['stat'] = entry.get('stat') if entry.get('stat') in sheet_list.check_stats else sheet_list.check_stats[0]
+                kept['stat'] = (
+                    entry.get('stat') if entry.get('stat') in sheet_list.check_stats else sheet_list.check_stats[0]
+                )
             entries.append(kept)
         clean[sheet_list.key] = entries
     return clean

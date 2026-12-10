@@ -1,19 +1,21 @@
-import {generatorTerm} from './locale.js';
-
 // Shared structured generators. Table data is supplied by Tools or the map editor.
-import {settingName} from './naming.js';
+import { settingName } from './naming.js';
 export function generateWorldbuilding(data, subcategory, random = Math.random, options = {}) {
-  const result=rollWorldbuilding(data,subcategory,random,options);
-  result.title=settingName(data,result.category,result.fields,result.title,random);
-  if(result.mapKind==='realm')result.poiNames=result.fields.POIs.map((body,i)=>
-    settingName(data,result.poiKinds[i],{},body.replace(/\s+/g,' ').trim(),random));
+  const result = rollWorldbuilding(data, subcategory, random, options);
+  result.title = settingName(data, result.category, result.fields, result.title, random);
+  if (result.mapKind === 'realm')
+    result.poiNames = result.fields.POIs.map((body, i) =>
+      settingName(data, result.poiKinds[i], {}, body.replace(/\s+/g, ' ').trim(), random),
+    );
   return result;
 }
 
 function rollWorldbuilding(data, subcategory, random = Math.random, options = {}) {
-  const count = fallback => options.poiCount === undefined ? fallback
-    : Math.max(3, Math.min(20, Math.trunc(Number(options.poiCount)) || fallback));
-  const roll = sides => Math.floor(random() * sides);
+  const count = (fallback) =>
+    options.poiCount === undefined
+      ? fallback
+      : Math.max(3, Math.min(20, Math.trunc(Number(options.poiCount)) || fallback));
+  const roll = (sides) => Math.floor(random() * sides);
   const setting = data[subcategory];
   let result = {};
 
@@ -23,27 +25,19 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
       realmSetting.Theme.Factions.FactionAdvantages.NumberOfAdvantages[
         roll(realmSetting.Theme.Factions.FactionAdvantages.NumberOfAdvantages.length)
       ];
-    const available=[...realmSetting.Theme.Factions.FactionAdvantages.Advantage];
-    const advantages=[];
-    for(let i=0;i<advantageNumber;i++) advantages.push(available.splice(roll(available.length),1)[0]);
+    const available = [...realmSetting.Theme.Factions.FactionAdvantages.Advantage];
+    const advantages = [];
+    for (let i = 0; i < advantageNumber; i++) advantages.push(available.splice(roll(available.length), 1)[0]);
     let factions = {};
     factions = {
-      Type: realmSetting.Theme.Factions.FactionTypes.Type[
-        roll(realmSetting.Theme.Factions.FactionTypes.Type.length)
-      ],
+      Type: realmSetting.Theme.Factions.FactionTypes.Type[roll(realmSetting.Theme.Factions.FactionTypes.Type.length)],
       Agent:
-        realmSetting.Theme.Factions.FactionTypes.Agent[
-          roll(realmSetting.Theme.Factions.FactionTypes.Agent.length)
-        ],
-      "Trait 1":
-        realmSetting.Theme.Factions.FactionTraits.Trait1[
-          roll(realmSetting.Theme.Factions.FactionTraits.Trait1.length)
-        ],
-      "Trait 2":
-        realmSetting.Theme.Factions.FactionTraits.Trait2[
-          roll(realmSetting.Theme.Factions.FactionTraits.Trait2.length)
-        ],
-      Advantages: advantages.join(", "),
+        realmSetting.Theme.Factions.FactionTypes.Agent[roll(realmSetting.Theme.Factions.FactionTypes.Agent.length)],
+      'Trait 1':
+        realmSetting.Theme.Factions.FactionTraits.Trait1[roll(realmSetting.Theme.Factions.FactionTraits.Trait1.length)],
+      'Trait 2':
+        realmSetting.Theme.Factions.FactionTraits.Trait2[roll(realmSetting.Theme.Factions.FactionTraits.Trait2.length)],
+      Advantages: advantages.join(', '),
       Agenda:
         realmSetting.Theme.Factions.FactionAgendas.Agenda[
           roll(realmSetting.Theme.Factions.FactionAgendas.Agenda.length)
@@ -62,102 +56,58 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
 
     let advantages = [];
     for (let i = 0; i < advantageNumber; i++) {
-      advantages.push(
-        factionSetting.FactionAdvantages[
-          roll(factionSetting.FactionAdvantages.length)
-        ]
-      );
+      advantages.push(factionSetting.FactionAdvantages[roll(factionSetting.FactionAdvantages.length)]);
     }
 
     const agents = [
-      "Leader",
-      "Champion",
-      "Envoy",
-      "Spy",
-      "Fixer",
-      "Priest",
-      "Scholar",
-      "Assassin",
-      "Magician",
-      "Quartermaster",
-      "Captain",
-      "Herald",
+      'Leader',
+      'Champion',
+      'Envoy',
+      'Spy',
+      'Fixer',
+      'Priest',
+      'Scholar',
+      'Assassin',
+      'Magician',
+      'Quartermaster',
+      'Captain',
+      'Herald',
     ];
 
     let factions = {};
     factions = {
       Type: factionSetting.FactionTypes[roll(factionSetting.FactionTypes.length)],
       Agent: agents[roll(agents.length)],
-      "Trait 1":
-        factionSetting.FactionTraits.Virtues[
-          roll(factionSetting.FactionTraits.Virtues.length)
-        ],
-      "Trait 2":
-        factionSetting.FactionTraits.Vices[
-          roll(factionSetting.FactionTraits.Vices.length)
-        ],
-      Advantages: advantages.join(", "),
-      Agenda:
-        factionSetting.FactionAgendas.Goals[
-          roll(factionSetting.FactionAgendas.Goals.length)
-        ],
-      Obstacle:
-        factionSetting.FactionAgendas.Obstacles[
-          roll(factionSetting.FactionAgendas.Obstacles.length)
-        ],
+      'Trait 1': factionSetting.FactionTraits.Virtues[roll(factionSetting.FactionTraits.Virtues.length)],
+      'Trait 2': factionSetting.FactionTraits.Vices[roll(factionSetting.FactionTraits.Vices.length)],
+      Advantages: advantages.join(', '),
+      Agenda: factionSetting.FactionAgendas.Goals[roll(factionSetting.FactionAgendas.Goals.length)],
+      Obstacle: factionSetting.FactionAgendas.Obstacles[roll(factionSetting.FactionAgendas.Obstacles.length)],
     };
 
     return factions;
   };
 
-  if (subcategory === "Dungeon") {
+  if (subcategory === 'Dungeon') {
     result.Purpose = {
-      "Original Use":
-        setting.Properties.Purpose.OriginalUse[
-          roll(setting.Properties.Purpose.OriginalUse.length)
-        ],
-      "Built By":
-        setting.Properties.Purpose.BuiltBy[
-          roll(setting.Properties.Purpose.BuiltBy.length)
-        ],
+      'Original Use': setting.Properties.Purpose.OriginalUse[roll(setting.Properties.Purpose.OriginalUse.length)],
+      'Built By': setting.Properties.Purpose.BuiltBy[roll(setting.Properties.Purpose.BuiltBy.length)],
     };
     result.Construction = {
-      Entrance:
-        setting.Properties.Construction.Entrance[
-          roll(setting.Properties.Construction.Entrance.length)
-        ],
+      Entrance: setting.Properties.Construction.Entrance[roll(setting.Properties.Construction.Entrance.length)],
       Composition:
-        setting.Properties.Construction.Composition[
-          roll(setting.Properties.Construction.Composition.length)
-        ],
+        setting.Properties.Construction.Composition[roll(setting.Properties.Construction.Composition.length)],
     };
     result.Ruination = {
-      Condition:
-        setting.Properties.Ruination.Condition[
-          roll(setting.Properties.Ruination.Condition.length)
-        ],
-      Cause:
-        setting.Properties.Ruination.Cause[
-          roll(setting.Properties.Ruination.Cause.length)
-        ],
+      Condition: setting.Properties.Ruination.Condition[roll(setting.Properties.Ruination.Condition.length)],
+      Cause: setting.Properties.Ruination.Cause[roll(setting.Properties.Ruination.Cause.length)],
     };
     result.Factions = {
-      ["Virtue"]:
-        setting.Properties.Factions.Traits.Virtue[
-          roll(setting.Properties.Factions.Traits.Virtue.length)
-        ],
-      ["Vice"]:
-        setting.Properties.Factions.Traits.Vice[
-          roll(setting.Properties.Factions.Traits.Vice.length)
-        ],
-      ["Goal"]:
-        setting.Properties.Factions.Agendas.Goal[
-          roll(setting.Properties.Factions.Agendas.Goal.length)
-        ],
-      ["Obstacle"]:
-        setting.Properties.Factions.Agendas.Obstacle[
-          roll(setting.Properties.Factions.Agendas.Obstacle.length)
-        ],
+      ['Virtue']: setting.Properties.Factions.Traits.Virtue[roll(setting.Properties.Factions.Traits.Virtue.length)],
+      ['Vice']: setting.Properties.Factions.Traits.Vice[roll(setting.Properties.Factions.Traits.Vice.length)],
+      ['Goal']: setting.Properties.Factions.Agendas.Goal[roll(setting.Properties.Factions.Agendas.Goal.length)],
+      ['Obstacle']:
+        setting.Properties.Factions.Agendas.Obstacle[roll(setting.Properties.Factions.Agendas.Obstacle.length)],
     };
 
     // POIs
@@ -170,136 +120,81 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
       groups.push(group);
     }
     for (let i = 0; i < repeat; i++) {
-      const poi =
-        setting.POIs.DungeonDieDropTable[
-          roll(setting.POIs.DungeonDieDropTable.length)
-        ];
-      if (poi === "Monster") {
+      const poi = setting.POIs.DungeonDieDropTable[roll(setting.POIs.DungeonDieDropTable.length)];
+      if (poi === 'Monster') {
         const monsterGroup = groups[roll(groups.length)];
         const monsterType =
-          setting.POIs.Monster.Group[monsterGroup][
-            roll(setting.POIs.Monster.Group[monsterGroup].length)
-          ];
-        const activity =
-          setting.POIs.Monster.Activity[
-            roll(setting.POIs.Monster.Activity.length)
-          ];
+          setting.POIs.Monster.Group[monsterGroup][roll(setting.POIs.Monster.Group[monsterGroup].length)];
+        const activity = setting.POIs.Monster.Activity[roll(setting.POIs.Monster.Activity.length)];
         result.POIs.push(`Monster: ${activity}, ${monsterType}`);
       }
-      if (poi === "Lore") {
-        const roomType =
-          setting.POIs.Lore.RoomType[roll(setting.POIs.Lore.RoomType.length)];
-        const clue =
-          setting.POIs.Lore.Clue[roll(setting.POIs.Lore.Clue.length)];
+      if (poi === 'Lore') {
+        const roomType = setting.POIs.Lore.RoomType[roll(setting.POIs.Lore.RoomType.length)];
+        const clue = setting.POIs.Lore.Clue[roll(setting.POIs.Lore.Clue.length)];
         result.POIs.push(`Lore: ${roomType}, ${clue}`);
       }
-      if (poi === "Special") {
-        const special =
-          setting.POIs.Special.Special[
-            roll(setting.POIs.Special.Special.length)
-          ];
-        const feature =
-          setting.POIs.Special.Feature[
-            roll(setting.POIs.Special.Feature.length)
-          ];
+      if (poi === 'Special') {
+        const special = setting.POIs.Special.Special[roll(setting.POIs.Special.Special.length)];
+        const feature = setting.POIs.Special.Feature[roll(setting.POIs.Special.Feature.length)];
         result.POIs.push(`Special: ${special}, ${feature}`);
       }
-      if (poi === "Trap") {
-        const trap =
-          setting.POIs.Trap.Trap[roll(setting.POIs.Trap.Trap.length)];
-        const trigger =
-          setting.POIs.Trap.Trigger[roll(setting.POIs.Trap.Trigger.length)];
+      if (poi === 'Trap') {
+        const trap = setting.POIs.Trap.Trap[roll(setting.POIs.Trap.Trap.length)];
+        const trigger = setting.POIs.Trap.Trigger[roll(setting.POIs.Trap.Trigger.length)];
         result.POIs.push(`Trap: ${trap}, ${trigger}`);
       }
     }
 
-    return {title: `Dungeon: ${result.Purpose['Original Use']}`, category: 'dungeon', fields: result, mapKind: 'dungeon'};
-  } else if (subcategory === "Forest") {
+    return {
+      title: `Dungeon: ${result.Purpose['Original Use']}`,
+      category: 'dungeon',
+      fields: result,
+      mapKind: 'dungeon',
+    };
+  } else if (subcategory === 'Forest') {
     result.Traits = {
       Traits:
-        setting.Properties.Traits.Description1[
-          roll(setting.Properties.Traits.Description1.length)
-        ] +
-        ", " +
-        setting.Properties.Traits.Description2[
-          roll(setting.Properties.Traits.Description2.length)
-        ].toLowerCase(),
+        setting.Properties.Traits.Description1[roll(setting.Properties.Traits.Description1.length)] +
+        ', ' +
+        setting.Properties.Traits.Description2[roll(setting.Properties.Traits.Description2.length)].toLowerCase(),
     };
     result.Virtue = {
-      Virtue:
-        setting.Properties.SpiritTraits.Virtue[
-          roll(setting.Properties.SpiritTraits.Virtue.length)
-        ],
+      Virtue: setting.Properties.SpiritTraits.Virtue[roll(setting.Properties.SpiritTraits.Virtue.length)],
     };
     result.Vice = {
-      Vice: setting.Properties.SpiritTraits.Vice[
-        roll(setting.Properties.SpiritTraits.Vice.length)
-      ],
+      Vice: setting.Properties.SpiritTraits.Vice[roll(setting.Properties.SpiritTraits.Vice.length)],
     };
     result.Goal = {
-      Goal: setting.Properties.ForestAgenda.Goal[
-        roll(setting.Properties.ForestAgenda.Goal.length)
-      ],
+      Goal: setting.Properties.ForestAgenda.Goal[roll(setting.Properties.ForestAgenda.Goal.length)],
     };
     result.Obstacle = {
-      Obstacle:
-        setting.Properties.ForestAgenda.Obstacle[
-          roll(setting.Properties.ForestAgenda.Obstacle.length)
-        ],
+      Obstacle: setting.Properties.ForestAgenda.Obstacle[roll(setting.Properties.ForestAgenda.Obstacle.length)],
     };
 
     const poeMin = setting.ForestPOIs.Repeat.Min;
     const poeMax = setting.ForestPOIs.Repeat.Max;
-    const poiRepeat =
-      count(Math.floor(random() * (poeMax - poeMin + 1)) + poeMin);
+    const poiRepeat = count(Math.floor(random() * (poeMax - poeMin + 1)) + poeMin);
     result.POIs = [];
     for (let i = 0; i < poiRepeat; i++) {
-      const poi =
-        setting.ForestPOIs.ForestDieDropTable[
-          roll(setting.ForestPOIs.ForestDieDropTable.length)
-        ];
-      if (poi === "Monster") {
-        const monsterType =
-          setting.ForestPOIs.Monster.Monster[
-            roll(setting.ForestPOIs.Monster.Monster.length)
-          ];
-        const activity =
-          setting.ForestPOIs.Monster.Activity[
-            roll(setting.ForestPOIs.Monster.Activity.length)
-          ];
+      const poi = setting.ForestPOIs.ForestDieDropTable[roll(setting.ForestPOIs.ForestDieDropTable.length)];
+      if (poi === 'Monster') {
+        const monsterType = setting.ForestPOIs.Monster.Monster[roll(setting.ForestPOIs.Monster.Monster.length)];
+        const activity = setting.ForestPOIs.Monster.Activity[roll(setting.ForestPOIs.Monster.Activity.length)];
         result.POIs.push(`Monster: ${activity}, ${monsterType}`);
       }
-      if (poi === "Ruins") {
-        const ruin =
-          setting.ForestPOIs.Ruins.Ruin[
-            roll(setting.ForestPOIs.Ruins.Ruin.length)
-          ];
-        const feature =
-          setting.ForestPOIs.Ruins.Feature[
-            roll(setting.ForestPOIs.Ruins.Feature.length)
-          ];
+      if (poi === 'Ruins') {
+        const ruin = setting.ForestPOIs.Ruins.Ruin[roll(setting.ForestPOIs.Ruins.Ruin.length)];
+        const feature = setting.ForestPOIs.Ruins.Feature[roll(setting.ForestPOIs.Ruins.Feature.length)];
         result.POIs.push(`Ruins: ${ruin}, ${feature}`);
       }
-      if (poi === "Shelter") {
-        const shelter =
-          setting.ForestPOIs.Shelter.Shelter[
-            roll(setting.ForestPOIs.Shelter.Shelter.length)
-          ];
-        const feature =
-          setting.ForestPOIs.Shelter.Feature[
-            roll(setting.ForestPOIs.Shelter.Feature.length)
-          ];
+      if (poi === 'Shelter') {
+        const shelter = setting.ForestPOIs.Shelter.Shelter[roll(setting.ForestPOIs.Shelter.Shelter.length)];
+        const feature = setting.ForestPOIs.Shelter.Feature[roll(setting.ForestPOIs.Shelter.Feature.length)];
         result.POIs.push(`Shelter: ${shelter}, ${feature}`);
       }
-      if (poi === "Hazard") {
-        const hazard =
-          setting.ForestPOIs.Hazard.Hazard[
-            roll(setting.ForestPOIs.Hazard.Hazard.length)
-          ];
-        const feature =
-          setting.ForestPOIs.Hazard.Feature[
-            roll(setting.ForestPOIs.Hazard.Feature.length)
-          ];
+      if (poi === 'Hazard') {
+        const hazard = setting.ForestPOIs.Hazard.Hazard[roll(setting.ForestPOIs.Hazard.Hazard.length)];
+        const feature = setting.ForestPOIs.Hazard.Feature[roll(setting.ForestPOIs.Hazard.Feature.length)];
         result.POIs.push(`Hazard: ${hazard}, ${feature}`);
       }
     }
@@ -313,27 +208,15 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
       result.trails.push(`${path}, ${type}, ${marker}`);
     }
 
-    return {title: `Forest: ${result.Traits.Traits}`, category: 'forest', fields: result, mapKind: 'forest'};
-  } else if (subcategory === "Realm") {
+    return { title: `Forest: ${result.Traits.Traits}`, category: 'forest', fields: result, mapKind: 'forest' };
+  } else if (subcategory === 'Realm') {
     result.Culture = {
-      Character:
-        setting.Theme.People.Culture.Character[
-          roll(setting.Theme.People.Culture.Character.length)
-        ],
-      Ambition:
-        setting.Theme.People.Culture.Ambition[
-          roll(setting.Theme.People.Culture.Ambition.length)
-        ],
+      Character: setting.Theme.People.Culture.Character[roll(setting.Theme.People.Culture.Character.length)],
+      Ambition: setting.Theme.People.Culture.Ambition[roll(setting.Theme.People.Culture.Ambition.length)],
     };
     result.Resources = {
-      Abundance:
-        setting.Theme.People.Resources.Abundance[
-          roll(setting.Theme.People.Resources.Abundance.length)
-        ],
-      Scarcity:
-        setting.Theme.People.Resources.Scarcity[
-          roll(setting.Theme.People.Resources.Scarcity.length)
-        ],
+      Abundance: setting.Theme.People.Resources.Abundance[roll(setting.Theme.People.Resources.Abundance.length)],
+      Scarcity: setting.Theme.People.Resources.Scarcity[roll(setting.Theme.People.Resources.Scarcity.length)],
     };
 
     // Factions
@@ -343,106 +226,55 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
     const terrainCount = Math.floor(random() * 6) + 1;
     result.Terrain = [];
     for (let i = 0; i < terrainCount; i++) {
-      const difficulty =
-        setting.Topography.Difficulty[
-          roll(setting.Topography.Difficulty.length)
-        ];
+      const difficulty = setting.Topography.Difficulty[roll(setting.Topography.Difficulty.length)];
       const terrain = `${
-        setting.Topography.Terrain[difficulty].Terrain[
-          roll(setting.Topography.Terrain[difficulty].Terrain.length)
-        ]
+        setting.Topography.Terrain[difficulty].Terrain[roll(setting.Topography.Terrain[difficulty].Terrain.length)]
       }. Difficulty: ${difficulty}. Landmark: ${
-        setting.Topography.Terrain[difficulty].Landmark[
-          roll(setting.Topography.Terrain[difficulty].Landmark.length)
-        ]
+        setting.Topography.Terrain[difficulty].Landmark[roll(setting.Topography.Terrain[difficulty].Landmark.length)]
       }.
      `;
       result.Terrain.push(terrain);
     }
 
     result.Weather = {
-      Spring:
-        setting.Weather.SeasonalWeather.Spring[
-          roll(setting.Weather.SeasonalWeather.Spring.length)
-        ],
-      Summer:
-        setting.Weather.SeasonalWeather.Summer[
-          roll(setting.Weather.SeasonalWeather.Summer.length)
-        ],
-      Fall: setting.Weather.SeasonalWeather.Fall[
-        roll(setting.Weather.SeasonalWeather.Fall.length)
-      ],
-      Winter:
-        setting.Weather.SeasonalWeather.Winter[
-          roll(setting.Weather.SeasonalWeather.Winter.length)
-        ],
-      ["Unusual Weather (optional)"]:
-        setting.Weather.UnusualWeather[
-          roll(setting.Weather.UnusualWeather.length)
-        ],
+      Spring: setting.Weather.SeasonalWeather.Spring[roll(setting.Weather.SeasonalWeather.Spring.length)],
+      Summer: setting.Weather.SeasonalWeather.Summer[roll(setting.Weather.SeasonalWeather.Summer.length)],
+      Fall: setting.Weather.SeasonalWeather.Fall[roll(setting.Weather.SeasonalWeather.Fall.length)],
+      Winter: setting.Weather.SeasonalWeather.Winter[roll(setting.Weather.SeasonalWeather.Winter.length)],
+      ['Unusual Weather (optional)']: setting.Weather.UnusualWeather[roll(setting.Weather.UnusualWeather.length)],
     };
 
     const poiCount = count(Math.floor(random() * (8 - 3 + 1)) + 3);
     result.POIs = [];
     const poiKinds = [];
     for (let i = 0; i < poiCount; i++) {
-      let poi = "";
+      let poi = '';
 
       const type = i === 0 ? 'Settlement' : setting.PointsOfInterest.POI[roll(setting.PointsOfInterest.POI.length)];
       const poiName = i === 0 ? 'Heart · Settlement' : type;
 
-      if (type === "Waypoint") {
+      if (type === 'Waypoint') {
         poi = `${poiName}: ${
-          setting.PointsOfInterest.Waypoints.Waypoint[
-            roll(setting.PointsOfInterest.Waypoints.Waypoint.length)
-          ]
+          setting.PointsOfInterest.Waypoints.Waypoint[roll(setting.PointsOfInterest.Waypoints.Waypoint.length)]
         }, 
-        ${
-          setting.PointsOfInterest.Waypoints.Feature[
-            roll(setting.PointsOfInterest.Waypoints.Feature.length)
-          ]
-        }`;
-      } else if (type === "Settlement") {
+        ${setting.PointsOfInterest.Waypoints.Feature[roll(setting.PointsOfInterest.Waypoints.Feature.length)]}`;
+      } else if (type === 'Settlement') {
         poi = `${poiName}: ${
-          setting.PointsOfInterest.Settlements.Settlement[
-            roll(setting.PointsOfInterest.Settlements.Settlement.length)
-          ]
-        }, ${
-          setting.PointsOfInterest.Settlements.Feature[
-            roll(setting.PointsOfInterest.Settlements.Feature.length)
-          ]
-        }`;
-      } else if (type === "Curiosity") {
+          setting.PointsOfInterest.Settlements.Settlement[roll(setting.PointsOfInterest.Settlements.Settlement.length)]
+        }, ${setting.PointsOfInterest.Settlements.Feature[roll(setting.PointsOfInterest.Settlements.Feature.length)]}`;
+      } else if (type === 'Curiosity') {
         poi = `${poiName}: ${
-          setting.PointsOfInterest.Curiosities.Curiosity[
-            roll(setting.PointsOfInterest.Curiosities.Curiosity.length)
-          ]
-        }, ${
-          setting.PointsOfInterest.Curiosities.Feature[
-            roll(setting.PointsOfInterest.Curiosities.Feature.length)
-          ]
+          setting.PointsOfInterest.Curiosities.Curiosity[roll(setting.PointsOfInterest.Curiosities.Curiosity.length)]
+        }, ${setting.PointsOfInterest.Curiosities.Feature[roll(setting.PointsOfInterest.Curiosities.Feature.length)]}`;
+      } else if (type === 'Lair') {
+        poi = `${poiName}: ${setting.PointsOfInterest.Lairs.Lair[roll(setting.PointsOfInterest.Lairs.Lair.length)]}, ${
+          setting.PointsOfInterest.Lairs.Feature[roll(setting.PointsOfInterest.Lairs.Feature.length)]
         }`;
-      } else if (type === "Lair") {
+      } else if (type === 'Dungeon') {
         poi = `${poiName}: ${
-          setting.PointsOfInterest.Lairs.Lair[
-            roll(setting.PointsOfInterest.Lairs.Lair.length)
-          ]
-        }, ${
-          setting.PointsOfInterest.Lairs.Feature[
-            roll(setting.PointsOfInterest.Lairs.Feature.length)
-          ]
-        }`;
-      } else if (type === "Dungeon") {
-        poi = `${poiName}: ${
-          setting.PointsOfInterest.Dungeons.Type[
-            roll(setting.PointsOfInterest.Dungeons.Type.length)
-          ]
-        }, ${
-          setting.PointsOfInterest.Dungeons.Feature[
-            roll(setting.PointsOfInterest.Dungeons.Feature.length)
-          ]
-        }`;
-      } else if (type === "Forest") {
+          setting.PointsOfInterest.Dungeons.Type[roll(setting.PointsOfInterest.Dungeons.Type.length)]
+        }, ${setting.PointsOfInterest.Dungeons.Feature[roll(setting.PointsOfInterest.Dungeons.Feature.length)]}`;
+      } else if (type === 'Forest') {
         const traits = data.Forest.Properties.Traits;
         poi = `Forest: ${traits.Description1[roll(traits.Description1.length)]}, ${traits.Description2[roll(traits.Description2.length)]}`;
       }
@@ -450,23 +282,31 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
       poiKinds.push(type.toLowerCase());
     }
 
-    return {title: `Realm: ${result.Culture.Character}`, category: 'realm', fields: result, mapKind: 'realm', poiKinds};
-  } else if (subcategory === "Faction") {
+    return {
+      title: `Realm: ${result.Culture.Character}`,
+      category: 'realm',
+      fields: result,
+      mapKind: 'realm',
+      poiKinds,
+    };
+  } else if (subcategory === 'Faction') {
     result = rollStandaloneFaction(setting);
-    return {title: `Faction: ${result.Type}`, category: 'faction', fields: result};
-  } else if (subcategory === "Faction Actions") {
+    return { title: `Faction: ${result.Type}`, category: 'faction', fields: result };
+  } else if (subcategory === 'Faction Actions') {
     const actions = setting;
     const action = actions[roll(actions.length)];
-    return {title: 'Faction Action', category: 'note', fields: action};
-  } else if (subcategory === "NPC") {
-    const background =
-      setting.NPCBackgrounds[roll(setting.NPCBackgrounds.length)];
-    const virtue =
-      setting.NPCTraits.Virtues[roll(setting.NPCTraits.Virtues.length)];
+    return { title: 'Faction Action', category: 'note', fields: action };
+  } else if (subcategory === 'NPC') {
+    const background = setting.NPCBackgrounds[roll(setting.NPCBackgrounds.length)];
+    const virtue = setting.NPCTraits.Virtues[roll(setting.NPCTraits.Virtues.length)];
     const vice = setting.NPCTraits.Vices[roll(setting.NPCTraits.Vices.length)];
     const quirk = setting.NPCQuirks[roll(setting.NPCQuirks.length)];
     const goal = setting.NPCGoals.Goals[roll(setting.NPCGoals.Goals.length)];
 
-    return {title: `NPC: ${background}`, category: 'npc', fields: {Background:background, Virtue:virtue, Vice:vice, Quirk:quirk, Goal:goal}};
+    return {
+      title: `NPC: ${background}`,
+      category: 'npc',
+      fields: { Background: background, Virtue: virtue, Vice: vice, Quirk: quirk, Goal: goal },
+    };
   }
-};
+}

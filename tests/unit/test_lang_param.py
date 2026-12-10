@@ -1,4 +1,5 @@
 """A ?lang= link keeps its language on the follow-up requests the page makes."""
+
 import pytest
 from flask_babel import Babel
 

@@ -4,6 +4,7 @@ The Markdown files stay the one source: contributors edit them on GitHub and the
 Links between pages become /guide/<page>, links elsewhere in the repository go to GitHub, and a link to a
 recording in docs/guide/videos/ becomes a player. A translation, when someone writes one, goes in
 docs/guide/<language>/<page>.md; until then a page is shown in English."""
+
 import re
 from pathlib import Path, PurePosixPath
 
@@ -81,8 +82,10 @@ class GuideRenderer(mistune.HTMLRenderer):
         video = re.fullmatch(r'(?:▶\s*)?<a href="(/guide/videos/[^"]+)">([^<]*)</a>', text.strip())
         if video:
             src, caption = video.groups()
-            return (f'<figure class="guide-video"><video src="{src}" controls muted playsinline preload="metadata">'
-                    f'</video><figcaption>{caption}</figcaption></figure>\n')
+            return (
+                f'<figure class="guide-video"><video src="{src}" controls muted playsinline preload="metadata">'
+                f'</video><figcaption>{caption}</figcaption></figure>\n'
+            )
         return super().paragraph(text)
 
 
@@ -95,10 +98,18 @@ def clean(html):
         if tag == 'figure':
             return name == 'class' and value == 'guide-video'
         if tag == 'video':
-            return name in {'controls', 'muted', 'playsinline', 'preload'} or (name == 'src' and bool(VIDEO_URL.fullmatch(value)))
+            return name in {'controls', 'muted', 'playsinline', 'preload'} or (
+                name == 'src' and bool(VIDEO_URL.fullmatch(value))
+            )
         return False
-    html = bleach.clean(html, tags=TAGS | {'video', 'figure', 'figcaption'}, attributes=attribute,
-                        protocols=['http', 'https'], strip=True)
+
+    html = bleach.clean(
+        html,
+        tags=TAGS | {'video', 'figure', 'figcaption'},
+        attributes=attribute,
+        protocols=['http', 'https'],
+        strip=True,
+    )
     # External links open beside the app; links inside the guide stay in the tab.
     return re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" target="_blank" rel="noopener noreferrer"', html)
 

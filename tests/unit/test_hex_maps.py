@@ -1,4 +1,5 @@
 """Hex maps (#520): a grid of hexes painted with terrain, revealed hex by hex, with the party's place and travel log."""
+
 import io
 import json
 import zipfile
@@ -35,8 +36,9 @@ def travel(client, map_id, **data):
 
 def fog(client, map_id, operation):
     version = state(client, map_id)['fog_version']
-    return client.post(f'/party/1/map/{map_id}/fog',
-                       data={'payload': json.dumps({'operation': operation, 'fog_version': version})})
+    return client.post(
+        f'/party/1/map/{map_id}/fog', data={'payload': json.dumps({'operation': operation, 'fog_version': version})}
+    )
 
 
 @pytest.mark.parametrize('orientation', ['flat', 'pointy'])
@@ -75,18 +77,35 @@ def test_a_new_hex_map_has_a_grid_that_parties_see(setup):
 def test_the_warden_paints_and_names_hexes(setup):
     app, client = setup
     map_id, graph = create_map(client, nodes=0, kind='hex')
-    grid = {**graph['hex_grid'], 'cols': 5, 'rows': 4,
-            'cells': {'1,2': {'terrain': 'forest', 'name': '  Weeping   Fen '}, '9,9': {'terrain': 'water'}, '0,0': {}}}
+    grid = {
+        **graph['hex_grid'],
+        'cols': 5,
+        'rows': 4,
+        'cells': {'1,2': {'terrain': 'forest', 'name': '  Weeping   Fen '}, '9,9': {'terrain': 'water'}, '0,0': {}},
+    }
     assert save(client, map_id, hex_grid=grid).status_code == 200
     saved = client.get(f'/maps/{map_id}/data').json['hex_grid']
     # Outside the grid and empty hexes are dropped; names are tidied.
-    assert saved == {'orientation': 'flat', 'size': 60, 'cols': 5, 'rows': 4, 'cells': {'1,2': {'terrain': 'forest', 'name': 'Weeping Fen'}}}
-    for bad in ({**grid, 'cells': {'1,1': {'terrain': 'lava'}}}, {**grid, 'cols': 41}, {**grid, 'size': 10},
-                {**grid, 'orientation': 'round'}, {**grid, 'cells': {'a,b': {'terrain': 'forest'}}}):
+    assert saved == {
+        'orientation': 'flat',
+        'size': 60,
+        'cols': 5,
+        'rows': 4,
+        'cells': {'1,2': {'terrain': 'forest', 'name': 'Weeping Fen'}},
+    }
+    for bad in (
+        {**grid, 'cells': {'1,1': {'terrain': 'lava'}}},
+        {**grid, 'cols': 41},
+        {**grid, 'size': 10},
+        {**grid, 'orientation': 'round'},
+        {**grid, 'cells': {'a,b': {'terrain': 'forest'}}},
+    ):
         assert save(client, map_id, hex_grid=bad).status_code == 400
     graph = client.get(f'/maps/{map_id}/data').json
     login(client, 4)  # Not the Warden.
-    assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps({**graph, 'hex_grid': grid})}).status_code == 403
+    assert (
+        client.post(f'/maps/{map_id}/data', data={'graph': json.dumps({**graph, 'hex_grid': grid})}).status_code == 403
+    )
 
 
 def test_other_maps_ignore_a_hex_grid(setup):
@@ -203,10 +222,15 @@ def test_the_travel_log_keeps_its_latest_moves():
 
 def test_a_hex_map_on_the_whiteboard_brings_its_hexes(setup):
     from app.lib.whiteboard import source_snapshot
+
     app, client = setup
     map_id, graph = create_map(client, nodes=0, kind='hex')
-    assert save(client, map_id, hex_grid={**graph['hex_grid'], 'cols': 3, 'rows': 2,
-                                          'cells': {'1,1': {'terrain': 'water'}}}).status_code == 200
+    assert (
+        save(
+            client, map_id, hex_grid={**graph['hex_grid'], 'cols': 3, 'rows': 2, 'cells': {'1,1': {'terrain': 'water'}}}
+        ).status_code
+        == 200
+    )
     with app.app_context():
         drawing, _digest = source_snapshot(db.session.get(PointcrawlMap, map_id))
     shapes = [element for element in drawing['elements'] if element['type'] == 'line']
@@ -225,6 +249,7 @@ def test_a_big_hex_map_fits_the_whiteboard():
 def test_export_and_import_keep_the_hex_grid(setup):
     from app.lib.campaign_import import import_preview, preview_archive
     from tests.unit.test_campaigns import module_url
+
     app, client = setup
     npc = create_entry(client, title='Barrow wight', category='npc')
     map_id, graph = create_map(client, title='Hex export', nodes=0, kind='hex')
@@ -248,8 +273,10 @@ def test_export_and_import_keep_the_hex_grid(setup):
 
 # Hexcrawl travel (#604): the Travel action heads for a hex of a party's map, a watch at a time.
 
+
 class Dice:
     """Rolls in order, for rng.randint(1, 6)."""
+
     def __init__(self, *rolls):
         self.rolls = list(rolls)
 
@@ -259,7 +286,11 @@ class Dice:
 
 def placed(cells=None, at='0,0', goal='4,0', orientation='flat'):
     grid = {**hexes.default_grid(), 'orientation': orientation, 'cells': cells or {}}
-    return grid, {'hex': at, 'log': [], 'goal': goal}, {'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []}
+    return (
+        grid,
+        {'hex': at, 'log': [], 'goal': goal},
+        {'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []},
+    )
 
 
 @pytest.mark.parametrize('orientation', ['flat', 'pointy'])
@@ -357,18 +388,21 @@ def test_travel_on_the_party_page_heads_for_a_hex_of_the_map(setup):
     map_id = hex_map(app, client)
     with app.app_context():
         pointcrawl = db.session.get(PointcrawlMap, map_id)
-        pointcrawl.hex_grid = {**pointcrawl.hex_grid, 'cells': {'2,0': {'terrain': 'plains'}, '1,0': {'terrain': 'plains'},
-                                                                '4,0': {'name': 'Twin Lakes'}}}
+        pointcrawl.hex_grid = {
+            **pointcrawl.hex_grid,
+            'cells': {'2,0': {'terrain': 'plains'}, '1,0': {'terrain': 'plains'}, '4,0': {'name': 'Twin Lakes'}},
+        }
         from app.models import Character
+
         character = db.session.get(Character, 1)
         character.owner_username, character.url_name = 'user2', 'player-a'  # The party page links to the sheet.
         db.session.commit()
     page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
-    dialog = page[page.index('id="wilderness-travel-modal"'):]
-    assert 'Place the party on this map first' in dialog[:dialog.index('</select>')]
+    dialog = page[page.index('id="wilderness-travel-modal"') :]
+    assert 'Place the party on this map first' in dialog[: dialog.index('</select>')]
     assert travel(client, map_id, hex='0,0').status_code == 200
     page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
-    dialog = page[page.index('id="wilderness-travel-modal"'):]
+    dialog = page[page.index('id="wilderness-travel-modal"') :]
     assert f'<option value="{map_id}:4,0">Hex 0501 · Twin Lakes</option>' in dialog
     form = {'action': 'travel', 'participants': ['1'], 'version': '0', 'destination': f'{map_id}:4,0'}
     assert client.post('/party/1/wilderness', data=form).status_code == 302
@@ -376,16 +410,23 @@ def test_travel_on_the_party_page_heads_for_a_hex_of_the_map(setup):
     assert (moved['hex'], moved['goal']) == ('2,0', '4,0')
     with app.app_context():
         from app.models import PartyRoll
+
         entry = PartyRoll.query.order_by(PartyRoll.id.desc()).first().result
-    assert entry == ('Travel toward hex 0501 · Twin Lakes on Marsh Reach (Player A): Easy. No risk of getting lost. '
-                     'Entered 0201, 0301. Now: Afternoon watch.')
+    assert entry == (
+        'Travel toward hex 0501 · Twin Lakes on Marsh Reach (Player A): Easy. No risk of getting lost. '
+        'Entered 0201, 0301. Now: Afternoon watch.'
+    )
     # The next Travel continues to the marked hex: the destination is the map alone.
     page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
     assert f'<option value="{map_id}">Hex 0501 · Twin Lakes (marked on the map)</option>' in page
     with pytest.MonkeyPatch.context() as patch:
         import secrets  # 0401 is unpainted (Tough): 6 stays on course.
+
         patch.setattr(secrets.SystemRandom, 'randint', lambda self, low, high: 6)
-        assert client.post('/party/1/wilderness', data={**form, 'version': '1', 'destination': str(map_id)}).status_code == 302
+        assert (
+            client.post('/party/1/wilderness', data={**form, 'version': '1', 'destination': str(map_id)}).status_code
+            == 302
+        )
     assert state(client, map_id)['travel']['hex'] == '3,0'
 
 
@@ -414,16 +455,38 @@ def test_a_generated_hex_map_saves_its_zones_landmarks_points_and_articles(setup
     """#608: a random hex map (hex_generator.js) is saved as drawn: painted and named hexes, its points of interest in
     them, and the realm's articles (people, factions, topography) under it. The World Map page offers one."""
     app, client = setup
-    grid = {**hexes.default_grid(), 'cells': {'0,0': {'terrain': 'mountains', 'name': 'Titan’s Table'},
-                                              '1,0': {'terrain': 'water'}, '2,0': {'terrain': 'plains'}}}
+    grid = {
+        **hexes.default_grid(),
+        'cells': {
+            '0,0': {'terrain': 'mountains', 'name': 'Titan’s Table'},
+            '1,0': {'terrain': 'water'},
+            '2,0': {'terrain': 'plains'},
+        },
+    }
     heart_x, heart_y = hexes.center(grid, 2, 0)
-    draft = {'hex_grid': grid, 'edges': [],
-             'nodes': [{'id': 'new-node-0', 'number': 1, 'title': 'Stronghold', 'body': 'Heart · Settlement: Stronghold',
-                        'category': 'settlement', 'is_heart': True, 'x': heart_x, 'y': heart_y}],
-             'children': [{'category': 'people', 'title': 'People', 'body': 'Culture', 'children': [], 'draft_key': 'a'},
-                          {'category': 'pois', 'title': 'POIs', 'body': '', 'children': [], 'draft_key': 'b'}]}
-    response = client.post('/maps/new', data={'campaign_id': 1, 'title': 'Generated Reach', 'kind': 'hex',
-                                              'draft': json.dumps(draft)})
+    draft = {
+        'hex_grid': grid,
+        'edges': [],
+        'nodes': [
+            {
+                'id': 'new-node-0',
+                'number': 1,
+                'title': 'Stronghold',
+                'body': 'Heart · Settlement: Stronghold',
+                'category': 'settlement',
+                'is_heart': True,
+                'x': heart_x,
+                'y': heart_y,
+            }
+        ],
+        'children': [
+            {'category': 'people', 'title': 'People', 'body': 'Culture', 'children': [], 'draft_key': 'a'},
+            {'category': 'pois', 'title': 'POIs', 'body': '', 'children': [], 'draft_key': 'b'},
+        ],
+    }
+    response = client.post(
+        '/maps/new', data={'campaign_id': 1, 'title': 'Generated Reach', 'kind': 'hex', 'draft': json.dumps(draft)}
+    )
     assert response.status_code == 302
     with app.app_context():
         pointcrawl = PointcrawlMap.query.filter_by(kind='hex').one()

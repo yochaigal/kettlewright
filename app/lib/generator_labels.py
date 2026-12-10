@@ -1,4 +1,5 @@
 """Labels shared by Tools, article drafts and generated drawings."""
+
 from flask_babel import _
 from app.lib.translations import N_, translate_term
 
@@ -182,7 +183,10 @@ TERMS = {
     'standard': (None, N_('Standard')),
     'hidden': ('trail', N_('Hidden')),
     'conditional': (None, N_('Conditional')),
-    'Connect higher ground to lower ground; the water may end in a lake, sea, or beyond the map.': (None, N_('Connect higher ground to lower ground; the water may end in a lake, sea, or beyond the map.')),
+    'Connect higher ground to lower ground; the water may end in a lake, sea, or beyond the map.': (
+        None,
+        N_('Connect higher ground to lower ground; the water may end in a lake, sea, or beyond the map.'),
+    ),
     'cost': (None, N_('cost')),
     'gp': (None, N_('gp')),
     'bonus defense': (None, N_('bonus defense')),
@@ -193,6 +197,7 @@ def generator_labels():
     labels = {key: translate_term(value, context) for key, (context, value) in TERMS.items()}
     # Equipment remains keyed by its English identity in the generator data.
     from app.lib.data import load_market
+
     for item in load_market():
         labels['equipment:' + item['name']] = translate_term(item['name'], 'equipment')
         for tag in item.get('tags', ()):

@@ -1,4 +1,5 @@
 """The user guide in the app (#602): docs/guide/*.md, open to everyone, signed in or not."""
+
 from flask import Blueprint, abort, render_template, send_file
 from flask_babel import get_locale
 
@@ -11,8 +12,9 @@ def show(name):
     page = load(name, str(get_locale() or 'en'))
     if page is None:
         abort(404)
-    return render_template('main/guide.html', page=page, index=name == INDEX,
-                           edit_url=f'{REPOSITORY}/edit/main/{page["file"]}')
+    return render_template(
+        'main/guide.html', page=page, index=name == INDEX, edit_url=f'{REPOSITORY}/edit/main/{page["file"]}'
+    )
 
 
 @guide.route('/')

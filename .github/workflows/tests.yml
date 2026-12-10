@@ -16,21 +16,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: |
+          uv sync --frozen
+          npm ci
+      - name: Ruff
+        run: |
+          uv run --frozen ruff check .
+          uv run --frozen ruff format --check .
+      - name: mypy
+        run: uv run --frozen mypy
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier
+        run: npm run format:check
+
   python:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: requirements.txt
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest pytest-xdist
+          enable-cache: true
+      - name: Install dependencies (uv.lock, with the dev group)
+        run: uv sync --frozen
       - name: Run pytest
-        run: python -m pytest -n auto
+        run: uv run --frozen pytest -n auto
 
   javascript:
     runs-on: ubuntu-latest

@@ -1,4 +1,5 @@
 """Cairn Barebones Edition characters (#292)."""
+
 import html
 import io
 import json
@@ -80,7 +81,19 @@ def test_build_inventory_keeps_items_past_ten_slots():
 
 def test_roll_all_and_save_barebones_character(app_with_babel, client):
     data = rolled(client)
-    for field in ('name', 'age', 'strength', 'dexterity', 'willpower', 'hp', 'gold', 'background', 'armor', 'weapon', 'gear'):
+    for field in (
+        'name',
+        'age',
+        'strength',
+        'dexterity',
+        'willpower',
+        'hp',
+        'gold',
+        'background',
+        'armor',
+        'weapon',
+        'gear',
+    ):
         assert data[field], field
     response = client.post('/charcreo/barebones/save', data=data)
     assert response.headers['HX-Redirect'].startswith('/users/bare/characters/')
@@ -112,7 +125,15 @@ def test_gear_package_replaces_rolled_gear(app_with_babel, client):
         character = Character.query.one()
         assert character.background == 'Cleric'
         names = [item['name'] for item in json.loads(character.items)]
-        assert names == ['Rations', 'Torches', 'War Hammer', 'Helmet', 'Spellbook (Cure Wounds)', 'Bandages', 'Bone Charm']
+        assert names == [
+            'Rations',
+            'Torches',
+            'War Hammer',
+            'Helmet',
+            'Spellbook (Cure Wounds)',
+            'Bandages',
+            'Bone Charm',
+        ]
         assert character.armorValue() == 1
 
 
@@ -127,8 +148,14 @@ def test_save_requires_name_background_and_attributes(app_with_babel, client):
     response = client.post('/charcreo/barebones/save', data={})
     page = response.get_data(True)
     assert 'id="error-modal"' in page
-    for message in ('Required background selection', 'Required character name', 'Required STR attribute',
-                    'Required DEX attribute', 'Required WIL attribute', 'Required HP attribute'):
+    for message in (
+        'Required background selection',
+        'Required character name',
+        'Required STR attribute',
+        'Required DEX attribute',
+        'Required WIL attribute',
+        'Required HP attribute',
+    ):
         assert message in page
     assert 'HX-Redirect' not in response.headers
     with app_with_babel.app_context():
@@ -154,10 +181,26 @@ def test_barebones_sheet_hides_bonds_omens_and_background_tables(app_with_babel,
 
 def test_second_edition_sheet_keeps_bonds_and_omens(app_with_babel, client):
     with app_with_babel.app_context():
-        db.session.add(Character(name='Old Hand', background='Outrider', owner=1, owner_username='bare',
-                                 url_name='old-hand', items='[]', containers='[{"id": 0, "name": "Main", "slots": 10}]',
-                                 hp=3, hp_max=3, strength=10, strength_max=10, dexterity=10, dexterity_max=10,
-                                 willpower=10, willpower_max=10, gold=0))
+        db.session.add(
+            Character(
+                name='Old Hand',
+                background='Outrider',
+                owner=1,
+                owner_username='bare',
+                url_name='old-hand',
+                items='[]',
+                containers='[{"id": 0, "name": "Main", "slots": 10}]',
+                hp=3,
+                hp_max=3,
+                strength=10,
+                strength_max=10,
+                dexterity=10,
+                dexterity_max=10,
+                willpower=10,
+                willpower_max=10,
+                gold=0,
+            )
+        )
         db.session.commit()
         assert Character.query.one().edition == '2e'
     page = client.get('/users/bare/characters/old-hand/').get_data(True)
@@ -169,8 +212,11 @@ def test_json_export_import_keeps_edition(app_with_babel, client):
     with app_with_babel.app_context():
         data = json.loads(Character.query.one().toJSON())
     assert data['edition'] == 'barebones'
-    form = {key: json.dumps(value) if isinstance(value, (list, bool)) else value
-            for key, value in data.items() if value is not None}
+    form = {
+        key: json.dumps(value) if isinstance(value, (list, bool)) else value
+        for key, value in data.items()
+        if value is not None
+    }
     assert client.post('/new_from_json/', data=form).status_code == 302
     form['edition'] = 'bogus'
     client.post('/new_from_json/', data=form)
@@ -181,12 +227,14 @@ def test_json_export_import_keeps_edition(app_with_babel, client):
 
 # Tools generator
 
+
 def generator_snapshot(page):
     return json.loads(html.unescape(re.search(r'id="json_data" value="([^"]*)"', page)[1]))
 
 
-@pytest.mark.parametrize('choice', ['barebones', 'barebones:Fighter', 'barebones:Thief',
-                                    'barebones:Magic-User', 'barebones:Cleric'])
+@pytest.mark.parametrize(
+    'choice', ['barebones', 'barebones:Fighter', 'barebones:Thief', 'barebones:Magic-User', 'barebones:Cleric']
+)
 def test_tools_generator_previews_barebones_characters(app_with_babel, choice):
     client = app_with_babel.test_client()
     for _ in range(10):
@@ -222,6 +270,7 @@ def test_tools_page_offers_barebones_options(app_with_babel):
 
 def test_barebones_generator_saves_to_party_as_hireling(app_with_babel):
     from app.models import Companion, Party
+
     app = app_with_babel
     app.config.update(LOCAL_FEATURE_ACCESS=False, FEATURE_TEST_USER_IDS=set(), FEATURE_TEST_PARTY_IDS=set())
     with app.app_context():
@@ -235,14 +284,14 @@ def test_barebones_generator_saves_to_party_as_hireling(app_with_babel):
     page = client.get('/gen/character?view=sheet&background=barebones:Fighter').text
     snapshot = html.unescape(re.search(r'id="pcgen-snapshot" value="([^"]+)"', page)[1])
     data = generator_snapshot(page)
-    response = client.post('/gen/character/save/party', data={'snapshot': snapshot, 'target_id': 1,
-                                                               'companion_kind': 'hireling'})
+    response = client.post(
+        '/gen/character/save/party', data={'snapshot': snapshot, 'target_id': 1, 'companion_kind': 'hireling'}
+    )
     assert response.status_code == 302
     with app.app_context():
         hireling = Companion.query.one()
         assert (hireling.name, hireling.role) == (data['name'], 'Fighter')
         assert hireling.armorValue() == 2 and 'Sword (d8)' in hireling.attack
-
 
 
 def test_one_new_character_button_and_edition_tabs_on_both_creators(client):
@@ -259,22 +308,37 @@ def test_one_new_character_button_and_edition_tabs_on_both_creators(client):
 
 # PDF sheet
 
+
 def test_split_traits_reads_both_sentence_forms():
     from system.cairn.web.character_pdf import split_traits
-    word_by_word = ('You have a Lanky Physique, Oily Skin, and Oily Hair. Your Face is Rakish, your Speech Blunt. '
-                    'You have Filthy Clothing. You are Cautious and Deceitful. You are 31 years old.')
-    sentence = ('You have a lanky physique, oily skin, and oily hair. Your face is rakish, your speech blunt. '
-                'You have filthy clothing. You are cautious and deceitful. You are 31 years old.')
+
+    word_by_word = (
+        'You have a Lanky Physique, Oily Skin, and Oily Hair. Your Face is Rakish, your Speech Blunt. '
+        'You have Filthy Clothing. You are Cautious and Deceitful. You are 31 years old.'
+    )
+    sentence = (
+        'You have a lanky physique, oily skin, and oily hair. Your face is rakish, your speech blunt. '
+        'You have filthy clothing. You are cautious and deceitful. You are 31 years old.'
+    )
     for text in (word_by_word, sentence):
         traits, age = split_traits(text)
-        assert traits == {'Physique': 'Lanky', 'Skin': 'Oily', 'Hair': 'Oily', 'Face': 'Rakish', 'Speech': 'Blunt',
-                          'Clothing': 'Filthy', 'Virtue': 'Cautious', 'Vice': 'Deceitful'}
+        assert traits == {
+            'Physique': 'Lanky',
+            'Skin': 'Oily',
+            'Hair': 'Oily',
+            'Face': 'Rakish',
+            'Speech': 'Blunt',
+            'Clothing': 'Filthy',
+            'Virtue': 'Cautious',
+            'Vice': 'Deceitful',
+        }
         assert age == '31'
     assert split_traits('A rewritten description.') == (None, '')
 
 
 def test_barebones_pdf_uses_the_a4_barebones_sheet(app_with_babel, client):
     from pypdf import PdfReader
+
     client.post('/charcreo/barebones/save', data=rolled(client))
     with app_with_babel.app_context():
         character = Character.query.one()
@@ -297,11 +361,30 @@ def test_barebones_pdf_uses_the_a4_barebones_sheet(app_with_babel, client):
 
 def test_second_edition_pdf_keeps_a4_sheets(app_with_babel, client):
     from pypdf import PdfReader
+
     with app_with_babel.app_context():
-        db.session.add(Character(name='Old Hand', background='Outrider', owner=1, owner_username='bare',
-                                 url_name='old-hand', items='[]', containers='[{"id": 0, "name": "Main", "slots": 10}]',
-                                 hp=3, hp_max=3, strength=10, strength_max=10, dexterity=10, dexterity_max=10,
-                                 willpower=10, willpower_max=10, gold=0, traits='', notes=''))
+        db.session.add(
+            Character(
+                name='Old Hand',
+                background='Outrider',
+                owner=1,
+                owner_username='bare',
+                url_name='old-hand',
+                items='[]',
+                containers='[{"id": 0, "name": "Main", "slots": 10}]',
+                hp=3,
+                hp_max=3,
+                strength=10,
+                strength_max=10,
+                dexterity=10,
+                dexterity_max=10,
+                willpower=10,
+                willpower_max=10,
+                gold=0,
+                traits='',
+                notes='',
+            )
+        )
         db.session.commit()
     response = client.get('/users/bare/characters/old-hand/print/landscape.pdf')
     assert 'old-hand-landscape-a4.pdf' in response.headers['Content-Disposition']

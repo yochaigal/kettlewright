@@ -10,15 +10,21 @@ from app.models import db, User, Party, Campaign, Character, Companion, ContentE
 @pytest.fixture
 def generated(app_with_babel):
     app = app_with_babel
-    app.config.update(WTF_CSRF_ENABLED=True, LOCAL_FEATURE_ACCESS=False,
-                      FEATURE_TEST_USER_IDS=set(), FEATURE_TEST_PARTY_IDS=set())
+    app.config.update(
+        WTF_CSRF_ENABLED=True, LOCAL_FEATURE_ACCESS=False, FEATURE_TEST_USER_IDS=set(), FEATURE_TEST_PARTY_IDS=set()
+    )
     with app.app_context():
-        db.session.add_all([User(id=i, username=f'generator{i}') for i in (1,2)])
-        db.session.add_all([Party(id=i, owner=i, owner_username=f'generator{i}', name=f'Party{i}', party_url=f'party{i}') for i in (1,2)])
-        db.session.add_all([Campaign(id=i, owner_id=i, name=f'Campaign{i}') for i in (1,2)])
+        db.session.add_all([User(id=i, username=f'generator{i}') for i in (1, 2)])
+        db.session.add_all(
+            [
+                Party(id=i, owner=i, owner_username=f'generator{i}', name=f'Party{i}', party_url=f'party{i}')
+                for i in (1, 2)
+            ]
+        )
+        db.session.add_all([Campaign(id=i, owner_id=i, name=f'Campaign{i}') for i in (1, 2)])
         db.session.commit()
     clients = {}
-    for i in (1,2):
+    for i in (1, 2):
         client = app.test_client()
         with client.session_transaction() as session:
             session['_user_id'] = str(i)
@@ -29,7 +35,7 @@ def generated(app_with_babel):
     page = clients[1].get('/gen/character?view=sheet&background=Outrider').text
     snapshot = html.unescape(re.search(r'id="pcgen-snapshot" value="([^"]+)"', page)[1])
     data = json.loads(html.unescape(re.search(r'id="json_data" value="([^"]+)"', page)[1]))
-    return app, clients, {'snapshot':snapshot, 'csrf_token':csrf, 'target_id':1}, data
+    return app, clients, {'snapshot': snapshot, 'csrf_token': csrf, 'target_id': 1}, data
 
 
 @pytest.mark.parametrize('kind', ['hireling', 'monster'])
@@ -40,14 +46,27 @@ def test_save_character_to_party_preserves_stats_portrait_inventory_and_pet(gene
     assert response.status_code == 302
     assert clients[1].get(response.location).status_code == 200
     with app.app_context():
-        monster = db.session.get(Companion, int(response.location.rsplit('/',1)[1]))
+        monster = db.session.get(Companion, int(response.location.rsplit('/', 1)[1]))
         assert monster.kind == kind and monster.party_id == 1
         assert monster.shared == (kind == 'hireling')
         assert monster.name == data['name'] and monster.role == data['background']
-        for field in ('hp','hp_max','strength','strength_max','dexterity','dexterity_max','willpower','willpower_max','gold','image_url'):
+        for field in (
+            'hp',
+            'hp_max',
+            'strength',
+            'strength_max',
+            'dexterity',
+            'dexterity_max',
+            'willpower',
+            'willpower_max',
+            'gold',
+            'image_url',
+        ):
             assert getattr(monster, field) == data[field]
         assert monster.armorValue() == data['armor']
-        assert [(i['name'],i['location']) for i in json.loads(monster.items)] == [(i['name'],i['location']) for i in data['items']]
+        assert [(i['name'], i['location']) for i in json.loads(monster.items)] == [
+            (i['name'], i['location']) for i in data['items']
+        ]
         assert json.loads(monster.containers) == data['containers']
         assert len(monster.pets) == len(data['pets']) == 1
         assert monster.pets[0].name == data['pets'][0]['name']
@@ -73,8 +92,8 @@ def test_save_character_as_npc_creates_private_campaign_article(generated):
         assert Character.query.count() == Companion.query.count() == 0
 
 
-@pytest.mark.parametrize('kind', ['party','monster','npc'])
-@pytest.mark.parametrize('problem', ['target','tampered','csrf','other-user'])
+@pytest.mark.parametrize('kind', ['party', 'monster', 'npc'])
+@pytest.mark.parametrize('problem', ['target', 'tampered', 'csrf', 'other-user'])
 def test_generated_character_saves_reject_unauthorized_or_invalid_requests(generated, kind, problem):
     app, clients, form, _ = generated
     client = clients[1]
@@ -109,9 +128,10 @@ def test_npc_save_is_available_without_tester_ids(generated):
 @pytest.mark.parametrize('kind', ['party', 'monster', 'npc'])
 def test_all_backgrounds_can_be_saved(generated, kind):
     from system.cairn.web.char_utils import load_backgrounds
+
     app, clients, form, _ = generated
     for background in load_backgrounds():
-        page = clients[1].get('/gen/character', query_string={'view':'sheet','background':background}).text
+        page = clients[1].get('/gen/character', query_string={'view': 'sheet', 'background': background}).text
         form['snapshot'] = html.unescape(re.search(r'id="pcgen-snapshot" value="([^"]+)"', page)[1])
         response = clients[1].post(f'/gen/character/save/{kind}', data=form)
         assert response.status_code == 302, (background, response.text)
@@ -120,7 +140,9 @@ def test_all_backgrounds_can_be_saved(generated, kind):
         if kind == 'npc':
             assert ContentEntry.query.count() == len(load_backgrounds())
         else:
-            assert Companion.query.filter_by(kind='hireling' if kind == 'party' else 'monster').count() == len(load_backgrounds())
+            assert Companion.query.filter_by(kind='hireling' if kind == 'party' else 'monster').count() == len(
+                load_backgrounds()
+            )
 
 
 @pytest.mark.parametrize('kind', ['pet', 'npc', '', 'invalid'])

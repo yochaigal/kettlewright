@@ -8,11 +8,14 @@ export const SIDE_BY_SIDE = '(min-width: 1000px)';
 export function resultActions(actions) {
   const row = document.createElement('div');
   row.className = 'tools-result-actions tools-actions';
-  for (const {label, icon, onClick, className = ''} of actions.filter(Boolean)) {
+  for (const { label, icon, onClick, className = '' } of actions.filter(Boolean)) {
     const control = document.createElement('button');
     control.type = 'button';
     control.className = className;
-    control.innerHTML = `<i class="${icon}" aria-hidden="true"></i> `;
+    const glyph = document.createElement('i');
+    glyph.className = icon;
+    glyph.setAttribute('aria-hidden', 'true');
+    control.append(glyph, ' ');
     control.append(label);
     control.addEventListener('click', onClick);
     row.append(control);
@@ -53,17 +56,25 @@ export function initToolsResults(labels, notify) {
     }
   }
   // The standard actions for a result: [Show map] [Save] Copy text, Copy Markdown, then `extra`.
-  function standardActions({save, onMap, text, markdown, extra = []}) {
+  function standardActions({ save, onMap, text, markdown, extra = [] }) {
     return [
-      onMap && {label:labels.showMap, icon:'fa-solid fa-map', onClick:onMap, className:'kw-add tools-show-map'},
-      ...[save].flat().filter(Boolean).map(action => ({icon:'fa-solid fa-floppy-disk', ...action})),
-      {label:labels.copy, icon:'fa-regular fa-copy', onClick:() => copy(text())},
-      markdown && {label:labels.copyMarkdown, icon:'fa-brands fa-markdown', onClick:() => copy(markdown())},
+      onMap && { label: labels.showMap, icon: 'fa-solid fa-map', onClick: onMap, className: 'kw-add tools-show-map' },
+      ...[save]
+        .flat()
+        .filter(Boolean)
+        .map((action) => ({ icon: 'fa-solid fa-floppy-disk', ...action })),
+      { label: labels.copy, icon: 'fa-regular fa-copy', onClick: () => copy(text()) },
+      markdown && { label: labels.copyMarkdown, icon: 'fa-brands fa-markdown', onClick: () => copy(markdown()) },
       ...extra,
     ];
   }
-  copyAll.addEventListener('click', () => copy([...display.children].map(card => card.dataset.copyText).join('\n\n')));
-  clear.addEventListener('click', () => {display.replaceChildren(); update();});
+  copyAll.addEventListener('click', () =>
+    copy([...display.children].map((card) => card.dataset.copyText).join('\n\n')),
+  );
+  clear.addEventListener('click', () => {
+    display.replaceChildren();
+    update();
+  });
   update();
   return {
     copy,
@@ -72,7 +83,7 @@ export function initToolsResults(labels, notify) {
     // Copy text copies what is shown, as plain text, unless `copyText` says otherwise.
     // `copyMarkdown` replaces that when a result has its own Markdown (a character's).
     // `save` is one action or a list: {label, icon?, onClick}.
-    add({title, type, html, markdown, copyMarkdown, copyText, save, onMap, extra}) {
+    add({ title, type, html, markdown, copyMarkdown, copyText, save, onMap, extra }) {
       const card = document.createElement('details');
       card.className = 'tools-generated-result';
       card.open = true;
@@ -94,13 +105,22 @@ export function initToolsResults(labels, notify) {
       content.className = 'tools-result-content';
       const body = document.createElement('div');
       body.className = 'rich-content';
+      // eslint-disable-next-line no-unsanitized/property -- callers pass richContentHTML output or a sheet the server rendered
       body.innerHTML = html;
       const text = () => card.dataset.copyText;
-      const actions = resultActions(standardActions({
-        save, onMap, text, extra,
-        markdown:copyMarkdown ? () => copyMarkdown
-          : markdown === undefined ? null : () => `## ${title}\n\n${markdown.trim()}\n`,
-      }));
+      const actions = resultActions(
+        standardActions({
+          save,
+          onMap,
+          text,
+          extra,
+          markdown: copyMarkdown
+            ? () => copyMarkdown
+            : markdown === undefined
+              ? null
+              : () => `## ${title}\n\n${markdown.trim()}\n`,
+        }),
+      );
       content.append(actions, body);
       card.append(heading, content);
       display.prepend(card);
@@ -109,11 +129,11 @@ export function initToolsResults(labels, notify) {
       // Beside the tools the new result is already in view at the top of the feed; below them, go to it.
       if (!window.matchMedia?.(SIDE_BY_SIDE).matches) {
         const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        card.scrollIntoView({behavior:reduce ? 'auto' : 'smooth', block:'start'});
+        card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
       } else {
-        card.closest('.tools-results-island')?.scrollTo?.({top:0});
+        card.closest('.tools-results-island')?.scrollTo?.({ top: 0 });
       }
-      return {card, body, actions};
+      return { card, body, actions };
     },
   };
 }

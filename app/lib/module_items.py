@@ -10,10 +10,18 @@ description, uses, charges, max_charges, armor_active). Modules bring them as Ma
 The Warden sends a copy to a party: into one of its storage containers or a character's
 inventory. The module keeps its item, private; the party's copy is its own to use or change.
 """
+
 import json
 import re
 
-from app.lib.campaign_backgrounds import BackgroundError, BRACKETS, _item_markdown, _localized, item_from_tokens, shown_words
+from app.lib.campaign_backgrounds import (
+    BackgroundError,
+    BRACKETS,
+    _item_markdown,
+    _localized,
+    item_from_tokens,
+    shown_words,
+)
 
 MAX_ITEMS = 200
 
@@ -45,8 +53,11 @@ def items_from_markdown(body, where='Items'):
     items = {}
     for head, lines in found:
         match = BRACKETS.match(head)
-        name, tokens = ((match.group('name').strip(), [t.strip() for t in match.group('tags').split(',') if t.strip()])
-                        if match else (head.strip(), []))
+        name, tokens = (
+            (match.group('name').strip(), [t.strip() for t in match.group('tags').split(',') if t.strip()])
+            if match
+            else (head.strip(), [])
+        )
         description = '\n'.join(lines).strip()
         try:
             item = item_from_tokens(name, tokens, description or None, f'{where}: item "{name}"')
@@ -65,6 +76,7 @@ def item_template():
     if not _localized():
         return ITEM_TEMPLATE
     from flask_babel import gettext
+
     return gettext(ITEM_TEMPLATE)
 
 
@@ -113,6 +125,7 @@ def remove_item(module, name):
 
 def item_anchor(name):
     from slugify import slugify
+
     return 'item-' + (slugify(name) or 'unnamed')
 
 
@@ -122,20 +135,29 @@ def sorted_items(module):
 
 # ----- Send to party: a copy, into a party container or a character's inventory -----
 
+
 def destinations(campaign):
     """Where the Warden can send an item: each party's storage containers and its characters' containers.
 
     [(party, [(value, label), ...])]; value is 'party:<id>:<container>' or 'character:<id>:<container>'."""
     from app.models import Character
+
     choices = []
     for party in sorted(campaign.parties, key=lambda party: (party.name or '').casefold()):
         options = [(f'party:{party.id}:{c["id"]}', c['name']) for c in _containers(party)]
         members = json.loads(party.members or '[]')
-        characters = Character.query.filter(Character.id.in_(members), Character.party_id == party.id) \
-            .order_by(Character.name).all() if members else []
+        characters = (
+            Character.query.filter(Character.id.in_(members), Character.party_id == party.id)
+            .order_by(Character.name)
+            .all()
+            if members
+            else []
+        )
         for character in characters:
-            options += [(f'character:{character.id}:{c["id"]}', f'{character.name} · {c["name"]}')
-                        for c in _containers(character)]
+            options += [
+                (f'character:{character.id}:{c["id"]}', f'{character.name} · {c["name"]}')
+                for c in _containers(character)
+            ]
         choices.append((party, options))
     return choices
 
@@ -147,6 +169,7 @@ def _containers(holder):
 def destination(campaign, value):
     """(party, holder, container id) for a destination value, or None if it is not one of the campaign's."""
     from app.models import db, Character, Party
+
     parts = (value or '').split(':')
     if len(parts) != 3 or parts[0] not in ('party', 'character') or not all(p.isdigit() for p in parts[1:]):
         return None
@@ -170,9 +193,17 @@ def send_item(item, holder, container_id):
     """A copy of the item in the holder's container. Returns it, or None when the container is full.
     The caller commits."""
     from app.lib.inventory import Inventory
+
     tags = item.get('tags', [])
     charges = item.get('charges', 0)
-    return Inventory(holder).create_item(item['name'], ','.join(tags), item.get('uses', 0), charges,
-                                         item.get('max_charges', charges), container_id,
-                                         item.get('description', ''), armor_active=item.get('armor_active'),
-                                         commit=False)
+    return Inventory(holder).create_item(
+        item['name'],
+        ','.join(tags),
+        item.get('uses', 0),
+        charges,
+        item.get('max_charges', charges),
+        container_id,
+        item.get('description', ''),
+        armor_active=item.get('armor_active'),
+        commit=False,
+    )

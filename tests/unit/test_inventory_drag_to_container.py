@@ -1,4 +1,5 @@
 """Dragging an item onto another container tab, or onto a carried cart (#415)."""
+
 import json
 
 import pytest
@@ -28,8 +29,18 @@ ITEMS = [
 def sheet(app_with_babel):
     with app_with_babel.app_context():
         db.session.add_all([User(id=1, username='player'), User(id=2, username='outsider')])
-        db.session.add(Character(id=1, owner=1, owner_username='player', name='Hero', url_name='hero',
-                                 background='Test', containers=json.dumps(CONTAINERS), items=json.dumps(ITEMS)))
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                owner_username='player',
+                name='Hero',
+                url_name='hero',
+                background='Test',
+                containers=json.dumps(CONTAINERS),
+                items=json.dumps(ITEMS),
+            )
+        )
         db.session.commit()
     client = app_with_babel.test_client()
     with client.session_transaction() as session:
@@ -81,15 +92,18 @@ def test_full_container_refuses_and_nothing_changes(sheet):
     assert stored(app) == before
 
 
-@pytest.mark.parametrize('item_id, container, status', [
-    ('fatigue', 1, 400),   # Fatigue stays where it is.
-    ('cart_0', 1, 400),    # So do the slots the cart takes up.
-    ('torch', 9, 400),     # The ground has its own Drop item flow...
-    ('pebble', 0, 400),    # ...and Pick up.
-    ('torch', 7, 404),
-    ('torch', 'x', 404),
-    ('ghost', 1, 404),
-])
+@pytest.mark.parametrize(
+    'item_id, container, status',
+    [
+        ('fatigue', 1, 400),  # Fatigue stays where it is.
+        ('cart_0', 1, 400),  # So do the slots the cart takes up.
+        ('torch', 9, 400),  # The ground has its own Drop item flow...
+        ('pebble', 0, 400),  # ...and Pick up.
+        ('torch', 7, 404),
+        ('torch', 'x', 404),
+        ('ghost', 1, 404),
+    ],
+)
 def test_moves_that_are_refused(sheet, item_id, container, status):
     app, client = sheet
     before = stored(app)
@@ -122,8 +136,9 @@ def test_slot_moves_still_work(sheet):
 
 def test_sheet_marks_drop_targets(sheet):
     _, client = sheet
-    page = client.get('/charedit/inventory-select-container/player/hero/0',
-                      query_string={'inventory_context': 'sheet'}).get_data(as_text=True)
+    page = client.get(
+        '/charedit/inventory-select-container/player/hero/0', query_string={'inventory_context': 'sheet'}
+    ).get_data(as_text=True)
     assert 'data-drop-container="1" data-drop-name="Satchel" data-free="1"' in page
     assert 'data-drop-container="2" data-drop-name="Cart" data-free="4"' in page  # Its tab and its carried slot.
     assert page.count('data-drop-container="2"') == 2
@@ -137,19 +152,39 @@ def test_sheet_marks_drop_targets(sheet):
 
 def test_visitors_get_no_drop_targets(sheet):
     app, _ = sheet
-    page = app.test_client().get('/charedit/inventory-select-container/player/hero/0',
-                                 query_string={'inventory_context': 'sheet'}).get_data(as_text=True)
+    page = (
+        app.test_client()
+        .get('/charedit/inventory-select-container/player/hero/0', query_string={'inventory_context': 'sheet'})
+        .get_data(as_text=True)
+    )
     assert 'data-drop-container' not in page
 
 
 def test_hireling_items_can_change_containers(sheet):
     app, client = sheet
     with app.app_context():
-        db.session.add(Party(id=1, owner=1, owner_username='player', name='Party', party_url='party',
-                             members='[]', items='[]', containers='[{"id":0,"name":"Main","slots":10}]'))
-        db.session.add(Companion(id=1, kind='hireling', party_id=1, name='Bodyguard',
-                                 containers=json.dumps(CONTAINERS[:2]),
-                                 items=json.dumps([dict(ITEMS[0]), dict(ITEMS[2])])))
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                owner_username='player',
+                name='Party',
+                party_url='party',
+                members='[]',
+                items='[]',
+                containers='[{"id":0,"name":"Main","slots":10}]',
+            )
+        )
+        db.session.add(
+            Companion(
+                id=1,
+                kind='hireling',
+                party_id=1,
+                name='Bodyguard',
+                containers=json.dumps(CONTAINERS[:2]),
+                items=json.dumps([dict(ITEMS[0]), dict(ITEMS[2])]),
+            )
+        )
         db.session.commit()
     url = '/companions/1/inventory/move'
     assert client.post(url, data={'item_id': 'tent', 'container': 1}).status_code == 200  # Bulky fills the Satchel.

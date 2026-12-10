@@ -1,0 +1,8 @@
+# Prettier formats JavaScript only for now (see package.json "format"); these are never formatted.
+node_modules/
+.venv/
+app/obsolete/
+app/static/vendor/
+app/static/dist/
+app/static/.webassets-cache/
+instance/

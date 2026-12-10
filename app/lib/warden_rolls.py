@@ -1,4 +1,5 @@
 """Server-side Warden dice, private unless explicitly shared with a party."""
+
 import secrets
 
 from flask_babel import _
@@ -33,6 +34,9 @@ def roll_warden(user, party, kind, expression=None, *, public=False):
     if outcome:
         result += f' = {total} — {_(outcome)}'
     if party is not None:
-        db.session.add(PartyRoll(party_id=party.id, character_name='Warden',
-                                 result=result, private_user_id=None if public else user.id))
+        db.session.add(
+            PartyRoll(
+                party_id=party.id, character_name='Warden', result=result, private_user_id=None if public else user.id
+            )
+        )
     return {'result': result, 'values': values, 'sides': sides}

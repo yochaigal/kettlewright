@@ -6,6 +6,7 @@ instance plays; without it, the one system/__init__.py names as DEFAULT. On firs
 GameSystem. Another system means another GAME_SYSTEM and a restart: everything the instance stores (campaigns,
 parties, characters) plays the system it runs.
 """
+
 import importlib
 import os
 from contextlib import contextmanager
@@ -21,14 +22,14 @@ class UnknownGameSystem(LookupError):
 
 def configured_key():
     """The key GAME_SYSTEM names; the systems package's DEFAULT when it is not set."""
-    key = os.environ.get('GAME_SYSTEM') or getattr(importlib.import_module(PACKAGE), 'DEFAULT', '')
+    key = os.environ.get('GAME_SYSTEM') or str(getattr(importlib.import_module(PACKAGE), 'DEFAULT', ''))
     return key.strip().lower()
 
 
 def available():
     """The systems an instance can play: the packages in system/."""
     module = importlib.import_module(PACKAGE)
-    return sorted(path.parent.name for path in Path(module.__file__).parent.glob('*/__init__.py'))
+    return sorted(path.parent.name for base in module.__path__ for path in Path(base).glob('*/__init__.py'))
 
 
 def register(game_system):
@@ -49,7 +50,9 @@ def load():
     except ModuleNotFoundError as error:
         if error.name not in (f'{PACKAGE}.{key}', PACKAGE):
             raise
-        raise UnknownGameSystem(f"GAME_SYSTEM={key}: no such game system. Available: {', '.join(available())}.") from None
+        raise UnknownGameSystem(
+            f"GAME_SYSTEM={key}: no such game system. Available: {', '.join(available())}."
+        ) from None
     if _state['system'] is None:
         raise UnknownGameSystem(f"system.{key} registered no game system with the key '{key}'.")
     return _state['system']

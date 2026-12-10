@@ -1,4 +1,5 @@
 """Description images in persistent storage, with the same access as their text."""
+
 import base64
 import re
 from pathlib import Path
@@ -18,6 +19,7 @@ LOCAL_IMAGE = re.compile(r'/material-images/([1-9][0-9]*)/([0-9a-f]{32}\.webp)')
 def article_image(entry):
     """An article's picture for its card and cover: its own image (#476), else the first one in its text."""
     from app.lib.campaign_wiki import first_image
+
     return entry.image or first_image(entry.body) if entry is not None else None
 
 
@@ -25,6 +27,7 @@ def image_value(value):
     """The Image field of the article form: empty (none), an upload (a data URL, stored on save),
     an image URL, or the stored picture it already has."""
     from app.lib.rich_content import optimize_image
+
     value = (value or '').strip()
     if not value:
         return ''
@@ -37,8 +40,7 @@ def image_value(value):
 
 
 def image_directory():
-    return Path(current_app.config.get('MATERIAL_IMAGE_UPLOAD_FOLDER',
-                portrait_directory().parent / 'material-images'))
+    return Path(current_app.config.get('MATERIAL_IMAGE_UPLOAD_FOLDER', portrait_directory().parent / 'material-images'))
 
 
 def image_references(body):
@@ -47,6 +49,7 @@ def image_references(body):
 
 def validate_local_image(url):
     from flask import g
+
     match = LOCAL_IMAGE.fullmatch(url)
     # A player editing a party note keeps the pictures already in it (g.kept_local_images), but adds none of the Warden's.
     kept = url in g.get('kept_local_images', ())
@@ -57,7 +60,8 @@ def validate_local_image(url):
 
 
 def externalize_images(body, owner_id, candidates):
-    from app.lib.rich_content import RICH_PREFIX, optimize_image
+    from app.lib.rich_content import optimize_image
+
     if not body:
         return body
     replacements = {}
@@ -110,8 +114,11 @@ def store_description_images(session, flush_context, instances):
 
 def image_in_use(filename):
     """Whether any text, or any article's, campaign's or party's own image (#476), still shows this stored picture."""
-    return any(model.query.filter(getattr(model, field).contains(filename)).first() is not None
-               for model, fields in IMAGE_FIELDS.items() for field in fields)
+    return any(
+        model.query.filter(getattr(model, field).contains(filename)).first() is not None
+        for model, fields in IMAGE_FIELDS.items()
+        for field in fields
+    )
 
 
 def cleanup_images():

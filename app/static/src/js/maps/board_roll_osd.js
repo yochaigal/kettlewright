@@ -6,9 +6,17 @@
 // known the echo is dropped and the rest are shown.
 const ECHO_MS = 15000;
 
-export function createRollOsd({container, format = (name, result) => `${name}: ${result}`, limit = 4, duration = 6000,
-  now = () => Date.now(), schedule = setTimeout}) {
-  let holds = 0, waiting = [], expected = [];
+export function createRollOsd({
+  container,
+  format = (name, result) => `${name}: ${result}`,
+  limit = 4,
+  duration = 6000,
+  now = () => Date.now(),
+  schedule = setTimeout,
+}) {
+  let holds = 0,
+    waiting = [],
+    expected = [];
 
   function show(text) {
     if (!container || !text) return;
@@ -27,8 +35,8 @@ export function createRollOsd({container, format = (name, result) => `${name}: $
   // The exact text the server announces (app/lib/character_rolls.py publish_roll).
   const echoOf = (name, result) => `${name} rolled a ${result}`;
   function isEcho(message) {
-    expected = expected.filter(item => now() - item.at < ECHO_MS);
-    const index = expected.findIndex(item => item.text === message);
+    expected = expected.filter((item) => now() - item.at < ECHO_MS);
+    const index = expected.findIndex((item) => item.text === message);
     if (index < 0) return false;
     expected.splice(index, 1);
     return true;
@@ -36,20 +44,28 @@ export function createRollOsd({container, format = (name, result) => `${name}: $
 
   return {
     /** A roll of yours started: hold other results until it is known. */
-    hold() {holds += 1;},
+    hold() {
+      holds += 1;
+    },
     /** Your roll's result arrived (name and result as the server announces them), or it failed (no name). */
     release(name, result) {
       holds = Math.max(0, holds - 1);
-      if (name && result) expected.push({text: echoOf(name, result), at: now()});
-      const queued = waiting; waiting = [];
+      if (name && result) expected.push({ text: echoOf(name, result), at: now() });
+      const queued = waiting;
+      waiting = [];
       for (const message of queued) this.received(message);
     },
     /** Show your own result, after its dice have settled. */
-    own(name, result) {show(format(name, result));},
+    own(name, result) {
+      show(format(name, result));
+    },
     /** A 'dice_rolled' message from the server. */
     received(message) {
       if (typeof message !== 'string' || !message) return;
-      if (holds) {waiting.push(message); return;}
+      if (holds) {
+        waiting.push(message);
+        return;
+      }
       if (!isEcho(message)) show(message);
     },
   };

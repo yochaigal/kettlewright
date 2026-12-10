@@ -3,6 +3,7 @@
 Sent from the public Adventure database page (/adventures/) by a signed-in user; the team reads them at
 /adventures/submissions (users named in ADMIN_USERNAMES) and marks each as read.
 """
+
 from datetime import datetime, timezone
 
 from .globals import db
@@ -27,5 +28,4 @@ class AdventureSubmission(db.Model):
     link = db.Column(db.String(500), nullable=False)
     notes = db.Column(db.Text, nullable=False, default='')
     status = db.Column(db.String(10), nullable=False, default='new', server_default='new')
-    created_at = db.Column(db.DateTime, nullable=False,
-                           default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

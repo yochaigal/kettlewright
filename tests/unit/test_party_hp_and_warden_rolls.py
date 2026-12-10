@@ -1,4 +1,5 @@
 """#543: the Warden rolls a character's quick rolls on the whiteboard. #544: the party page shows HP that counts."""
+
 import json
 
 from app.models import Character, db
@@ -19,6 +20,7 @@ def test_the_warden_rolls_for_a_party_member_s_character(shared):
     response = clients[1].post('/party/1/shared-map/roll', data=save)
     assert response.status_code == 200 and 'STR 9' in response.get_json()['result']
     from app.models import PartyRoll
+
     with app.app_context():
         assert {roll.character_name for roll in PartyRoll.query} == {'Player'}  # Rolled as the character.
 
@@ -34,10 +36,11 @@ def test_the_party_page_shows_the_hp_that_counts(shared):
         for stat in ('strength', 'dexterity', 'willpower'):
             setattr(hero, stat, 10), setattr(hero, stat + '_max', 10)
         from app.models import Party
+
         db.session.get(Party, 1).containers = '[{"id": 0, "name": "Stash", "slots": 10}]'
         db.session.commit()
     page = clients[1].get('/users/map1/parties/party/').get_data(as_text=True)  # The Warden: the stored HP to edit.
-    members = page[page.index('party-member-stats'):]
+    members = page[page.index('party-member-stats') :]
     assert 'value="6"' in members and 'Available HP: 0' in members
     with app.app_context():  # With room in the inventory, nothing to say.
         db.session.get(Character, 1).items = json.dumps(full[:5])

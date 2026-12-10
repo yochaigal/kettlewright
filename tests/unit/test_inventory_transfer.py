@@ -3,14 +3,20 @@ import json
 import pytest
 from werkzeug.exceptions import BadRequest
 from app.models import Character, Party, db
-from app.lib import Inventory
+from app.lib.inventory import Inventory
 
 
 @pytest.fixture
 def inventories(app_context):
     containers = json.dumps([dict(id=0, name='Main', slots=10), dict(id=3, name='Stash', slots=2)])
-    character = Character(id=1, name='Test', background='Test', party_id=1,
-                          items=json.dumps([dict(id='item', name='Shield', location=3, tags=['1 Armor'], armor_active=False)]), containers=containers)
+    character = Character(
+        id=1,
+        name='Test',
+        background='Test',
+        party_id=1,
+        items=json.dumps([dict(id='item', name='Shield', location=3, tags=['1 Armor'], armor_active=False)]),
+        containers=containers,
+    )
     party = Party(id=1, name='Party', members='[1]', items='[]', containers=containers)
     db.session.add_all([character, party])
     db.session.commit()

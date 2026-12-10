@@ -13,6 +13,7 @@ A scar's effect is data in the game system's scars table (system/cairn/content/s
     rule        'higher' (take the roll if higher), 'add' (add the roll) or 'set' (take the roll)
     condition   a condition the scar gives as soon as it is taken ('deprived')
 """
+
 import json
 import random
 import uuid
@@ -93,7 +94,7 @@ def delete_scar(character, effect_id):
     if line is None:
         return False
     at = text.rindex(line)  # The latest copy: scars are added at the end.
-    before, after = text[:at].rstrip('\n'), text[at + len(line):].lstrip('\n')
+    before, after = text[:at].rstrip('\n'), text[at + len(line) :].lstrip('\n')
     character.scars = f'{before}\n\n{after}' if before and after else before or after
     return True
 
@@ -115,8 +116,16 @@ def apply_scar(character, effect_id, rng=random):
         entry = table['entries'][rolled - 1]
         if table.get('stat'):
             stat = entry
-        steps.append({'step': 'table', 'label': table['label'], 'entry': entry, 'is_stat': bool(table.get('stat')),
-                      'roll': rolled, 'die': table['die']})
+        steps.append(
+            {
+                'step': 'table',
+                'label': table['label'],
+                'entry': entry,
+                'is_stat': bool(table.get('stat')),
+                'roll': rolled,
+                'die': table['die'],
+            }
+        )
     if rules.get('save'):
         save = rules['save']
         roll = rng.randint(1, system().save_die)
@@ -147,11 +156,21 @@ def describe(step):
     stat = _(_stat_name(step['stat'])) if step.get('stat') else ''
     if kind == 'table':
         entry = _(_stat_name(step['entry'])) if step.get('is_stat') else pgettext('scar area', step['entry'])
-        return _('%(table)s: %(entry)s (rolled %(roll)s on %(dice)s).', table=_(step['label']), entry=entry,
-                 roll=step['roll'], dice=_dice(1, step['die']))
+        return _(
+            '%(table)s: %(entry)s (rolled %(roll)s on %(dice)s).',
+            table=_(step['label']),
+            entry=entry,
+            roll=step['roll'],
+            dice=_dice(1, step['die']),
+        )
     if kind == 'save':
-        return _('%(stat)s save: rolled %(roll)s against %(score)s, %(outcome)s.', stat=stat, roll=step['roll'],
-                 score=step['score'], outcome=_('passed') if step['passed'] else _('failed'))
+        return _(
+            '%(stat)s save: rolled %(roll)s against %(score)s, %(outcome)s.',
+            stat=stat,
+            roll=step['roll'],
+            score=step['score'],
+            outcome=_('passed') if step['passed'] else _('failed'),
+        )
     if kind == 'doomed':
         return _('By the rules, you die horribly. Nothing else changes.')
     if kind == 'no_change':
@@ -163,12 +182,22 @@ def describe(step):
     if kind == 'not_higher':
         return _('Not higher than your max %(stat)s (%(max)s): nothing changes.', stat=stat, max=step['max'])
     if kind == 'add':
-        return _('Max %(stat)s: %(old)s + %(roll)s = %(new)s.', stat=stat, old=step['old'], roll=step['roll'], new=step['new'])
+        return _(
+            'Max %(stat)s: %(old)s + %(roll)s = %(new)s.',
+            stat=stat,
+            old=step['old'],
+            roll=step['roll'],
+            new=step['new'],
+        )
     if kind == 'set':
         return _('Max %(stat)s is now %(new)s (was %(old)s).', stat=stat, new=step['new'], old=step['old'])
     if kind == 'higher':
-        return _('Higher than your max %(stat)s (%(old)s): max %(stat)s is now %(new)s.', stat=stat, old=step['old'],
-                 new=step['new'])
+        return _(
+            'Higher than your max %(stat)s (%(old)s): max %(stat)s is now %(new)s.',
+            stat=stat,
+            old=step['old'],
+            new=step['new'],
+        )
     return ''
 
 

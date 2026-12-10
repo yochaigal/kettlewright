@@ -7,9 +7,19 @@ from app.models import User, Character, Party, db
 @pytest.fixture
 def shared_market(app_with_babel):
     with app_with_babel.app_context():
-        db.session.add_all([User(id=1, username='warden'), User(id=2, username='player'), User(id=3, username='outsider')])
-        db.session.add(Party(id=1, owner=1, name='Party', members='[1]', items='[]',
-                            containers='[{"id":0,"name":"Main","slots":10},{"id":3,"name":"Stash","slots":2}]'))
+        db.session.add_all(
+            [User(id=1, username='warden'), User(id=2, username='player'), User(id=3, username='outsider')]
+        )
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                name='Party',
+                members='[1]',
+                items='[]',
+                containers='[{"id":0,"name":"Main","slots":10},{"id":3,"name":"Stash","slots":2}]',
+            )
+        )
         db.session.add(Character(id=1, owner=2, name='Player', background='Test', gold=10, party_id=1))
         db.session.commit()
     client = app_with_babel.test_client()

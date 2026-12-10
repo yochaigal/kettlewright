@@ -1,4 +1,5 @@
 """Cairn 2e Supply and Make Camp inventory changes (no implicit commits)."""
+
 import json
 
 from kettlewright import NO_RECOVERY, system
@@ -14,12 +15,12 @@ def supply(party, participants, bonus=0):
         raise ValueError(N_('Select at least one participant.'))
     sides = DICE[min(len(participants) - 1 + bonus, len(DICE) - 1)]
     amount = secrets.randbelow(sides) + 1
-    items = json.loads(party.items or '[]')
-    if not any(c['id'] == 0 for c in json.loads(party.containers or '[]')):
+    items = party.item_list
+    if not any(c['id'] == 0 for c in party.container_list):
         raise ValueError(N_('Party storage needs a Main container.'))
     for _ in range(amount):
         items.append(dict(id=uuid.uuid4().hex, name='Rations', tags=['uses'], uses=3, location=0))
-    party.items = json.dumps(items)
+    party.item_list = items
     return sides, amount
 
 
@@ -27,6 +28,7 @@ def consume_ration(items):
     for item in items:
         # Names remain canonical in the normal inventory. Accept translated legacy imports too.
         from flask_babel import _
+
         if item.get('name') not in ('Rations', _('Rations')):
             continue
         uses = item.get('uses', 0)
@@ -46,12 +48,18 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
     """Feed everyone, then rest. Returns who ate from where, and who shed or kept Fatigue."""
     if not participants:
         raise ValueError(N_('Select at least one participant.'))
-    storage = json.loads(party.items or '[]')
+    storage = party.item_list
     inventories = []
-    report = dict(rested=[c.name for c in participants], mounts=[m.name for m in mounts],
-                  from_packs=0, from_storage=0, fatigue_removed=[], still_deprived=[])
+    report = dict(
+        rested=[c.name for c in participants],
+        mounts=[m.name for m in mounts],
+        from_packs=0,
+        from_storage=0,
+        fatigue_removed=[],
+        still_deprived=[],
+    )
     for member in [*participants, *mounts]:
-        items = json.loads(member.items or '[]')
+        items = member.item_list
         if consume_ration(items):
             report['from_packs'] += 1
         elif consume_ration(storage):
@@ -74,8 +82,8 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
             if len(rested) != len(items) and member in participants:
                 report['fatigue_removed'].append(member.name)
             items = rested
-        member.items = json.dumps(items)
-    party.items = json.dumps(storage)
+        member.item_list = items
+    party.item_list = storage
     return report
 
 
@@ -95,7 +103,8 @@ def travel(path):
 
 def table_event(filename, key):
     """Roll d6 on an events table, in the viewer's language (same tables as the Tools page)."""
-    from app.main import translate_events_data
+    from app.lib.translations import translate_events_data
+
     table = json.loads((system().content.folder / 'generators' / filename).read_text())
     roll = secrets.randbelow(len(table[key]))
     event = translate_events_data({key: [table[key][roll]]})[key][0]

@@ -19,6 +19,7 @@ In templates:
 A system can plug in web parts of its own (like its ways of creating a character): its GameSystem names a
 module (web = 'system.<key>.web') whose init_app(app) is called here.
 """
+
 import importlib
 import json
 from pathlib import Path
@@ -111,15 +112,27 @@ def init_app(app, translate=lambda text: text, fallback=None):
     rules = load()
     _fallback['module'] = fallback
     add_translations(app, rules)
-    app.register_blueprint(Blueprint('kettlewright', __name__, static_folder='static', template_folder='templates',
-                                     static_url_path='/kettlewright/static'))
+    app.register_blueprint(
+        Blueprint(
+            'kettlewright',
+            __name__,
+            static_folder='static',
+            template_folder='templates',
+            static_url_path='/kettlewright/static',
+        )
+    )
     if rules.home:
         home = Path(rules.home)
-        app.register_blueprint(Blueprint(
-            f'system_{rules.key}', __name__, root_path=str(home),
-            static_folder='static' if (home / 'static').is_dir() else None,
-            static_url_path=f'/system/{rules.key}/static',
-            template_folder='templates' if (home / 'templates').is_dir() else None))
+        app.register_blueprint(
+            Blueprint(
+                f'system_{rules.key}',
+                __name__,
+                root_path=str(home),
+                static_folder='static' if (home / 'static').is_dir() else None,
+                static_url_path=f'/system/{rules.key}/static',
+                template_folder='templates' if (home / 'templates').is_dir() else None,
+            )
+        )
     if plugin() is not None:
         plugin().init_app(app)
 
@@ -133,8 +146,13 @@ def init_app(app, translate=lambda text: text, fallback=None):
 
     app.jinja_env.filters['translate_label'] = lambda label: translate(label)
     app.jinja_env.globals.update(
-        system_template=system_template, kettlewright_manifest=kettlewright_manifest, system_web_has=plugin_has, stat_text=stat_text,
-        kettlewright_importmap=kettlewright_importmap, kettlewright_imports=imports)
+        system_template=system_template,
+        kettlewright_manifest=kettlewright_manifest,
+        system_web_has=plugin_has,
+        stat_text=stat_text,
+        kettlewright_importmap=kettlewright_importmap,
+        kettlewright_imports=imports,
+    )
 
     @app.context_processor
     def the_game_system():

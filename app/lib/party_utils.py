@@ -1,17 +1,27 @@
 from app.models import db, User, Character, Party
 import json
 
+
 # Party utils
 def load_party_members(party):
     return json.loads(party.members) if party.members else []
+
+
 def save_party_members(party, party_members):
     party.members = json.dumps(party_members)
+
+
 def load_party_subowners(party):
     return json.loads(party.subowners) if party.subowners else []
+
+
 def save_party_subowners(party, party_subowners):
     party.subowners = json.dumps(party_subowners)
+
+
 def get_user_characters_in_party(party_members, user_id):
     return [member for member in party_members if db.session.get(Character, member).owner == user_id]
+
 
 # Add character to party (assuming party_id in charater is already set)
 def add_character_to_party(character):
@@ -20,7 +30,7 @@ def add_character_to_party(character):
     party = Party.query.filter_by(id=character.party_id).first()
     if party == None:
         print("party with the id ", character.party_id, "not found")
-        return 
+        return
     party_members = load_party_members(party)
     if character.id not in party_members:
         party_members.append(character.id)
@@ -30,8 +40,9 @@ def add_character_to_party(character):
     if character.owner not in party_subowners:
         party_subowners.append(character.owner)
         save_party_subowners(party, party_subowners)
-    
-# Remove character from current party        
+
+
+# Remove character from current party
 def remove_character_from_party(character):
     if character.party_id == None:
         return
@@ -52,12 +63,29 @@ def remove_character_from_party(character):
     character.party_id = None
     character.party_code = ""
 
+
 def get_party_by_owner(ownername, party_url):
     owner = User.query.filter_by(username=ownername).first()
-    party = Party.query.filter_by(
-        owner=owner.id, party_url=party_url).first()
+    party = Party.query.filter_by(owner=owner.id, party_url=party_url).first()
     return party
+
 
 def get_party_by_id(party_id):
     party = Party.query.filter_by(id=party_id).first()
     return party
+
+
+def party_characters(target_party):
+    members = json.loads(target_party.members) if target_party.members and target_party.members.strip() else []
+    by_id = {
+        character.id: character
+        for character in Character.query.filter(Character.id.in_(members), Character.party_id == target_party.id).all()
+    }
+    return [by_id[member_id] for member_id in members if member_id in by_id]
+
+
+ROLL_RESULT_LIMIT = 500  # PartyRoll.result column size
+
+
+def fit_roll(result):
+    return result if len(result) <= ROLL_RESULT_LIMIT else result[: ROLL_RESULT_LIMIT - 1] + '…'

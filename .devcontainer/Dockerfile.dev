@@ -4,10 +4,11 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /workspace
 
-# Copy and install dependencies
-COPY requirements.txt /workspace/
-RUN python -m pip install --no-cache-dir --timeout 120 --retries 10 \
-    -r /workspace/requirements.txt pytest pytest-flask pytest-cov
+# Dependencies from uv.lock, with the dev group (pytest, ruff, mypy, pre-commit), into the image's Python.
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/usr/local UV_LINK_MODE=copy
+COPY pyproject.toml uv.lock /workspace/
+RUN uv sync --frozen --no-cache
 
 # Expose ports
 EXPOSE 8000

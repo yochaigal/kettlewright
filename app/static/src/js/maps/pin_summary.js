@@ -3,7 +3,9 @@
 const SKIP = /^(#{1,6}\s|!\[|<!--|---+\s*$|\|)/;
 
 export function pinSummary(body, limit = 280) {
-  const lines = String(body || '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = String(body || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
   const paragraph = [];
   let index = 0;
   for (; index < lines.length; index++) {
@@ -19,12 +21,12 @@ export function pinSummary(body, limit = 280) {
     paragraph.push(line);
   }
   let text = paragraph.join(' ');
-  let more = lines.slice(index).some(line => line.trim());
+  let more = lines.slice(index).some((line) => line.trim());
   if (text.length > limit) {
     const cut = text.slice(0, limit + 1);
     const space = cut.lastIndexOf(' ');
     text = (space > limit / 2 ? cut.slice(0, space) : cut.slice(0, limit)).replace(/[\s,;:.–—-]+$/, '') + '…';
     more = true;
   }
-  return {text, more};
+  return { text, more };
 }

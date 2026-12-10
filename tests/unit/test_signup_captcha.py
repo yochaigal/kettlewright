@@ -1,4 +1,5 @@
 """Exercise the real signup route with isolated storage and mocked Google/mail."""
+
 import importlib
 import json
 from unittest.mock import Mock
@@ -23,9 +24,9 @@ def signup_app(monkeypatch):
     monkeypatch.setenv('CAPTCHA_KEY', 'test-site-key')
     monkeypatch.setenv('CAPTCHA_API_KEY', 'test-api-key')
     app = Flask(__name__)
-    app.config.update(TESTING=True, SECRET_KEY='test-secret',
-                      SQLALCHEMY_DATABASE_URI='sqlite:///:memory:',
-                      WTF_CSRF_ENABLED=False)
+    app.config.update(
+        TESTING=True, SECRET_KEY='test-secret', SQLALCHEMY_DATABASE_URI='sqlite:///:memory:', WTF_CSRF_ENABLED=False
+    )
     db.init_app(app)
     Babel(app, locale_selector=lambda: 'en')
     login_manager = LoginManager(app)
@@ -53,8 +54,7 @@ def google_mock(monkeypatch):
 
 
 def assessment(score=0.9, valid=True, action='signup'):
-    return {'tokenProperties': {'valid': valid, 'action': action},
-            'riskAnalysis': {'score': score}}
+    return {'tokenProperties': {'valid': valid, 'action': action}, 'riskAnalysis': {'score': score}}
 
 
 def google_response(payload, status=200):
@@ -66,11 +66,16 @@ def google_response(payload, status=200):
 
 
 def submit(app, token='test-token'):
-    return app.test_client().post('/signup', data={
-        'email': 'Tester@example.com', 'user_name': 'Tester',
-        'password': 'test-password', 'password2': 'test-password',
-        'captcha_token': token,
-    })
+    return app.test_client().post(
+        '/signup',
+        data={
+            'email': 'Tester@example.com',
+            'user_name': 'Tester',
+            'password': 'test-password',
+            'password2': 'test-password',
+            'captcha_token': token,
+        },
+    )
 
 
 @pytest.mark.parametrize('score', [0.7, 0.9, 1.0])
@@ -84,21 +89,35 @@ def test_valid_low_risk_signup(signup_app, google_mock, mail_mock, score):
     args, kwargs = google_mock.call_args
     assert args[0].endswith('/projects/test-project/assessments?key=test-api-key')
     assert kwargs['json']['event'] == {
-        'token': 'test-token', 'siteKey': 'test-site-key',
-        'userIpAddress': '127.0.0.1', 'expectedAction': 'signup',
+        'token': 'test-token',
+        'siteKey': 'test-site-key',
+        'userIpAddress': '127.0.0.1',
+        'expectedAction': 'signup',
     }
     assert kwargs['timeout'] > 0
 
 
-@pytest.mark.parametrize('payload', [
-    assessment(0.0), assessment(0.3), assessment(0.69),
-    assessment(valid=False), assessment(action='login'),
-    {}, {'tokenProperties': {'valid': True, 'action': 'signup'}},
-    {'tokenProperties': {'action': 'signup'}, 'riskAnalysis': {'score': 0.9}},
-    assessment(score=None), assessment(score='0.9'), assessment(score=True),
-    assessment(score=1.1), assessment(score=float('nan')),
-    {'tokenProperties': None, 'riskAnalysis': None}, [], None,
-])
+@pytest.mark.parametrize(
+    'payload',
+    [
+        assessment(0.0),
+        assessment(0.3),
+        assessment(0.69),
+        assessment(valid=False),
+        assessment(action='login'),
+        {},
+        {'tokenProperties': {'valid': True, 'action': 'signup'}},
+        {'tokenProperties': {'action': 'signup'}, 'riskAnalysis': {'score': 0.9}},
+        assessment(score=None),
+        assessment(score='0.9'),
+        assessment(score=True),
+        assessment(score=1.1),
+        assessment(score=float('nan')),
+        {'tokenProperties': None, 'riskAnalysis': None},
+        [],
+        None,
+    ],
+)
 def test_rejects_risky_or_invalid_assessment(signup_app, google_mock, mail_mock, payload):
     google_mock.return_value = google_response(payload)
     response = submit(signup_app)
@@ -110,8 +129,7 @@ def test_rejects_risky_or_invalid_assessment(signup_app, google_mock, mail_mock,
 
 @pytest.mark.parametrize('failure', ['http', 'timeout', 'json'])
 @pytest.mark.parametrize('blocking', [True, False])
-def test_google_failure_respects_blocking_mode(
-        signup_app, google_mock, mail_mock, monkeypatch, failure, blocking):
+def test_google_failure_respects_blocking_mode(signup_app, google_mock, mail_mock, monkeypatch, failure, blocking):
     monkeypatch.setenv('CAPTCHA_BLOCK', str(blocking))
     if failure == 'timeout':
         google_mock.side_effect = requests.Timeout('test timeout')

@@ -7,6 +7,7 @@ heartbeat, so a page reload or a brief drop does not flicker them offline.
 Presence is shared through Redis when it is enabled (several workers), and kept
 in this process otherwise, like the socket rate limiter.
 """
+
 from threading import Lock
 from time import monotonic
 
@@ -21,6 +22,7 @@ class Presence:
         self.redis = None
         if redis_url:
             from redis import Redis
+
             self.redis = Redis.from_url(redis_url, socket_connect_timeout=1, socket_timeout=1)
 
     @staticmethod
@@ -61,8 +63,9 @@ _presence = None
 def presence():
     global _presence
     if _presence is None:
-        from app import redis_url
-        _presence = Presence(redis_url)
+        from flask import current_app
+
+        _presence = Presence(current_app.config.get('REDIS_URL'))
     return _presence
 
 
@@ -72,5 +75,6 @@ def online_user_ids(user_ids):
         return presence().online(user_ids)
     except Exception:
         from flask import current_app
+
         current_app.logger.exception('Presence unavailable')
         return set()

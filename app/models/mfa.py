@@ -1,5 +1,6 @@
 """One expiring, single-use challenge per account (a code by email, or from an authenticator app), and the
 computers a user trusts to skip it (#583)."""
+
 from .globals import db
 
 
@@ -19,6 +20,7 @@ class MFAChallenge(db.Model):
 class TrustedDevice(db.Model):
     """A browser where its user chose "Trust this computer": signing in there skips the code until it expires.
     Only the hash of the browser's cookie is kept; a changed password, email or verification setting ends it."""
+
     __tablename__ = 'trusted_devices'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)

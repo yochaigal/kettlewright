@@ -3,9 +3,8 @@ from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer as Serializer
 from flask import current_app
-import sys
-import json
 from .globals import db
+
 
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
@@ -54,7 +53,7 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token.encode('utf-8'))
-        except:
+        except Exception:
             return False
         user = db.session.get(User, data["reset"]) if isinstance(data, dict) and data.get("reset") is not None else None
         if user is None:
@@ -68,9 +67,8 @@ class User(UserMixin, db.Model):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token, max_age=3600)
-            print(data.get('confirm'), file=sys.stdout)
             return data.get('confirm')
-        except:
+        except Exception:
             return False
 
     def __repr__(self):

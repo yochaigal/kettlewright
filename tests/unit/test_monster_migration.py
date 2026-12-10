@@ -14,7 +14,11 @@ def test_monster_migration_retains_existing_rows_and_guards_downgrade():
     spec.loader.exec_module(migration)
     engine = create_engine('sqlite:///:memory:')
     with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE companions (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, party_id INTEGER, character_id INTEGER, hireling_id INTEGER, name TEXT, CONSTRAINT companion_parent CHECK ((kind = 'hireling' AND party_id IS NOT NULL AND character_id IS NULL AND hireling_id IS NULL) OR (kind = 'pet' AND party_id IS NULL AND ((character_id IS NOT NULL AND hireling_id IS NULL) OR (character_id IS NULL AND hireling_id IS NOT NULL)))))"))
+        connection.execute(
+            text(
+                "CREATE TABLE companions (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, party_id INTEGER, character_id INTEGER, hireling_id INTEGER, name TEXT, CONSTRAINT companion_parent CHECK ((kind = 'hireling' AND party_id IS NOT NULL AND character_id IS NULL AND hireling_id IS NULL) OR (kind = 'pet' AND party_id IS NULL AND ((character_id IS NOT NULL AND hireling_id IS NULL) OR (character_id IS NULL AND hireling_id IS NOT NULL)))))"
+            )
+        )
         connection.execute(text("INSERT INTO companions VALUES (1,'hireling',1,NULL,NULL,'Ada')"))
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
@@ -37,7 +41,11 @@ def test_remove_combat_state_preserves_monsters_and_visibility():
     spec.loader.exec_module(migration)
     engine = create_engine('sqlite:///:memory:')
     with engine.begin() as connection:
-        connection.execute(text('CREATE TABLE companions (id INTEGER PRIMARY KEY, name TEXT, hp INTEGER, shared BOOLEAN, public_notes TEXT, in_combat BOOLEAN)'))
+        connection.execute(
+            text(
+                'CREATE TABLE companions (id INTEGER PRIMARY KEY, name TEXT, hp INTEGER, shared BOOLEAN, public_notes TEXT, in_combat BOOLEAN)'
+            )
+        )
         connection.execute(text("INSERT INTO companions VALUES (1,'Wolf',3,1,'Public note',1)"))
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()

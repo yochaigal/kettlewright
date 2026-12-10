@@ -18,11 +18,25 @@ def orientation(request):
 def pdf_character(app_with_babel):
     with app_with_babel.app_context():
         db.session.add(User(id=1, username='printer'))
-        character = Character(owner=1, owner_username='printer', name='Лейф', url_name='hero',
-                              background='Fungal Forager', image_url='default-portrait.webp',
-                              strength=10, strength_max=10, dexterity=8, dexterity_max=8,
-                              willpower=9, willpower_max=9, hp=3, hp_max=3, gold=11,
-                              items='[]', containers='[{"id":0,"name":"Main","slots":10}]')
+        character = Character(
+            owner=1,
+            owner_username='printer',
+            name='Лейф',
+            url_name='hero',
+            background='Fungal Forager',
+            image_url='default-portrait.webp',
+            strength=10,
+            strength_max=10,
+            dexterity=8,
+            dexterity_max=8,
+            willpower=9,
+            willpower_max=9,
+            hp=3,
+            hp_max=3,
+            gold=11,
+            items='[]',
+            containers='[{"id":0,"name":"Main","slots":10}]',
+        )
         db.session.add(character)
         db.session.commit()
         yield app_with_babel, character
@@ -64,7 +78,9 @@ def test_pdf_route_embeds_fonts_and_builtin_portrait_without_mutating_character(
     assert app.test_client().get(PATH.format(orientation=orientation).replace('/hero/', '/missing/')).status_code == 404
 
 
-@pytest.mark.parametrize('query,include_current', [(None, True), ({'export_attributes': '1'}, True), ({'export_attributes': '0'}, False)])
+@pytest.mark.parametrize(
+    'query,include_current', [(None, True), ({'export_attributes': '1'}, True), ({'export_attributes': '0'}, False)]
+)
 def test_pdf_exports_attributes_by_default_and_always_keeps_maxima(pdf_character, orientation, query, include_current):
     app, character = pdf_character
     character.strength, character.strength_max = 17, 18
@@ -79,8 +95,9 @@ def test_pdf_exports_attributes_by_default_and_always_keeps_maxima(pdf_character
     if orientation == 'landscape':
         assert text.count('current') == 4 and text.count('max') == 4
     values = drawn_numbers(reader.pages[0])
-    assert values == (['18', '17', '12', '11', '14', '13', '6', '5', '2', '31415']
-                      if include_current else ['18', '12', '14', '6'])
+    assert values == (
+        ['18', '17', '12', '11', '14', '13', '6', '5', '2', '31415'] if include_current else ['18', '12', '14', '6']
+    )
     assert 'Leather armor (2 Armor)' in text
     assert character.gold == 31415 and character.strength == 17
 
@@ -124,12 +141,10 @@ def test_long_sections_paginate_and_keep_unicode_and_html_text(pdf_character, or
 
 def test_inventory_retains_overflow_petty_bulky_and_additional_containers(pdf_character, orientation):
     app, character = pdf_character
-    items = [dict(name='Bulky shield', tags=['bulky'], location=0),
-             dict(name='Fatigue', tags=[], location=0)]
+    items = [dict(name='Bulky shield', tags=['bulky'], location=0), dict(name='Fatigue', tags=[], location=0)]
     items += [dict(name=f'Main-item-{i}', tags=[], location=0) for i in range(12)]
     items += [dict(name=f'Petty-item-{i}', tags=['petty'], location=0) for i in range(12)]
-    items += [dict(name='Remote book', tags=[], location=1),
-              dict(name='Unassigned book', tags=[], location=99)]
+    items += [dict(name='Remote book', tags=[], location=1), dict(name='Unassigned book', tags=[], location=99)]
     character.items = json.dumps(items)
     character.containers = '[{"id":0,"name":"Main","slots":10},{"id":1,"name":"Chest","slots":20}]'
     character.panicked = True

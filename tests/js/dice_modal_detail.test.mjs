@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 // dice_modal.js needs a page to load; evaluate only its result-line parser.
 const source = readFileSync(new URL('../../app/static/src/js/dice_modal.js', import.meta.url), 'utf8');
-const body = source.slice(source.indexOf('export function extraDetail'), source.indexOf('\n}\n', source.indexOf('export function extraDetail')) + 2);
+const body = source.slice(
+  source.indexOf('export function extraDetail'),
+  source.indexOf('\n}\n', source.indexOf('export function extraDetail')) + 2,
+);
 const extraDetail = new Function(`${body.replace('export ', '')}; return extraDetail;`)();
 
 test('the dice modal keeps what a result says beyond the dice', () => {

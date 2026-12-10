@@ -1,4 +1,5 @@
 """Separate background answers from personal notes throughout creation and printing."""
+
 from html import unescape
 from io import BytesIO
 import json
@@ -36,7 +37,7 @@ def test_generator_answers_and_print(background_character):
     for index, table in enumerate((generated.table1, generated.table2), 1):
         assert data[f'background_table{index}_question'] == table.question
         assert data[f'background_table{index}_answer'] == table.option['description']
-    page = client.post('/gen/character/print', data={'json_data':json.dumps(data)}).get_data(as_text=True)
+    page = client.post('/gen/character/print', data={'json_data': json.dumps(data)}).get_data(as_text=True)
     # Answers go through the markdown filter, which escapes differently from
     # markupsafe (an apostrophe stays literal), so compare the visible text.
     visible_text = unescape(re.sub(r'<[^>]+>', '', page))
@@ -47,13 +48,30 @@ def test_generator_answers_and_print(background_character):
 
 def test_manual_creation_stores_answers_and_starting_mount(background_character):
     app, client, generated, data = background_character
-    form = dict(name='Custom', custom_name='New Rider', background='Outrider', custom_background='',
-                strength_max=10, dexterity_max=10, willpower_max=10, hp_max=4, gold=0, armor=0,
-                items=json.dumps(data['items']), containers=json.dumps(data['containers']),
-                background_table1_select=generated.table1.option['description'],
-                background_table2_select=generated.table2.option['description'],
-                custom_image='false', portrait_src='', age=30, bonds='', omens='')
-    form.update({name:'Quiet' for name in ('Physique','Skin','Hair','Face','Speech','Clothing','Virtue','Vice')})
+    form = dict(
+        name='Custom',
+        custom_name='New Rider',
+        background='Outrider',
+        custom_background='',
+        strength_max=10,
+        dexterity_max=10,
+        willpower_max=10,
+        hp_max=4,
+        gold=0,
+        armor=0,
+        items=json.dumps(data['items']),
+        containers=json.dumps(data['containers']),
+        background_table1_select=generated.table1.option['description'],
+        background_table2_select=generated.table2.option['description'],
+        custom_image='false',
+        portrait_src='',
+        age=30,
+        bonds='',
+        omens='',
+    )
+    form.update(
+        {name: 'Quiet' for name in ('Physique', 'Skin', 'Hair', 'Face', 'Speech', 'Clothing', 'Virtue', 'Vice')}
+    )
     response = client.post('/charcreo/save', data=form)
     assert response.headers.get('HX-Redirect')
     with app.app_context():
@@ -62,7 +80,7 @@ def test_manual_creation_stores_answers_and_starting_mount(background_character)
         assert len(character.pets) == 1
         assert character.pets[0].name == generated.table2.option['pets'][0]
         for field in BACKGROUND_FIELDS:
-            assert getattr(character,field) == data[field]
+            assert getattr(character, field) == data[field]
 
 
 @pytest.mark.parametrize('output', ['html', 'portrait', 'landscape'])
@@ -70,8 +88,11 @@ def test_import_export_and_every_saved_print_preserves_separate_answers(backgrou
     app, client, _, data = background_character
     data['notes'] = 'Personal expedition notes.'
     data['background_table1_answer'] = 'Начало истории. ' + 'A lengthy background answer. ' * 200 + 'END-OF-ANSWER'
-    form = {key:json.dumps(value) if isinstance(value,(list,bool)) else value
-            for key,value in data.items() if value is not None}
+    form = {
+        key: json.dumps(value) if isinstance(value, (list, bool)) else value
+        for key, value in data.items()
+        if value is not None
+    }
     # Keep import within the field limit; the long PDF pagination case follows below.
     form['background_table1_answer'] = 'Начало истории. ' + 'A long answer. ' * 100 + 'END-OF-ANSWER'
     data['background_table1_answer'] = form['background_table1_answer']
@@ -99,15 +120,30 @@ def test_import_export_and_every_saved_print_preserves_separate_answers(backgrou
 def test_edit_keeps_old_notes_and_new_answers_independent(background_character):
     app, client, _, _ = background_character
     with app.app_context():
-        c = Character(owner=1, owner_username='answers', name='Old Hero', url_name='old',
-                      background='Outrider', notes='Existing notes with a familiar.',
-                      items='[]', containers='[{"id":0,"name":"Main","slots":10}]')
+        c = Character(
+            owner=1,
+            owner_username='answers',
+            name='Old Hero',
+            url_name='old',
+            background='Outrider',
+            notes='Existing notes with a familiar.',
+            items='[]',
+            containers='[{"id":0,"name":"Main","slots":10}]',
+        )
         db.session.add(c)
         db.session.commit()
-    response = client.post('/charedit/answers/old/save', data=dict(
-        party_code='', name='Old Hero', notes='My updated notes.',
-        background_table1_question='A question?', background_table1_answer='My answer.',
-        background_table2_question='', background_table2_answer=''))
+    response = client.post(
+        '/charedit/answers/old/save',
+        data=dict(
+            party_code='',
+            name='Old Hero',
+            notes='My updated notes.',
+            background_table1_question='A question?',
+            background_table1_answer='My answer.',
+            background_table2_question='',
+            background_table2_answer='',
+        ),
+    )
     assert response.status_code == 200
     with app.app_context():
         c = Character.query.one()

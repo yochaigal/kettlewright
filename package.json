@@ -2,8 +2,21 @@
   "name": "kettlewright",
   "private": true,
   "type": "module",
-  "description": "Node runs Kettlewright's JS tests only (node --test 'tests/js/**/*.test.mjs'); nothing is built or installed.",
+  "description": "Node runs Kettlewright's JS tests, ESLint and Prettier; the site's JavaScript has no build step.",
   "imports": {
     "#kettlewright": "./kettlewright/static/kettlewright.js"
+  },
+  "scripts": {
+    "test": "node --test 'tests/js/**/*.test.mjs'",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{js,mjs}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-no-unsanitized": "4.1.5",
+    "globals": "17.15.0",
+    "prettier": "3.10.2"
   }
 }

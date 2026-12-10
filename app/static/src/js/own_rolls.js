@@ -25,7 +25,9 @@ const consume = (message) => {
 
 const flush = () => {
   if (pending) return;
-  held.splice(0).forEach(([message, show]) => { if (!consume(message)) show(message); });
+  held.splice(0).forEach(([message, show]) => {
+    if (!consume(message)) show(message);
+  });
 };
 
 export const ownRolls = {
@@ -40,7 +42,7 @@ export const ownRolls = {
       pending -= 1;
       if (rolled?.result) {
         results.push(rolled.result);
-        setTimeout(() => forget(rolled.result), 15000);  // An echo that never comes (a private roll, offline).
+        setTimeout(() => forget(rolled.result), 15000); // An echo that never comes (a private roll, offline).
       }
       flush();
     }

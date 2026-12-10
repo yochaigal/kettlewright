@@ -31,6 +31,7 @@ export async function refreshRollHistory(partyId = null) {
       }
       const html = await response.text();
       if (!panel.isConnected) return;
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       panel.querySelector('.party-roll-entries').innerHTML = html;
       localizeTimes(panel);
       error.hidden = true;
@@ -51,8 +52,12 @@ export function initializeRollHistory() {
   const form = panel.querySelector('#clear-roll-history');
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const confirmed = await styledConfirm(form.dataset.confirmTitle, form.dataset.confirm,
-                                          form.dataset.confirmTitle, form.dataset.cancel);
+    const confirmed = await styledConfirm(
+      form.dataset.confirmTitle,
+      form.dataset.confirm,
+      form.dataset.confirmTitle,
+      form.dataset.cancel,
+    );
     if (!confirmed.isConfirmed) return;
     const button = form.querySelector('button');
     const error = panel.querySelector('.roll-history-error');

@@ -1,38 +1,38 @@
-import {interfaceText} from './locale.js';
-import {inlineContentHTML} from './rich-content.js';
-import inventory from "./inventoryData.js";
-import inventoryModalUI from "./inventoryModalUI.js";
-import marketplace from "./marketplace.js";
-import { createElement } from "./utils.js";
-import {isFatigue, itemSize, sizeTags} from "#kettlewright";
+import { interfaceText } from './locale.js';
+import { inlineContentHTML } from './rich-content.js';
+import inventory from './inventoryData.js';
+import inventoryModalUI from './inventoryModalUI.js';
+import marketplace from './marketplace.js';
+import { createElement } from './utils.js';
+import { isFatigue, itemSize, sizeTags } from '#kettlewright';
 
 const inventoryUI = {
-  mode: "view",
-  page: "character",
+  mode: 'view',
+  page: 'character',
   selectedContainer: 0,
   rollDiceCallback: null,
   showDice: false,
 
-  initialize(page = "character", showDice = false) {
+  initialize(page = 'character', showDice = false) {
     this.setPage(page);
     this.showDice = showDice;
     this.refreshInventory(0);
 
-    document.getElementById("add-item-button").addEventListener("click", () => {
+    document.getElementById('add-item-button').addEventListener('click', () => {
       inventoryModalUI.showAddEditItemModal();
     });
-    document.getElementById("add-container-button").addEventListener("click", () => {
+    document.getElementById('add-container-button').addEventListener('click', () => {
       inventoryModalUI.showContainerModal();
     });
-    document.getElementById("show-marketplace-button").addEventListener("click", () => {
+    document.getElementById('show-marketplace-button').addEventListener('click', () => {
       marketplace.showMarketplace();
     });
 
-    if (page === "party") {
-      document.getElementById("add-fatigue-button").classList.add("hidden");
-      document.getElementById("show-marketplace-button").classList.add("hidden");
+    if (page === 'party') {
+      document.getElementById('add-fatigue-button').classList.add('hidden');
+      document.getElementById('show-marketplace-button').classList.add('hidden');
     } else {
-      document.getElementById("add-fatigue-button").addEventListener("click", () => {
+      document.getElementById('add-fatigue-button').addEventListener('click', () => {
         inventory.addFatigue();
         this.refreshInventory();
       });
@@ -42,12 +42,12 @@ const inventoryUI = {
   setMode(mode) {
     this.mode = mode;
     this.refreshInventory();
-    document.getElementById("add-item-button").classList.toggle("hidden", mode === "view");
-    document.getElementById("add-container-button").classList.toggle("hidden", mode === "view");
+    document.getElementById('add-item-button').classList.toggle('hidden', mode === 'view');
+    document.getElementById('add-container-button').classList.toggle('hidden', mode === 'view');
 
-    if (this.page !== "party") {
-      document.getElementById("add-fatigue-button").classList.toggle("hidden", mode === "view");
-      document.getElementById("show-marketplace-button").classList.toggle("hidden", mode === "view");
+    if (this.page !== 'party') {
+      document.getElementById('add-fatigue-button').classList.toggle('hidden', mode === 'view');
+      document.getElementById('show-marketplace-button').classList.toggle('hidden', mode === 'view');
     }
   },
 
@@ -55,7 +55,7 @@ const inventoryUI = {
     this.page = page;
   },
 
-  addItemToDOM({ name, tags, uses, charges, max_charges, index, id, location = 0, description = "", carrying = null }) {
+  addItemToDOM({ name, tags, uses, charges, max_charges, index, id, location = 0, description = '', carrying = null }) {
     // ensure that numbers are not strings
     uses = +uses;
     charges = +charges;
@@ -63,13 +63,13 @@ const inventoryUI = {
     max_charges = +max_charges;
 
     // Create the item container
-    const itemContainer = createElement("span", {
-      classes: ["inventory-item-container"],
+    const itemContainer = createElement('span', {
+      classes: ['inventory-item-container'],
       // attributes: { draggable: "true" },
     });
 
     // Create an empty name span
-    const nameDiv = document.createElement("span");
+    const nameDiv = document.createElement('span');
     itemContainer.appendChild(nameDiv);
 
     // check for dice tags, and return an array of dice values
@@ -89,18 +89,18 @@ const inventoryUI = {
       }
     };
 
-    const fatigue = isFatigue({name});  // The game system's Fatigue item (kettlewright).
-    if (!fatigue && name !== "empty slot" && carrying == null) {
-      const rightSideIcons = createElement("span", {
-        classes: ["inventory-item-button-container"],
+    const fatigue = isFatigue({ name }); // The game system's Fatigue item (kettlewright).
+    if (!fatigue && name !== 'empty slot' && carrying == null) {
+      const rightSideIcons = createElement('span', {
+        classes: ['inventory-item-button-container'],
       });
 
       // Add a dice icon
-      if (this.showDice && this.mode === "view" && tags) {
+      if (this.showDice && this.mode === 'view' && tags) {
         const diceInfo = extractDiceInfo(tags);
         if (diceInfo) {
-          const diceIcon = createElement("i", {
-            classes: ["fa-solid", "fa-dice", "inventory-dice"],
+          const diceIcon = createElement('i', {
+            classes: ['fa-solid', 'fa-dice', 'inventory-dice'],
             ariaLabel: interfaceText('Roll Dice'),
             events: {
               click: () => {
@@ -113,12 +113,12 @@ const inventoryUI = {
       }
 
       // Add edit button in edit mode
-      if (this.mode === "edit") {
-        const editButton = createElement("span", {
-          classes: ["inventory-item-edit-button"],
-          attributes: { "data-item-id": id.toString() },
+      if (this.mode === 'edit') {
+        const editButton = createElement('span', {
+          classes: ['inventory-item-edit-button'],
+          attributes: { 'data-item-id': id.toString() },
           ariaLabel: interfaceText('Edit Item'),
-          content: interfaceText("Edit"),
+          content: interfaceText('Edit'),
           events: {
             click: () => {
               this.editItem(id);
@@ -128,11 +128,11 @@ const inventoryUI = {
         rightSideIcons.appendChild(editButton);
       }
       // Add view description button if description exists and we're not in edit mode
-      else if (description !== "" && description !== "This item has no description...") {
-        const infoButton = createElement("span", {
-          classes: ["inventory-item-info-button"],
+      else if (description !== '' && description !== 'This item has no description...') {
+        const infoButton = createElement('span', {
+          classes: ['inventory-item-info-button'],
           ariaLabel: interfaceText('View Item Description'),
-          content: "( i )",
+          content: '( i )',
           events: {
             click: () => {
               this.showItemDescription(id);
@@ -147,12 +147,12 @@ const inventoryUI = {
       }
 
       nameDiv.innerHTML = inlineContentHTML(name);
-      nameDiv.id = "item-name-" + index; // Unique ID for each item
-      nameDiv.classList.add("item-name", "inventory-item-text");
+      nameDiv.id = 'item-name-' + index; // Unique ID for each item
+      nameDiv.classList.add('item-name', 'inventory-item-text');
     } else if (fatigue || carrying !== null) {
-      if (this.mode === "edit") {
-        const deleteIcon = createElement("i", {
-          classes: ["inventory-item-button-container", "inventory-item-edit-button"],
+      if (this.mode === 'edit') {
+        const deleteIcon = createElement('i', {
+          classes: ['inventory-item-button-container', 'inventory-item-edit-button'],
           ariaLabel: interfaceText('Delete Item'),
           events: {
             click: () => {
@@ -160,63 +160,63 @@ const inventoryUI = {
               this.refreshInventory(location);
             },
           },
-          content: "x",
+          content: 'x',
         });
 
         itemContainer.appendChild(deleteIcon);
       }
       if (fatigue) {
         nameDiv.textContent = interfaceText(name);
-        nameDiv.classList.add("fatigue-text");
+        nameDiv.classList.add('fatigue-text');
       } else if (carrying !== null) {
         nameDiv.innerHTML = inlineContentHTML(name);
-        nameDiv.classList.add("carrying-text");
+        nameDiv.classList.add('carrying-text');
       }
     }
 
-    const tagSpan = createElement("span", { classes: ["item-tags"] });
+    const tagSpan = createElement('span', { classes: ['item-tags'] });
     const appendedTags = [];
 
     if (tags) {
-      let bonusDefense = tags.includes("bonus defense");
+      let bonusDefense = tags.includes('bonus defense');
       tags.forEach((tag) => {
         let element = null;
         // The game system's size tags ('bulky', 'petty' in Cairn) are shown in italics.
-        switch (sizeTags().includes(tag) ? "size" : tag) {
-          case "size":
-            element = createElement("i", { content: tag });
+        switch (sizeTags().includes(tag) ? 'size' : tag) {
+          case 'size':
+            element = createElement('i', { content: tag });
             break;
-          case "uses":
-          case "charges":
-            const tagName =
-              tag === "uses" ? (uses === 1 ? "1 use" : `${uses} uses`) : `${charges}/${max_charges} charges`;
-            element = document.createTextNode(tagName);
+          case 'uses':
+          case 'charges':
+            element = document.createTextNode(
+              tag === 'uses' ? (uses === 1 ? '1 use' : `${uses} uses`) : `${charges}/${max_charges} charges`,
+            );
 
-            if (this.mode === "edit") {
-              const decrementIcon = createElement("span", {
-                classes: ["inventory-item-button", "inventory-item-plus-minus"],
+            if (this.mode === 'edit') {
+              const decrementIcon = createElement('span', {
+                classes: ['inventory-item-button', 'inventory-item-plus-minus'],
                 ariaLabel: interfaceText('Decrease Uses or Charges'),
-                content: "[ -",
+                content: '[ -',
               });
-              decrementIcon.addEventListener("click", () => {
+              decrementIcon.addEventListener('click', () => {
                 this.updateItemUsesOrCharges(tag, id, -1, uses, charges, max_charges, location);
               });
 
-              const slash = createElement("span", {
-                content: " / ",
+              const slash = createElement('span', {
+                content: ' / ',
               });
 
-              const incrementIcon = createElement("span", {
-                classes: ["inventory-item-button", "inventory-item-plus-minus"],
+              const incrementIcon = createElement('span', {
+                classes: ['inventory-item-button', 'inventory-item-plus-minus'],
                 ariaLabel: interfaceText('Increase Uses or Charges'),
-                content: "+ ]",
+                content: '+ ]',
               });
 
-              incrementIcon.addEventListener("click", () => {
+              incrementIcon.addEventListener('click', () => {
                 this.updateItemUsesOrCharges(tag, id, 1, uses, charges, max_charges, location);
               });
 
-              const plusMinusContainer = createElement("span", { classes: ["inventory-item-plus-minus-container"] });
+              const plusMinusContainer = createElement('span', { classes: ['inventory-item-plus-minus-container'] });
               plusMinusContainer.appendChild(decrementIcon);
               plusMinusContainer.appendChild(slash);
               plusMinusContainer.appendChild(incrementIcon);
@@ -226,16 +226,16 @@ const inventoryUI = {
               // itemContainer.insertBefore(incrementIcon, itemContainer.lastChild);
             }
             break;
-          case "1 Armor":
-          case "2 Armor":
-          case "3 Armor":
+          case '1 Armor':
+          case '2 Armor':
+          case '3 Armor':
             if (bonusDefense) {
               element = document.createTextNode(`+${tag}`);
             } else {
               element = document.createTextNode(tag);
             }
             break;
-          case "bonus defense":
+          case 'bonus defense':
             break;
 
           default:
@@ -248,31 +248,31 @@ const inventoryUI = {
       });
 
       if (appendedTags.length) {
-        tagSpan.appendChild(document.createTextNode(" ("));
+        tagSpan.appendChild(document.createTextNode(' ('));
         appendedTags.forEach((tag, index) => {
-          tagSpan.appendChild(typeof tag === "object" ? tag : document.createTextNode(tag));
+          tagSpan.appendChild(typeof tag === 'object' ? tag : document.createTextNode(tag));
           if (index !== appendedTags.length - 1) {
-            tagSpan.appendChild(document.createTextNode(", "));
+            tagSpan.appendChild(document.createTextNode(', '));
           }
         });
-        tagSpan.appendChild(document.createTextNode(")"));
+        tagSpan.appendChild(document.createTextNode(')'));
       }
     }
 
     nameDiv.appendChild(tagSpan);
 
-    document.getElementById("items-container").appendChild(itemContainer);
+    document.getElementById('items-container').appendChild(itemContainer);
   },
 
   updateItemUsesOrCharges(tag, id, increment, uses, charges, max_charges, location) {
-    if (tag === "uses") {
+    if (tag === 'uses') {
       const newUses = uses + increment;
-      if (newUses >= 0) inventory.updateItem(id, "uses", newUses);
-    } else if (tag === "charges") {
+      if (newUses >= 0) inventory.updateItem(id, 'uses', newUses);
+    } else if (tag === 'charges') {
       const newCharges = charges + increment;
       console.log(newCharges, max_charges);
       if (newCharges >= 0 && newCharges <= max_charges) {
-        inventory.updateItem(id, "charges", newCharges);
+        inventory.updateItem(id, 'charges', newCharges);
       }
     }
     this.refreshInventory(location);
@@ -282,7 +282,7 @@ const inventoryUI = {
     let items = inventory.getItems();
     let containers = inventory.getContainers();
 
-    document.getElementById("items-container").innerHTML = "";
+    document.getElementById('items-container').innerHTML = '';
 
     // Sort this.items so that "Carrying..." and "Fatigue" items come last
     items.sort((a, b) => {
@@ -319,7 +319,7 @@ const inventoryUI = {
     // Handle empty slots separately without adding them to this.items
     while (containerSlots < containerMaxSlots) {
       this.addItemToDOM({
-        name: "empty slot",
+        name: 'empty slot',
         index: containerSlots, // Use containerSlots as the index for empty slots
         location: container,
       });
@@ -332,7 +332,7 @@ const inventoryUI = {
     // DragAndDropModule.init(draggableItems, draggableParentContainer);
 
     // Update Armor Counter
-    if (this.page !== "party") {
+    if (this.page !== 'party') {
       // this.updateArmor(items); Moved to backend
     }
 
@@ -341,29 +341,28 @@ const inventoryUI = {
 
     // Update HP data, if we are on edit page.
     // overburdened state is set from character object during template parsing
-    const hpInput = document.getElementById("hp-input");
-    const hpInputMax = document.getElementById("hp-max-input");
+    const hpInput = document.getElementById('hp-input');
+    const hpInputMax = document.getElementById('hp-max-input');
     if (window.overburdened) {
-      if (overburdened == 'True') {
-        hpInput.classList.add("red-text");
+      if (window.overburdened == 'True') {
+        hpInput.classList.add('red-text');
         hpInput.value = 0;
-        hpInputMax.classList.add("red-text");
+        hpInputMax.classList.add('red-text');
       } else {
-        hpInput.classList.remove("red-text");
-        hpInputMax.classList.remove("red-text");
+        hpInput.classList.remove('red-text');
+        hpInputMax.classList.remove('red-text');
       }
     }
-
   },
 
   showSaveFooter() {
-    if (this.mode === "view") return;
-    document.getElementById("save-button-footer-wrapper").classList.remove("hidden");
+    if (this.mode === 'view') return;
+    document.getElementById('save-button-footer-wrapper').classList.remove('hidden');
   },
 
   hideSaveFooter() {
-    if (document.getElementById("save-button-footer-wrapper")) {
-      document.getElementById("save-button-footer-wrapper").classList.add("hidden");
+    if (document.getElementById('save-button-footer-wrapper')) {
+      document.getElementById('save-button-footer-wrapper').classList.add('hidden');
     }
   },
 
@@ -395,8 +394,8 @@ const inventoryUI = {
 
   setContainerHeaders(activeContainerID) {
     this.selectedContainer = activeContainerID;
-    const containerLinks = document.getElementById("inventory-header");
-    containerLinks.innerHTML = "";
+    const containerLinks = document.getElementById('inventory-header');
+    containerLinks.innerHTML = '';
     const containers = inventory.getContainers();
 
     for (let container of containers) {
@@ -405,17 +404,17 @@ const inventoryUI = {
       const slotsText = ` (${slots}/${container.slots})`;
 
       // Create the container title wrapper
-      const containerTitle = createElement("div", { classes: ["inventory-container-title-container"] });
+      const containerTitle = createElement('div', { classes: ['inventory-container-title-container'] });
 
       // Create the container link
-      const containerLink = createElement("a", {
+      const containerLink = createElement('a', {
         classes: [
-          "inventory-container-title",
-          "subtitle",
-          ...(container.id === activeContainerID ? ["inventory-container-title-selected"] : []),
-          ...(slots >= container.slots ? ["red-text"] : []),
+          'inventory-container-title',
+          'subtitle',
+          ...(container.id === activeContainerID ? ['inventory-container-title-selected'] : []),
+          ...(slots >= container.slots ? ['red-text'] : []),
         ],
-        html: `${containerLinkText} ${slotsText}`,
+        content: `${containerLinkText} ${slotsText}`,
         events: {
           click: () => {
             this.setActiveContainer(container.id);
@@ -427,10 +426,10 @@ const inventoryUI = {
       containerTitle.appendChild(containerLink);
 
       // Conditionally add the edit icon only if in "edit" mode and container id is not 0
-      if (this.mode === "edit" && container.id !== 0) {
-        const editIcon = createElement("p", {
-          classes: ["inventory-container-edit-button"],
-          content: interfaceText("Edit"),
+      if (this.mode === 'edit' && container.id !== 0) {
+        const editIcon = createElement('p', {
+          classes: ['inventory-container-edit-button'],
+          content: interfaceText('Edit'),
           events: {
             click: () => {
               inventoryModalUI.showContainerModal(container);
@@ -460,15 +459,15 @@ const inventoryUI = {
     });
 
     const printableElements = sortedContainers.map((container) => {
-      const containerPanel = document.createElement("div");
-      containerPanel.classList.add("inventory-container");
-      containerPanel.classList.add("print-container");
-      const panelHeading = document.createElement("div");
-      panelHeading.classList.add("inventory-container-title-selected");
-      panelHeading.classList.add("subtitle");
+      const containerPanel = document.createElement('div');
+      containerPanel.classList.add('inventory-container');
+      containerPanel.classList.add('print-container');
+      const panelHeading = document.createElement('div');
+      panelHeading.classList.add('inventory-container-title-selected');
+      panelHeading.classList.add('subtitle');
 
       panelHeading.textContent =
-        container.name + " " + "(" + inventory.getSlotsCount(container.id) + "/" + container.slots + ")";
+        container.name + ' ' + '(' + inventory.getSlotsCount(container.id) + '/' + container.slots + ')';
       containerPanel.appendChild(panelHeading);
 
       // console.log(container);
@@ -477,23 +476,23 @@ const inventoryUI = {
 
       const containerItems = items.filter((item) => item.location === container.id);
       containerItems.forEach((item) => {
-        const itemElement = document.createElement("span");
-        itemElement.classList.add("inventory-item-container");
+        const itemElement = document.createElement('span');
+        itemElement.classList.add('inventory-item-container');
 
         if (item.tags && item.tags.length > 0) {
           const appendTags = item.tags.map((tag) => {
-            switch (sizeTags().includes(tag) ? "size" : tag) {
-              case "size":
-                return createElement("i", { content: tag });
-              case "uses":
-              case "charges":
-                const tagName =
-                  tag === "uses"
+            switch (sizeTags().includes(tag) ? 'size' : tag) {
+              case 'size':
+                return createElement('i', { content: tag });
+              case 'uses':
+              case 'charges':
+                return document.createTextNode(
+                  tag === 'uses'
                     ? item.uses === 1
-                      ? "1 use"
+                      ? '1 use'
                       : `${item.uses} uses`
-                    : `${item.charges}/${item.max_charges} charges`;
-                return document.createTextNode(tagName);
+                    : `${item.charges}/${item.max_charges} charges`,
+                );
               default:
                 return document.createTextNode(tag);
             }
@@ -502,12 +501,12 @@ const inventoryUI = {
 
           itemElement.textContent = `${item.name} (`;
           appendTags.forEach((tag, index) => {
-            itemElement.appendChild(typeof tag === "object" ? tag : document.createTextNode(tag));
+            itemElement.appendChild(typeof tag === 'object' ? tag : document.createTextNode(tag));
             if (index !== appendTags.length - 1) {
-              itemElement.appendChild(document.createTextNode(", "));
+              itemElement.appendChild(document.createTextNode(', '));
             }
           });
-          itemElement.textContent += ")";
+          itemElement.textContent += ')';
         } else {
           itemElement.textContent = item.name;
           slotsCount++;
@@ -519,15 +518,15 @@ const inventoryUI = {
       console.log(slotsCount, container.slots);
       // Add empty slots
       while (slotsCount < container.slots) {
-        const emptySlot = document.createElement("span");
-        emptySlot.classList.add("inventory-item-container");
-        emptySlot.textContent = " ";
+        const emptySlot = document.createElement('span');
+        emptySlot.classList.add('inventory-item-container');
+        emptySlot.textContent = ' ';
         containerPanel.appendChild(emptySlot);
         slotsCount++;
       }
 
-      const footer = document.createElement("div");
-      footer.classList.add("panel-block", "inventory-footer");
+      const footer = document.createElement('div');
+      footer.classList.add('panel-block', 'inventory-footer');
       containerPanel.appendChild(footer);
       return containerPanel;
     });

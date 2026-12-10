@@ -1,6 +1,7 @@
 """#465: West Marches jobs on a campaign's job board. The Warden writes and posts them; a player takes one for their
 party (or the Warden assigns it); taking it shows the party its quest-giver and destination; done, its pay goes to the
 party's Stash. Modules bring jobs as type: Jobs files."""
+
 import io
 import json
 import zipfile
@@ -8,7 +9,7 @@ import zipfile
 import pytest
 
 from app.lib.jobs import JobError, jobs_from_markdown, parse_job_text
-from app.models import (Campaign, Character, ContentEntry, Job, Module, Party, PartyPresentation, PartyRoll, User, db)
+from app.models import Campaign, Character, ContentEntry, Job, Module, Party, PartyPresentation, PartyRoll, User, db
 from tests.helpers import login
 
 JOB = """### Clear the Old Mill
@@ -31,18 +32,52 @@ def board(app_with_babel):
         campaign = Campaign(id=1, owner_id=1, name='Twin Lakes')
         module = Module(id=1, campaign=campaign, title='Trouble')
         db.session.add_all([campaign, module])
-        db.session.add_all([ContentEntry(id=1, owner_id=1, campaign=campaign, module=module, category='npc',
-                                         title='Reeve Trellis', body='The reeve.'),
-                            ContentEntry(id=2, owner_id=1, campaign=campaign, module=module, category='location',
-                                         title='Deadmill', body='A ruined mill.')])
+        db.session.add_all(
+            [
+                ContentEntry(
+                    id=1,
+                    owner_id=1,
+                    campaign=campaign,
+                    module=module,
+                    category='npc',
+                    title='Reeve Trellis',
+                    body='The reeve.',
+                ),
+                ContentEntry(
+                    id=2,
+                    owner_id=1,
+                    campaign=campaign,
+                    module=module,
+                    category='location',
+                    title='Deadmill',
+                    body='A ruined mill.',
+                ),
+            ]
+        )
         for i in (1, 2):
-            db.session.add(Party(id=i, owner=1, name=f'Party {i}', campaign_id=1, owner_username='user1',
-                                 party_url=f'party{i}', members=json.dumps([i]), items='[]',
-                                 containers='[{"id":0,"name":"Stash","slots":10}]'))
-        db.session.add_all([Character(id=1, owner=2, owner_username='user2', party_id=1, name='Ada', url_name='ada',
-                                      background='Test'),
-                            Character(id=2, owner=3, owner_username='user3', party_id=2, name='Brann', url_name='brann',
-                                      background='Test')])
+            db.session.add(
+                Party(
+                    id=i,
+                    owner=1,
+                    name=f'Party {i}',
+                    campaign_id=1,
+                    owner_username='user1',
+                    party_url=f'party{i}',
+                    members=json.dumps([i]),
+                    items='[]',
+                    containers='[{"id":0,"name":"Stash","slots":10}]',
+                )
+            )
+        db.session.add_all(
+            [
+                Character(
+                    id=1, owner=2, owner_username='user2', party_id=1, name='Ada', url_name='ada', background='Test'
+                ),
+                Character(
+                    id=2, owner=3, owner_username='user3', party_id=2, name='Brann', url_name='brann', background='Test'
+                ),
+            ]
+        )
         db.session.commit()
     return app
 
@@ -65,11 +100,22 @@ def history(app, party_id):
 def test_a_job_is_markdown_like_items_and_monsters(board):
     title, job = parse_job_text(JOB)
     assert title == 'Clear the Old Mill'
-    assert job == {'pay': '200 gp', 'giver': 'Reeve Trellis', 'destination': 'Deadmill', 'travel': 'Half a day north.',
-                   'details': "Something takes the miller's sheep."}
+    assert job == {
+        'pay': '200 gp',
+        'giver': 'Reeve Trellis',
+        'destination': 'Deadmill',
+        'travel': 'Half a day north.',
+        'details': "Something takes the miller's sheep.",
+    }
     # Other labels, plain titles, no fields at all.
-    other = jobs_from_markdown('### A\n- **Reward**: a horse\n- **Contact**: Reeve Trellis\n- **Location**: [[Deadmill|the mill]]\n\n### B\nJust go.')
-    assert other['A']['pay'] == 'a horse' and other['A']['giver'] == 'Reeve Trellis' and other['A']['destination'] == 'Deadmill'
+    other = jobs_from_markdown(
+        '### A\n- **Reward**: a horse\n- **Contact**: Reeve Trellis\n- **Location**: [[Deadmill|the mill]]\n\n### B\nJust go.'
+    )
+    assert (
+        other['A']['pay'] == 'a horse'
+        and other['A']['giver'] == 'Reeve Trellis'
+        and other['A']['destination'] == 'Deadmill'
+    )
     assert other['B'] == {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': 'Just go.'}
     with pytest.raises(JobError, match='### heading'):
         jobs_from_markdown('Intro\n### A')
@@ -85,15 +131,27 @@ def test_the_warden_writes_edits_and_removes_jobs(board):
     job_id = new_job(app, client)
     with app.app_context():
         job = db.session.get(Job, job_id)
-        assert (job.title, job.pay, job.giver.title, job.destination.title, job.status, job.module_id) == \
-            ('Clear the Old Mill', '200 gp', 'Reeve Trellis', 'Deadmill', 'draft', 1)
+        assert (job.title, job.pay, job.giver.title, job.destination.title, job.status, job.module_id) == (
+            'Clear the Old Mill',
+            '200 gp',
+            'Reeve Trellis',
+            'Deadmill',
+            'draft',
+            1,
+        )
     # A link to no article is refused.
     refused = client.post('/campaigns/1/job', data={'action': 'save', 'text': JOB.replace('Deadmill', 'Nowhere')})
-    assert 'no article titled &#34;Nowhere&#34;' in refused.get_data(as_text=True) or 'no article titled "Nowhere"' in refused.get_data(as_text=True)
+    assert 'no article titled &#34;Nowhere&#34;' in refused.get_data(
+        as_text=True
+    ) or 'no article titled "Nowhere"' in refused.get_data(as_text=True)
     edit = client.get(f'/campaigns/1/job?id={job_id}').get_data(as_text=True)
     assert '- **Quest-giver**: [[Reeve Trellis]]' in edit
-    assert client.post('/campaigns/1/job', data={'action': 'save', 'id': job_id,
-                                                 'text': JOB.replace('200 gp', '250 gp')}).status_code == 302
+    assert (
+        client.post(
+            '/campaigns/1/job', data={'action': 'save', 'id': job_id, 'text': JOB.replace('200 gp', '250 gp')}
+        ).status_code
+        == 302
+    )
     with app.app_context():
         assert db.session.get(Job, job_id).pay == '250 gp' and Job.query.count() == 1
     assert client.post('/campaigns/1/job', data={'action': 'remove', 'id': job_id}).status_code == 302
@@ -148,7 +206,10 @@ def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
     # The Warden's board: chips count each group (Open is the default); completed jobs show with their chip.
     board_page = warden.get('/campaigns/1/').get_data(as_text=True)
     assert 'data-job-filter="open" aria-pressed="true">Open <span class="job-filter-count">0</span>' in board_page
-    assert 'data-job-filter="completed" aria-pressed="false">Completed <span class="job-filter-count">1</span>' in board_page
+    assert (
+        'data-job-filter="completed" aria-pressed="false">Completed <span class="job-filter-count">1</span>'
+        in board_page
+    )
     assert f'id="job-{job_id}" data-job-status="done" hidden' in board_page
     # Reopened, it's on the board again; failed, no pay.
     assert act(warden, job_id, 'reopen').status_code == 302
@@ -161,6 +222,7 @@ def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
 
 def test_jobs_come_with_a_module_and_go_with_its_export(board):
     from app.lib.campaign_import import preview_archive, preview_files
+
     app = board
     warden = login(app.test_client(), 1)
     new_job(app, warden)
@@ -176,6 +238,7 @@ def test_jobs_come_with_a_module_and_go_with_its_export(board):
         staged = preview_files([('module.md', module), ('jobs/missions.md', jobs)])
         assert staged['errors'] == [] and any('Reeve Trellis' in warning for warning in staged['warnings'])
         from app.lib.campaign_import import import_preview
+
         import_preview(staged, 1, into=db.session.get(Campaign, 1))
         db.session.commit()
         imported = Job.query.join(Module).filter(Module.title == 'Bog').one()
@@ -187,6 +250,7 @@ def test_jobs_come_with_a_module_and_go_with_its_export(board):
 
 def test_the_example_module_has_jobs(board):
     from pathlib import Path
+
     body = Path('app/static/examples/module/jobs/missions.md').read_text(encoding='utf-8').split('---\n', 2)[2]
     assert list(jobs_from_markdown(body)) == ['Raise the Abbey Bell', 'Escort the Pilgrims']
 
@@ -194,8 +258,10 @@ def test_the_example_module_has_jobs(board):
 def test_the_migration_adds_and_drops_the_table(tmp_path, monkeypatch):
     from flask_migrate import downgrade, upgrade
     from sqlalchemy import inspect
+
     monkeypatch.setenv('SQLALCHEMY_DATABASE_URI', 'sqlite:///' + str(tmp_path / 'jobs.sqlite'))
     from app import create_app
+
     app = create_app()
     with app.app_context():
         upgrade(revision='465a01')

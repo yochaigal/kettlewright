@@ -10,7 +10,8 @@ export default function campaignModal(initiallyOpen = false) {
       this.open = true;
       this.$nextTick(() => {
         const field = this.$refs.dialog?.querySelector(
-          'input:not([type=hidden]):not([disabled]), select, textarea, button:not(.delete)');
+          'input:not([type=hidden]):not([disabled]), select, textarea, button:not(.delete)',
+        );
         field?.focus();
       });
     },

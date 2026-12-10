@@ -38,7 +38,7 @@ def home(client, campaign_id=7):
 
 def marketplace(page):
     start = page.index('id="marketplace-dialog"')
-    return page[start:page.index('</dialog>', start)]
+    return page[start : page.index('</dialog>', start)]
 
 
 def add(client, slug, campaign_id=7):
@@ -132,11 +132,18 @@ def test_module_page_renames_exports_and_deletes(user):
         module_id, version = module.id, module.version
     page = client.get(f'/campaigns/7/modules/{module_id}/').get_data(as_text=True)
     assert 'category=note' not in page  # No New note on the module page.
-    for link in (f'/materials/new?module_id={module_id}',
-                 f'/materials/generate?module_id={module_id}',
-                 f'/campaigns/7/modules/{module_id}/background'):
+    for link in (
+        f'/materials/new?module_id={module_id}',
+        f'/materials/generate?module_id={module_id}',
+        f'/campaigns/7/modules/{module_id}/background',
+    ):
         assert link in page
-    assert client.post(f'/campaigns/7/modules/{module_id}/', data={'name': 'Twin Lakes, my way', 'version': version}).status_code == 302
+    assert (
+        client.post(
+            f'/campaigns/7/modules/{module_id}/', data={'name': 'Twin Lakes, my way', 'version': version}
+        ).status_code
+        == 302
+    )
     assert 'Twin Lakes, my way' in home(client)
     assert f'/campaigns/7/modules/{module_id}/export' not in page  # Export is on the lobby's module card.
     assert f'/campaigns/7/modules/{module_id}/export' in home(client)
@@ -201,8 +208,15 @@ def test_add_module_rejects_unknown_slug(user):
 
 def test_signup_adds_no_campaigns(app):
     with app.test_client() as client, app.app_context(), patch('app.blueprints.auth.send_email'):
-        client.post('/signup', data={'email': 'new@example.com', 'user_name': 'newwarden',
-                                     'password': 'Sup3r-secret-pass', 'password2': 'Sup3r-secret-pass'})
+        client.post(
+            '/signup',
+            data={
+                'email': 'new@example.com',
+                'user_name': 'newwarden',
+                'password': 'Sup3r-secret-pass',
+                'password2': 'Sup3r-secret-pass',
+            },
+        )
         created = User.query.filter_by(username='newwarden').first()
         assert created is not None
         assert Campaign.query.filter_by(owner_id=created.id).count() == 0
@@ -214,17 +228,30 @@ def test_cas4_map_article_holds_the_maps_and_every_events_table(user):
     assert add(client, 'cas-4').status_code == 302
     with app.app_context():
         entries = {entry.title: entry for entry in ContentEntry.query.filter_by(campaign_id=7)}
-        reference, mansion, npcs = (entries[title] for title in (
-            'Lockwood Manor Map & Dungeon Events', 'The Mansion', 'NPCs & Creatures'))
+        reference, mansion, npcs = (
+            entries[title] for title in ('Lockwood Manor Map & Dungeon Events', 'The Mansion', 'NPCs & Creatures')
+        )
         ids = {title: entry.id for title, entry in entries.items()}
         body = reference.body
-        assert body.index('iso-map.webp') < body.index('simple-map-white.webp') < body.index('### Dungeon Exploration Cycle')
-        assert body.index('### Dungeon Exploration Cycle') < body.index('| d6 | Event |') < body.index('| d4  | Encounters') < body.index('| d4  | Environment')
+        assert (
+            body.index('iso-map.webp')
+            < body.index('simple-map-white.webp')
+            < body.index('### Dungeon Exploration Cycle')
+        )
+        assert (
+            body.index('### Dungeon Exploration Cycle')
+            < body.index('| d6 | Event |')
+            < body.index('| d4  | Encounters')
+            < body.index('| d4  | Environment')
+        )
         # Moved, not copied: the mansion and the bestiary point to it.
         for entry in (mansion, npcs):
             assert '[[Lockwood Manor Map & Dungeon Events]]' in entry.body and '| d4  | Encounters' not in entry.body
         assert 'Dungeon Events Table' not in mansion.body and 'iso-map.webp' not in npcs.body
     page = client.get(f"/campaigns/7/wiki/{ids['The Mansion']}/").get_data(as_text=True)
-    assert f'/campaigns/7/wiki/{ids["Lockwood Manor Map & Dungeon Events"]}/">Lockwood Manor Map &amp; Dungeon Events</a>' in page
+    assert (
+        f'/campaigns/7/wiki/{ids["Lockwood Manor Map & Dungeon Events"]}/">Lockwood Manor Map &amp; Dungeon Events</a>'
+        in page
+    )
     # Articles load the table roller and the scrolling "On this page".
     assert 'id="table-roll-labels"' in page and 'src/js/table_rolls.js' in page and 'src/js/wiki_toc.js' in page

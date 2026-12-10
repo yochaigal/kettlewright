@@ -24,30 +24,30 @@ export function initializeStatEditor(panel, refresh) {
       await refresh();
     }
   }
-  panel.addEventListener('input', event => {
+  panel.addEventListener('input', (event) => {
     const form = event.target.closest('.quick-stat-form');
     if (!form) return;
     if (event.target.value === event.target.defaultValue) delete form.dataset.edited;
     else form.dataset.edited = 'true';
   });
-  panel.addEventListener('keydown', event => {
+  panel.addEventListener('keydown', (event) => {
     const form = event.target.closest('.quick-stat-form');
     if (event.key !== 'Escape' || !form || form.dataset.saving) return;
     event.target.value = event.target.defaultValue;
     delete form.dataset.edited;
     event.target.blur();
   });
-  panel.addEventListener('change', event => {
+  panel.addEventListener('change', (event) => {
     const form = event.target.closest('.quick-stat-form');
     if (form) save(form);
   });
-  panel.addEventListener('submit', event => {
+  panel.addEventListener('submit', (event) => {
     const form = event.target.closest('.quick-stat-form');
     if (!form) return;
     event.preventDefault();
     save(form);
   });
-  panel.addEventListener('focusout', event => {
+  panel.addEventListener('focusout', (event) => {
     if (event.target.matches('input[name="value"]')) {
       // Wait until the browser has moved focus to the next input.
       setTimeout(() => refresh(), 0);
@@ -65,11 +65,12 @@ export function updateStatElement(existing, incoming) {
       input.value = nextInput.value;
       input.defaultValue = nextInput.value;
       input.max = nextInput.max;
-      existing.querySelector('.quick-stat-value span').textContent = incoming.querySelector('.quick-stat-value span').textContent;
+      existing.querySelector('.quick-stat-value span').textContent =
+        incoming.querySelector('.quick-stat-value span').textContent;
     }
     // Effective HP can change with encumbrance or panic even during an edit.
-    existing.querySelectorAll(':scope > small').forEach(node => node.remove());
-    incoming.querySelectorAll(':scope > small').forEach(node => existing.append(node));
+    existing.querySelectorAll(':scope > small').forEach((node) => node.remove());
+    incoming.querySelectorAll(':scope > small').forEach((node) => existing.append(node));
   } else {
     existing.replaceWith(incoming);
   }

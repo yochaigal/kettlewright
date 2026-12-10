@@ -7,7 +7,7 @@ __pycache__/
 *.log
 *.sqlite
 *.db
-Pipfile.lock
+
 app/static/.webassets-cache/
 event_data.json
 background_data.json
@@ -22,3 +22,7 @@ app/static/.webassets-manifest
 !.vscode/launch.json
 !.vscode/extensions.json
 !.vscode/tasks.json
+
+# uv
+.venv/
+node_modules/

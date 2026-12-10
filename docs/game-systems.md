@@ -187,8 +187,7 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from kettlewright import (OUT_OF_PLAY, ZERO_HP, Condition, GameSystem, Inventory, Procedure, Stat, Threshold,
-                          WardenRoll)
+from kettlewright import OUT_OF_PLAY, ZERO_HP, Condition, GameSystem, Inventory, Procedure, Stat, Threshold, WardenRoll
 
 
 def N_(text):  # Marks a label for translation; the app translates it where it shows it.
@@ -204,22 +203,33 @@ class Grim(GameSystem):
     key: str = 'grim'
     name: str = 'Grim'
     hit_points: Stat = Stat('hp', N_('HP'), N_('Hit Points'), minimum=-10)
-    attributes: tuple = (ability('strength', N_('STR'), N_('Strength')),
-                         ability('speed', N_('SPD'), N_('Speed')),
-                         ability('grit', N_('GRT'), N_('Grit')))
-    conditions: tuple = (Condition('down', N_('Down'), frozenset({ZERO_HP})),
-                         Condition('dead', N_('Dead'), frozenset({OUT_OF_PLAY})))
+    attributes: tuple = (
+        ability('strength', N_('STR'), N_('Strength')),
+        ability('speed', N_('SPD'), N_('Speed')),
+        ability('grit', N_('GRT'), N_('Grit')),
+    )
+    conditions: tuple = (
+        Condition('down', N_('Down'), frozenset({ZERO_HP})),
+        Condition('dead', N_('Dead'), frozenset({OUT_OF_PLAY})),
+    )
     # Down at 0 HP, Dead below it: switched on when HP gets there.
     thresholds: tuple = (Threshold('hp', 'down', at_most=0), Threshold('hp', 'dead', at_most=-1))
     # Strength + 8 items; carrying more makes Strength and Speed tests two harder.
-    inventory: Inventory = field(default_factory=lambda: Inventory(
-        main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('speed', 2))))
+    inventory: Inventory = field(
+        default_factory=lambda: Inventory(
+            main_slots=8, capacity_from=('strength', 8), overload_penalty=(('strength', 2), ('speed', 2))
+        )
+    )
     # A test: d20 + ability against a DR, 12 unless the sheet's DR says otherwise.
     save_target: int = 12
     save_targets: tuple = (8, 10, 12, 14, 16)
-    wording: dict = field(default_factory=lambda: {'save': N_('%(stat)s test'), 'roll_save': N_('Roll a %(stat)s test')})
+    wording: dict = field(
+        default_factory=lambda: {'save': N_('%(stat)s test'), 'roll_save': N_('Roll a %(stat)s test')}
+    )
     currency: str = N_('Coins')
-    warden_rolls: tuple = (WardenRoll('dawn', N_('Dawn'), (6,), 'd6', ((1, N_('Something goes wrong')), (6, N_('Quiet')))),)
+    warden_rolls: tuple = (
+        WardenRoll('dawn', N_('Dawn'), (6,), 'd6', ((1, N_('Something goes wrong')), (6, N_('Quiet')))),
+    )
     procedures: tuple = (Procedure('dawn', N_('Dawn'), N_('Roll as the day breaks.'), ('dawn',), 'fa-sun'),)
     sheet_sections: tuple = (('description', N_('Description')), ('notes', N_('Notes')))
     home: str = str(Path(__file__).parent)
@@ -331,10 +341,10 @@ Cairn's stats are columns on characters and companions. A stat another system ad
 `system_stats` JSON column (migration `487a01`), and JSON exports and imports carry it:
 
 ```python
-character.get_stat('luck')        # a column, or system_stats
+character.get_stat('luck')  # a column, or system_stats
 character.set_stat('luck', 8)
-character.stat_values()           # {'hp': [4, 4], 'strength': [10, 10], 'luck': [7, 9]}
-character.luck                    # also works, so templates read it like a column
+character.stat_values()  # {'hp': [4, 4], 'strength': [10, 10], 'luck': [7, 9]}
+character.luck  # also works, so templates read it like a column
 ```
 
 ### Discord

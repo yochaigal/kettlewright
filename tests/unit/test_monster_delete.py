@@ -1,8 +1,8 @@
 """Deleting a monster from the × on its card in the party's Monsters tab."""
+
 import pytest
 
 from app.models import Companion, Party, User, db
-
 
 
 @pytest.fixture
@@ -11,18 +11,54 @@ def lair(app_with_babel):
     app = app_with_babel
     with app.app_context():
         db.session.add_all([User(id=1, username='warden'), User(id=2, username='player'), User(id=3, username='other')])
-        db.session.add_all([
-            Party(id=1, owner=1, owner_username='warden', name='Marches', party_url='marches', members='[]',
-                  items='[]', containers='[{"id":0,"name":"Main","slots":10}]'),
-            Party(id=2, owner=3, owner_username='other', name='Elsewhere', party_url='elsewhere', members='[]',
-                  items='[]', containers='[{"id":0,"name":"Main","slots":10}]'),
-        ])
-        for cid, party_id, kind, name in [(1, 1, 'monster', 'Goblin'), (2, 1, 'monster', 'Wolf'),
-                                          (3, 1, 'monster', '<img src=x onerror=alert(1)>'),
-                                          (4, 1, 'hireling', 'Torchbearer'), (5, 2, 'monster', 'Their troll')]:
-            db.session.add(Companion(id=cid, kind=kind, party_id=party_id, name=name, hp=3, hp_max=3,
-                                     strength=10, strength_max=10, dexterity=10, dexterity_max=10,
-                                     willpower=10, willpower_max=10, shared=kind == 'hireling'))
+        db.session.add_all(
+            [
+                Party(
+                    id=1,
+                    owner=1,
+                    owner_username='warden',
+                    name='Marches',
+                    party_url='marches',
+                    members='[]',
+                    items='[]',
+                    containers='[{"id":0,"name":"Main","slots":10}]',
+                ),
+                Party(
+                    id=2,
+                    owner=3,
+                    owner_username='other',
+                    name='Elsewhere',
+                    party_url='elsewhere',
+                    members='[]',
+                    items='[]',
+                    containers='[{"id":0,"name":"Main","slots":10}]',
+                ),
+            ]
+        )
+        for cid, party_id, kind, name in [
+            (1, 1, 'monster', 'Goblin'),
+            (2, 1, 'monster', 'Wolf'),
+            (3, 1, 'monster', '<img src=x onerror=alert(1)>'),
+            (4, 1, 'hireling', 'Torchbearer'),
+            (5, 2, 'monster', 'Their troll'),
+        ]:
+            db.session.add(
+                Companion(
+                    id=cid,
+                    kind=kind,
+                    party_id=party_id,
+                    name=name,
+                    hp=3,
+                    hp_max=3,
+                    strength=10,
+                    strength_max=10,
+                    dexterity=10,
+                    dexterity_max=10,
+                    willpower=10,
+                    willpower_max=10,
+                    shared=kind == 'hireling',
+                )
+            )
         db.session.commit()
     return app
 
@@ -54,7 +90,7 @@ def test_only_the_warden_deletes_their_own_monsters(lair, user, companion):
 
 def test_each_monster_card_has_a_cross(lair):
     page = client_for(lair, 1).get('/users/warden/parties/marches/').get_data(as_text=True)
-    tab = page[page.index('id="monsters"'):]
+    tab = page[page.index('id="monsters"') :]
     for monster in (1, 2, 3):
         assert f'action="/companions/{monster}/delete" data-confirm-delete' in tab
     assert tab.count('class="companion-delete"') == 3

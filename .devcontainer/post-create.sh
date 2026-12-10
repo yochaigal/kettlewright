@@ -7,7 +7,7 @@ echo "🔧 Running post-create setup for Kettlewright..."
 cd /workspace
 
 # Dependencies, including test tools, are installed in Dockerfile.dev.
-# Rebuild the image when requirements.txt changes.
+# Rebuild the image when pyproject.toml or uv.lock changes.
 
 # Create instance directory with proper permissions
 echo "📁 Creating instance directory..."

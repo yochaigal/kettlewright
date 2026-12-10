@@ -12,16 +12,40 @@ def overview(app_with_babel):
     app = app_with_babel
     with app.app_context():
         db.session.add_all([User(id=i, username=f'user{i}') for i in range(1, 5)])
-        db.session.add(Party(id=1, owner=1, name='Party', party_url='party', members='[1, 2]',
-                             subowners='[2, 3]', items='[]', containers='[{"id":0,"name":"Main","slots":10}]'))
-        for i in (1, 2):
-            db.session.add(Character(
-                id=i, owner=i + 1, owner_username=f'user{i + 1}', url_name=f'hero{i}',
-                name=f'Hero{i}', background='Test', party_id=1, items='[]',
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                name='Party',
+                party_url='party',
+                members='[1, 2]',
+                subowners='[2, 3]',
+                items='[]',
                 containers='[{"id":0,"name":"Main","slots":10}]',
-                hp=6, hp_max=8, strength=12, strength_max=14,
-                dexterity=10, dexterity_max=12, willpower=9, willpower_max=11,
-            ))
+            )
+        )
+        for i in (1, 2):
+            db.session.add(
+                Character(
+                    id=i,
+                    owner=i + 1,
+                    owner_username=f'user{i + 1}',
+                    url_name=f'hero{i}',
+                    name=f'Hero{i}',
+                    background='Test',
+                    party_id=1,
+                    items='[]',
+                    containers='[{"id":0,"name":"Main","slots":10}]',
+                    hp=6,
+                    hp_max=8,
+                    strength=12,
+                    strength_max=14,
+                    dexterity=10,
+                    dexterity_max=12,
+                    willpower=9,
+                    willpower_max=11,
+                )
+            )
         db.session.commit()
     clients = {}
     sockets = {}
@@ -68,12 +92,19 @@ def test_other_players_and_outsiders_cannot_edit(overview):
     assert all(socket.get_received() == [] for socket in sockets.values())
 
 
-@pytest.mark.parametrize('data', [
-    {'stat': 'hp', 'value': -1}, {'stat': 'hp', 'value': 9},
-    {'stat': 'hp', 'value': '1.5'}, {'stat': 'hp', 'value': ''},
-    {'stat': 'hp'}, {'stat': 'hp_max', 'value': 20},
-    {'stat': 'owner', 'value': 1}, {'stat': 'dead', 'value': 1},
-])
+@pytest.mark.parametrize(
+    'data',
+    [
+        {'stat': 'hp', 'value': -1},
+        {'stat': 'hp', 'value': 9},
+        {'stat': 'hp', 'value': '1.5'},
+        {'stat': 'hp', 'value': ''},
+        {'stat': 'hp'},
+        {'stat': 'hp_max', 'value': 20},
+        {'stat': 'owner', 'value': 1},
+        {'stat': 'dead', 'value': 1},
+    ],
+)
 def test_invalid_stats_do_not_write_or_broadcast(overview, data):
     app, clients, sockets = overview
     assert clients[1].post(STAT_URL, data=data).status_code == 400
@@ -83,10 +114,13 @@ def test_invalid_stats_do_not_write_or_broadcast(overview, data):
     assert all(socket.get_received() == [] for socket in sockets.values())
 
 
-@pytest.mark.parametrize('path,user_id,snapshot', [
-    (STAT_URL, 1, '/party/1/members'),
-    ('/charedit/user2/hero1/stat', 2, '/charedit/user2/hero1/stats'),
-])
+@pytest.mark.parametrize(
+    'path,user_id,snapshot',
+    [
+        (STAT_URL, 1, '/party/1/members'),
+        ('/charedit/user2/hero1/stat', 2, '/charedit/user2/hero1/stats'),
+    ],
+)
 def test_csrf_is_required_and_valid_token_works(overview, path, user_id, snapshot):
     app, clients, _ = overview
     app.config['WTF_CSRF_ENABLED'] = True
@@ -195,12 +229,15 @@ def test_character_snapshot_preserves_effective_hp_and_rest_editor(overview):
 
 def test_initial_party_page_filters_private_rolls_and_warden_controls(overview):
     from app.models import PartyRoll
+
     app, clients, sockets = overview
     with app.app_context():
-        db.session.add_all([
-            PartyRoll(party_id=1, character_name='Hero1', result='public-roll'),
-            PartyRoll(party_id=1, character_name='user1', result='private-warden-roll', private_user_id=1),
-        ])
+        db.session.add_all(
+            [
+                PartyRoll(party_id=1, character_name='Hero1', result='public-roll'),
+                PartyRoll(party_id=1, character_name='user1', result='private-warden-roll', private_user_id=1),
+            ]
+        )
         db.session.commit()
     for user_id in (1, 2, 3, 4):
         response = clients[user_id].get('/users/user1/parties/party/')
@@ -250,6 +287,7 @@ def test_warden_roll_accepts_csrf_from_rendered_form(overview):
 def test_tools_attach_uses_catalog_template_and_rendered_csrf(overview):
     from app.lib.monsters import localized_monster_catalog
     from app.models import Companion
+
     app, clients, _ = overview
     app.config['WTF_CSRF_ENABLED'] = True
     page = clients[1].get('/tools/').text
@@ -257,7 +295,7 @@ def test_tools_attach_uses_catalog_template_and_rendered_csrf(overview):
     with app.test_request_context('/'):
         assert templates == localized_monster_catalog()
     token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page)[1]
-    response = clients[1].post('/parties/1/monsters', data={'template':'creeping-vines', 'csrf_token':token})
+    response = clients[1].post('/parties/1/monsters', data={'template': 'creeping-vines', 'csrf_token': token})
     assert response.status_code == 302
     companion_id = int(response.location.rsplit('/', 1)[1])
     with app.app_context():

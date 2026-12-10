@@ -4,6 +4,7 @@ A stat with a column of its own (all of Cairn's: hp, strength, ... and their *_m
 Any other stat a system adds is kept in the sheet's system_stats JSON, so a second system does not need new
 columns. The model mixing this in has a system_stats Text column.
 """
+
 from kettlewright import system
 import json
 
@@ -67,6 +68,7 @@ class SystemStats:
         """Rest by the system's rules (kettlewright: Rest): HP back (all, or a roll), conditions cleared, spent list
         entries restored. Returns what changed ({'hp', 'healed', 'clears'})."""
         import random
+
         rules = system()
         values = {stat.key: self.get_stat(stat.key) for stat in rules.stats}
         values['hp_max'] = self.get_stat('hp_max')

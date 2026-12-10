@@ -1,4 +1,5 @@
 """#583: computers a user trusts skip the code, and codes from an authenticator app instead of email."""
+
 import time
 from unittest.mock import patch
 
@@ -38,6 +39,7 @@ def use_app(app, key=KEY):
 def test_app_codes_follow_the_standard():
     """RFC 6238's test key and time (the SHA-1 vector, last six digits)."""
     import base64
+
     key = base64.b32encode(b'12345678901234567890').decode()
     assert app_code(key, 59 // 30) == '287082'
     assert app_code(key, 1111111109 // 30) == '081804'
@@ -96,7 +98,9 @@ def test_sign_in_with_the_app_code_once(mfa):
     assert not send.called
     page = client.get('/mfa/verify').text
     assert 'authenticator app' in page and 'Email me a code instead' in page
-    assert client.post('/mfa/verify', data={'code': '000000' if now_code() != '000000' else '111111'}).status_code == 200
+    assert (
+        client.post('/mfa/verify', data={'code': '000000' if now_code() != '000000' else '111111'}).status_code == 200
+    )
     assert not signed_in(client)
     assert client.post('/mfa/verify', data={'code': now_code()}).location.endswith('/account')
     assert signed_in(client)
@@ -143,7 +147,9 @@ def test_set_up_and_remove_the_app(mfa):
     client.post('/account/mfa/app', data={'password': 'wrong', 'code': now_code(key)})
     with app.app_context():
         assert db.session.get(User, 1).totp_secret is None
-    assert client.post('/account/mfa/app', data={'password': 'password123', 'code': now_code(key)}).location.endswith('/account/mfa')
+    assert client.post('/account/mfa/app', data={'password': 'password123', 'code': now_code(key)}).location.endswith(
+        '/account/mfa'
+    )
     with app.app_context():
         user = db.session.get(User, 1)
         assert user.mfa_enabled and open_key(user.totp_secret) == key and key not in user.totp_secret

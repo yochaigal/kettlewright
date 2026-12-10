@@ -23,6 +23,6 @@ export function fitCover(img) {
 if (typeof document !== 'undefined') {
   for (const img of document.querySelectorAll('img[data-cover]')) {
     if (img.complete) fitCover(img);
-    else img.addEventListener('load', () => fitCover(img), {once: true});
+    else img.addEventListener('load', () => fitCover(img), { once: true });
   }
 }

@@ -7,6 +7,7 @@
 A table is named in the system's `tables` ({'traits': 'traits.json'}); an unnamed one is looked up as
 '<name>.json'. Plain Python, like the rest of the engine.
 """
+
 import json
 from functools import lru_cache
 from pathlib import Path

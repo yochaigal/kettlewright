@@ -7,6 +7,7 @@ top-level (# / ##) heading, in the front matter format that
 app/lib/campaign_import.py reads. The text is CC-BY-SA 4.0 (see
 THIRD-PARTY-NOTICES.md). Output is committed so deploys need no network.
 """
+
 import argparse
 import re
 import shutil
@@ -26,19 +27,36 @@ TYPE_RULES = [
     (r'^relics?\b', 'Relic'),
     (r'factions?$|^the order of|^the expedition team|^tideborn', 'Faction'),
     (r'^[a-z]?\d+[a-z]?\.\s', 'Location'),
-    (r'introduction|setup|principles|really going on|warden|hooks|rumors|about this|'
-     r'important information|on rules|overview|victim schedule|credits', 'Overview'),
+    (
+        r'introduction|setup|principles|really going on|warden|hooks|rumors|about this|'
+        r'important information|on rules|overview|victim schedule|credits',
+        'Overview',
+    ),
 ]
 # Headings the rules above cannot classify. Anything else inherits its parent's
 # type when that is a place, NPC, bestiary or faction section, else becomes a Note.
 OVERRIDES = {
-    'twin lakes': 'Location', 'isthmus town': 'Location', 'farming path': 'Location',
-    'dunston': 'Location', 'blue mouth caves': 'Location', 'rusal': 'Location',
-    'tegny wood': 'Location', 'the mansion': 'Location', 'deadmill': 'Location',
-    'the stone forest': 'Location', 'east lake pass': 'Location', 'the downs': 'Location',
-    'white tower fens': 'Location', 'the white tower': 'Location', 'bone sump': 'Location',
-    'temple of the fungal lizards': 'Location', 'vuk': 'NPC', 'vald lore': 'Lore',
-    'the roots': 'Lore', 'olms': 'Bestiary', 'tube worms': 'Bestiary',
+    'twin lakes': 'Location',
+    'isthmus town': 'Location',
+    'farming path': 'Location',
+    'dunston': 'Location',
+    'blue mouth caves': 'Location',
+    'rusal': 'Location',
+    'tegny wood': 'Location',
+    'the mansion': 'Location',
+    'deadmill': 'Location',
+    'the stone forest': 'Location',
+    'east lake pass': 'Location',
+    'the downs': 'Location',
+    'white tower fens': 'Location',
+    'the white tower': 'Location',
+    'bone sump': 'Location',
+    'temple of the fungal lizards': 'Location',
+    'vuk': 'NPC',
+    'vald lore': 'Lore',
+    'the roots': 'Lore',
+    'olms': 'Bestiary',
+    'tube worms': 'Bestiary',
 }
 
 
@@ -61,14 +79,16 @@ def fetch(n, source):
 def split_front_matter(text):
     match = re.match(r'---\n(.*?)\n---\n', text, re.S)
     title = re.search(r'^title:\s*"?(.*?)"?\s*$', match.group(1), re.M).group(1).strip()
-    return title, text[match.end():]
+    return title, text[match.end() :]
 
 
 def clean(text):
     """Make source-site markdown self-contained for Kettlewright."""
+
     def nomarkdown(match):
         src = re.search(r'src="([^"]+)"', match.group(1))
         return f'![Map]({src.group(1)})' if src else ''
+
     text = re.sub(r'\{::nomarkdown\}\s*(.*?)\s*\{:/nomarkdown\}', nomarkdown, text, flags=re.S)
     text = re.sub(r'(!\[[^\]]*\]\()(/adventures/)', lambda m: m.group(1) + SITE + m.group(2), text)
     text = re.sub(r'(src=")(/adventures/)', lambda m: m.group(1) + SITE + m.group(2), text)
@@ -106,11 +126,11 @@ def sections(body, campaign_title):
         marks = marks[1:]
     if not marks:
         raise SystemExit(f'{campaign_title}: no headings to split on')
-    preamble = '\n'.join(lines[:marks[0][0]]).strip()
+    preamble = '\n'.join(lines[: marks[0][0]]).strip()
     found = []
     for n, (i, level, text) in enumerate(marks):
         end = marks[n + 1][0] if n + 1 < len(marks) else len(lines)
-        found.append({'level': level, 'title': text, 'body': '\n'.join(lines[i + 1:end]).strip()})
+        found.append({'level': level, 'title': text, 'body': '\n'.join(lines[i + 1 : end]).strip()})
     return preamble, found
 
 
@@ -164,6 +184,7 @@ def build(n, source):
                 return label
             article = found[target]['final']
             return f'[[{article}|{label}]]' if label != article else f'[[{article}]]'
+
         return re.sub(r'\[([^\]]+)\]\(#([^)]+)\)', fix, text)
 
     out = OUT / f'cas-{n}'
@@ -171,10 +192,12 @@ def build(n, source):
         shutil.rmtree(out)
     (out / 'articles').mkdir(parents=True)
 
-    notice = (f'*{campaign_title}* is a Cairn adventure by Yochai Gal and Cairn Press, '
-              f'bundled with Kettlewright as a starter adventure under the '
-              f'[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. '
-              f'Original: {SITE}/adventures/first-party/cas-{n}/')
+    notice = (
+        f'*{campaign_title}* is a Cairn adventure by Yochai Gal and Cairn Press, '
+        f'bundled with Kettlewright as a starter adventure under the '
+        f'[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. '
+        f'Original: {SITE}/adventures/first-party/cas-{n}/'
+    )
     write(out / 'campaign.md', campaign_title, 'Campaign', None, relink(preamble) + '\n\n---\n\n' + notice)
     kinds = {}
     for index, item in enumerate(found):
@@ -184,8 +207,13 @@ def build(n, source):
         if len(item['body']) > MAX_BODY:
             raise SystemExit(f"{item['final']}: {len(item['body'])} chars, over {MAX_BODY}")
         parent_title = found[parent]['final'] if parent is not None else campaign_title
-        write(out / 'articles' / f'{index + 1:02d}-{file_slug(item["title"])}.md',
-              item['final'], kinds[index], parent_title, relink(item['body']))
+        write(
+            out / 'articles' / f'{index + 1:02d}-{file_slug(item["title"])}.md',
+            item['final'],
+            kinds[index],
+            parent_title,
+            relink(item['body']),
+        )
     return campaign_title, [(item['final'], kinds[index], len(item['body'])) for index, item in enumerate(found)]
 
 

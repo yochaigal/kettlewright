@@ -1,8 +1,8 @@
 """Small sheets for party hirelings and character (or hireling) pets."""
-import json
+
 from flask import url_for
 from .globals import db
-from .types import LenientInteger
+from .types import Container, Item, JSONText, LenientInteger, json_list
 from kettlewright import system
 from .game_stats import SystemStats
 
@@ -34,17 +34,29 @@ class Companion(SystemStats, db.Model):
     notes = db.Column(db.Text, nullable=False, default='')
     items = db.Column(db.Text, nullable=False, default='[]')
     containers = db.Column(db.Text, nullable=False, default='[{"id": 0, "name": "Main", "slots": 10}]')
+    item_list = JSONText[list[Item]]('items', json_list)
+    container_list = JSONText[list[Container]]('containers', json_list)
     public_notes = db.Column(db.Text, nullable=False, default='', server_default='')
     shared = db.Column(db.Boolean, nullable=False, default=True)
     # Stats of the game system that have no column of their own (#487; see game_stats.py).
     system_stats = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
-    character = db.relationship('Character', backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id'))
-    party = db.relationship('Party', backref=db.backref('party_companions', cascade='all, delete-orphan', order_by='Companion.id'))
-    hireling = db.relationship('Companion', remote_side=[id], backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id'))
-    __table_args__ = (db.CheckConstraint(
-        "(kind IN ('hireling', 'monster') AND party_id IS NOT NULL AND character_id IS NULL AND hireling_id IS NULL) OR "
-        "(kind = 'pet' AND party_id IS NULL AND ((character_id IS NOT NULL AND hireling_id IS NULL) OR "
-        "(character_id IS NULL AND hireling_id IS NOT NULL)))", name='companion_parent'),)
+    character = db.relationship(
+        'Character', backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id')
+    )
+    party = db.relationship(
+        'Party', backref=db.backref('party_companions', cascade='all, delete-orphan', order_by='Companion.id')
+    )
+    hireling = db.relationship(
+        'Companion', remote_side=[id], backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id')
+    )
+    __table_args__ = (
+        db.CheckConstraint(
+            "(kind IN ('hireling', 'monster') AND party_id IS NOT NULL AND character_id IS NULL AND hireling_id IS NULL) OR "
+            "(kind = 'pet' AND party_id IS NULL AND ((character_id IS NOT NULL AND hireling_id IS NULL) OR "
+            "(character_id IS NULL AND hireling_id IS NOT NULL)))",
+            name='companion_parent',
+        ),
+    )
 
     @property
     def portrait_src(self):
@@ -53,20 +65,40 @@ class Companion(SystemStats, db.Model):
         portrait = self.image_url
         if not portrait and self.kind == 'monster':
             from app.lib.monsters import monster_portrait
-            portrait = monster_portrait(self.role or self.name, self.party.monster_art if self.party else 'kettlewright')
+
+            portrait = monster_portrait(
+                self.role or self.name, self.party.monster_art if self.party else 'kettlewright'
+            )
         return url_for('static', filename='images/portraits/' + (portrait or 'default-portrait.webp'))
 
     @property
     def attack_dice(self):
         from app.lib.monsters import attack_dice
+
         return attack_dice(self.attack)
 
     def armorValue(self):
-        return system().armor_value(json.loads(self.items or '[]'), base=self.armor)
+        return system().armor_value(self.item_list, base=self.armor)
 
     def export(self):
-        fields = ('name', 'role', 'hp', 'hp_max', 'strength', 'strength_max', 'dexterity', 'dexterity_max',
-                  'willpower', 'willpower_max', 'armor', 'attack', 'gold', 'notes', 'image_url', 'custom_image')
+        fields = (
+            'name',
+            'role',
+            'hp',
+            'hp_max',
+            'strength',
+            'strength_max',
+            'dexterity',
+            'dexterity_max',
+            'willpower',
+            'willpower_max',
+            'armor',
+            'attack',
+            'gold',
+            'notes',
+            'image_url',
+            'custom_image',
+        )
         result = {field: getattr(self, field) for field in fields}
-        result.update(items=json.loads(self.items or '[]'), containers=json.loads(self.containers or '[]'))
+        result.update(items=self.item_list, containers=self.container_list)
         return result

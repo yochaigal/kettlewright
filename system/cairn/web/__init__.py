@@ -13,11 +13,13 @@ bring its own.
     character_pdf.py        the PDF sheets, drawn on Cairn's own sheets (pdf_templates/)
 """
 
+
 def init_app(app):
     from system.cairn.web.char_utils import traits_sentence
     from system.cairn.web.charcreo import character_create
     from system.cairn.web.charcreo_barebones import charcreo_barebones
     from system.cairn.web.generator import generator
+
     for blueprint in (generator, character_create, charcreo_barebones):
         app.register_blueprint(blueprint)
     # A Cairn character's traits as a sentence, on its sheet.
@@ -38,12 +40,14 @@ def random_character(background=None):
     / 'barebones:<package>' for a Barebones one. KeyError for an unknown background or package."""
     if background == 'barebones' or (background or '').startswith('barebones:'):
         from system.cairn.web.barebones import gear_packages, generate_character
+
         package = background.partition(':')[2] or None
         if package and package not in gear_packages():
             raise KeyError(package)
         return generate_character(package)
     from app.lib.data import load_backgrounds
     from system.cairn.web.char_utils import generate_character
+
     if background and background.casefold() not in {name.casefold() for name in load_backgrounds()}:
         raise KeyError(background)
     return generate_character(background or None)
@@ -51,21 +55,25 @@ def random_character(background=None):
 
 def gear_packages():
     from system.cairn.web.barebones import gear_packages as packages
+
     return packages()
 
 
 def barebones_data():
     """The Barebones tables, with the background table this request rolls on (a party's, or the official d100)."""
     from system.cairn.web.barebones import barebones_data as data
+
     return data()
 
 
 def random_name(background=None):
     from system.cairn.web.char_utils import random_name as name
+
     return name(background)
 
 
 def character_sheet(character, party, orientation, export_attributes=True):
     """The character's PDF sheet (a reportlab drawing; .draw() gives the bytes)."""
     from system.cairn.web.character_pdf import character_sheet as sheet
+
     return sheet(character, party, orientation, export_attributes=export_attributes)

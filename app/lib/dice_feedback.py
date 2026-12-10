@@ -5,6 +5,7 @@ that redirects call queue_dice(); the values then reach the browser after the re
   * htmx swap: an HX-Trigger 'dice3d' event (handled by dice3d_events.js),
   * redirect or full page: kept in the session and rendered once by base.html (pending_dice).
 """
+
 import json
 
 from flask import g, session

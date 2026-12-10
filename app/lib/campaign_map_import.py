@@ -1,4 +1,5 @@
 """Validate portable map references before any private originals are created."""
+
 import json
 import posixpath
 from pathlib import PurePosixPath
@@ -40,8 +41,11 @@ def prepare_maps(payload, files):
     manifests = [name for name in files if PurePosixPath(name).name == 'manifest.json']
     if len(manifests) > 1:
         raise ValueError('Use one campaign manifest per archive.')
-    base = (str(PurePosixPath(manifests[0]).parent) if manifests else
-            posixpath.commonpath([str(PurePosixPath(name).parent) for name in files]))
+    base = (
+        str(PurePosixPath(manifests[0]).parent)
+        if manifests
+        else posixpath.commonpath([str(PurePosixPath(name).parent) for name in files])
+    )
 
     def path_for(reference):
         if isinstance(reference, str) and reference.endswith('#map') and reference in files:
@@ -78,7 +82,12 @@ def prepare_maps(payload, files):
     if manifests:
         name = manifests[0]
         manifest = read_json(files[name], name)
-        if not isinstance(manifest, dict) or manifest.get('format') != 'kettlewright-campaign' or type(manifest.get('version')) is not int or manifest['version'] != 1:
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get('format') != 'kettlewright-campaign'
+            or type(manifest.get('version')) is not int
+            or manifest['version'] != 1
+        ):
             raise ValueError('Unsupported campaign manifest format/version.')
         used.add(name)
     declared = {}
@@ -110,8 +119,12 @@ def prepare_maps(payload, files):
     # before or after their entrance in archive order.
     for i, name in declared.items():
         raw, row = load(name), rows[i]
-        expected = (row['kind'] if row['category'] == 'map' else ARTICLE_MAP_KINDS.get(row['category'])
-                    or ('freeform' if name.endswith('#map') and row['category'] not in ('path', 'paths') else None))
+        expected = (
+            row['kind']
+            if row['category'] == 'map'
+            else ARTICLE_MAP_KINDS.get(row['category'])
+            or ('freeform' if name.endswith('#map') and row['category'] not in ('path', 'paths') else None)
+        )
         if expected is None:
             raise ValueError(f'{name}: this article type does not support a map. Use Freeform or a spatial type.')
         scene = raw.get('type') == 'excalidraw'
@@ -126,7 +139,9 @@ def prepare_maps(payload, files):
         except HTTPException as exc:
             raise ValueError(f'{name}: {exc.description}') from exc
         if scene:
-            warnings.append(f'{name}: imported as an editable drawing; shapes do not automatically become article points or paths. Obsidian links and canvas settings are not imported.')
+            warnings.append(
+                f'{name}: imported as an editable drawing; shapes do not automatically become article points or paths. Obsidian links and canvas settings are not imported.'
+            )
         row['map'] = {'file': name, 'kind': kind, 'drawing': clean_drawing, 'nodes': [], 'edges': []}
         if kind == 'hex':  # A hex map's grid and terrain (#520).
             try:
@@ -154,7 +169,11 @@ def prepare_maps(payload, files):
                 raise ValueError(f'{name}: point numbers must be positive unique integers.')
             target = article(item.get('article_id'))
             same_campaign(i, target)
-            target_category = rows[target]['kind'] if rows[target]['category'] == 'map' and rows[target]['kind'] != 'freeform' else rows[target]['category']
+            target_category = (
+                rows[target]['kind']
+                if rows[target]['category'] == 'map' and rows[target]['kind'] != 'freeform'
+                else rows[target]['category']
+            )
             linkable = POINT_TYPES | {'location'} | (HEX_ARTICLE_TYPES if graph['kind'] == 'hex' else set())
             if target in entries or target_category not in linkable:
                 raise ValueError(f'{name}: each point must refer to a unique point article.')
@@ -171,15 +190,26 @@ def prepare_maps(payload, files):
                 geometry = validate_node_geometry(item.get('geometry'), target_category)
             except HTTPException as exc:
                 raise ValueError(f'{name}: {exc.description}') from exc
-            node = {'id': key, 'article': target, 'number': number, 'x': x, 'y': y,
-                    'geometry': geometry, 'nested_map': nested}
+            node = {
+                'id': key,
+                'article': target,
+                'number': number,
+                'x': x,
+                'y': y,
+                'geometry': geometry,
+                'nested_map': nested,
+            }
             resolved[key] = node
             numbers.add(number)
             entries.add(target)
             graph['nodes'].append(node)
         pairs = set()
         for item in edges:
-            if not isinstance(item, dict) or not isinstance(item.get('source'), str) or not isinstance(item.get('target'), str):
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get('source'), str)
+                or not isinstance(item.get('target'), str)
+            ):
                 raise ValueError(f'{name}: invalid map path.')
             source, target = item['source'], item['target']
             pair = tuple(sorted((source, target)))
@@ -208,14 +238,16 @@ def prepare_maps(payload, files):
             raise ValueError('Article links must be distinct and unique.')
         pairs.add((source, target))
         payload['links'].append({'source': source, 'target': target})
-    payload['ignored'].extend(name for name in files if name not in used
-        and PurePosixPath(name).suffix.lower() in ('.json', '.excalidraw'))
+    payload['ignored'].extend(
+        name for name in files if name not in used and PurePosixPath(name).suffix.lower() in ('.json', '.excalidraw')
+    )
     references = manifest.get('references', [])
     if not isinstance(references, list) or len(references) > 10000:
         raise ValueError('Invalid article reference list.')
     references = references + payload.pop('front_references', [])
     keys = set()
     from app.lib.article_references import tokens
+
     for link in references:
         if not isinstance(link, dict):
             raise ValueError('Invalid article reference.')

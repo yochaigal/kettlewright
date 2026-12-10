@@ -1,4 +1,5 @@
 """Fill the Cairn character sheets without clipping character data (#142)."""
+
 from kettlewright import system
 from functools import lru_cache
 from html import unescape
@@ -29,12 +30,17 @@ ASSETS = Path(__file__).resolve().parent / 'pdf_templates'  # Cairn's sheets (ca
 # Coordinates use points measured from the top-left of each original A4 sheet.
 LAYOUTS = {
     'landscape': dict(
-        page_size=(841.89, 595.276), portrait=(252.5, 185.5, 105, 105),
-        name=(48, 164, 157), background=(48, 208, 157),
-        deprived=(481, 83), status=(399, 305, 95),
+        page_size=(841.89, 595.276),
+        portrait=(252.5, 185.5, 105, 105),
+        name=(48, 164, 157),
+        background=(48, 208, 157),
+        deprived=(481, 83),
+        status=(399, 305, 95),
         attributes=[(134, 300, 134, 345), (207, 300, 207, 345), (279, 300, 279, 345), (350, 300, 350, 345)],
-        armor=(481, 140), gold=(469, 337),
-        inventory=(536, 166, 18.7, 169), fatigue=(726, 164),
+        armor=(481, 140),
+        gold=(469, 337),
+        inventory=(536, 166, 18.7, 169),
+        fatigue=(726, 164),
         petty=[(399, 196 + i * 16.5, 93) for i in range(6)],
         traits=[(227 if i < 4 else 265, 410 + i * 16.5, 118 if i < 4 else 80) for i in range(10)],
         bonds=[(362, 410 + i * 17, 140) for i in range(4)],
@@ -42,12 +48,17 @@ LAYOUTS = {
         notes=[(523, 410 + i * 16.5, 229) for i in range(10)],
     ),
     'portrait': dict(
-        page_size=(595.321191, 841.921684), portrait=(87, 216, 110, 110),
-        name=(65, 282, 155), background=(345, 193, 190),
-        deprived=(234, 594), status=(52, 309, 180),
+        page_size=(595.321191, 841.921684),
+        portrait=(87, 216, 110, 110),
+        name=(65, 282, 155),
+        background=(345, 193, 190),
+        deprived=(234, 594),
+        status=(52, 309, 180),
         attributes=[(400, 413, 456, 413), (400, 459, 456, 459), (400, 505, 456, 505), (156, 551, 207, 551)],
-        armor=(234, 642), gold=(526, 790),
-        inventory=(374, 580, 15.5, 151), fatigue=(538, 580),
+        armor=(234, 642),
+        gold=(526, 790),
+        inventory=(374, 580, 15.5, 151),
+        fatigue=(538, 580),
         petty=[(366, 759 + i * 15, 107) for i in range(4)],
         traits=[(345, 244 + i * 17, 205) for i in range(4)],
         bonds=[(52, 690, 154), (52, 706, 188), (52, 722, 188)],
@@ -81,7 +92,7 @@ def _take_line(value, width, font=FONT, size=9):
     used, space = 0, 0
     for index, char in enumerate(value):
         if char == '\n':
-            return value[:index].rstrip(), value[index + 1:]
+            return value[:index].rstrip(), value[index + 1 :]
         used += pdfmetrics.stringWidth(char, font, size)
         if used > width:
             cut = space or max(index, 1)
@@ -116,6 +127,7 @@ def _portrait(character):
 
 def _item_title(item):
     from app.lib.translations import translate_term
+
     details = []
     tags = item.get('tags') or []
     for tag in tags:
@@ -124,8 +136,9 @@ def _item_title(item):
         if tag == 'uses':
             details.append(_('%(count)s uses', count=item.get('uses', 0)))
         elif tag == 'charges':
-            details.append(_('%(current)s/%(maximum)s charges', current=item.get('charges', 0),
-                             maximum=item.get('max_charges', 0)))
+            details.append(
+                _('%(current)s/%(maximum)s charges', current=item.get('charges', 0), maximum=item.get('max_charges', 0))
+            )
         elif 'Armor' in tag and 'bonus defense' in tags:
             details.append('+' + _(tag))
         else:
@@ -141,6 +154,7 @@ def _flatten_prefilled_fields(page):
     field values; reusing each field's own appearance keeps their exact style.
     """
     from pypdf.generic import ContentStream, DictionaryObject, NameObject
+
     stamps = []
     for index, annotation in enumerate(page.get('/Annots') or []):
         annotation = annotation.get_object()
@@ -186,7 +200,7 @@ class CharacterSheet:
     def single_line(self, value, x, top, width, size=9, font=FONT, title=None):
         value = plain_text(value).replace('\n', ' ')
         while size > 9 and pdfmetrics.stringWidth(value, font, size) > width:
-            size = max(9, size - .5)
+            size = max(9, size - 0.5)
         if pdfmetrics.stringWidth(value, font, size) > width:
             if title:
                 self.section(title, value)
@@ -214,8 +228,16 @@ class CharacterSheet:
         portrait = _portrait(c)
         if portrait:
             x, bottom, width, height = layout['portrait']
-            self.canvas.drawImage(portrait, x, self.page_size[1] - bottom, width=width, height=height,
-                                  preserveAspectRatio=True, anchor='c', mask='auto')
+            self.canvas.drawImage(
+                portrait,
+                x,
+                self.page_size[1] - bottom,
+                width=width,
+                height=height,
+                preserveAspectRatio=True,
+                anchor='c',
+                mask='auto',
+            )
         elif c.custom_image and c.image_url:
             self.section(_('Portrait URL'), c.image_url)
         self.single_line(c.name, *layout['name'], 16, BOLD, _('Name'))
@@ -286,13 +308,23 @@ class CharacterSheet:
             if container['id'] == 0 and int(container['slots']) != 10:
                 self.section(_('Inventory capacity'), _('%(count)s slots', count=container['slots']))
         known_ids = {container['id'] for container in json.loads(c.containers or '[]')} | {0}
-        self.section(_('Unassigned items'), '\n'.join(_item_title(it) for it in items if it.get('location') not in known_ids))
+        self.section(
+            _('Unassigned items'), '\n'.join(_item_title(it) for it in items if it.get('location') not in known_ids)
+        )
 
     def companion_sections(self):
         c = self.character
         for pet in c.pets:
-            stats = ' · '.join(label + ' ' + (str(getattr(pet, stat)) + '/' + str(getattr(pet, stat+'_max')) if getattr(pet, stat) is not None else '—')
-                               for stat, label in ((stat.key, stat.abbr) for stat in system().stats))
+            stats = ' · '.join(
+                label
+                + ' '
+                + (
+                    str(getattr(pet, stat)) + '/' + str(getattr(pet, stat + '_max'))
+                    if getattr(pet, stat) is not None
+                    else '—'
+                )
+                for stat, label in ((stat.key, stat.abbr) for stat in system().stats)
+            )
             lines = [stats, _('Armor') + ': ' + str(pet.armorValue()), pet.attack, pet.notes]
             for container in json.loads(pet.containers):
                 lines.append(container['name'] + ' (' + str(container['slots']) + ' ' + _('slots') + ')')
@@ -321,10 +353,10 @@ class CharacterSheet:
 
     def appendix(self):
         buffer = BytesIO()
-        style = ParagraphStyle('body', fontName=FONT, fontSize=11, leading=16,
-                               spaceAfter=12, splitLongWords=True)
-        heading = ParagraphStyle('heading', fontName=BOLD, fontSize=13, leading=17,
-                                 spaceBefore=10, spaceAfter=6, keepWithNext=True)
+        style = ParagraphStyle('body', fontName=FONT, fontSize=11, leading=16, spaceAfter=12, splitLongWords=True)
+        heading = ParagraphStyle(
+            'heading', fontName=BOLD, fontSize=13, leading=17, spaceBefore=10, spaceAfter=6, keepWithNext=True
+        )
         story = []
         for title, value in self.sections:
             section = [Paragraph(escape(title), heading)]
@@ -339,14 +371,15 @@ class CharacterSheet:
             title = plain_text(self.character.name) + ' - ' + _('Additional notes')
             title, rest = _take_line(title, self.page_size[0] - 84, BOLD, 15)
             pdf.drawString(42, self.page_size[1] - 42, title + ('...' if rest else ''))
-            pdf.setLineWidth(.6)
+            pdf.setLineWidth(0.6)
             pdf.line(42, self.page_size[1] - 55, self.page_size[0] - 42, self.page_size[1] - 55)
             pdf.setFont(FONT, 8)
             pdf.drawRightString(self.page_size[0] - 42, 24, str(document.page + 1))
             pdf.restoreState()
 
-        document = SimpleDocTemplate(buffer, pagesize=self.page_size, leftMargin=42, rightMargin=42,
-                                     topMargin=68, bottomMargin=42)
+        document = SimpleDocTemplate(
+            buffer, pagesize=self.page_size, leftMargin=42, rightMargin=42, topMargin=68, bottomMargin=42
+        )
         document.build(story, onFirstPage=header, onLaterPages=header)
         buffer.seek(0)
         return buffer
@@ -364,8 +397,17 @@ BAREBONES_TEMPLATE = ASSETS / 'cairn-barebones-a4.pdf'
 TRAIT_FIELDS = ('Physique', 'Skin', 'Hair', 'Face', 'Speech', 'Clothing', 'Virtue', 'Vice')
 # On the A4 sheet the trait labels ("Physique: ") are pre-filled values of the trait
 # fields; values begin where each stamped label ends (x in points, measured from the template).
-TRAIT_LABEL_ENDS = {'Physique': 68.1, 'Skin': 49.1, 'Hair': 49.3, 'Face': 151.2, 'Speech': 161.9,
-                    'Clothing': 168.5, 'Virtue': 249.4, 'Vice': 240.8, 'Age': 238.7}
+TRAIT_LABEL_ENDS = {
+    'Physique': 68.1,
+    'Skin': 49.1,
+    'Hair': 49.3,
+    'Face': 151.2,
+    'Speech': 161.9,
+    'Clothing': 168.5,
+    'Virtue': 249.4,
+    'Vice': 240.8,
+    'Age': 238.7,
+}
 # The template draws those labels 5.749pt above each field's bottom edge.
 TRAIT_LABEL_BASELINE = 5.749
 
@@ -394,6 +436,7 @@ def split_traits(text):
     """
     from app.lib.data import load_traits
     from app.lib.translations import translate_term
+
     text = plain_text(text)
     lowered = text.casefold()
     ages = re.findall(r'\d+', text)
@@ -457,15 +500,27 @@ class BarebonesSheet(CharacterSheet):
         portrait = _portrait(c)
         if portrait:
             x0, y0, x1, y1 = self.fields['Portrait_af_image']
-            self.canvas.drawImage(portrait, x0 + 4, y0 + 4, width=x1 - x0 - 8, height=y1 - y0 - 8,
-                                  preserveAspectRatio=True, anchor='c', mask='auto')
+            self.canvas.drawImage(
+                portrait,
+                x0 + 4,
+                y0 + 4,
+                width=x1 - x0 - 8,
+                height=y1 - y0 - 8,
+                preserveAspectRatio=True,
+                anchor='c',
+                mask='auto',
+            )
         elif c.custom_image and c.image_url:
             self.section(_('Portrait URL'), c.image_url)
         self.field_text('Name', c.name, 13, BOLD, _('Name'))
         self.field_text('Background', _(c.background), 12, title=_('Background'))
 
-        for field, attribute in (('Strength', 'strength'), ('Dexterity', 'dexterity'),
-                                 ('Willpower', 'willpower'), ('HitProtection', 'hp')):
+        for field, attribute in (
+            ('Strength', 'strength'),
+            ('Dexterity', 'dexterity'),
+            ('Willpower', 'willpower'),
+            ('HitProtection', 'hp'),
+        ):
             self.field_number(field + '_Maximum', getattr(c, attribute + '_max'))
             if self.export_attributes:
                 value = c.hpValue()[0] if attribute == 'hp' else getattr(c, attribute)

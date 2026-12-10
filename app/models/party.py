@@ -1,11 +1,6 @@
 from sqlalchemy.sql import func
-from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
-from itsdangerous import URLSafeTimedSerializer as Serializer
-from flask import current_app
-import sys
-import json
 from .globals import db
+from .types import Container, Item, JSONText, json_list
 
 
 class Party(db.Model):
@@ -21,8 +16,7 @@ class Party(db.Model):
     official_barebones = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     # The art of new bestiary monsters: 'kettlewright' or 'oozejar' (app/lib/monsters.py MONSTER_ARTS).
     monster_art = db.Column(db.String(20), nullable=False, default='kettlewright', server_default='kettlewright')
-    created_at = db.Column(db.DateTime(timezone=True),
-                           server_default=func.now())
+    created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
 
     name = db.Column(db.String(64), nullable=False)
     description = db.Column(db.String(2000))
@@ -36,6 +30,8 @@ class Party(db.Model):
     owner_username = db.Column(db.String(100))
     items = db.Column(db.String)
     containers = db.Column(db.String)
+    item_list = JSONText[list[Item]]('items', json_list)
+    container_list = JSONText[list[Container]]('containers', json_list)
     events = db.Column(db.String)
     version = db.Column(db.Integer, nullable=False, default=0)
     # The party's day in the game system's calendar (#147): days since its first (Vald: 1 Mourning 7728), and the
@@ -71,14 +67,14 @@ class Party(db.Model):
             'owner_username': self.owner_username,
             'items': self.items,
             'containers': self.containers,
-            'events': self.events
+            'events': self.events,
         }
-
 
 
 class CalendarNote(db.Model):
     """A note on a day of the party's calendar (#581), by its Warden or a player: what happened, or what's to come.
     day is the party's calendar_day it is on (Party.calendar_day counts the same way)."""
+
     __tablename__ = 'calendar_notes'
     id = db.Column(db.Integer, primary_key=True)
     party_id = db.Column(db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), nullable=False, index=True)
@@ -87,8 +83,9 @@ class CalendarNote(db.Model):
     text = db.Column(db.String(500), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
     user = db.relationship('User', backref=db.backref('calendar_notes', cascade='all, delete-orphan'))
-    party = db.relationship('Party', backref=db.backref('calendar_notes', cascade='all, delete-orphan',
-                                                        passive_deletes=True))
+    party = db.relationship(
+        'Party', backref=db.backref('calendar_notes', cascade='all, delete-orphan', passive_deletes=True)
+    )
 
 
 class Star(db.Model):
@@ -96,6 +93,7 @@ class Star(db.Model):
 
     kind is party, module, article, map or background; target_id the party, module or article (a map is
     its article); a background is its module and its name."""
+
     __tablename__ = 'stars'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)

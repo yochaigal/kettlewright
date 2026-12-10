@@ -1,4 +1,5 @@
 """Dungeon actions (Search, Rest) and Dungeon Events are recorded for the whole party."""
+
 import json
 from unittest.mock import patch
 
@@ -16,12 +17,35 @@ def party(app_with_babel):
     app = app_with_babel
     with app.app_context():
         db.session.add_all(User(id=i, username=f'user{i}') for i in range(1, 4))
-        db.session.add(Party(id=1, owner=1, owner_username='user1', name='Party', party_url='party',
-                             members='[1, 2, 3]', subowners='[]', items='[]', containers=CONTAINERS))
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                owner_username='user1',
+                name='Party',
+                party_url='party',
+                members='[1, 2, 3]',
+                subowners='[]',
+                items='[]',
+                containers=CONTAINERS,
+            )
+        )
         for i, name, hp in ((1, 'Aldous', 2), (2, 'Wren', 6), (3, 'Ysolde', 1)):
-            db.session.add(Character(id=i, owner=2 if i < 3 else 3, owner_username='user2', name=name, url_name=f'hero{i}',
-                                     background='Test', party_id=1, containers=CONTAINERS, hp=hp, hp_max=6,
-                                     items=json.dumps([dict(id=f'f{i}', name='Fatigue', tags=[], location=0)])))
+            db.session.add(
+                Character(
+                    id=i,
+                    owner=2 if i < 3 else 3,
+                    owner_username='user2',
+                    name=name,
+                    url_name=f'hero{i}',
+                    background='Test',
+                    party_id=1,
+                    containers=CONTAINERS,
+                    hp=hp,
+                    hp_max=6,
+                    items=json.dumps([dict(id=f'f{i}', name='Fatigue', tags=[], location=0)]),
+                )
+            )
         db.session.commit()
     clients = {}
     for i in range(1, 4):
@@ -59,8 +83,10 @@ def test_rest_restores_hp_but_not_fatigue_and_not_for_the_deprived(party):
         db.session.get(Character, 3).deprived = True
         db.session.commit()
     assert act(clients, 'rest', ('1', '2', '3')).status_code == 302
-    assert last_entry(app) == ('Rest by Aldous, Wren, Ysolde. HP restored: Aldous (2 → 6). '
-                               'Already at full HP: Wren. Deprived, no HP recovered: Ysolde.')
+    assert last_entry(app) == (
+        'Rest by Aldous, Wren, Ysolde. HP restored: Aldous (2 → 6). '
+        'Already at full HP: Wren. Deprived, no HP recovered: Ysolde.'
+    )
     with app.app_context():
         assert [db.session.get(Character, i).hp for i in (1, 2, 3)] == [6, 6, 1]
         # Only Make Camp removes Fatigue.
@@ -94,14 +120,19 @@ def test_dungeon_event_is_rolled_once(party):
     app, clients = party
     with patch('app.lib.wilderness.secrets.randbelow', return_value=0):
         assert clients[1].post(EVENT, data={'night': 'on'}).status_code == 302
-    assert last_entry(app) == 'Dungeon event (d6: 1): Encounter: Roll on an encounter table. Possibly hostile. (See Reactions.)'
+    assert (
+        last_entry(app)
+        == 'Dungeon event (d6: 1): Encounter: Roll on an encounter table. Possibly hostile. (See Reactions.)'
+    )
     assert 'Dungeon event (d6: 1)' in clients[3].get('/party/1/roll-history').get_data(as_text=True)
 
 
 @pytest.mark.parametrize('user_id', [2, 3])
 def test_only_the_warden_takes_dungeon_actions(party, user_id):
     app, clients = party
-    assert clients[user_id].post(ACTION, data={'action': 'rest', 'participants': '1', 'version': '0'}).status_code == 403
+    assert (
+        clients[user_id].post(ACTION, data={'action': 'rest', 'participants': '1', 'version': '0'}).status_code == 403
+    )
     assert clients[user_id].post(EVENT).status_code == 403
     with app.app_context():
         assert db.session.get(Character, 1).hp == 2

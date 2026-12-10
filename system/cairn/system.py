@@ -1,9 +1,21 @@
 """Cairn's game system: its stats, conditions, inventory and rules, as data the engine reads."""
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from kettlewright.core import (FEATURES, NO_RECOVERY, OUT_OF_PLAY, WEAK_ATTACKS, ZERO_HP, Armor, Condition,
-                               GameSystem, Inventory, Stat, WardenRoll)
+from kettlewright.core import (
+    FEATURES,
+    NO_RECOVERY,
+    OUT_OF_PLAY,
+    WEAK_ATTACKS,
+    ZERO_HP,
+    Armor,
+    Condition,
+    GameSystem,
+    Inventory,
+    Stat,
+    WardenRoll,
+)
 from system.cairn import items
 from system.cairn.content import TABLES
 from system.cairn.items import N_
@@ -28,29 +40,48 @@ class Cairn(GameSystem):
     )
     # Ten slots, and a full inventory means 0 HP. "A bag of coins worth less than 100gp is petty": from 100gp
     # it takes one slot of the main inventory, however much there is (#507).
-    inventory: Inventory = field(default_factory=lambda: Inventory(
-        main_slots=10, sizes=items.SIZES, gold_slot_from=100, full_means_zero_hp=True))
-    armor: Armor = field(default_factory=lambda: Armor(
-        tags=items.ARMOR_TAGS, maximum=items.ARMOR_MAX, needs_activating=items.NEEDS_ACTIVATING,
-        bonus_tag=items.BONUS_DEFENSE))
+    inventory: Inventory = field(
+        default_factory=lambda: Inventory(main_slots=10, sizes=items.SIZES, gold_slot_from=100, full_means_zero_hp=True)
+    )
+    armor: Armor = field(
+        default_factory=lambda: Armor(
+            tags=items.ARMOR_TAGS,
+            maximum=items.ARMOR_MAX,
+            needs_activating=items.NEEDS_ACTIVATING,
+            bonus_tag=items.BONUS_DEFENSE,
+        )
+    )
     save_die: int = 20
     weak_die: int = 4
     item_tag_groups: tuple = items.TAG_GROUPS
     item_tags: tuple = items.TAGS
     fatigue: str = items.FATIGUE
-    sheet_sections: tuple = (('description', N_('Description')), ('traits', N_('Traits')), ('bonds', N_('Bonds')),
-                             ('omens', N_('Omens')), ('scars', N_('Scars')), ('notes', N_('Notes')))
+    sheet_sections: tuple = (
+        ('description', N_('Description')),
+        ('traits', N_('Traits')),
+        ('bonds', N_('Bonds')),
+        ('omens', N_('Omens')),
+        ('scars', N_('Scars')),
+        ('notes', N_('Notes')),
+    )
     # The Warden's rolls: the Reaction Roll (2d6) and the Die of Fate (d6).
     warden_rolls: tuple = (
-        WardenRoll('reaction', N_('Reaction Roll'), (6, 6), '2d6',
-                   ((2, N_('Hostile')), (5, N_('Wary')), (8, N_('Curious')), (11, N_('Kind')), (12, N_('Helpful')))),
+        WardenRoll(
+            'reaction',
+            N_('Reaction Roll'),
+            (6, 6),
+            '2d6',
+            ((2, N_('Hostile')), (5, N_('Wary')), (8, N_('Curious')), (11, N_('Kind')), (12, N_('Helpful'))),
+        ),
         WardenRoll('fate', N_('Die of Fate'), (6,), 'd6'),
     )
     # Rest and Make Camp name what keeps a character from recovering: being Deprived.
-    wording: dict = field(default_factory=lambda: {
-        'rest_blocked': N_('Deprived, no HP recovered: %(names)s.'),
-        'camp_blocked': N_('Still deprived, Fatigue kept: %(names)s.'),
-    })
+    wording: dict = field(
+        default_factory=lambda: {
+            'rest_blocked': N_('Deprived, no HP recovered: %(names)s.'),
+            'camp_blocked': N_('Still deprived, Fatigue kept: %(names)s.'),
+        }
+    )
     # Every feature of the app: the Marketplace, Make Camp, dungeon turns, the wilderness and Barebones creation.
     features: frozenset = frozenset(FEATURES)
     home: str = str(Path(__file__).parent)

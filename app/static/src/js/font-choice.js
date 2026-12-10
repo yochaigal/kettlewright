@@ -17,7 +17,11 @@ export function applyFont(root, value) {
 }
 
 function stored() {
-  try { return fontChoice(localStorage.getItem(FONT_KEY)); } catch { return 'classic'; }
+  try {
+    return fontChoice(localStorage.getItem(FONT_KEY));
+  } catch {
+    return 'classic';
+  }
 }
 
 function showChoice(font) {
@@ -26,16 +30,18 @@ function showChoice(font) {
 
 if (typeof document !== 'undefined') {
   showChoice(stored());
-  document.addEventListener('change', event => {
+  document.addEventListener('change', (event) => {
     if (event.target.name !== 'kw-font') return;
     const font = applyFont(document.documentElement, event.target.value);
     try {
       if (font === 'classic') localStorage.removeItem(FONT_KEY);
       else localStorage.setItem(FONT_KEY, font);
-    } catch { /* The choice lasts for this page. */ }
+    } catch {
+      /* The choice lasts for this page. */
+    }
   });
   // Changed in another tab: follow it here too.
-  window.addEventListener('storage', event => {
+  window.addEventListener('storage', (event) => {
     if (event.key !== FONT_KEY) return;
     showChoice(applyFont(document.documentElement, event.newValue));
   });

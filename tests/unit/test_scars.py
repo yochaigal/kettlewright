@@ -1,5 +1,6 @@
 """#553: the player picks the scar the damage gave, in the Scars card's dialog; it waits until the player applies its
 effect (when the scar says so: after a rest...), then its rolls change the stats and the sheet says what was done."""
+
 import json
 import random
 
@@ -12,6 +13,7 @@ from tests.unit.test_character_inline_edit import sheet  # noqa: F401  (the fixt
 
 class Dice(random.Random):
     """Rolls these values, in order, whatever the die."""
+
     def __init__(self, *values):
         super().__init__(0)
         self.values = list(values)
@@ -44,26 +46,41 @@ def test_every_scar_has_an_effect_the_app_can_resolve(sheet):
             db.session.rollback()
 
 
-@pytest.mark.parametrize('scar,dice,stat,expected,words', [
-    # Lasting Scar: the area, then 1d6 for max HP (5): a 6 is higher, so it is the new max.
-    ('1 HP - Lasting Scar', (2, 6), 'hp_max', 6, ['Area: Hands', 'Rolled d6: 6', 'max HP is now 6']),
-    # Not higher than max HP: nothing changes.
-    ('2 HP - Rattling Blow', (4,), 'hp_max', 5, ['Not higher than your max HP (5): nothing changes']),
-    # Walloped adds the roll.
-    ('3 HP - Walloped', (3,), 'hp_max', 8, ['Max HP: 5 + 3 = 8']),
-    # Reorienting Head Wound: the attribute from the sub-table (5: WIL 9), then 3d6 = 14.
-    ('6 HP - Reorienting Head Wound', (5, 4, 5, 5), 'willpower_max', 14, ['Attribute: WIL', 'Rolled 3d6: 4 + 5 + 5 = 14']),
-    # Hamstrung: 3d6 for max DEX (8).
-    ('7 HP - Hamstrung', (6, 5, 4), 'dexterity_max', 15, ['max DEX is now 15']),
-    # Deafened: a passed WIL save (7 under 9), then +1d4.
-    ('8 HP - Deafened', (7, 2), 'willpower_max', 11, ['WIL save: rolled 7 against 9, passed', 'Max WIL: 9 + 2 = 11']),
-    # Sundered: a failed WIL save (15 over 9) stops there.
-    ('10 HP - Sundered', (15,), 'willpower_max', 9, ['WIL save: rolled 15 against 9, failed', 'Nothing changes']),
-    # Mortal Wound: the roll is the new max HP, even lower.
-    ('11 HP - Mortal Wound', (1, 2), 'hp_max', 3, ['Max HP is now 3 (was 5)']),
-    # Doomed: a failed STR save is death by the rules; nothing else changes.
-    ('12 HP - Doomed', (20,), 'hp_max', 5, ['STR save: rolled 20 against 10, failed', 'you die horribly']),
-])
+@pytest.mark.parametrize(
+    'scar,dice,stat,expected,words',
+    [
+        # Lasting Scar: the area, then 1d6 for max HP (5): a 6 is higher, so it is the new max.
+        ('1 HP - Lasting Scar', (2, 6), 'hp_max', 6, ['Area: Hands', 'Rolled d6: 6', 'max HP is now 6']),
+        # Not higher than max HP: nothing changes.
+        ('2 HP - Rattling Blow', (4,), 'hp_max', 5, ['Not higher than your max HP (5): nothing changes']),
+        # Walloped adds the roll.
+        ('3 HP - Walloped', (3,), 'hp_max', 8, ['Max HP: 5 + 3 = 8']),
+        # Reorienting Head Wound: the attribute from the sub-table (5: WIL 9), then 3d6 = 14.
+        (
+            '6 HP - Reorienting Head Wound',
+            (5, 4, 5, 5),
+            'willpower_max',
+            14,
+            ['Attribute: WIL', 'Rolled 3d6: 4 + 5 + 5 = 14'],
+        ),
+        # Hamstrung: 3d6 for max DEX (8).
+        ('7 HP - Hamstrung', (6, 5, 4), 'dexterity_max', 15, ['max DEX is now 15']),
+        # Deafened: a passed WIL save (7 under 9), then +1d4.
+        (
+            '8 HP - Deafened',
+            (7, 2),
+            'willpower_max',
+            11,
+            ['WIL save: rolled 7 against 9, passed', 'Max WIL: 9 + 2 = 11'],
+        ),
+        # Sundered: a failed WIL save (15 over 9) stops there.
+        ('10 HP - Sundered', (15,), 'willpower_max', 9, ['WIL save: rolled 15 against 9, failed', 'Nothing changes']),
+        # Mortal Wound: the roll is the new max HP, even lower.
+        ('11 HP - Mortal Wound', (1, 2), 'hp_max', 3, ['Max HP is now 3 (was 5)']),
+        # Doomed: a failed STR save is death by the rules; nothing else changes.
+        ('12 HP - Doomed', (20,), 'hp_max', 5, ['STR save: rolled 20 against 10, failed', 'you die horribly']),
+    ],
+)
 def test_each_rule_rolls_changes_and_says_what_it_did(sheet, scar, dice, stat, expected, words):
     app, _ = sheet
     with app.test_request_context():
@@ -114,7 +131,11 @@ def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
     applied = client.post(f"/charedit/owner/hero/scars/{effect['id']}/apply")
     trigger = json.loads(applied.headers['HX-Trigger'])
     lines = trigger['scar-notice']['lines']
-    assert trigger['refresh-stats'] and trigger['scar-notice']['title'] == '7 HP - Hamstrung' and lines[0].startswith('Rolled 3d6:')
+    assert (
+        trigger['refresh-stats']
+        and trigger['scar-notice']['title'] == '7 HP - Hamstrung'
+        and lines[0].startswith('Rolled 3d6:')
+    )
     assert lines[0] in applied.get_data(as_text=True) and 'Not applied yet' not in applied.get_data(as_text=True)
     with app.app_context():
         character = db.session.get(Character, 1)
@@ -150,7 +171,9 @@ def test_a_scar_picked_by_mistake_can_be_deleted_with_its_text(sheet):
     # The applied one, in the middle of the text.
     deleted = client.post(f"/charedit/owner/hero/scars/{ids['3 HP - Walloped']}/delete")
     assert json.loads(deleted.headers['HX-Trigger'])['scar-notice']['lines'] == [
-        'Deleted. Your stats stay as they are.', 'Its text was removed from your Scars.']
+        'Deleted. Your stats stay as they are.',
+        'Its text was removed from your Scars.',
+    ]
     with app.app_context():
         character = db.session.get(Character, 1)
         assert [e['scar'] for e in scar_effects(character)] == ['5 HP - Diseased', '7 HP - Hamstrung']
@@ -162,7 +185,10 @@ def test_a_scar_picked_by_mistake_can_be_deleted_with_its_text(sheet):
         character.scars = character.scars.replace('You can barely move', 'Ada limps')
         db.session.commit()
     deleted = client.post(f"/charedit/owner/hero/scars/{ids['7 HP - Hamstrung']}/delete")
-    assert json.loads(deleted.headers['HX-Trigger'])['scar-notice']['lines'][1] == 'Its text was edited, so it stays in your Scars.'
+    assert (
+        json.loads(deleted.headers['HX-Trigger'])['scar-notice']['lines'][1]
+        == 'Its text was edited, so it stays in your Scars.'
+    )
     client.post(f"/charedit/owner/hero/scars/{ids['5 HP - Diseased']}/delete")  # Pending.
     with app.app_context():
         character = db.session.get(Character, 1)
@@ -201,6 +227,7 @@ def test_only_a_table_scar_and_only_by_who_edits_the_sheet(sheet):
 
 def test_the_migration_adds_scar_effects():
     from pathlib import Path
+
     migration = Path('migrations/versions/553a01_scar_effects.py').read_text()
     assert "down_revision = '487a03'" in migration and "server_default='[]'" in migration and 'drop_column' in migration
 
@@ -208,6 +235,7 @@ def test_the_migration_adds_scar_effects():
 def test_the_steps_are_kept_as_data_and_read_in_each_reader_s_language(sheet):
     """Applied in English, read in Spanish: the card shows the steps in the reader's language."""
     from flask_babel import force_locale
+
     app, _ = sheet
     with app.test_request_context():
         character = hero(app)

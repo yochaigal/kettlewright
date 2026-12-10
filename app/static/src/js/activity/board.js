@@ -10,7 +10,11 @@
   const NativeFontFace = window.FontFace;
   window.FontFace = function FontFace(family, source, descriptors) {
     if (typeof source === 'string') {
-      source = source.split(/,\s*(?=url\()/).filter(part => !part.includes('https://esm.sh/')).join(', ') || source;
+      source =
+        source
+          .split(/,\s*(?=url\()/)
+          .filter((part) => !part.includes('https://esm.sh/'))
+          .join(', ') || source;
     }
     return new NativeFontFace(family, source, descriptors);
   };
@@ -24,12 +28,16 @@
     if (new URL(request.url).origin !== location.origin) return send(request);
     const headers = new Headers(request.headers);
     headers.set('Authorization', 'Bearer ' + config.activityToken);
-    return send(new Request(request, {headers}));
+    return send(new Request(request, { headers }));
   };
   // The site shows this when the board's modules fail to load; it does so with an inline script.
-  window.addEventListener('error', event => {
-    if (event.target instanceof HTMLScriptElement) {
-      document.getElementById('map-status').textContent = config.messages.loadFailed;
-    }
-  }, true);
+  window.addEventListener(
+    'error',
+    (event) => {
+      if (event.target instanceof HTMLScriptElement) {
+        document.getElementById('map-status').textContent = config.messages.loadFailed;
+      }
+    },
+    true,
+  );
 })();

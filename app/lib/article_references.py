@@ -1,4 +1,5 @@
 """Human-readable wiki links with stable, audience-specific article bindings."""
+
 from html import escape
 import posixpath
 import re
@@ -62,13 +63,15 @@ def wiki_plugin(md):
     def parse(inline, match, state):
         raw = match.group(0)[2:-2]
         target, label = (re.split(r'\\?\|', raw, maxsplit=1) + [''])[:2]
-        state.append_token({'type': 'wiki_link', 'attrs': {'target': destination(target),
-                            'label': label.strip() or target.strip()}})
+        state.append_token(
+            {'type': 'wiki_link', 'attrs': {'target': destination(target), 'label': label.strip() or target.strip()}}
+        )
         return match.end()
 
     def escape_pipes(md, state):
         state.src = escape_table_wiki_pipes(state.src)
         state.cursor_max = len(state.src)
+
     md.inline.register('wiki_link', r'(?<!!)\[\[[^\]\n]+\]\]', parse, before='link')
     md.before_parse_hooks.append(escape_pipes)
 
@@ -80,6 +83,7 @@ def tokens(body):
     if not body or body.startswith('<!--kw-rich-text:1-->'):
         return []
     result = []
+
     def walk(items):
         for item in items:
             if item['type'] == 'wiki_link':
@@ -89,14 +93,19 @@ def tokens(body):
                 if internal_destination(target):
                     result.append(target)
             walk(item.get('children', []))
+
     walk(ast(body))
     return list(dict.fromkeys(result))
 
 
 def headings(body):
     result, counts, parents = [], {}, []
+
     def plain(items):
-        return ''.join(item.get('raw', item.get('attrs', {}).get('label', '')) + plain(item.get('children', [])) for item in items)
+        return ''.join(
+            item.get('raw', item.get('attrs', {}).get('label', '')) + plain(item.get('children', [])) for item in items
+        )
+
     for item in ast(body or ''):
         if item['type'] == 'heading':
             text = plain(item.get('children', []))
@@ -106,8 +115,13 @@ def headings(body):
             parents.append((level, text))
             slug = heading_id(text)
             counts[slug] = counts.get(slug, 0) + 1
-            result.append({'title': text, 'path': '#'.join(parent[1] for parent in parents),
-                           'anchor': slug + (f'-{counts[slug]}' if counts[slug] > 1 else '')})
+            result.append(
+                {
+                    'title': text,
+                    'path': '#'.join(parent[1] for parent in parents),
+                    'anchor': slug + (f'-{counts[slug]}' if counts[slug] > 1 else ''),
+                }
+            )
     return result
 
 
@@ -121,23 +135,38 @@ def resolve_token(token, source, candidates):
         titled = [entry for entry in candidates if entry.title == path]
         if titled:
             return titled[0] if len(titled) == 1 else None
-    exact = [entry for entry in candidates if entry.source_path and
-             entry.source_path.removesuffix('.md') in (normalized, relative)]
+    exact = [
+        entry
+        for entry in candidates
+        if entry.source_path and entry.source_path.removesuffix('.md') in (normalized, relative)
+    ]
     if exact:
         return exact[0] if len(exact) == 1 else None
-    matches = [entry for entry in candidates if entry.title == normalized or
-        entry.source_path and posixpath.basename(entry.source_path).removesuffix('.md') == normalized]
+    matches = [
+        entry
+        for entry in candidates
+        if entry.title == normalized
+        or entry.source_path
+        and posixpath.basename(entry.source_path).removesuffix('.md') == normalized
+    ]
     return matches[0] if len(matches) == 1 else None
 
 
 def bind_references(source, body, previous=None, candidates=None):
     if candidates is None:
         campaign_id = source.campaign.id if source.campaign is not None else source.campaign_id
-        candidates = ContentEntry.query.filter_by(owner_id=source.owner_id, campaign_id=campaign_id).filter(
-            ContentEntry.category != PARTY_NOTE).all()
-        candidates += [entry for entry in db.session.new if isinstance(entry, ContentEntry)
-            and entry.owner_id == source.owner_id and
-            (entry.campaign.id if entry.campaign is not None else entry.campaign_id) == campaign_id]
+        candidates = (
+            ContentEntry.query.filter_by(owner_id=source.owner_id, campaign_id=campaign_id)
+            .filter(ContentEntry.category != PARTY_NOTE)
+            .all()
+        )
+        candidates += [
+            entry
+            for entry in db.session.new
+            if isinstance(entry, ContentEntry)
+            and entry.owner_id == source.owner_id
+            and (entry.campaign.id if entry.campaign is not None else entry.campaign_id) == campaign_id
+        ]
     owned = {entry.reference_key: entry for entry in candidates if entry.owner_id == source.owner_id}
     result = {}
     for token in tokens(body):
@@ -165,10 +194,18 @@ def bind_saved_articles(session, *_):
                 name = re.sub(r'[\\/:\x00-\x1f]', '-', row.title).strip().strip('.') or 'article'
                 path = f'articles/{name[:180]}.md'
                 campaign_id = row.campaign.id if row.campaign is not None else row.campaign_id
-                existing = session.query(ContentEntry).filter_by(owner_id=row.owner_id,
-                    campaign_id=campaign_id, source_path=path).first()
-                if existing or any(other is not row and isinstance(other, ContentEntry)
-                    and other.owner_id == row.owner_id and other.source_path == path for other in session.new):
+                existing = (
+                    session.query(ContentEntry)
+                    .filter_by(owner_id=row.owner_id, campaign_id=campaign_id, source_path=path)
+                    .first()
+                )
+                if existing or any(
+                    other is not row
+                    and isinstance(other, ContentEntry)
+                    and other.owner_id == row.owner_id
+                    and other.source_path == path
+                    for other in session.new
+                ):
                     path = f'articles/{name[:180]}-{uuid4().hex[:8]}.md'
                 row.source_path = path
             if row in session.new or state.attrs.body.history.has_changes():
@@ -190,8 +227,10 @@ def bind_saved_articles(session, *_):
 def reference_urls(body, bindings, entries, party_id=None, link=None):
     """Token -> URL. `link(entry_id)` overrides where an article link points."""
     result = {}
-    by_key = {(entry.get('reference_key') if isinstance(entry, dict) else entry.reference_key): (entry_id, entry)
-              for entry_id, entry in entries.items()}
+    by_key = {
+        (entry.get('reference_key') if isinstance(entry, dict) else entry.reference_key): (entry_id, entry)
+        for entry_id, entry in entries.items()
+    }
     for token in tokens(body):
         resolved = by_key.get((bindings or {}).get(token))
         if resolved is None:
@@ -207,7 +246,14 @@ def reference_urls(body, bindings, entries, party_id=None, link=None):
             requested = heading_id(fragment)
             match = next((heading for heading in available if heading['path'].casefold() == fragment.casefold()), None)
             if match is None:
-                match = next((heading for heading in available if heading['anchor'] == requested or heading['title'] == fragment), None)
+                match = next(
+                    (
+                        heading
+                        for heading in available
+                        if heading['anchor'] == requested or heading['title'] == fragment
+                    ),
+                    None,
+                )
             if match is None:
                 continue
             anchor = '#' + match['anchor']
@@ -222,25 +268,41 @@ def reference_urls(body, bindings, entries, party_id=None, link=None):
 
 
 def private_reference_urls(entry):
-    candidates = ContentEntry.query.filter_by(owner_id=entry.owner_id, campaign_id=entry.campaign_id).filter(
-        ContentEntry.category != PARTY_NOTE).all()
+    candidates = (
+        ContentEntry.query.filter_by(owner_id=entry.owner_id, campaign_id=entry.campaign_id)
+        .filter(ContentEntry.category != PARTY_NOTE)
+        .all()
+    )
     bindings = bind_references(entry, entry.body, entry.references, candidates)
     return reference_urls(entry.body, bindings, {item.id: item for item in candidates})
 
 
 def prepare_archive_references(payload):
     from types import SimpleNamespace
+
     rows = payload['rows']
-    articles = [SimpleNamespace(id=i, owner_id=0, campaign_id=None, campaign=None,
-        reference_key=str(i),
-        title=row['title'], body=row['body'], source_path=row.get('source_path') or row['file'])
-        for i, row in enumerate(rows) if row['category'] != 'campaign']
+    articles = [
+        SimpleNamespace(
+            id=i,
+            owner_id=0,
+            campaign_id=None,
+            campaign=None,
+            reference_key=str(i),
+            title=row['title'],
+            body=row['body'],
+            source_path=row.get('source_path') or row['file'],
+        )
+        for i, row in enumerate(rows)
+        if row['category'] != 'campaign'
+    ]
+
     def root(i):
         while rows[i]['parent'] is not None:
             i = rows[i]['parent']
         if rows[i].get('existing_campaign'):
             return ('existing', rows[i]['existing_campaign']['id'])
         return i if rows[i]['category'] == 'campaign' else None
+
     by_id = {article.id: article for article in articles}
     explicit = {}
     for link in payload.get('reference_bindings', []):
@@ -252,7 +314,9 @@ def prepare_archive_references(payload):
         urls = reference_urls(article.body, bound, by_id)
         for token in tokens(article.body):
             if token not in urls:
-                payload['warnings'].append(f'{rows[article.id]["file"]}: unresolved article link "{token}"; it will remain plain text.')
+                payload['warnings'].append(
+                    f'{rows[article.id]["file"]}: unresolved article link "{token}"; it will remain plain text.'
+                )
 
 
 class ReferenceRenderer(mistune.HTMLRenderer):
@@ -274,6 +338,7 @@ class ReferenceRenderer(mistune.HTMLRenderer):
     def heading(self, text, level, **attrs):
         plain = re.sub('<[^>]*>', '', text)
         from html import unescape
+
         slug = heading_id(unescape(plain))
         self.heading_counts[slug] = self.heading_counts.get(slug, 0) + 1
         anchor = slug + (f'-{self.heading_counts[slug]}' if self.heading_counts[slug] > 1 else '')

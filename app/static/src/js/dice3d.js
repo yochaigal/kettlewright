@@ -10,12 +10,16 @@
 const LIBRARY = new URL('../../vendor/dice-box-threejs/dice-box-threejs.es.js', import.meta.url).href;
 const PREFERENCE = 'dice3d-enabled';
 const SIDES = new Set([4, 6, 8, 10, 12, 20, 100]);
-const SETTLED_MS = 1600;  // how long the dice stay after they stop
-const FADE_MS = 400;      // matches the opacity transition of #dice3d-stage
-const TIMEOUT_MS = 8000;  // never keep the caller waiting on a stuck animation
+const SETTLED_MS = 1600; // how long the dice stay after they stop
+const FADE_MS = 400; // matches the opacity transition of #dice3d-stage
+const TIMEOUT_MS = 8000; // never keep the caller waiting on a stuck animation
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
-let stage = null, boxLoad = null, fadeTimer = null, clearTimer = null, animating = false;
+let stage = null,
+  boxLoad = null,
+  fadeTimer = null,
+  clearTimer = null,
+  animating = false;
 let queue = Promise.resolve();
 
 function hasWebGL() {
@@ -59,11 +63,15 @@ function isEnabled() {
 
 function setEnabled(enabled) {
   const key = scope ? `${PREFERENCE}:${scope}` : PREFERENCE;
-  try { localStorage.setItem(key, enabled ? 'on' : 'off'); } catch (_) { /* Optional preference. */ }
+  try {
+    localStorage.setItem(key, enabled ? 'on' : 'off');
+  } catch (_) {
+    /* Optional preference. */
+  }
   if (!enabled) clear();
   else preload();
   // Keep every toggle on the page (the dice modal's, the whiteboard's) in step.
-  window.dispatchEvent(new CustomEvent('dice3d-preference', {detail: {enabled}}));
+  window.dispatchEvent(new CustomEvent('dice3d-preference', { detail: { enabled } }));
 }
 
 function getStage() {
@@ -83,14 +91,29 @@ function getStage() {
 function colourset() {
   const dark = document.body.classList.contains('dark-mode');
   return dark
-    ? {name: 'kw-bone', foreground: '#141414', background: '#e8e2d3', outline: 'none', texture: 'none', material: 'plastic'}
-    : {name: 'kw-ink', foreground: '#f6f2e8', background: '#1c1c1c', outline: 'none', texture: 'none', material: 'plastic'};
+    ? {
+        name: 'kw-bone',
+        foreground: '#141414',
+        background: '#e8e2d3',
+        outline: 'none',
+        texture: 'none',
+        material: 'plastic',
+      }
+    : {
+        name: 'kw-ink',
+        foreground: '#f6f2e8',
+        background: '#1c1c1c',
+        outline: 'none',
+        texture: 'none',
+        material: 'plastic',
+      };
 }
 
 function loadBox() {
   boxLoad ??= (async () => {
     getStage();
-    const {default: DiceBox} = await import(LIBRARY);
+    // eslint-disable-next-line no-unsanitized/method -- LIBRARY is a constant path to the vendored module
+    const { default: DiceBox } = await import(LIBRARY);
     const box = new DiceBox('#dice3d-stage', {
       // Dice size follows the screen so a pair still fits on a phone.
       baseScale: Math.round(Math.max(60, Math.min(100, Math.min(innerWidth, innerHeight) / 7))),
@@ -101,10 +124,12 @@ function loadBox() {
     });
     await box.initialize();
     // Follow the light/dark switch (body.dark-mode) without reloading the library.
-    new MutationObserver(() => box.updateConfig({theme_customColorset: colourset()}))
-      .observe(document.body, {attributes: true, attributeFilter: ['class']});
+    new MutationObserver(() => box.updateConfig({ theme_customColorset: colourset() })).observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     return box;
-  })().catch(error => {
+  })().catch((error) => {
     console.warn('3D dice are unavailable; showing plain results.', error);
     return null;
   });
@@ -125,7 +150,8 @@ function preload() {
  * 100 is 00 and 0 (the library's 00 is 100 and its 0 is 10).
  */
 function notation(values, sides) {
-  const dice = [], faces = [];
+  const dice = [],
+    faces = [];
   values.forEach((value, index) => {
     if (sides[index] === 100) {
       dice.push('1d100', '1d10');
@@ -139,9 +165,16 @@ function notation(values, sides) {
 }
 
 function canShow(values, sides) {
-  return Array.isArray(values) && Array.isArray(sides) && values.length > 0 && values.length === sides.length
-    && sides.every((side, index) => SIDES.has(side) && Number.isInteger(values[index])
-      && values[index] >= 1 && values[index] <= side);
+  return (
+    Array.isArray(values) &&
+    Array.isArray(sides) &&
+    values.length > 0 &&
+    values.length === sides.length &&
+    sides.every(
+      (side, index) =>
+        SIDES.has(side) && Number.isInteger(values[index]) && values[index] >= 1 && values[index] <= side,
+    )
+  );
 }
 
 function clear() {
@@ -149,7 +182,7 @@ function clear() {
   clearTimeout(clearTimer);
   if (!stage) return;
   stage.classList.remove('is-rolling', 'is-fading');
-  boxLoad?.then(box => box?.clearDice());
+  boxLoad?.then((box) => box?.clearDice());
 }
 
 function fadeOut() {
@@ -162,7 +195,8 @@ function fadeOut() {
  * straight away when they aren't shown. Rolls play one at a time.
  */
 function show(result) {
-  const values = result?.values, sides = result?.sides;
+  const values = result?.values,
+    sides = result?.sides;
   if (!isEnabled() || !isAvailable() || !canShow(values, sides)) return Promise.resolve(false);
   const run = async () => {
     const box = await loadBox();
@@ -176,7 +210,9 @@ function show(result) {
     try {
       await Promise.race([
         box.roll(notation(values, sides)),
-        new Promise(resolve => { timer = setTimeout(resolve, TIMEOUT_MS); }),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, TIMEOUT_MS);
+        }),
       ]);
     } catch (error) {
       console.warn('3D dice roll failed.', error);
@@ -196,8 +232,8 @@ function show(result) {
 
 // Dismiss settled dice early with Escape; they never block clicks (pointer-events: none). A roll still in
 // flight is left to finish, since clearing it would leave its promise waiting for the timeout.
-document.addEventListener('keyup', event => {
+document.addEventListener('keyup', (event) => {
   if (event.code === 'Escape' && !animating && stage?.classList.contains('is-rolling')) clear();
 });
 
-export default {show, preload, isAvailable, isEnabled, setEnabled, setScope, notation};
+export default { show, preload, isAvailable, isEnabled, setEnabled, setScope, notation };

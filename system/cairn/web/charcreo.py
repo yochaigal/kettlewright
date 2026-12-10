@@ -1,22 +1,35 @@
-
-
 # Character creation blueprint
 
 from kettlewright import system
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session, make_response, Response
+from flask import Blueprint, render_template, url_for, request, make_response
 from flask_login import current_user
-from app.models import db, User, Character, Party
-from app.forms import *
-from app.main import create_unique_url_name
-from app.lib import *
-from system.cairn.web.char_utils import *  # Cairn's characters and tables (moved from app.lib).
-from unidecode import unidecode
+from app.models import db, Character
+import bleach
+from app.forms import CharacterForm
+from app.lib.data import load_backgrounds, load_bonds, load_images, load_omens, load_traits, sdv
+from app.lib.inventory import Inventory, starting_containers
+from app.lib.party_utils import add_character_to_party
+from app.lib.paths import is_url_image
+from app.lib.roll import roll_list, roll_multi_dice
+from system.cairn.web.char_utils import (
+    DummyCharacter,
+    TraitValue,
+    find_background_table_option,
+    find_bond_by_description,
+    get_required_bonds_count,
+    random_background,
+    random_name,
+    random_table_option,
+    roll_bond_excluding,
+    traits_text,
+    translate_paragraphs,
+)
+from app.lib.url_names import create_unique_url_name
 from flask_babel import _
 from flask_babel import lazy_gettext as _l
 from app.lib.dice_feedback import queue_dice
 import urllib.parse
 import json
-from flask_login import login_required, current_user
 
 
 character_create = Blueprint('character_create', __name__)
@@ -26,6 +39,7 @@ character_create = Blueprint('character_create', __name__)
 def campaign_character_options():
     """Creating a character for a party: its campaign's backgrounds replace or extend the official ones."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_backgrounds
+
     party = party_for_code(request.values.get('party_code'))
     if party is not None:
         use_party_backgrounds(party)
@@ -38,6 +52,7 @@ def rebuild_names(names):
         result.append((translated, translated))
     return result
 
+
 def rebuild_all_names():
     backgrounds = load_backgrounds()
     result = [('', _l('Name (d10)...')), ('Custom', _l('** Custom **'))]
@@ -47,29 +62,33 @@ def rebuild_all_names():
             result.append((translated, translated))
     return result
 
+
 def get_background(form):
     bkgs = load_backgrounds()
     if form.background.data and form.background.data != '' and form.background.data != 'Custom':
         return bkgs[form.background.data]
     return None
 
+
 def update_name_choices(form):
-    background=get_background(form)
+    background = get_background(form)
     if background != None:
         form.name.choices = rebuild_names(background['names'])
     else:
         form.name.choices = rebuild_all_names()
+
 
 def update_bonds_required_count(custom_fields, form):
     table1_option = custom_fields.get('background_table1_select', '')
     background_name = form.background.data if form.background.data else ''
     custom_fields['bonds_required_count'] = get_required_bonds_count(background_name, table1_option)
 
+
 def clear_second_bond_if_needed(custom_fields, form):
     """Clear second bond if only one bond is required. Returns True if bond was cleared."""
     update_bonds_required_count(custom_fields, form)
     bonds_required = custom_fields['bonds_required_count']
-    
+
     if bonds_required == 1 and custom_fields.get('bonds_selected_2'):
         second_bond = find_bond_by_description(custom_fields['bonds_selected_2'])
         if second_bond:
@@ -85,8 +104,9 @@ def clear_second_bond_if_needed(custom_fields, form):
         custom_fields['bonds_selected_2'] = ''
         form.bonds.process_data(custom_fields['bonds_selected'] or '')
         return True
-    
+
     return False
+
 
 def update_bond_display(custom_fields, form):
     bonds_text = custom_fields['bonds_selected'] or ''
@@ -94,10 +114,11 @@ def update_bond_display(custom_fields, form):
         bonds_text += ('\n\n' + custom_fields['bonds_selected_2']) if bonds_text else custom_fields['bonds_selected_2']
     form.bonds.process_data(bonds_text)
 
+
 def roll_second_bond_if_needed(custom_fields):
     """Roll a second bond if required and not already selected."""
     bonds_required = custom_fields.get('bonds_required_count', 1)
-    
+
     if bonds_required == 2 and (not custom_fields.get('bonds_selected_2') or custom_fields['bonds_selected_2'] == ''):
         # Roll a second bond, excluding the first one
         excluded_bonds = [custom_fields['bonds_selected']]
@@ -110,12 +131,43 @@ def roll_second_bond_if_needed(custom_fields):
                 custom_fields['bond_items_2'] = json.dumps(b2['items'])
             else:
                 custom_fields['bond_items_2'] = '[]'
-        
+
+
 def get_custom_fields(data):
     result = {}
-    names = ["background_table1_select", "background_table2_select", "age","bonds_selected","bonds_selected_2","bonds_required_count","omens_selected","containers",
-             "armor","gold","bonus_gold_t1", "bonus_gold_t2", "bonus_gold_bond","bonus_gold_bond_2","items","bond_items", "bond_items_2", "t1_items","t2_items","bkg_items",
-             "selected-portrait","Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice", "portrait_src","custom_image"]
+    names = [
+        "background_table1_select",
+        "background_table2_select",
+        "age",
+        "bonds_selected",
+        "bonds_selected_2",
+        "bonds_required_count",
+        "omens_selected",
+        "containers",
+        "armor",
+        "gold",
+        "bonus_gold_t1",
+        "bonus_gold_t2",
+        "bonus_gold_bond",
+        "bonus_gold_bond_2",
+        "items",
+        "bond_items",
+        "bond_items_2",
+        "t1_items",
+        "t2_items",
+        "bkg_items",
+        "selected-portrait",
+        "Physique",
+        "Skin",
+        "Hair",
+        "Face",
+        "Speech",
+        "Clothing",
+        "Virtue",
+        "Vice",
+        "portrait_src",
+        "custom_image",
+    ]
     for n in names:
         if n in data:
             result[n] = data[n]
@@ -127,6 +179,7 @@ def get_custom_fields(data):
         if result[n] in (None, '', 'None'):
             result[n] = '[]'
     return result
+
 
 # Fill all needed data from request
 def process_form_data(data):
@@ -146,10 +199,10 @@ def process_form_data(data):
     custom_fields['bonds_selected_2'] = data.get('bonds_select_2', '')
     custom_fields['omens_selected'] = data.get('omens_select', '')
     update_bonds_required_count(custom_fields, form)
-    
-    character = DummyCharacter()    
+
+    character = DummyCharacter()
     if custom_fields['items'] != None and custom_fields['items'] != '':
-        character.items = custom_fields['items']    
+        character.items = custom_fields['items']
     if custom_fields['containers'] != None and custom_fields['containers'] != '':
         character.containers = custom_fields['containers']
     inventory = Inventory(character)
@@ -175,12 +228,12 @@ def process_dict_data(data):
     custom_fields['bonds_selected_2'] = data.get('bonds_select_2', '')
     custom_fields['omens_selected'] = data.get('omens_select', '')
     update_bonds_required_count(custom_fields, form)
-    
-    character = DummyCharacter()    
+
+    character = DummyCharacter()
     if custom_fields['items'] != None and custom_fields['items'] != '':
         character.items = custom_fields['items']
     if custom_fields['containers'] != None and custom_fields['containers'] != '':
-        character.containers = custom_fields['containers']        
+        character.containers = custom_fields['containers']
     inventory = Inventory(character)
     inventory.decorate()
     custom_fields['inventory'] = inventory
@@ -191,17 +244,25 @@ def process_dict_data(data):
 def update_items(custom_fields):
     if custom_fields['inventory']:
         custom_fields['inventory'].remove_items(0)
-    for cat in ["bond_items","bond_items_2","t1_items","t2_items","bkg_items"]:
+    for cat in ["bond_items", "bond_items_2", "t1_items", "t2_items", "bkg_items"]:
         if custom_fields.get(cat):
             bitems = json.loads(custom_fields[cat])
             for it in bitems:
-                if not "tags" in it:
+                if "tags" not in it:
                     it['tags'] = []
-                custom_fields['inventory'].create_item(sdv(it,'name'),",".join(sdv(it,'tags',[])),sdv(it,'uses'),
-                                                    sdv(it,'charges'), sdv(it,'max_charges'),0,sdv(it,'description'))            
+                custom_fields['inventory'].create_item(
+                    sdv(it, 'name'),
+                    ",".join(sdv(it, 'tags', [])),
+                    sdv(it, 'uses'),
+                    sdv(it, 'charges'),
+                    sdv(it, 'max_charges'),
+                    0,
+                    sdv(it, 'description'),
+                )
     custom_fields['items'] = json.dumps(custom_fields['inventory'].get_items_for_container(0, False))
     update_containers(custom_fields)
-    
+
+
 def update_containers(custom_fields):
     """Rebuild creation containers from the background and both table answers."""
     inventory = custom_fields.get('inventory')
@@ -210,8 +271,13 @@ def update_containers(custom_fields):
     background = custom_fields.get('background')
     specs = list(sdv(background, 'starting_containers', [])) if background else []
     for index in (1, 2):
-        option = find_background_table_option(background, f'table{index}',
-                                              custom_fields.get(f'background_table{index}_select')) if background else None
+        option = (
+            find_background_table_option(
+                background, f'table{index}', custom_fields.get(f'background_table{index}_select')
+            )
+            if background
+            else None
+        )
         specs.extend(sdv(option, 'containers', []) if option else [])
     items = [it for it in json.loads(inventory.character.items or '[]') if 'carrying' not in it]
     containers = system().inventory.default_containers() + starting_containers(specs, items)
@@ -229,10 +295,11 @@ def update_containers(custom_fields):
 def update_gold(custom_fields, field, gold):
     if not gold or gold == "":
         custom_fields[field] = 0
-        return 0    
-    custom_fields[field] = gold 
-    return gold  
-   
+        return 0
+    custom_fields[field] = gold
+    return gold
+
+
 # Route: edit new character portrait
 @character_create.route('/charcreo/portrait', methods=['GET'])
 def charedit_inplace_portrait():
@@ -243,30 +310,40 @@ def charedit_inplace_portrait():
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
     portrait_src = urllib.parse.quote_plus(portrait_src)
-    return render_template('partial/charcreo/portrait.html', images=images, portrait_src=portrait_src, custom_image=custom_image, custom_fields=custom_fields)
+    return render_template(
+        'partial/charcreo/portrait.html',
+        images=images,
+        portrait_src=portrait_src,
+        custom_image=custom_image,
+        custom_fields=custom_fields,
+    )
+
 
 # Route: edit new character portrait - cancel
 @character_create.route('/charcreo/portrait/cancel', methods=['GET'])
 def charcreo_portrait_cancel():
     ps = request.args.get("src")
-    
+
     if ps is None or ps == "":
         portrait_src = "default-portrait.webp"
     else:
         portrait_src = ps
-    
+
     custom_image = request.args.get("custom_image")
     if custom_image is None or custom_image == "":
         custom_image = "false"
-    
+
     custom_fields = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
-    
-    return render_template('partial/charcreo/portrait_img.html', 
-                         portrait_src=portrait_src, 
-                         custom_image=custom_image, 
-                         custom_fields=custom_fields)
+
+    return render_template(
+        'partial/charcreo/portrait_img.html',
+        portrait_src=portrait_src,
+        custom_image=custom_image,
+        custom_fields=custom_fields,
+    )
+
 
 # Route: edit new character portrait - save
 @character_create.route('/charcreo/portrait/save', methods=['POST'])
@@ -283,20 +360,27 @@ def charcreo_portrait_save():
             portrait_src = custom_url
             custom_image = "true"
     elif selected_portrait != "" and selected_portrait != None:
-            from app.lib.portraits import validate_portrait_reference
-            try:
-                validate_portrait_reference(selected_portrait, False)
-            except ValueError:
-                from flask import abort
-                abort(400)
-            portrait_src = selected_portrait
-            custom_image = "false"
+        from app.lib.portraits import validate_portrait_reference
+
+        try:
+            validate_portrait_reference(selected_portrait, False)
+        except ValueError:
+            from flask import abort
+
+            abort(400)
+        portrait_src = selected_portrait
+        custom_image = "false"
     if custom_image == "true":
         portrait_src = urllib.parse.quote_plus(portrait_src)
     custom_fields = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
-    return render_template('partial/charcreo/portrait_img.html', portrait_src = portrait_src, custom_image=custom_image, custom_fields=custom_fields)        
+    return render_template(
+        'partial/charcreo/portrait_img.html',
+        portrait_src=portrait_src,
+        custom_image=custom_image,
+        custom_fields=custom_fields,
+    )
 
 
 # route: select background
@@ -309,16 +393,17 @@ def charcreo_select_background():
     custom_fields['t2_items'] = '[]'
     if background != None:
         form.name.process_data('')
-        custom_fields['bkg_items'] = json.dumps(sdv(background,'starting_gear',[]))
+        custom_fields['bkg_items'] = json.dumps(sdv(background, 'starting_gear', []))
         update_items(custom_fields)
         clear_second_bond_if_needed(custom_fields, form)
     else:
         update_items(custom_fields)
-    render = render_template('partial/charcreo/fields.html', form=form,custom_fields=custom_fields)
-    response = make_response(render)    
+    render = render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "background-changed"
     return response
-    
+
+
 # route: roll background
 @character_create.route('/charcreo/roll-background', methods=['POST'])
 def charcreo_roll_background():
@@ -329,34 +414,37 @@ def charcreo_roll_background():
     form.name.choices = rebuild_names(background['names'])
     form.name.process_data('')
     custom_fields['background'] = background
-    custom_fields['bkg_items'] = json.dumps(sdv(background,'starting_gear',[]))
+    custom_fields['bkg_items'] = json.dumps(sdv(background, 'starting_gear', []))
     custom_fields["background_table1_select"] = None
     custom_fields["background_table2_select"] = None
     custom_fields['t1_items'] = '[]'
     custom_fields['t2_items'] = '[]'
     update_items(custom_fields)
-    
+
     clear_second_bond_if_needed(custom_fields, form)
-    
+
     render = render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
-    response = make_response(render)    
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "background-changed"
     return response
-    
+
+
 # route: select name
 @character_create.route('/charcreo/select-name', methods=['POST'])
 def charcreo_select_name():
     form, custom_fields, _ = process_form_data(request.form)
-    return render_template('partial/charcreo/fields.html', form=form,custom_fields=custom_fields)    
+    return render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
+
 
 # route: roll name
 @character_create.route('/charcreo/roll-name', methods=['POST'])
 def charcreo_roll_name():
     form, custom_fields, _ = process_form_data(request.form)
-    lst = form.name.choices[2:]     
-    name,_ = roll_list(lst)            
-    form.name.process_data(name)    
-    return render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)    
+    lst = form.name.choices[2:]
+    name, _ = roll_list(lst)
+    form.name.process_data(name)
+    return render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
+
 
 # route: select background table
 @character_create.route('/charcreo/bkg-table-select/<num>', methods=['POST'])
@@ -366,23 +454,23 @@ def charcreo_bkg_table_select(num):
     gfield = None
     match num:
         case "1":
-            opt = find_background_table_option(background,'table1',custom_fields['background_table1_select'])
+            opt = find_background_table_option(background, 'table1', custom_fields['background_table1_select'])
             gfield = 'bonus_gold_t1'
-            custom_fields['t1_items'] = json.dumps(sdv(opt,'items',[]))
+            custom_fields['t1_items'] = json.dumps(sdv(opt, 'items', []))
         case "2":
-            opt = find_background_table_option(background,'table2',custom_fields['background_table2_select'])
+            opt = find_background_table_option(background, 'table2', custom_fields['background_table2_select'])
             gfield = 'bonus_gold_t2'
-            custom_fields['t2_items'] = json.dumps(sdv(opt,'items',[]))
+            custom_fields['t2_items'] = json.dumps(sdv(opt, 'items', []))
     if opt:
         update_items(custom_fields)
         if gfield:
-            update_gold(custom_fields, gfield ,sdv(opt, 'bonus_gold',0))
-    
+            update_gold(custom_fields, gfield, sdv(opt, 'bonus_gold', 0))
+
     if num == "1":
         clear_second_bond_if_needed(custom_fields, form)
-            
-    render =  render_template('partial/charcreo/fields.html', form=form,custom_fields=custom_fields )
-    response = make_response(render)    
+
+    render = render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "background-changed"
     return response
 
@@ -393,28 +481,29 @@ def charcreo_bkg_table_roll(nr):
     form, custom_fields, background = process_form_data(request.form)
     if nr == "1":
         lst = background['table1']['options']
-        field="background_table1_select"
-        gfield = 'bonus_gold_t1'          
+        field = "background_table1_select"
+        gfield = 'bonus_gold_t1'
     else:
         lst = background['table2']['options']
-        field="background_table2_select"
+        field = "background_table2_select"
         gfield = 'bonus_gold_t2'
-    opt=roll_list(lst)
+    opt = roll_list(lst)
     if nr == "1":
-        custom_fields['t1_items'] = json.dumps(sdv(opt,'items',[]))
+        custom_fields['t1_items'] = json.dumps(sdv(opt, 'items', []))
     else:
-        custom_fields['t2_items'] = json.dumps(sdv(opt,'items',[]))
-    custom_fields[field]=opt['description']
+        custom_fields['t2_items'] = json.dumps(sdv(opt, 'items', []))
+    custom_fields[field] = opt['description']
     update_items(custom_fields)
-    update_gold(custom_fields,gfield,sdv(opt, 'bonus_gold',0))
-    
+    update_gold(custom_fields, gfield, sdv(opt, 'bonus_gold', 0))
+
     if nr == "1":
         clear_second_bond_if_needed(custom_fields, form)
-    
-    render = render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields )
-    response = make_response(render)    
+
+    render = render_template('partial/charcreo/fields.html', form=form, custom_fields=custom_fields)
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "background-changed"
     return response
+
 
 def queued_roll(faces, count):
     """Roll count dice and show them as 3D dice after the htmx swap (app/lib/dice_feedback.py)."""
@@ -439,7 +528,8 @@ def charcreo_attr_roll(atype):
         field = getattr(form, stat.key + '_max')
         field.data = queued_roll(faces, count)
         field.raw_data = None  # A numeric field keeps its submitted text unless this is cleared.
-    return render_template('partial/charcreo/attrs.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/attrs.html', form=form, custom_fields=custom_fields)
+
 
 # route: swap attributes
 @character_create.route('/charcreo/attr-swap', methods=['POST'])
@@ -453,7 +543,7 @@ def charcreo_swap_attr():
         one, other = getattr(form, first.key + '_max'), getattr(form, second.key + '_max')
         one.data, other.data = other.data, one.data
         one.raw_data = other.raw_data = None
-    return render_template('partial/charcreo/attrs.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/attrs.html', form=form, custom_fields=custom_fields)
 
 
 # route: select trait
@@ -465,7 +555,8 @@ def charcreo_trait_select(ttype):
     for n in names:
         tts.append(TraitValue(n, custom_fields[n]))
     form.traits.process_data(traits_text(custom_fields['age'], tts))
-    return render_template('partial/charcreo/traits.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/traits.html', form=form, custom_fields=custom_fields)
+
 
 # route: roll traits
 @character_create.route('/charcreo/trait-roll', methods=['POST'])
@@ -477,84 +568,88 @@ def charcreo_trait_roll():
         custom_fields[n] = roll_list(custom_fields['traits'][n])
         tts.append(TraitValue(n, custom_fields[n]))
     form.traits.process_data(traits_text(custom_fields['age'], tts))
-    return render_template('partial/charcreo/traits.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/traits.html', form=form, custom_fields=custom_fields)
+
 
 # route: age roll
 @character_create.route('/charcreo/age-roll', methods=['POST'])
 def charcreo_age_roll():
     form, custom_fields, _ = process_form_data(request.form)
-    _, total = roll_multi_dice(20,2)
+    _, total = roll_multi_dice(20, 2)
     custom_fields['age'] = total + 10
-    return render_template('partial/charcreo/abo.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/abo.html', form=form, custom_fields=custom_fields)
+
 
 # route: select bond or omen
 @character_create.route('/charcreo/bonds-omen-select/<tp>', methods=['POST'])
 @character_create.route('/charcreo/bonds-omen-select/<tp>/<bond_num>', methods=['POST'])
 def charcreo_bonds_select(tp, bond_num='1'):
-    form, custom_fields, background = process_form_data(request.form)    
+    form, custom_fields, background = process_form_data(request.form)
     if tp == 'b':
         if bond_num == '1':
             bond = find_bond_by_description(custom_fields['bonds_selected'])
             if bond:
-                update_gold(custom_fields,'bonus_gold_bond',sdv(bond,'gold',0))
-                custom_fields['bond_items'] = json.dumps(sdv(bond,'items',[]))                       
+                update_gold(custom_fields, 'bonus_gold_bond', sdv(bond, 'gold', 0))
+                custom_fields['bond_items'] = json.dumps(sdv(bond, 'items', []))
             else:
                 custom_fields['bond_items'] = '[]'
         elif bond_num == '2':
             bond = find_bond_by_description(custom_fields['bonds_selected_2'])
             if bond:
-                update_gold(custom_fields,'bonus_gold_bond_2',sdv(bond,'gold',0))
-                custom_fields['bond_items_2'] = json.dumps(sdv(bond,'items',[]))                       
+                update_gold(custom_fields, 'bonus_gold_bond_2', sdv(bond, 'gold', 0))
+                custom_fields['bond_items_2'] = json.dumps(sdv(bond, 'items', []))
             else:
                 custom_fields['bond_items_2'] = '[]'
-        update_items(custom_fields)        
+        update_items(custom_fields)
     form.omens.process_data(custom_fields['omens_selected'])
-    
+
     update_bond_display(custom_fields, form)
-    
-    render = render_template('partial/charcreo/abo_oob.html', form=form,custom_fields=custom_fields )            
-    response = make_response(render)    
+
+    render = render_template('partial/charcreo/abo_oob.html', form=form, custom_fields=custom_fields)
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "bond-changed"
     return response
+
 
 # route: bond roll
 @character_create.route('/charcreo/bond-roll', methods=['POST'])
 @character_create.route('/charcreo/bond-roll/<bond_num>', methods=['POST'])
 def charcreo_bond_roll(bond_num='1'):
     form, custom_fields, background = process_form_data(request.form)
-    
+
     # Collect already selected bonds to avoid duplicates
     excluded_bonds = []
     if custom_fields.get('bonds_selected'):
         excluded_bonds.append(custom_fields['bonds_selected'])
     if custom_fields.get('bonds_selected_2'):
         excluded_bonds.append(custom_fields['bonds_selected_2'])
-    
+
     # Roll a bond that's not already selected
     b = roll_bond_excluding(excluded_bonds)
-    
+
     if bond_num == '2':
         custom_fields['bonds_selected_2'] = b['description']
-        update_gold(custom_fields,'bonus_gold_bond_2',sdv(b,'gold',0))
+        update_gold(custom_fields, 'bonus_gold_bond_2', sdv(b, 'gold', 0))
         if b.get('items'):
             custom_fields['bond_items_2'] = json.dumps(b['items'])
         else:
             custom_fields['bond_items_2'] = '[]'
     else:
         custom_fields['bonds_selected'] = b['description']
-        update_gold(custom_fields,'bonus_gold_bond',sdv(b,'gold',0))
+        update_gold(custom_fields, 'bonus_gold_bond', sdv(b, 'gold', 0))
         if b.get('items'):
             custom_fields['bond_items'] = json.dumps(b['items'])
         else:
             custom_fields['bond_items'] = '[]'
-    
+
     update_bond_display(custom_fields, form)
-    custom_fields['bond_items'] = json.dumps(sdv(b,'items',[]))
-    update_items(custom_fields)            
-    render = render_template('partial/charcreo/abo_oob.html', form=form,custom_fields=custom_fields )
-    response = make_response(render)    
+    custom_fields['bond_items'] = json.dumps(sdv(b, 'items', []))
+    update_items(custom_fields)
+    render = render_template('partial/charcreo/abo_oob.html', form=form, custom_fields=custom_fields)
+    response = make_response(render)
     response.headers['HX-Trigger-After-Settle'] = "bond-changed"
     return response
+
 
 # route: omen roll
 @character_create.route('/charcreo/omen-roll', methods=['POST'])
@@ -563,7 +658,8 @@ def charcreo_omen_roll():
     o = roll_list(load_omens())
     custom_fields['omens_selected'] = o
     form.omens.process_data(custom_fields['omens_selected'])
-    return render_template('partial/charcreo/abo.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/abo.html', form=form, custom_fields=custom_fields)
+
 
 # route: gold roll
 @character_create.route('/charcreo/gold-roll', methods=['POST'])
@@ -571,30 +667,33 @@ def charcreo_gold_roll():
     form, custom_fields, _ = process_form_data(request.form)
     total = queued_roll(6, 3)
     custom_fields['gold'] = total
-    return render_template('partial/charcreo/items.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/items.html', form=form, custom_fields=custom_fields)
+
 
 # route: refresh items
 @character_create.route('/charcreo/refresh-items', methods=['POST'])
 def charcreo_refresh_items():
     form, custom_fields, _ = process_form_data(request.form)
-    return render_template('partial/charcreo/items.html', form=form,custom_fields=custom_fields )
+    return render_template('partial/charcreo/items.html', form=form, custom_fields=custom_fields)
+
 
 # route: refresh ABO (Age/Bonds/Omens) section
 @character_create.route('/charcreo/refresh-abo', methods=['POST'])
 def charcreo_refresh_abo():
     form, custom_fields, background = process_form_data(request.form)
-    
+
     bond_changed = clear_second_bond_if_needed(custom_fields, form)
-    
+
     update_bond_display(custom_fields, form)
-    
-    response = make_response(render_template('partial/charcreo/abo_oob.html', form=form,custom_fields=custom_fields ))
-    
+
+    response = make_response(render_template('partial/charcreo/abo_oob.html', form=form, custom_fields=custom_fields))
+
     # Trigger item refresh if bonds were changed
     if bond_changed:
         response.headers['HX-Trigger-After-Settle'] = "bond-changed"
-    
+
     return response
+
 
 # route: roll all character data
 @character_create.route('/charcreo/roll-all', methods=['GET'])
@@ -603,31 +702,31 @@ def charcreo_roll_all():
     data = {'party_code': request.args.get('party_code', '')}
     key, background = random_background()
     name = random_name(background)
-    data['bkg_items'] = json.dumps(sdv(background,'starting_gear',[]))
+    data['bkg_items'] = json.dumps(sdv(background, 'starting_gear', []))
     data['background'] = key
     data['name'] = name
     t1 = random_table_option(background, 'table1')
     t2 = random_table_option(background, 'table2')
-    data['t1_items'] = json.dumps(sdv(t1,'items',[]))
-    data['t2_items'] = json.dumps(sdv(t2,'items',[]))
+    data['t1_items'] = json.dumps(sdv(t1, 'items', []))
+    data['t2_items'] = json.dumps(sdv(t2, 'items', []))
     data['background_table1_select'] = t1['description']
     data['background_table2_select'] = t2['description']
     bond = roll_list(load_bonds())
     data['bonds_select'] = bond['description']
-    data['bond_items'] = json.dumps(sdv(bond,'items',[]))
+    data['bond_items'] = json.dumps(sdv(bond, 'items', []))
     omen = roll_list(load_omens())
-    data['omens_select'] = omen   
-    update_gold(data,'bonus_gold_bond',sdv(bond,'gold',0)) 
-    update_gold(data, "bonus_gold_t1" ,sdv(t1, 'bonus_gold',0))
-    update_gold(data, "bonus_gold_t2" ,sdv(t2, 'bonus_gold',0))
-    _, total = roll_multi_dice(6,3)
+    data['omens_select'] = omen
+    update_gold(data, 'bonus_gold_bond', sdv(bond, 'gold', 0))
+    update_gold(data, "bonus_gold_t1", sdv(t1, 'bonus_gold', 0))
+    update_gold(data, "bonus_gold_t2", sdv(t2, 'bonus_gold', 0))
+    _, total = roll_multi_dice(6, 3)
     data['gold'] = total
-    _, total = roll_multi_dice(20,2)
-    data['age'] = total + 10 
-    
-    # prepare form 
+    _, total = roll_multi_dice(20, 2)
+    data['age'] = total + 10
+
+    # prepare form
     form, custom_fields, background = process_dict_data(data)
-    update_items(custom_fields) 
+    update_items(custom_fields)
     tnames = ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
     tts = []
     for n in tnames:
@@ -645,24 +744,26 @@ def charcreo_roll_all():
     custom_fields['portrait_src'] = image
     custom_fields['custom_image'] = 'false'
     form.omens.process_data(custom_fields['omens_selected'])
-    
+
     update_bonds_required_count(custom_fields, form)
     roll_second_bond_if_needed(custom_fields)
     update_bond_display(custom_fields, form)
-    
-    render = render_template('partial/charcreo/body.html', form=form, custom_fields=custom_fields, portrait_src=custom_fields['portrait_src'], custom_image=custom_fields['custom_image'])
-    response = make_response(render)    
+
+    render = render_template(
+        'partial/charcreo/body.html',
+        form=form,
+        custom_fields=custom_fields,
+        portrait_src=custom_fields['portrait_src'],
+        custom_image=custom_fields['custom_image'],
+    )
+    response = make_response(render)
     return response
 
 
-form_attr = {
-    "str": "strength_max",
-    "dex": "dexterity_max",
-    "wil": "willpower_max",
-    "hp": "hp_max"
-}
+form_attr = {"str": "strength_max", "dex": "dexterity_max", "wil": "willpower_max", "hp": "hp_max"}
 
 DEFAULT_PORTRAIT = urllib.parse.quote_plus("/static/images/portraits/default-portrait.webp")
+
 
 # route: roll remaining character data
 @character_create.route('/charcreo/roll-remaining', methods=['POST'])
@@ -673,63 +774,63 @@ def charcreo_roll_remaining():
         custom_fields['background'] = background
         custom_fields['background_table1_select'] = None
         custom_fields['background_table2_select'] = None
-        custom_fields['bkg_items'] = json.dumps(sdv(background,'starting_gear',[]))
+        custom_fields['bkg_items'] = json.dumps(sdv(background, 'starting_gear', []))
         update_items(custom_fields)
         form.background.process_data(key)
         form.custom_background.process_data("")
         form.name.choices = rebuild_names(background['names'])
-    if not form.name.data or form.name.data == '':        
+    if not form.name.data or form.name.data == '':
         form.name.process_data(random_name(background))
     if not custom_fields['background_table1_select']:
         lst = background['table1']['options']
-        opt=roll_list(lst)
-        custom_fields['t1_items'] = json.dumps(sdv(opt,'items',[]))
-        custom_fields['background_table1_select']=opt['description']
+        opt = roll_list(lst)
+        custom_fields['t1_items'] = json.dumps(sdv(opt, 'items', []))
+        custom_fields['background_table1_select'] = opt['description']
         update_items(custom_fields)
-        update_gold(custom_fields,'bonus_gold_t1',sdv(opt, 'bonus_gold',0))
+        update_gold(custom_fields, 'bonus_gold_t1', sdv(opt, 'bonus_gold', 0))
     if not custom_fields['background_table2_select']:
         lst = background['table2']['options']
-        opt=roll_list(lst)
-        custom_fields['t2_items'] = json.dumps(sdv(opt,'items',[]))
-        custom_fields['background_table2_select']=opt['description']
+        opt = roll_list(lst)
+        custom_fields['t2_items'] = json.dumps(sdv(opt, 'items', []))
+        custom_fields['background_table2_select'] = opt['description']
         update_items(custom_fields)
-        update_gold(custom_fields,'bonus_gold_t2',sdv(opt, 'bonus_gold',0))
+        update_gold(custom_fields, 'bonus_gold_t2', sdv(opt, 'bonus_gold', 0))
     update_containers(custom_fields)
-    for atype in ['str','dex','wil','hp']:
+    for atype in ['str', 'dex', 'wil', 'hp']:
         if not form[form_attr[atype]].data or form[form_attr[atype]].data == '':
             match atype:
                 case "str":
-                    _, total = roll_multi_dice(6,3)
+                    _, total = roll_multi_dice(6, 3)
                     form.strength_max.data = total
                     form.strength_max.raw_data = None
                 case "dex":
-                    _, total = roll_multi_dice(6,3)
+                    _, total = roll_multi_dice(6, 3)
                     form.dexterity_max.data = total
                     form.dexterity_max.raw_data = None
                 case "wil":
-                    _, total = roll_multi_dice(6,3)
+                    _, total = roll_multi_dice(6, 3)
                     form.willpower_max.data = total
-                    form.willpower_max.raw_data = None            
+                    form.willpower_max.raw_data = None
                 case "hp":
-                    _, total = roll_multi_dice(6,1)
+                    _, total = roll_multi_dice(6, 1)
                     form.hp_max.data = total
-                    form.hp_max.raw_data = None                                     
+                    form.hp_max.raw_data = None
     names = ["Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice"]
     tts = []
     for n in names:
         if not custom_fields[n] or custom_fields[n] == '' or custom_fields[n] == '___':
             custom_fields[n] = roll_list(custom_fields['traits'][n])
         tts.append(TraitValue(n, custom_fields[n]))
-    form.traits.process_data(traits_text(custom_fields['age'], tts))   
+    form.traits.process_data(traits_text(custom_fields['age'], tts))
     if not custom_fields['age'] or custom_fields['age'] == '':
-        _, total = roll_multi_dice(20,2)
+        _, total = roll_multi_dice(20, 2)
         custom_fields['age'] = total + 10
     if not custom_fields['bonds_selected'] or custom_fields['bonds_selected'] == '':
         b = roll_list(load_bonds())
         custom_fields['bonds_selected'] = b['description']
-        update_gold(custom_fields,'bonus_gold_bond',sdv(b,'gold',0))
-        custom_fields['bond_items'] = json.dumps(sdv(b,'items',[]))
-    
+        update_gold(custom_fields, 'bonus_gold_bond', sdv(b, 'gold', 0))
+        custom_fields['bond_items'] = json.dumps(sdv(b, 'items', []))
+
     # Handle second bond rolling for both cases
     update_bonds_required_count(custom_fields, form)
     roll_second_bond_if_needed(custom_fields)
@@ -739,16 +840,26 @@ def charcreo_roll_remaining():
         custom_fields['omens_selected'] = o
         form.omens.process_data(custom_fields['omens_selected'])
     if not custom_fields['gold'] or custom_fields['gold'] == '0':
-        _, total = roll_multi_dice(6,3)
+        _, total = roll_multi_dice(6, 3)
         custom_fields['gold'] = total
-    if not custom_fields['portrait_src'] or custom_fields['portrait_src'] == '' or custom_fields['portrait_src'] == DEFAULT_PORTRAIT:
+    if (
+        not custom_fields['portrait_src']
+        or custom_fields['portrait_src'] == ''
+        or custom_fields['portrait_src'] == DEFAULT_PORTRAIT
+    ):
         image = roll_list(load_images())
         custom_fields['portrait_src'] = image
         custom_fields['custom_image'] = 'false'
-    render = render_template('partial/charcreo/body.html', form=form, custom_fields=custom_fields, portrait_src=custom_fields['portrait_src'], custom_image=custom_fields['custom_image'])
-    response = make_response(render)    
+    render = render_template(
+        'partial/charcreo/body.html',
+        form=form,
+        custom_fields=custom_fields,
+        portrait_src=custom_fields['portrait_src'],
+        custom_image=custom_fields['custom_image'],
+    )
+    response = make_response(render)
     return response
-    
+
 
 def check_char_sanity(form):
     errors = []
@@ -764,11 +875,11 @@ def check_char_sanity(form):
         errors.append('<li>Required WIL attribute</li>')
     if not form.hp_max.data:
         errors.append('<li>Required HP attribute</li>')
-    
+
     if len(errors) > 0:
         return False, errors
-    return True,None
-    
+    return True, None
+
 
 # Route: save character
 # Note: values are translated here, because we need to put text in character fields
@@ -787,11 +898,11 @@ def charcreo_save():
 
     if form.background.data == 'Custom':
         form.background.data = form.custom_background.data
-    
+
     sane, errors = check_char_sanity(form)
     if not sane:
-        return render_template('partial/modal/save_char_error.html', error="<ul>"+"".join(errors)+"</ul>")    
-    
+        return render_template('partial/modal/save_char_error.html', error="<ul>" + "".join(errors) + "</ul>")
+
     # add character to db
 
     custom_image = custom_fields['custom_image'] == 'true'
@@ -799,8 +910,8 @@ def charcreo_save():
     if containers == "":
         # fallback, Main container always exists
         containers = json.dumps(system().inventory.default_containers())
-    
-    description = sdv(background,'background_description','') if background else ''
+
+    description = sdv(background, 'background_description', '') if background else ''
     description = _(description) if description else ''
     background_answers = {}
     for index in (1, 2):
@@ -815,22 +926,55 @@ def charcreo_save():
     for n in names:
         tts.append(TraitValue(n, custom_fields[n]))
     traits = traits_text(custom_fields['age'], tts)
-                
+
     new_character = Character(
-                name=form.name.data, owner_username=current_user.username, background=form.background.data, owner=current_user.id, url_name=url_name, custom_background=form.custom_background.data, custom_name=form.custom_name.data, items=form.items.data, 
-                containers=containers, strength_max=form.strength_max.data, dexterity_max=form.dexterity_max.data, willpower_max=form.willpower_max.data, 
-                hp_max=form.hp_max.data, strength=form.strength_max.data, dexterity=form.dexterity_max.data, armor=form.armor.data, scars="",
-                willpower=form.willpower_max.data, hp=form.hp_max.data, deprived=False, 
-                description=description, traits=traits, notes="", **background_answers,
-                gold=form.gold.data, bonds=translate_paragraphs(form.bonds.data), omens=translate_paragraphs(form.omens.data), 
-                custom_image=custom_image, image_url=custom_fields['portrait_src'])
+        name=form.name.data,
+        owner_username=current_user.username,
+        background=form.background.data,
+        owner=current_user.id,
+        url_name=url_name,
+        custom_background=form.custom_background.data,
+        custom_name=form.custom_name.data,
+        items=form.items.data,
+        containers=containers,
+        strength_max=form.strength_max.data,
+        dexterity_max=form.dexterity_max.data,
+        willpower_max=form.willpower_max.data,
+        hp_max=form.hp_max.data,
+        strength=form.strength_max.data,
+        dexterity=form.dexterity_max.data,
+        armor=form.armor.data,
+        scars="",
+        willpower=form.willpower_max.data,
+        hp=form.hp_max.data,
+        deprived=False,
+        description=description,
+        traits=traits,
+        notes="",
+        **background_answers,
+        gold=form.gold.data,
+        bonds=translate_paragraphs(form.bonds.data),
+        omens=translate_paragraphs(form.omens.data),
+        custom_image=custom_image,
+        image_url=custom_fields['portrait_src'],
+    )
     from app.lib.companions import starting_pets
-    options = [find_background_table_option(background, f'table{index}',
-               custom_fields.get(f'background_table{index}_select')) for index in (1, 2)] if background else []
+
+    options = (
+        [
+            find_background_table_option(
+                background, f'table{index}', custom_fields.get(f'background_table{index}_select')
+            )
+            for index in (1, 2)
+        ]
+        if background
+        else []
+    )
     new_character.pets.extend(starting_pets(new_character, options))
     db.session.add(new_character)
     # Created for a party (its join code): the character joins it.
     from app.lib.campaign_backgrounds import party_for_code
+
     party = party_for_code(request.form.get('party_code'))
     if party is not None:
         db.session.flush()
@@ -840,11 +984,13 @@ def charcreo_save():
     # An Outrider's mount carries for it: the container its background gives is the mount's (#537). After the party:
     # linking saves the character.
     from app.lib.mounts import link_mounts
+
     link_mounts(new_character)
     db.session.commit()
     response = make_response("Redirecting")
     response.headers["HX-Redirect"] = url_for('main.character', username=current_user.username, url_name=url_name)
     return response
+
 
 # Route: save character error cancel
 @character_create.route('/charcreo/save/error', methods=['GET'])
@@ -862,6 +1008,7 @@ def creation_page():
     custom_image = request.args.get("custom_image")
     # Created for a party: its campaign's backgrounds, and the character joins it on save.
     from app.lib.campaign_backgrounds import party_for_code, use_party_backgrounds
+
     code = (request.args.get('party') or '').strip()
     party = party_for_code(code)
     if party is not None:
@@ -886,6 +1033,13 @@ def creation_page():
     custom_fields['armor'] = '0'
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = 'false'
-    
-    return render_template('main/character_create.html', portrait_src = portrait_src, custom_image=custom_image, 
-                           form=form, custom_fields=custom_fields, party=party, party_code_error=bool(code) and party is None)
+
+    return render_template(
+        'main/character_create.html',
+        portrait_src=portrait_src,
+        custom_image=custom_image,
+        form=form,
+        custom_fields=custom_fields,
+        party=party,
+        party_code_error=bool(code) and party is None,
+    )

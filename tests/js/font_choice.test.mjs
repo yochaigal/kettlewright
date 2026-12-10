@@ -9,7 +9,7 @@ const root = () => {
   return {
     attributes,
     setAttribute: (name, value) => attributes.set(name, value),
-    removeAttribute: name => attributes.delete(name),
+    removeAttribute: (name) => attributes.delete(name),
   };
 };
 

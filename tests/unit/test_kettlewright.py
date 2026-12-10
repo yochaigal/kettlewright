@@ -1,5 +1,6 @@
 """The Kettlewright engine (kettlewright/, #487): Cairn's rules as the app had them, and an instance that plays one
 system, chosen before it starts (GAME_SYSTEM). Tests play another with use_system()."""
+
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -16,6 +17,7 @@ def item(*tags, location=0, **extra):
 
 def test_cairn_is_the_instance_s_system_with_its_stats_conditions_and_saves():
     from system.cairn import CAIRN
+
     cairn = system()
     assert cairn is CAIRN and cairn.key == 'cairn' and cairn.name == 'Cairn'
     assert cairn.stat_keys == ('hp', 'strength', 'dexterity', 'willpower')
@@ -29,7 +31,12 @@ def test_cairn_is_the_instance_s_system_with_its_stats_conditions_and_saves():
 
 def test_cairn_inventory_slots_and_coins():
     inventory = system().inventory
-    assert [inventory.item_size(item(*tags)) for tags in ((), ('bulky',), ('petty',), ('petty', 'bulky'))] == [1, 2, 0, 0]
+    assert [inventory.item_size(item(*tags)) for tags in ((), ('bulky',), ('petty',), ('petty', 'bulky'))] == [
+        1,
+        2,
+        0,
+        0,
+    ]
     carried = [item(), item('bulky'), item('petty'), item(location=1)]
     assert inventory.occupied_main_slots(carried) == 3
     # Coins worth 100gp or more take one slot (#507).
@@ -55,11 +62,14 @@ def test_another_system_plugs_in_with_its_own_stats_and_rules():
     @dataclass(frozen=True)
     class RollOver(GameSystem):
         """A made-up system: four abilities, saves roll over, no slots, no armor cap."""
+
         key: str = 'roll-over'
         name: str = 'Roll Over'
         hit_points: Stat = Stat('hp', 'HP', 'Hit Points')
-        attributes: tuple = tuple(Stat(key, key[:3].upper(), key.title(), save=key != 'luck')
-                                  for key in ('strength', 'agility', 'presence', 'luck'))
+        attributes: tuple = tuple(
+            Stat(key, key[:3].upper(), key.title(), save=key != 'luck')
+            for key in ('strength', 'agility', 'presence', 'luck')
+        )
         conditions: tuple = (Condition('poisoned', 'Poisoned'),)
         inventory: Inventory = Inventory(main_slots=20)
 
@@ -85,6 +95,7 @@ def test_the_engine_stands_alone_without_flask_or_the_database():
 def test_the_app_reads_cairn_s_rules_from_the_engine():
     """The sheet, rolls, monsters and Discord use the engine's lists instead of their own copies."""
     from app.lib import character_markdown, character_rolls, companions, discord_character, inventory_slots
+
     assert character_rolls.SAVES == {'strength': 'STR', 'dexterity': 'DEX', 'willpower': 'WIL'}
     assert character_markdown.STATS == (('strength', 'STR'), ('dexterity', 'DEX'), ('willpower', 'WIL'), ('hp', 'HP'))
     assert character_markdown.CONDITIONS == (('deprived', 'Deprived'), ('panicked', 'Panicked'), ('dead', 'Dead'))
@@ -95,52 +106,85 @@ def test_the_app_reads_cairn_s_rules_from_the_engine():
 
 # Step 2: character creation from the system: its dice and its tables.
 
+
 def test_cairn_creation_dice_and_tables():
     import os
+
     cairn = system()
     assert [(stat.key, stat.dice) for stat in cairn.sheet_stats] == [
-        ('strength', '3d6'), ('dexterity', '3d6'), ('willpower', '3d6'), ('hp', 'd6')]
+        ('strength', '3d6'),
+        ('dexterity', '3d6'),
+        ('willpower', '3d6'),
+        ('hp', 'd6'),
+    ]
     rolls = [cairn.roll_stat('strength') for _ in range(300)]
     assert min(rolls) >= 3 and max(rolls) <= 18 and len(set(rolls)) > 8
     assert {cairn.roll_stat('hp') for _ in range(200)} == {1, 2, 3, 4, 5, 6}
     for name in ('backgrounds', 'traits', 'bonds', 'omens', 'scars'):
-        assert cairn.content.path(name).is_file() and os.sep + os.path.join('system', 'cairn', 'content') in str(cairn.content_path(name)), name
+        assert cairn.content.path(name).is_file() and os.sep + os.path.join('system', 'cairn', 'content') in str(
+            cairn.content_path(name)
+        ), name
 
 
 def test_barebones_and_2e_creation_roll_with_the_system_s_dice():
     from system.cairn.web.charcreo_barebones import ATTRIBUTES
-    assert ATTRIBUTES == {'str': ('strength', 6, 3), 'dex': ('dexterity', 6, 3), 'wil': ('willpower', 6, 3), 'hp': ('hp', 6, 1)}
+
+    assert ATTRIBUTES == {
+        'str': ('strength', 6, 3),
+        'dex': ('dexterity', 6, 3),
+        'wil': ('willpower', 6, 3),
+        'hp': ('hp', 6, 1),
+    }
 
 
 def test_2e_creation_rolls_and_swaps_attributes(app_with_babel):
     from app.models import User, db
     from tests.helpers import login
     from tests.unit.test_background_reroll import FormValues
+
     with app_with_babel.app_context():
         db.session.add(User(id=1, username='creator'))
         db.session.commit()
     client = login(app_with_babel.test_client(), 1)
-    values = FormValues(client.post('/charcreo/select-background', data={
-        'background': 'Mountebank', 'items': '[]', 'containers': '[{"name": "Main", "slots": 10, "id": 0}]'}).text).values
+    values = FormValues(
+        client.post(
+            '/charcreo/select-background',
+            data={'background': 'Mountebank', 'items': '[]', 'containers': '[{"name": "Main", "slots": 10, "id": 0}]'},
+        ).text
+    ).values
     field = lambda html, key: int(re.search(rf'id="{key}-max-field"[^>]*value="(\d+)"', html).group(1))
     import re
+
     for short, key, low, high in (('str', 'strength', 3, 18), ('hp', 'hp', 1, 6)):
         assert low <= field(client.post(f'/charcreo/attr-roll/{short}', data=values).text, key) <= high
-    swapped = client.post('/charcreo/attr-swap', data=dict(values, strength_max='5', dexterity_max='15',
-                          swap_attribute_1='str', swap_attribute_2='dex')).text
+    swapped = client.post(
+        '/charcreo/attr-swap',
+        data=dict(values, strength_max='5', dexterity_max='15', swap_attribute_1='str', swap_attribute_2='dex'),
+    ).text
     assert (field(swapped, 'strength'), field(swapped, 'dexterity')) == (15, 5)
     # HP can't be swapped, and an attribute with itself does nothing.
     for first, second in (('str', 'hp'), ('dex', 'dex')):
-        same = client.post('/charcreo/attr-swap', data=dict(values, strength_max='5', dexterity_max='15', hp_max='4',
-                           swap_attribute_1=first, swap_attribute_2=second)).text
+        same = client.post(
+            '/charcreo/attr-swap',
+            data=dict(
+                values,
+                strength_max='5',
+                dexterity_max='15',
+                hp_max='4',
+                swap_attribute_1=first,
+                swap_attribute_2=second,
+            ),
+        ).text
         assert (field(same, 'strength'), field(same, 'dexterity'), field(same, 'hp')) == (5, 15, 4)
 
 
 # Step 3: one slot rule everywhere: a petty item takes no slot, even if it is also bulky.
 
+
 def test_petty_and_bulky_takes_no_slot_everywhere():
     from system.cairn.web.barebones import slots_used
     from system.cairn.web.char_utils import GeneratedCharacter
+
     odd = [item('petty', 'bulky'), item('bulky'), item()]
     assert slots_used(odd) == 3
     generated = GeneratedCharacter()
@@ -150,30 +194,45 @@ def test_petty_and_bulky_takes_no_slot_everywhere():
 
 # Step 1: templates and scripts read the system.
 
+
 def test_pages_get_the_game_system_for_their_scripts(app_with_babel):
     import json
+
     page = app_with_babel.test_client().get('/login').get_data(as_text=True)
     data = json.loads(page.split('<script id="game-system" type="application/json">', 1)[1].split('</script>', 1)[0])
-    assert data['key'] == 'cairn' and data['hp'] == {'key': 'hp', 'abbr': 'HP', 'label': 'HP', 'minimum': 0, 'maximum': 99,
-                                                     'has_max': True}
+    assert data['key'] == 'cairn' and data['hp'] == {
+        'key': 'hp',
+        'abbr': 'HP',
+        'label': 'HP',
+        'minimum': 0,
+        'maximum': 99,
+        'has_max': True,
+    }
     assert [(a['key'], a['abbr'], a['save']) for a in data['attributes']] == [
-        ('strength', 'STR', True), ('dexterity', 'DEX', True), ('willpower', 'WIL', True)]
+        ('strength', 'STR', True),
+        ('dexterity', 'DEX', True),
+        ('willpower', 'WIL', True),
+    ]
     assert [c['key'] for c in data['conditions']] == ['deprived', 'panicked', 'dead']
 
 
 # Steps 4 and 5: the instance plays a system, and a stat without a column is stored in system_stats.
 
+
 @dataclass(frozen=True)
 class Lucky(GameSystem):
     """Cairn's stats plus Luck, which has no column; saves roll over. Its tables are Cairn's (a system ships its own:
     the app reads its backgrounds, traits, bestiary...), and it has no web parts."""
+
     key: str = 'lucky'
     name: str = 'Lucky'
     home: str = str(Path(__file__).parents[2] / 'system' / 'cairn')
     tables: dict = field(default_factory=lambda: dict(system().tables))
     hit_points: Stat = Stat('hp', 'HP', 'Hit Points', roll=(1, 6))
-    attributes: tuple = (Stat('strength', 'STR', 'Strength', save=True, roll=(3, 6)),
-                         Stat('luck', 'LCK', 'Luck', save=True, roll=(2, 6)))
+    attributes: tuple = (
+        Stat('strength', 'STR', 'Strength', save=True, roll=(3, 6)),
+        Stat('luck', 'LCK', 'Luck', save=True, roll=(2, 6)),
+    )
     conditions: tuple = (Condition('deprived', 'Deprived'),)
 
     def save_succeeds(self, roll, score):
@@ -187,16 +246,32 @@ def lucky_campaign(app_with_babel):
     import json
     from app.lib.campaign_parties import create_campaign
     from app.models import Character, User, db
+
     app = app_with_babel
     with use_system(Lucky()), app.app_context():
         db.session.add_all([User(id=1, username='warden'), User(id=2, username='player')])
         db.session.flush()
         party = create_campaign(1, 'Lucky Roads').parties[0]
         db.session.flush()
-        ada = Character(owner=2, owner_username='player', name='Ada', url_name='ada', party_id=party.id,
-                        background='Custom', edition='2e', strength=10, strength_max=10,
-                        hp=4, hp_max=4, gold=0, deprived=False, panicked=False, dead=False, items='[]',
-                        containers='[{"id": 0, "name": "Main", "slots": 10}]')
+        ada = Character(
+            owner=2,
+            owner_username='player',
+            name='Ada',
+            url_name='ada',
+            party_id=party.id,
+            background='Custom',
+            edition='2e',
+            strength=10,
+            strength_max=10,
+            hp=4,
+            hp_max=4,
+            gold=0,
+            deprived=False,
+            panicked=False,
+            dead=False,
+            items='[]',
+            containers='[{"id": 0, "name": "Main", "slots": 10}]',
+        )
         ada.set_stat('luck', 7)
         ada.set_stat('luck_max', 9)
         db.session.add(ada)
@@ -211,6 +286,7 @@ def lucky_campaign(app_with_babel):
 def test_records_keep_no_system_of_their_own(lucky_campaign):
     """One system per instance: campaigns, parties and characters have no game_system (dropped by 487a03)."""
     from app.models import Campaign, Character, Party, db
+
     app, (party_id, ada_id) = lucky_campaign
     for model in (Campaign, Party, Character):
         assert 'game_system' not in model.__table__.columns and not hasattr(model, 'rules')
@@ -223,13 +299,21 @@ def test_records_keep_no_system_of_their_own(lucky_campaign):
 def test_the_instance_plays_the_system_game_system_names(tmp_path):
     """GAME_SYSTEM (in .env) names the system's package in system/; without it, system/__init__.py's DEFAULT."""
     import os
-    run = lambda code, **env: subprocess.run([sys.executable, '-c', code], capture_output=True, text=True,
-                                             env={**{k: v for k, v in os.environ.items() if k != 'GAME_SYSTEM'}, **env})
+
+    run = lambda code, **env: subprocess.run(
+        [sys.executable, '-c', code],
+        capture_output=True,
+        text=True,
+        env={**{k: v for k, v in os.environ.items() if k != 'GAME_SYSTEM'}, **env},
+    )
     assert run('import kettlewright; print(kettlewright.system().key)').stdout.strip() == 'cairn'
     assert run('import kettlewright; print(kettlewright.system().key)', GAME_SYSTEM=' Cairn ').stdout.strip() == 'cairn'
     unknown = run('import kettlewright; kettlewright.system()', GAME_SYSTEM='no-such-system')
     # (A fork's own systems are listed too: 'Available: cairn, <yours>.')
-    assert unknown.returncode and 'UnknownGameSystem: GAME_SYSTEM=no-such-system: no such game system. Available: cairn' in unknown.stderr
+    assert (
+        unknown.returncode
+        and 'UnknownGameSystem: GAME_SYSTEM=no-such-system: no such game system. Available: cairn' in unknown.stderr
+    )
     # Another system's package: the instance plays it, and only it.
     package = tmp_path / 'more_systems' / 'tiny'
     package.mkdir(parents=True)
@@ -240,29 +324,42 @@ def test_the_instance_plays_the_system_game_system_names(tmp_path):
         '@dataclass(frozen=True)\n'
         'class Tiny(GameSystem):\n'
         "    key: str = 'tiny'\n    name: str = 'Tiny'\n    hit_points: Stat = Stat('hp', 'HP', 'HP')\n"
-        'register(Tiny())\n')
-    code = ('import sys, kettlewright.registry as r; r.PACKAGE = "more_systems"; import kettlewright; '
-            'print(kettlewright.system().key, kettlewright.available(), "system.cairn" in sys.modules)')
+        'register(Tiny())\n'
+    )
+    code = (
+        'import sys, kettlewright.registry as r; r.PACKAGE = "more_systems"; import kettlewright; '
+        'print(kettlewright.system().key, kettlewright.available(), "system.cairn" in sys.modules)'
+    )
     assert run(code, PYTHONPATH=f'{tmp_path}{os.pathsep}.').stdout.strip() == "tiny ['tiny'] False"
 
 
 def test_a_stat_without_a_column_is_shown_saved_and_rolled(lucky_campaign):
     from app.models import Character, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     warden, player = login(app.test_client(), 1), login(app.test_client(), 2)
     actors = player.get(f'/party/{party_id}/shared-map/roll-actors').json['actors']
     assert actors[0]['attributes'] == {'strength': [10, 10], 'luck': [7, 9]}
-    assert warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'luck', 'value': '8'}).status_code == 204
-    assert warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'luck', 'value': '10'}).status_code == 400
+    assert (
+        warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'luck', 'value': '8'}).status_code == 204
+    )
+    assert (
+        warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'luck', 'value': '10'}).status_code == 400
+    )
     # Cairn's WIL isn't one of this system's stats.
-    assert warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'willpower', 'value': '1'}).status_code == 400
+    assert (
+        warden.post(f'/party/{party_id}/members/{ada_id}/stat', data={'stat': 'willpower', 'value': '1'}).status_code
+        == 400
+    )
     with app.app_context():
         assert db.session.get(Character, ada_id).get_stat('luck') == 8
     stats = {a['id']: a for a in warden.get(f'/party/{party_id}/shared-map/stats').json['actors']}
     assert stats[str(ada_id)]['stats']['luck'] == [8, 9]
     # A Luck save: a d20 against 8, rolled over in this system.
-    roll = player.post(f'/party/{party_id}/shared-map/roll', data={'character_id': ada_id, 'dice': 'd20', 'save': 'luck'}).json
+    roll = player.post(
+        f'/party/{party_id}/shared-map/roll', data={'character_id': ada_id, 'dice': 'd20', 'save': 'luck'}
+    ).json
     die = roll['values'][0]
     assert f'LCK 8 · {"Success" if die >= 8 else "Failure"}' in roll['result']
 
@@ -271,6 +368,7 @@ def test_the_app_offers_no_choice_of_system(app_with_babel):
     """The system is the instance's (#487): New campaign has no choice, and a posted system is ignored."""
     from app.models import Campaign, User, db
     from tests.helpers import login
+
     app = app_with_babel
     with app.app_context():
         db.session.add(User(id=1, username='warden'))
@@ -285,8 +383,12 @@ def test_the_app_offers_no_choice_of_system(app_with_babel):
 
 def test_migrations_add_system_stats_and_drop_the_records_systems():
     import pathlib
+
     versions = pathlib.Path('migrations/versions')
-    stats, campaign = (versions / '487a01_system_stats.py').read_text(), (versions / '487a02_campaign_system.py').read_text()
+    stats, campaign = (
+        (versions / '487a01_system_stats.py').read_text(),
+        (versions / '487a02_campaign_system.py').read_text(),
+    )
     one = (versions / '487a03_one_system_per_instance.py').read_text()
     assert "down_revision = '537a01'" in one and "drop_column('game_system')" in one and "server_default='cairn'" in one
     assert "down_revision = '514a01'" in stats and "server_default='{}'" in stats and 'drop_column' in stats
@@ -296,16 +398,21 @@ def test_migrations_add_system_stats_and_drop_the_records_systems():
 
 # The systems live outside the engine's core (system/); the instance plays one.
 
+
 def test_the_core_has_no_system_and_finds_it_in_the_system_package():
     import pathlib
+
     for path in pathlib.Path('kettlewright').glob('*.py'):
         code = path.read_text()
         assert 'import cairn' not in code and 'system.cairn' not in code and "'cairn'" not in code, path
-    code = ('import sys, kettlewright; before = "system.cairn" in sys.modules; rules = kettlewright.system(); '
-            'print(before, "system.cairn" in sys.modules, rules.key)')
+    code = (
+        'import sys, kettlewright; before = "system.cairn" in sys.modules; rules = kettlewright.system(); '
+        'print(before, "system.cairn" in sys.modules, rules.key)'
+    )
     out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, check=True).stdout.split()
     assert out == ['False', 'True', 'cairn']  # Loaded on first use.
     from system.cairn import CAIRN
+
     assert system() is CAIRN and CAIRN.fatigue == 'Fatigue' and '1 Armor' in CAIRN.item_tags
     assert [field for field, _ in CAIRN.sheet_sections] == ['description', 'traits', 'bonds', 'omens', 'scars', 'notes']
     assert CAIRN.can_recover(()) and not CAIRN.can_recover(('deprived',))
@@ -319,13 +426,14 @@ def test_a_character_s_pages_forms_and_exports_follow_the_system(lucky_campaign)
     from app.forms import CharacterEditForm
     from app.models import Character, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         ada = db.session.get(Character, ada_id)
         # A stat without a column reads like one, in code and in templates.
         assert (ada.luck, ada.luck_max) == (7, 9) and ada.stat_values()['luck'] == [7, 9]
         with pytest.raises(AttributeError):
-            ada.charisma
+            _ = ada.charisma
         assert stat_fields() == ['strength_max', 'strength', 'luck_max', 'luck', 'hp_max', 'hp']
         form = with_system_stats(CharacterEditForm)
         assert hasattr(form, 'luck') and hasattr(form, 'luck_max') and form is not CharacterEditForm
@@ -347,6 +455,7 @@ def test_party_members_hirelings_fatigue_and_rest_follow_the_system(lucky_campai
     from app.lib.inventory import Inventory
     from app.lib.wilderness import rest
     from app.models import Character, Party, db
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         party, ada = db.session.get(Party, party_id), db.session.get(Character, ada_id)
@@ -368,14 +477,25 @@ def test_cairn_fatigue_and_rest_are_cairn_s(app_with_babel):
     from app.lib.inventory import Inventory
     from app.lib.wilderness import rest
     from app.models import Character, User, db
+
     with app_with_babel.app_context():
         db.session.add(User(id=1, username='warden'))
         db.session.flush()
         party = create_campaign(1, 'Plain Roads').parties[0]
         db.session.flush()
-        hand = Character(owner=1, owner_username='warden', name='Hand', url_name='hand', party_id=party.id,
-                         background='Custom', hp=1, hp_max=4, deprived=True, items='[]',
-                         containers='[{"id": 0, "name": "Main", "slots": 10}]')
+        hand = Character(
+            owner=1,
+            owner_username='warden',
+            name='Hand',
+            url_name='hand',
+            party_id=party.id,
+            background='Custom',
+            hp=1,
+            hp_max=4,
+            deprived=True,
+            items='[]',
+            containers='[{"id": 0, "name": "Main", "slots": 10}]',
+        )
         db.session.add(hand)
         db.session.commit()
         Inventory(hand).add_fatigue(0)
@@ -385,6 +505,7 @@ def test_cairn_fatigue_and_rest_are_cairn_s(app_with_babel):
 
 # Gaps found reviewing the tests: defaults, storage edge cases, and every place another system meets content or code
 # written for Cairn.
+
 
 def test_game_system_defaults_are_the_plainest_rules():
     plain = GameSystem(key='plain', name='Plain', hit_points=Stat('hp', 'HP', 'Hit Points'))
@@ -397,6 +518,7 @@ def test_game_system_defaults_are_the_plainest_rules():
 
 def test_unreadable_system_stats_read_as_empty(lucky_campaign):
     from app.models import Character, db
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         ada = db.session.get(Character, ada_id)
@@ -406,7 +528,7 @@ def test_unreadable_system_stats_read_as_empty(lucky_campaign):
         ada.set_stat('luck', 5)
         assert ada.system_stats == '{"luck": 5}'
         with pytest.raises(AttributeError):
-            ada._private_name
+            _ = ada._private_name
         db.session.rollback()
 
 
@@ -415,6 +537,7 @@ def test_pets_and_hirelings_play_the_system(lucky_campaign):
     from app.lib.companions import new_hireling, pet_data
     from app.models import Character, Companion, Party, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         party, ada = db.session.get(Party, party_id), db.session.get(Character, ada_id)
@@ -425,7 +548,11 @@ def test_pets_and_hirelings_play_the_system(lucky_campaign):
         db.session.add_all([pet, hound])
         db.session.commit()
         mirrored = pet_data({'name': 'Shadow', 'mirror': True}, ada)
-        assert (mirrored['luck'], mirrored['luck_max'], mirrored['strength']) == (7, 9, 10) and 'dexterity' not in mirrored
+        assert (mirrored['luck'], mirrored['luck_max'], mirrored['strength']) == (
+            7,
+            9,
+            10,
+        ) and 'dexterity' not in mirrored
         hireling_id = hireling.id
     warden = login(app.test_client(), 1)
     assert warden.post(f'/companions/{hireling_id}/stat', data={'stat': 'luck', 'value': '1'}).status_code == 204
@@ -438,6 +565,7 @@ def test_a_bestiary_monster_in_another_system(lucky_campaign):
     """The bestiary is Cairn's: playing Lucky, a goblin gets Lucky's stats it has (STR, HP), and no Luck."""
     from app.lib.monsters import monster_catalog, new_monster
     from app.models import Party, db
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         goblin = new_monster(db.session.get(Party, party_id), monster_catalog()['goblin'])
@@ -449,6 +577,7 @@ def test_a_system_s_own_condition_has_a_form_field_and_is_saved(app_with_babel):
     from dataclasses import replace
     from app.forms import CharacterEditForm
     from app.lib.system_forms import condition_fields, with_system_stats
+
     with use_system(replace(Lucky(), key='poisoned', conditions=(Condition('poisoned', 'Poisoned'),))):
         form = with_system_stats(CharacterEditForm)
         assert type(form.poisoned).__name__ == 'UnboundField' and condition_fields() == ['poisoned']
@@ -461,6 +590,7 @@ def test_the_pdf_discord_and_make_camp_for_another_system(lucky_campaign):
     from app.lib.discord_character import act
     from app.lib.wilderness import make_camp
     from app.models import Character, Party, db
+
     app, (party_id, ada_id) = lucky_campaign
     with app.test_request_context():
         ada, party = db.session.get(Character, ada_id), db.session.get(Party, party_id)
@@ -471,8 +601,12 @@ def test_the_pdf_discord_and_make_camp_for_another_system(lucky_campaign):
         with pytest.raises(ValueError):
             act('stat', {'stat': 'dex', 'value': 1}, ada, [ada], str)  # Not one of Lucky's stats.
         # No Fatigue in this system: making camp eats a ration and leaves the items be.
-        ada.items = json.dumps([{'id': 1, 'name': 'Rations', 'tags': ['uses'], 'uses': 2, 'location': 0},
-                                {'id': 2, 'name': 'Fatigue', 'tags': [], 'location': 0}])
+        ada.items = json.dumps(
+            [
+                {'id': 1, 'name': 'Rations', 'tags': ['uses'], 'uses': 2, 'location': 0},
+                {'id': 2, 'name': 'Fatigue', 'tags': [], 'location': 0},
+            ]
+        )
         make_camp(party, [ada])
         assert [i['name'] for i in json.loads(ada.items)] == ['Rations', 'Fatigue']
         db.session.rollback()
@@ -481,11 +615,28 @@ def test_the_pdf_discord_and_make_camp_for_another_system(lucky_campaign):
 def test_the_edit_page_saves_a_stat_without_a_column(lucky_campaign):
     from app.models import Character, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     player = login(app.test_client(), 2)
-    form = {'strength': '9', 'strength_max': '10', 'luck': '6', 'luck_max': '11', 'hp': '3', 'hp_max': '4',
-            'deprived': 'y', 'gold': '0', 'name': 'Ada', 'description': '', 'traits': '', 'bonds': '', 'omens': '',
-            'scars': '', 'notes': '', 'old_items': '[]', 'old_containers': '[{"id": 0, "name": "Main", "slots": 10}]'}
+    form = {
+        'strength': '9',
+        'strength_max': '10',
+        'luck': '6',
+        'luck_max': '11',
+        'hp': '3',
+        'hp_max': '4',
+        'deprived': 'y',
+        'gold': '0',
+        'name': 'Ada',
+        'description': '',
+        'traits': '',
+        'bonds': '',
+        'omens': '',
+        'scars': '',
+        'notes': '',
+        'old_items': '[]',
+        'old_containers': '[{"id": 0, "name": "Main", "slots": 10}]',
+    }
     assert player.post('/charedit/player/ada/save', data=form).status_code == 200
     with app.app_context():
         ada = db.session.get(Character, ada_id)
@@ -499,6 +650,7 @@ def test_assigning_a_stat_without_a_column_keeps_it_in_system_stats(lucky_campai
     from app.lib.discord_character import act
     from app.models import Character, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     with app.test_request_context():
         ada = db.session.get(Character, ada_id)
@@ -512,7 +664,9 @@ def test_assigning_a_stat_without_a_column_keeps_it_in_system_stats(lucky_campai
         compact = sheet(ada)
         assert compact['luck'] == {'value': 8, 'max': 9} and 'dexterity' not in compact
         # Discord's conditions are the character's system's, but Dead.
-        assert 'applied' in act('condition', {'condition': 'deprived', 'active': True}, ada, [ada], str) and ada.deprived
+        assert (
+            'applied' in act('condition', {'condition': 'deprived', 'active': True}, ada, [ada], str) and ada.deprived
+        )
         with pytest.raises(ValueError):
             act('condition', {'condition': 'panicked', 'active': True}, ada, [ada], str)  # Not one of Lucky's.
         db.session.rollback()
@@ -522,6 +676,7 @@ def test_a_companion_s_sheet_controls_use_its_system(lucky_campaign):
     from app.lib.companions import new_hireling
     from app.models import Companion, Party, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         hireling = new_hireling(db.session.get(Party, party_id), 'Custom')
@@ -529,15 +684,22 @@ def test_a_companion_s_sheet_controls_use_its_system(lucky_campaign):
         db.session.commit()
         hireling_id = hireling.id
     warden = login(app.test_client(), 1)
-    assert warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'luck_max', 'value': '20'}).status_code == 204
+    assert (
+        warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'luck_max', 'value': '20'}).status_code
+        == 204
+    )
     assert warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'luck', 'value': '20'}).status_code == 204
     assert warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'luck', 'value': '21'}).status_code == 400
-    assert warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'willpower', 'value': '1'}).status_code == 400
+    assert (
+        warden.post(f'/companions/{hireling_id}/sheet-stat', data={'stat': 'willpower', 'value': '1'}).status_code
+        == 400
+    )
     with app.app_context():
         assert db.session.get(Companion, hireling_id).stat_values()['luck'] == [20, 20]
 
 
 # The web layer (kettlewright.web) and the browser engine (kettlewright/static/kettlewright.js).
+
 
 def test_the_js_tests_play_cairn_as_the_server_sends_it():
     """tests/js/support/cairn-system.json is Cairn's manifest; regenerate it when Cairn changes:
@@ -546,6 +708,7 @@ def test_the_js_tests_play_cairn_as_the_server_sends_it():
     import json
     from pathlib import Path
     from kettlewright.web import browser_manifest
+
     fixture = json.loads((Path(__file__).parents[1] / 'js/support/cairn-system.json').read_text())
     assert fixture == json.loads(json.dumps(browser_manifest(system())))
 
@@ -554,25 +717,30 @@ def test_the_browser_engine_has_no_system_of_its_own():
     import re
     from pathlib import Path
     import kettlewright
+
     source = (Path(kettlewright.__file__).parent / 'static' / 'kettlewright.js').read_text()
     code = '\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('//'))
     assert not re.search(r'[Cc]airn|strength|deprived|panicked|bulky|petty|\d Armor', code)
     # Its plainest rules are GameSystem's defaults.
     plain = GameSystem('', '', Stat('hp', 'HP', 'Hit Points')).manifest()
+    # Spaces and Prettier's trailing commas aside.
+    compact = re.sub(r',([}\]])', r'\1', re.sub(r'\s', '', source))
     for key in ('inventory', 'armor', 'save', 'weak_die', 'fatigue', 'conditions', 'attributes'):
-        assert re.sub(r'\s', '', json_js(plain[key])) in re.sub(r'\s', '', source), key
+        assert re.sub(r'\s', '', json_js(plain[key])) in compact, key
 
 
 def json_js(value):
     """A manifest value as kettlewright.js writes it in PLAIN ({main_slots: 10, ...})."""
     import json
     import re
+
     return re.sub(r'"(\w+)":', r'\1:', json.dumps(value)).replace('"', "'")
 
 
 def test_pages_serve_the_engine_and_play_the_instance_s_system(lucky_campaign):
     import json
     from tests.helpers import login
+
     app, _ = lucky_campaign
     player = login(app.test_client(), 2)
     script = player.get('/kettlewright/static/kettlewright.js')
@@ -581,11 +749,13 @@ def test_pages_serve_the_engine_and_play_the_instance_s_system(lucky_campaign):
     importmap = json.loads(page.split('<script type="importmap">', 1)[1].split('</script>', 1)[0])
     assert importmap == {'imports': {'#kettlewright': '/kettlewright/static/kettlewright.js'}}
     assert page.index('type="importmap"') < page.index('type="module"')  # Before any module.
-    manifest = lambda html: json.loads(html.split('<script id="game-system" type="application/json">', 1)[1]
-                                       .split('</script>', 1)[0])
+    manifest = lambda html: json.loads(
+        html.split('<script id="game-system" type="application/json">', 1)[1].split('</script>', 1)[0]
+    )
     assert manifest(page)['key'] == 'lucky'  # Every page: the instance's system.
     with app.app_context():
         from app.models import Character
+
         ada = Character.query.filter_by(name='Ada').one()
         sheet = player.get(f'/users/{ada.owner_username}/characters/{ada.url_name}/').get_data(as_text=True)
     assert manifest(sheet)['key'] == 'lucky'
@@ -596,9 +766,12 @@ def test_a_system_s_own_files_and_template_pieces(app_with_babel):
     """A system's static/ and templates/<key>/ are served and found; without its own piece, the engine's."""
     from flask import render_template_string
     from kettlewright.web import system_template
+
     with app_with_babel.test_request_context():
-        assert system_template('help/monster_format.html') == ['cairn/help/monster_format.html',
-                                                               'kettlewright/help/monster_format.html']
+        assert system_template('help/monster_format.html') == [
+            'cairn/help/monster_format.html',
+            'kettlewright/help/monster_format.html',
+        ]
         loader = app_with_babel.jinja_env.loader
         assert 'kettlewright/help/monster_format.html' in loader.list_templates()
         assert render_template_string("{{ game_system.key }}") == 'cairn'
@@ -606,8 +779,10 @@ def test_a_system_s_own_files_and_template_pieces(app_with_babel):
 
 # Rules as data: what conditions do, the Warden's rolls and the system's words.
 
+
 def test_cairn_s_conditions_say_what_they_do():
     from kettlewright import NO_RECOVERY, OUT_OF_PLAY, WEAK_ATTACKS, ZERO_HP
+
     cairn = system()
     assert cairn.conditions_with(ZERO_HP) == ('panicked',) and cairn.conditions_with(NO_RECOVERY) == ('deprived',)
     assert cairn.conditions_with(OUT_OF_PLAY) == ('dead',) and cairn.conditions_with(WEAK_ATTACKS) == ('panicked',)
@@ -623,10 +798,19 @@ def test_cairn_s_conditions_say_what_they_do():
 def test_the_warden_s_rolls_are_the_system_s():
     from types import SimpleNamespace
     from app.lib import warden_rolls
+
     reaction = system().warden_roll('reaction')
     assert (reaction.dice, reaction.notation) == ((6, 6), '2d6')
     assert [reaction.outcome(total) for total in (2, 3, 5, 6, 8, 9, 11, 12)] == [
-        'Hostile', 'Wary', 'Wary', 'Curious', 'Curious', 'Kind', 'Kind', 'Helpful']
+        'Hostile',
+        'Wary',
+        'Wary',
+        'Curious',
+        'Curious',
+        'Kind',
+        'Kind',
+        'Helpful',
+    ]
     assert system().warden_roll('fate').dice == (6,) and system().warden_roll('weather') is None
     with use_system(Lucky()), pytest.raises(ValueError):  # A roll the system doesn't have.
         warden_rolls.roll_warden(SimpleNamespace(id=1), SimpleNamespace(owner=1), 'fate')
@@ -636,9 +820,13 @@ def test_the_app_reaches_cairn_only_through_the_engine():
     """Only the engine imports the system's package, by the module names the system gives it."""
     import re
     from pathlib import Path
+
     root = Path(__file__).parents[2] / 'app'
-    offenders = [str(path) for path in root.rglob('*.py') if 'obsolete' not in path.parts
-                 and re.search(r'^\s*(from|import) system(\.|\s|$)', path.read_text(), re.M)]
+    offenders = [
+        str(path)
+        for path in root.rglob('*.py')
+        if 'obsolete' not in path.parts and re.search(r'^\s*(from|import) system(\.|\s|$)', path.read_text(), re.M)
+    ]
     assert offenders == []
 
 
@@ -647,6 +835,7 @@ def test_a_system_without_web_parts_still_gets_hirelings(lucky_campaign):
     from app.models import Party, db
     from kettlewright.web import plugin
     from system.cairn import CAIRN
+
     app, (party_id, ada_id) = lucky_campaign
     assert plugin().__name__ == 'app.lib.plain_web'  # The app's plain web parts, for a system without its own.
     with use_system(CAIRN):
@@ -661,12 +850,16 @@ def test_json_import_takes_the_system_s_characters_and_their_stats_without_a_col
     import json
     from app.models import Character, db
     from tests.helpers import login
+
     app, (party_id, ada_id) = lucky_campaign
     with app.app_context():
         data = db.session.get(Character, ada_id).export_data()
     assert data['game_system'] == 'lucky'
-    form = {key: json.dumps(value) if isinstance(value, (list, bool)) else value
-            for key, value in data.items() if value is not None and key != 'system_stats'}
+    form = {
+        key: json.dumps(value) if isinstance(value, (list, bool)) else value
+        for key, value in data.items()
+        if value is not None and key != 'system_stats'
+    }
     # As the page's script fills it: the system's stat fields (0 when the file has none), then the rest.
     form.update({field: data.get(field) or 0 for stat in system().stats for field in (stat.key, stat.key + '_max')})
     form.update(name='Ada Again', system_stats=json.dumps({'luck': 7, 'luck_max': 9, 'dexterity': 3}))
@@ -679,7 +872,9 @@ def test_json_import_takes_the_system_s_characters_and_their_stats_without_a_col
     # A file of another system, or a stat that isn't a number: refused. A file that doesn't say: this system's.
     form.update(name='Ada Elsewhere', game_system='cairn', system_stats='{}')
     refused = player.post('/new_from_json/', data=form)
-    assert refused.status_code == 400 and 'another game system (cairn) than this site (Lucky)' in refused.get_data(as_text=True)
+    assert refused.status_code == 400 and 'another game system (cairn) than this site (Lucky)' in refused.get_data(
+        as_text=True
+    )
     form.update(name='Ada Broken', game_system='lucky', system_stats=json.dumps({'luck': 'seven'}))
     assert player.post('/new_from_json/', data=form).status_code == 400
     form.update(name='Ada Unsaid', game_system='', system_stats='{}')

@@ -1,4 +1,5 @@
 """Sign in with Google, for an account that linked its Google account from the account page."""
+
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -10,11 +11,16 @@ from app.models import db, User
 @pytest.fixture
 def site(app_with_babel):
     app = app_with_babel
-    app.config.update(GOOGLE_CLIENT_ID='client-id', GOOGLE_CLIENT_SECRET='client-secret',
-                      GOOGLE_BASE_URL='https://kettlewright.example')
+    app.config.update(
+        GOOGLE_CLIENT_ID='client-id',
+        GOOGLE_CLIENT_SECRET='client-secret',
+        GOOGLE_BASE_URL='https://kettlewright.example',
+    )
     with app.app_context():
         for user_id, name in ((1, 'ann'), (2, 'bob')):
-            user = User(id=user_id, username=name, email=f'{name}@example.com', confirmed=True, mfa_enabled=user_id == 2)
+            user = User(
+                id=user_id, username=name, email=f'{name}@example.com', confirmed=True, mfa_enabled=user_id == 2
+            )
             user.password = 'password123'
             db.session.add(user)
         db.session.commit()
@@ -26,8 +32,9 @@ def google_says(sub='google-1', email='ann@gmail.com', verified=True):
     token, info = MagicMock(), MagicMock()
     token.json.return_value = {'access_token': 'token'}
     info.json.return_value = {'sub': sub, 'email': email, 'email_verified': verified}
-    return patch('app.blueprints.google.requests.post', return_value=token), \
-        patch('app.blueprints.google.requests.get', return_value=info)
+    return patch('app.blueprints.google.requests.post', return_value=token), patch(
+        'app.blueprints.google.requests.get', return_value=info
+    )
 
 
 def signed_in(client):
@@ -106,6 +113,7 @@ def test_google_skips_the_email_code(site):
 def test_google_skips_the_app_code_too(site):
     """bob uses an authenticator app: Google's sign-in still needs no code from it."""
     from app.lib.mfa import seal_key
+
     client = site.test_client()
     with site.app_context():
         bob = db.session.get(User, 2)
@@ -126,7 +134,10 @@ def test_state_must_match_and_is_used_once(site):
     with post as token, get:
         assert client.get('/account/google/callback', query_string=dict(state='forged', code='code')).status_code == 400
         # The forged attempt used up the pending sign-in: the real state no longer works either.
-        assert client.get('/account/google/callback', query_string=dict(state=params['state'], code='code')).status_code == 400
+        assert (
+            client.get('/account/google/callback', query_string=dict(state=params['state'], code='code')).status_code
+            == 400
+        )
         assert not token.called
     assert signed_in(client) is None
 
@@ -179,10 +190,14 @@ def test_an_old_session_reauthenticates_before_linking(site):
 def test_google_cancelled_or_unreachable(site):
     client = site.test_client()
     params = go_to_google(client, '/login/google')
-    assert client.get('/account/google/callback', query_string=dict(state=params['state'], error='access_denied')).location.endswith('/login')
+    assert client.get(
+        '/account/google/callback', query_string=dict(state=params['state'], error='access_denied')
+    ).location.endswith('/login')
     params = go_to_google(client, '/login/google')
     with patch('app.blueprints.google.requests.post', side_effect=__import__('requests').ConnectionError):
-        assert client.get('/account/google/callback', query_string=dict(state=params['state'], code='c')).location.endswith('/login')
+        assert client.get(
+            '/account/google/callback', query_string=dict(state=params['state'], code='c')
+        ).location.endswith('/login')
     assert signed_in(client) is None
 
 

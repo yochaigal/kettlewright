@@ -1,4 +1,5 @@
 """Validate the independent, private Excalidraw drawing (never graph cards)."""
+
 import base64
 import binascii
 import copy
@@ -26,7 +27,12 @@ def validate_node_geometry(value, category):
     shape['id'] = 'geometry'
     clean = validate_drawing({'elements': [shape], 'files': {}})['elements'][0]
     width = clean.get('strokeWidth', 2)
-    if isinstance(width, bool) or not isinstance(width, (int, float)) or not math.isfinite(width) or not 0 < width <= 100:
+    if (
+        isinstance(width, bool)
+        or not isinstance(width, (int, float))
+        or not math.isfinite(width)
+        or not 0 < width <= 100
+    ):
         abort(400, 'Invalid brush width.')
     if clean['type'] in ('line', 'freedraw') and len(clean['points']) < 2:
         abort(400, 'Draw at least two points.')
@@ -48,7 +54,9 @@ def validate_drawing(value, *, allow_frames=False, trusted_files=None):
         abort(400, 'A drawing supports up to 2000 elements.')
     result, ids, used_files = [], set(), set()
     for original in elements:
-        if not isinstance(original, dict) or original.get('type') not in (DRAWING_TYPES | ({'frame'} if allow_frames else set())):
+        if not isinstance(original, dict) or original.get('type') not in (
+            DRAWING_TYPES | ({'frame'} if allow_frames else set())
+        ):
             abort(400, 'Unsupported drawing element.')
         element = copy.deepcopy(original)
         key = element.get('id')
@@ -57,7 +65,12 @@ def validate_drawing(value, *, allow_frames=False, trusted_files=None):
         ids.add(key)
         for field in ('x', 'y', 'width', 'height', 'angle'):
             number = element.get(field, 0)
-            if isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number) or abs(number) > 1000000:
+            if (
+                isinstance(number, bool)
+                or not isinstance(number, (int, float))
+                or not math.isfinite(number)
+                or abs(number) > 1000000
+            ):
                 abort(400, 'Invalid drawing coordinates.')
         if element.get('width', 0) < 0 or element.get('height', 0) < 0:
             abort(400, 'Invalid drawing dimensions.')
@@ -75,12 +88,24 @@ def validate_drawing(value, *, allow_frames=False, trusted_files=None):
                 # Validate it before retaining only the scene's x/y coordinates.
                 if element['type'] == 'freedraw' and isinstance(point, list) and len(point) == 3:
                     pressure = point[2]
-                    if (isinstance(pressure, bool) or not isinstance(pressure, (int, float))
-                            or not math.isfinite(pressure) or not 0 <= pressure <= 1):
+                    if (
+                        isinstance(pressure, bool)
+                        or not isinstance(pressure, (int, float))
+                        or not math.isfinite(pressure)
+                        or not 0 <= pressure <= 1
+                    ):
                         abort(400, 'Invalid drawing points.')
                     point.pop()
-                if not isinstance(point, list) or len(point) != 2 or any(
-                    isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n) or abs(n) > 1000000 for n in point
+                if (
+                    not isinstance(point, list)
+                    or len(point) != 2
+                    or any(
+                        isinstance(n, bool)
+                        or not isinstance(n, (int, float))
+                        or not math.isfinite(n)
+                        or abs(n) > 1000000
+                        for n in point
+                    )
                 ):
                     abort(400, 'Invalid drawing points.')
         # Drawings carry no card metadata, external embeds or executable links.
@@ -109,7 +134,9 @@ def validate_drawing(value, *, allow_frames=False, trusted_files=None):
         if bindings is not None:
             if not isinstance(bindings, list):
                 abort(400, 'Invalid drawing bindings.')
-            element['boundElements'] = [binding for binding in bindings if isinstance(binding, dict) and binding.get('id') in retained_ids]
+            element['boundElements'] = [
+                binding for binding in bindings if isinstance(binding, dict) and binding.get('id') in retained_ids
+            ]
         if element.get('containerId') not in retained_ids:
             element['containerId'] = None
     clean_files = {}
@@ -128,7 +155,7 @@ def validate_drawing(value, *, allow_frames=False, trusted_files=None):
         if mime not in formats or not isinstance(url, str) or not url.startswith(prefix):
             abort(400, 'Use PNG, JPEG, WebP or GIF images.')
         try:
-            content = base64.b64decode(url[len(prefix):], validate=True)
+            content = base64.b64decode(url[len(prefix) :], validate=True)
             with Image.open(io.BytesIO(content)) as image:
                 if image.format != formats[mime] or image.width * image.height > 25000000:
                     abort(400, 'Invalid or oversized drawing image.')

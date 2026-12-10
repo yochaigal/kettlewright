@@ -1,4 +1,5 @@
 """Stars (#476): bookmarks of parties, modules, articles, maps and backgrounds, first on the Campaigns page."""
+
 from app.models import db, Party, Module, Star
 from tests.helpers import login
 from tests.unit.test_campaigns import setup, create_entry, create_map, map_entry_id, renderable_party_page  # noqa: F401
@@ -10,8 +11,9 @@ def stars(app, user_id=1):
 
 
 def star(client, kind, target_id, name='', on=True, **extra):
-    return client.post('/stars', data={'kind': kind, 'target_id': target_id, 'name': name,
-                                       'starred': '1' if on else '0', **extra})
+    return client.post(
+        '/stars', data={'kind': kind, 'target_id': target_id, 'name': name, 'starred': '1' if on else '0', **extra}
+    )
 
 
 def first_module(app):
@@ -22,9 +24,12 @@ def first_module(app):
 
 def add_background(app, client):
     from app.lib.campaign_backgrounds import BACKGROUND_TEMPLATE
+
     module_id, version = first_module(app)
-    response = client.post(f'/campaigns/1/modules/{module_id}/background',
-                           data={'version': version, 'action': 'save', 'text': BACKGROUND_TEMPLATE})
+    response = client.post(
+        f'/campaigns/1/modules/{module_id}/background',
+        data={'version': version, 'action': 'save', 'text': BACKGROUND_TEMPLATE},
+    )
     assert response.status_code == 302, response.text
     with app.app_context():
         return module_id, next(iter(db.session.get(Module, module_id).backgrounds))
@@ -39,16 +44,26 @@ def test_star_and_unstar_everything_on_the_campaigns_island(setup):
     module_id, background = add_background(app, client)
     response = star(client, 'party', 1, next='/users/user1/parties/party1/')
     assert response.status_code == 302 and response.location.endswith('/users/user1/parties/party1/')
-    for kind, target, name in (('module', module_id, ''), ('article', entry_id, ''), ('map', map_entry, ''),
-                               ('background', module_id, background)):
+    for kind, target, name in (
+        ('module', module_id, ''),
+        ('article', entry_id, ''),
+        ('map', map_entry, ''),
+        ('background', module_id, background),
+    ):
         assert star(client, kind, target, name).status_code == 302
     star(client, 'party', 1)  # Twice is still one star.
     assert len(stars(app)) == 5
     page = client.get('/campaigns/').text
-    island = page[page.index('class="starred-island"'):page.index('</section>', page.index('class="starred-island"'))]
+    island = page[page.index('class="starred-island"') : page.index('</section>', page.index('class="starred-island"'))]
     assert page.index('starred-island') < page.index('class="campaign-gallery"')
-    for text in ('Party 1', 'Lighthouse', 'Coast map', background, f'/campaigns/1/wiki/{entry_id}/',
-                 f'/campaigns/1/modules/{module_id}/wiki/#background-'):
+    for text in (
+        'Party 1',
+        'Lighthouse',
+        'Coast map',
+        background,
+        f'/campaigns/1/wiki/{entry_id}/',
+        f'/campaigns/1/modules/{module_id}/wiki/#background-',
+    ):
         assert text in island, text
     assert island.count('class="star-button"') == 5 and island.count('aria-pressed="true"') == 5
     # A small label, like the other islands on the page; the cards are the rest.
@@ -99,6 +114,7 @@ def test_deleted_or_unreachable_drop_out(setup):
     star(client, 'party', 1)
     with app.app_context():
         from app.models import Character, ContentEntry
+
         db.session.get(Character, 1).party_id = None
         db.session.get(Party, 1).members = '[]'
         db.session.delete(db.session.get(ContentEntry, entry_id))

@@ -8,12 +8,20 @@ export const CANVAS_GROUPS = ['drawing', 'zoom', 'fog', 'palettes'];
 
 export function readCanvasUI(key, storage = () => globalThis.localStorage) {
   let saved = {};
-  try {saved = JSON.parse(storage()?.getItem(key) || '{}') || {};} catch (_) { /* Optional preference. */ }
-  return Object.fromEntries(CANVAS_GROUPS.map(group => [group, saved[group] !== false]));
+  try {
+    saved = JSON.parse(storage()?.getItem(key) || '{}') || {};
+  } catch (_) {
+    /* Optional preference. */
+  }
+  return Object.fromEntries(CANVAS_GROUPS.map((group) => [group, saved[group] !== false]));
 }
 
 export function writeCanvasUI(key, ui, storage = () => globalThis.localStorage) {
-  try {storage()?.setItem(key, JSON.stringify(ui));} catch (_) { /* Optional preference. */ }
+  try {
+    storage()?.setItem(key, JSON.stringify(ui));
+  } catch (_) {
+    /* Optional preference. */
+  }
 }
 
 export function applyCanvasUI(target, ui = {}) {
@@ -23,18 +31,23 @@ export function applyCanvasUI(target, ui = {}) {
 }
 
 // The whiteboard: its toggles are buttons with data-canvas-ui="drawing" or "zoom" in its top bar.
-export function bindCanvasToggles({buttons, key, target, storage}) {
+export function bindCanvasToggles({ buttons, key, target, storage }) {
   const ui = readCanvasUI(key, storage);
   // With a toggle of their own, Tokens and Library no longer hide with the drawing tools.
-  target?.classList?.toggle('separate-palettes', [...buttons].some(button => button.dataset.canvasUi === 'palettes'));
+  target?.classList?.toggle(
+    'separate-palettes',
+    [...buttons].some((button) => button.dataset.canvasUi === 'palettes'),
+  );
   const show = () => {
     applyCanvasUI(target, ui);
     for (const button of buttons) button.setAttribute('aria-pressed', String(ui[button.dataset.canvasUi] !== false));
   };
-  for (const button of buttons) button.addEventListener('click', () => {
-    ui[button.dataset.canvasUi] = !ui[button.dataset.canvasUi];
-    writeCanvasUI(key, ui, storage); show();
-  });
+  for (const button of buttons)
+    button.addEventListener('click', () => {
+      ui[button.dataset.canvasUi] = !ui[button.dataset.canvasUi];
+      writeCanvasUI(key, ui, storage);
+      show();
+    });
   show();
   return ui;
 }

@@ -1,24 +1,33 @@
-import {conditionsWith, gameSystem, ZERO_HP} from '#kettlewright';
+import { conditionsWith, gameSystem, ZERO_HP } from '#kettlewright';
 const states = new WeakMap();
-const valueOf = input => input.type === 'checkbox' ? String(Number(input.checked)) : input.value;
-const savedValueOf = input => input.type === 'checkbox' ? String(Number(input.defaultChecked)) : input.defaultValue;
-const stateFor = panel => {
-  if (!states.has(panel)) states.set(panel, { loading: false, dirty: false, saving: false, revision: 0, queue: new Map() });
+const valueOf = (input) => (input.type === 'checkbox' ? String(Number(input.checked)) : input.value);
+const savedValueOf = (input) => (input.type === 'checkbox' ? String(Number(input.defaultChecked)) : input.defaultValue);
+const stateFor = (panel) => {
+  if (!states.has(panel))
+    states.set(panel, { loading: false, dirty: false, saving: false, revision: 0, queue: new Map() });
   return states.get(panel);
 };
 
 function updateButtons(panel) {
-  panel.querySelectorAll('.stat-stepper').forEach(stepper => {
+  panel.querySelectorAll('.stat-stepper').forEach((stepper) => {
     const input = stepper.querySelector('input');
-    stepper.querySelectorAll('[data-step]').forEach(button => {
-      button.disabled = Number(button.dataset.step) < 0 ? Number(input.value) <= Number(input.min) : Number(input.value) >= Number(input.max);
+    stepper.querySelectorAll('[data-step]').forEach((button) => {
+      button.disabled =
+        Number(button.dataset.step) < 0
+          ? Number(input.value) <= Number(input.min)
+          : Number(input.value) >= Number(input.max);
     });
   });
 }
 
 export async function refreshCharacterStats(partyId = null) {
   const panel = document.getElementById('character-quick-stats');
-  if (!panel || panel.dataset.generatedPreview === 'true' || (partyId !== null && String(partyId) !== panel.dataset.partyId)) return;
+  if (
+    !panel ||
+    panel.dataset.generatedPreview === 'true' ||
+    (partyId !== null && String(partyId) !== panel.dataset.partyId)
+  )
+    return;
   const state = stateFor(panel);
   state.dirty = true;
   if (state.loading || state.saving) return;
@@ -30,19 +39,25 @@ export async function refreshCharacterStats(partyId = null) {
       const response = await fetch(panel.dataset.statsUrl, { cache: 'no-store' });
       if (!response.ok || response.redirected) throw new Error('Stats refresh failed');
       const template = document.createElement('template');
+      // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
       template.innerHTML = await response.text();
       if (!panel.isConnected) return;
       // A snapshot requested before a write must never overwrite its result.
-      if (revision !== state.revision || state.saving) { state.dirty = true; continue; }
+      if (revision !== state.revision || state.saving) {
+        state.dirty = true;
+        continue;
+      }
       const incoming = template.content.querySelector('#character-quick-stats');
       panel.dataset.partyId = incoming.dataset.partyId;
-      incoming.querySelectorAll('.stats-stats-container > [id], .character-stat-toolbar > [id]').forEach(stat => {
+      incoming.querySelectorAll('.stats-stats-container > [id], .character-stat-toolbar > [id]').forEach((stat) => {
         const existing = panel.querySelector(`#${stat.id}`);
         if (!existing) return;
         if (existing.querySelector('.sheet-stat-form')) {
-          stat.querySelectorAll('.sheet-stat-form').forEach(nextForm => {
+          stat.querySelectorAll('.sheet-stat-form').forEach((nextForm) => {
             const field = nextForm.elements.stat.value;
-            const form = [...existing.querySelectorAll('.sheet-stat-form')].find(item => item.elements.stat.value === field);
+            const form = [...existing.querySelectorAll('.sheet-stat-form')].find(
+              (item) => item.elements.stat.value === field,
+            );
             const input = form.elements.value;
             const next = nextForm.elements.value;
             if (!form.dataset.edited) {
@@ -119,7 +134,7 @@ export function initializeCharacterStats() {
           }
         }
         markEdited(change.form);
-        conditionsChanged ||= conditionsWith(ZERO_HP).includes(field);  // Panicked in Cairn (kettlewright).
+        conditionsChanged ||= conditionsWith(ZERO_HP).includes(field); // Panicked in Cairn (kettlewright).
         // Coins can take a slot (#507), and a capacity can come from a stat (Strength + 8, kettlewright).
         goldChanged ||= field === 'gold' || field === gameSystem().inventory.capacity_from?.[0];
         status.textContent = '';
@@ -135,34 +150,43 @@ export function initializeCharacterStats() {
     await refreshCharacterStats();
     // 100gp or more takes a slot in the main inventory (#507).
     if (goldChanged) window.htmx?.trigger(document.body, 'refresh-inventory');
-    if (conditionsChanged) document.dispatchEvent(new CustomEvent('character-section-saved', {
-      detail: { section: 'stats', partyId: panel.dataset.partyId === 'None' ? null : panel.dataset.partyId },
-    }));
+    if (conditionsChanged)
+      document.dispatchEvent(
+        new CustomEvent('character-section-saved', {
+          detail: { section: 'stats', partyId: panel.dataset.partyId === 'None' ? null : panel.dataset.partyId },
+        }),
+      );
   }
-  panel.addEventListener('input', event => {
+  panel.addEventListener('input', (event) => {
     const form = event.target.closest('.sheet-stat-form');
     if (form) markEdited(form);
   });
-  panel.addEventListener('change', event => {
+  panel.addEventListener('change', (event) => {
     const form = event.target.closest('.sheet-stat-form');
-    if (form) { markEdited(form); save(form); }
+    if (form) {
+      markEdited(form);
+      save(form);
+    }
   });
-  panel.addEventListener('click', event => {
+  panel.addEventListener('click', (event) => {
     const button = event.target.closest('[data-step]');
     if (!button) return;
     const form = button.closest('form');
     const input = form.elements.value;
-    if (!input.validity.valid) { input.reportValidity(); return; }
+    if (!input.validity.valid) {
+      input.reportValidity();
+      return;
+    }
     input.stepUp(Number(button.dataset.step));
     markEdited(form);
     save(form);
   });
-  panel.addEventListener('submit', event => {
+  panel.addEventListener('submit', (event) => {
     if (!event.target.matches('.sheet-stat-form')) return;
     event.preventDefault();
     save(event.target);
   });
-  panel.addEventListener('keydown', event => {
+  panel.addEventListener('keydown', (event) => {
     const form = event.target.closest('.sheet-stat-form');
     if (event.key !== 'Escape' || !form || state.saving) return;
     const input = form.elements.value;
