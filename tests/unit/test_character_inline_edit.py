@@ -192,7 +192,7 @@ def test_sheet_has_inline_controls_without_global_edit_button(sheet):
 def test_owner_rolls_saves_from_stat_headings(sheet):
     _, client = sheet
     for html in (client.get('/users/owner/characters/hero/').data, client.get('/charedit/owner/hero/stats').data,
-                 client.get('/charedit/rest/owner/hero').data):
+                 client.post('/charedit/rest/owner/hero').data):
         for field in (b'strength', b'dexterity', b'willpower'):
             assert b'data-save-roll="' + field + b'"' in html
         assert b'data-save-roll="hp"' not in html
@@ -312,7 +312,7 @@ def test_warden_sheet_controls_and_portrait_survive_fragment_refreshes(warden_sh
         'sheet_context': 'inline', 'custom-url': '', 'selected-portrait': 'another.webp'})
     assert response.status_code == 200
     assert b'character-portrait-edit' in response.data
-    assert client.get('/charedit/rest/owner/hero').data.count(b'class="sheet-stat-form"') == 12
+    assert client.post('/charedit/rest/owner/hero').data.count(b'class="sheet-stat-form"') == 12
     assert client.get('/charedit/owner/hero/stats').data.count(b'class="sheet-stat-form"') == 12
     with app.app_context():
         assert db.session.get(Character, 1).image_url == 'another.webp'
@@ -338,7 +338,7 @@ def test_warden_edit_permission_uses_current_membership(warden_sheet, change):
     assert client.get(section_path('traits')).status_code == 403
     assert client.post(section_path('traits'), data={'traits': 'No'}).status_code == 403
     assert client.post('/charedit/owner/hero/stat', data={'stat': 'dead', 'value': 1}).status_code == 403
-    assert client.get('/charedit/rest/owner/hero').status_code == 403
+    assert client.post('/charedit/rest/owner/hero').status_code == 403
     assert client.get('/charedit/inplace-portrait/owner/hero').status_code == 403
     assert client.post('/charedit/inplace-portrait/owner/hero/save', data={}).status_code == 403
     html = client.get('/users/owner/characters/hero/').data
@@ -366,7 +366,7 @@ def test_warden_cannot_change_character_party_or_delete_it(warden_sheet):
     app, client = warden_sheet
     assert client.get(section_path('party')).status_code == 403
     assert client.post(section_path('party'), data={'leave_party': '1'}).status_code == 403
-    assert client.get('/delete-character/1/').status_code == 302
+    assert client.post('/delete-character/1/').status_code == 302
     with app.app_context():
         assert db.session.get(Character, 1) is not None
 

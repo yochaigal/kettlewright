@@ -509,7 +509,7 @@ def test_lists_spells_lost_on_a_failed_check_and_back_after_a_rest(delver):
     assert client.post(f"/charedit/ann/mira/lists/spells/{spell['id']}/check").status_code == 404  # Lost.
     page = client.get('/charedit/ann/mira/lists').get_data(as_text=True)
     assert 'Lost until you rest' in page and 'Second wind' in page
-    rested = client.get('/charedit/rest/ann/mira')
+    rested = client.post('/charedit/rest/ann/mira')
     assert 'Rolled d6' in json.loads(rested.headers['HX-Trigger'])['scar-notice']['lines'][0]
     with app.app_context():
         mira = db.session.get(Character, 1)

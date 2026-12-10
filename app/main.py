@@ -384,10 +384,13 @@ def _print_character_pdf(username, url_name, orientation):
     return response
 
 
-@main.route('/delete-character/<int:character_id>/', methods=['POST', 'GET'])
+@main.route('/delete-character/<int:character_id>/', methods=['POST'])
 @login_required
 def delete(character_id):
     character = db.get_or_404(Character, character_id)
+    # A POST with the page's CSRF token: a link or another site's form can't delete a character.
+    if not FlaskForm().validate_on_submit():
+        abort(400)
 
     if character.owner != current_user.id:
         flash('You do not have permission to delete this character.', 'error')
