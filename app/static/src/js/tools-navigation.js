@@ -1,11 +1,11 @@
-import {generateResult} from './content_generators.js';
-import {generateSettingArticle} from './setting_articles.js';
-import {terrainSource} from './naming.js';
+import { generateResult } from './content_generators.js';
+import { generateSettingArticle } from './setting_articles.js';
+import { terrainSource } from './naming.js';
 
 // A tool is one card with one Roll button. `browse` names a search panel opened by a second button;
 // `option` names a select the page provides (the character's background); `options` are choices made
 // before rolling (Weather's season, shown beside its quick roll).
-const tool = (label, category, table = label, extra = {}) => ({label, category, table, ...extra});
+const tool = (label, category, table = label, extra = {}) => ({ label, category, table, ...extra });
 
 // Five tabs that follow the rulebooks, in their order. The Warden's Guide, Part 1 (World Building): Setting
 // Seeds (the realm, its people, factions and points of interest), then Dungeon Seeds and Forest Seeds.
@@ -15,20 +15,47 @@ const tool = (label, category, table = label, extra = {}) => ({label, category, 
 export function toolSections() {
   return {
     setting: [
-      {label:'Realm', tools:[tool('Realm', 'Worldbuilding')]},
-      {label:'People', tools:[tool('People', 'Setting', 'people')]},
-      {label:'Factions', tools:[tool('Faction', 'Worldbuilding'), tool('Faction Actions', 'Worldbuilding')]},
+      { label: 'Realm', tools: [tool('Realm', 'Worldbuilding')] },
+      { label: 'People', tools: [tool('People', 'Setting', 'people')] },
+      { label: 'Factions', tools: [tool('Faction', 'Worldbuilding'), tool('Faction Actions', 'Worldbuilding')] },
       // Dungeon site is the site alone (what it is and how it looks); the full dungeon is a Dungeon Seed.
-      {label:'Points of interest', tools:[...['Settlement','Waypoint','Curiosity','Lair'].map(label => tool(label, 'Setting', label.toLowerCase())),
-        tool('Dungeon site', 'Setting', 'dungeon')]},
+      {
+        label: 'Points of interest',
+        tools: [
+          ...['Settlement', 'Waypoint', 'Curiosity', 'Lair'].map((label) =>
+            tool(label, 'Setting', label.toLowerCase()),
+          ),
+          tool('Dungeon site', 'Setting', 'dungeon'),
+        ],
+      },
     ],
-    seeds: [{label:'Dungeons & Forests', tools:[tool('Dungeon', 'Worldbuilding'), tool('Forest', 'Worldbuilding')]}],
-    bestiary: [{label:'Bestiary', tools:[tool('Monster', 'Monsters', 'Random Monster', {browse:'Monster picker'}),
-      tool('Custom monster', 'Monsters', 'Custom Monster')]}],
-    spellbooks: [{label:'Spellbooks & Relics', tools:[tool('Spellbook', 'Items', 'Spellbooks', {browse:'Spellbook picker'}),
-      tool('Relic', 'Items', 'Relics', {browse:'Relic picker'})]}],
-    characters: [{label:'Characters', tools:[tool('Character', 'Character', 'Character', {option:'background'}),
-      tool('NPC', 'Worldbuilding')]}],
+    seeds: [
+      { label: 'Dungeons & Forests', tools: [tool('Dungeon', 'Worldbuilding'), tool('Forest', 'Worldbuilding')] },
+    ],
+    bestiary: [
+      {
+        label: 'Bestiary',
+        tools: [
+          tool('Monster', 'Monsters', 'Random Monster', { browse: 'Monster picker' }),
+          tool('Custom monster', 'Monsters', 'Custom Monster'),
+        ],
+      },
+    ],
+    spellbooks: [
+      {
+        label: 'Spellbooks & Relics',
+        tools: [
+          tool('Spellbook', 'Items', 'Spellbooks', { browse: 'Spellbook picker' }),
+          tool('Relic', 'Items', 'Relics', { browse: 'Relic picker' }),
+        ],
+      },
+    ],
+    characters: [
+      {
+        label: 'Characters',
+        tools: [tool('Character', 'Character', 'Character', { option: 'background' }), tool('NPC', 'Worldbuilding')],
+      },
+    ],
   };
 }
 
@@ -37,7 +64,7 @@ export function toolSections() {
 export function quickRolls(data) {
   return [
     tool('Reaction Roll', 'Monsters'),
-    tool('Weather', 'Weather', 'Weather', {options:Object.keys(data.Weather?.Types || {})}),
+    tool('Weather', 'Weather', 'Weather', { options: Object.keys(data.Weather?.Types || {}) }),
     tool('Dungeon Events', 'Events'),
     tool('Wilderness Events', 'Events'),
   ];
@@ -53,7 +80,7 @@ export function rollTable(item, value) {
 
 export function generateToolResult(data, category, table, random = Math.random) {
   return category === 'Setting'
-    ? generateSettingArticle(data, table, random, {generateChildren:false, siteOnly:table === 'dungeon'})
+    ? generateSettingArticle(data, table, random, { generateChildren: false, siteOnly: table === 'dungeon' })
     : generateResult(data, category, table, random);
 }
 
@@ -64,13 +91,17 @@ export function launcherGroups(sections) {
     const single = section.tools.length === 1 && sections.length > 1;
     const last = groups.at(-1);
     if (single && last && !last.label) last.tools.push(...section.tools);
-    else groups.push({label:single || sections.length === 1 ? '' : section.label, tools:[...section.tools]});
+    else groups.push({ label: single || sections.length === 1 ? '' : section.label, tools: [...section.tools] });
   }
   return groups;
 }
 
 function storage(read) {
-  try {return read(window.localStorage);} catch {return null;}
+  try {
+    return read(window.localStorage);
+  } catch {
+    return null;
+  }
 }
 
 // One row of tabs; every tool below it is a card with the same layout:
@@ -78,7 +109,11 @@ function storage(read) {
 // `panels` maps a `browse` name to its search panel; `selects` maps an `option` name to a select the page
 // provides (the character's background). `hints` explains a tool in one line (keyed category:table);
 // `intros` explains each tab.
-export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {}, hints = {}, intros = {}, mapTables = []}) {
+export function initToolsNavigation(
+  data,
+  t,
+  { onRoll, panels = {}, selects = {}, hints = {}, intros = {}, mapTables = [] },
+) {
   const mainTabs = [...document.querySelectorAll('.tools-nav [role=tab]')];
   const panel = document.getElementById('tab-content1');
   const launcher = document.getElementById('tools-launcher');
@@ -86,17 +121,18 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
   const quick = document.getElementById('tools-quick-rolls');
   const sections = toolSections();
   const open = new Set();
-  const values = storage(store => JSON.parse(store.getItem(OPTION_STORAGE_KEY) || '{}')) || {};
+  const values = storage((store) => JSON.parse(store.getItem(OPTION_STORAGE_KEY) || '{}')) || {};
   const remember = (name, value) => {
     values[name] = value;
-    storage(store => store.setItem(OPTION_STORAGE_KEY, JSON.stringify(values)));
+    storage((store) => store.setItem(OPTION_STORAGE_KEY, JSON.stringify(values)));
   };
-  const valueFor = item => item.options ? values[item.table] : item.option ? selects[item.option]?.value : undefined;
+  const valueFor = (item) =>
+    item.options ? values[item.table] : item.option ? selects[item.option]?.value : undefined;
 
   async function roll(item, key, button) {
     button.disabled = true;
     try {
-      await onRoll({...item, table:rollTable(item, valueFor(item))}, key, button, valueFor(item));
+      await onRoll({ ...item, table: rollTable(item, valueFor(item)) }, key, button, valueFor(item));
     } finally {
       button.disabled = false;
     }
@@ -172,12 +208,12 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
   }
 
   function selectMain(tab) {
-    mainTabs.forEach(other => {
+    mainTabs.forEach((other) => {
       other.setAttribute('aria-selected', String(other === tab));
       other.tabIndex = other === tab ? 0 : -1;
     });
     const key = tab.dataset.tool;
-    storage(store => store.setItem(TAB_STORAGE_KEY, key));
+    storage((store) => store.setItem(TAB_STORAGE_KEY, key));
     panel.setAttribute('aria-labelledby', tab.id);
     if (intro) intro.textContent = intros[key] || '';
     launcher.replaceChildren();
@@ -203,10 +239,11 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
       block.append(row);
       launcher.append(block);
       // A search panel opens right under the cards that open it.
-      for (const item of group.tools) if (panels[item.browse]) {
-        shown.add(item.browse);
-        launcher.append(panels[item.browse]);
-      }
+      for (const item of group.tools)
+        if (panels[item.browse]) {
+          shown.add(item.browse);
+          launcher.append(panels[item.browse]);
+        }
     }
     for (const [name, target] of Object.entries(panels)) target.hidden = !(shown.has(name) && open.has(name));
   }
@@ -244,8 +281,13 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
 
   mainTabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectMain(tab));
-    tab.addEventListener('keydown', event => {
-      const next = {ArrowRight:(index+1)%mainTabs.length, ArrowLeft:(index+mainTabs.length-1)%mainTabs.length, Home:0, End:mainTabs.length-1}[event.key];
+    tab.addEventListener('keydown', (event) => {
+      const next = {
+        ArrowRight: (index + 1) % mainTabs.length,
+        ArrowLeft: (index + mainTabs.length - 1) % mainTabs.length,
+        Home: 0,
+        End: mainTabs.length - 1,
+      }[event.key];
       if (next === undefined) return;
       event.preventDefault();
       selectMain(mainTabs[next]);
@@ -253,15 +295,18 @@ export function initToolsNavigation(data, t, {onRoll, panels = {}, selects = {},
     });
   });
   // The last tab used, or the first.
-  const saved = storage(store => store.getItem(TAB_STORAGE_KEY));
-  selectMain(mainTabs.find(tab => tab.dataset.tool === saved) || mainTabs[0]);
-  return {open(key, table) {
-    const tab = mainTabs.find(tab => tab.dataset.tool === key);
-    if (!tab) return;
-    selectMain(tab);
-    const target = table && [...launcher.querySelectorAll('.tools-card')].find(node => node.dataset.table === table);
-    (target?.querySelector('.tools-roll') || tab).focus();
-  }};
+  const saved = storage((store) => store.getItem(TAB_STORAGE_KEY));
+  selectMain(mainTabs.find((tab) => tab.dataset.tool === saved) || mainTabs[0]);
+  return {
+    open(key, table) {
+      const tab = mainTabs.find((tab) => tab.dataset.tool === key);
+      if (!tab) return;
+      selectMain(tab);
+      const target =
+        table && [...launcher.querySelectorAll('.tools-card')].find((node) => node.dataset.table === table);
+      (target?.querySelector('.tools-roll') || tab).focus();
+    },
+  };
 }
 
 // Keep the result intact; shortcuts only select a generator, never reroll it.
@@ -269,13 +314,21 @@ export function appendAreaNavigation(container, result, navigation, t, data = {}
   const kinds = new Set();
   if (result.mapKind === 'realm') {
     for (const kind of result.poiKinds || []) kinds.add(kind);
-    if ((result.fields.Terrain || []).some(terrain => /forest|woodland|jungle|taiga|mangrove|thicket/i.test(terrainSource(data, terrain.split('. Difficulty:')[0])))) kinds.add('forest');
+    if (
+      (result.fields.Terrain || []).some((terrain) =>
+        /forest|woodland|jungle|taiga|mangrove|thicket/i.test(terrainSource(data, terrain.split('. Difficulty:')[0])),
+      )
+    )
+      kinds.add('forest');
   } else if (result.category === 'dungeon' && !result.mapKind) {
     kinds.add('dungeon');
   }
   const actions = document.createElement('div');
   actions.className = 'campaign-actions';
-  for (const [kind, table] of [['dungeon','Dungeon'], ['forest','Forest']]) {
+  for (const [kind, table] of [
+    ['dungeon', 'Dungeon'],
+    ['forest', 'Forest'],
+  ]) {
     if (!kinds.has(kind)) continue;
     const button = document.createElement('button');
     button.type = 'button';

@@ -1,9 +1,9 @@
-import "./monster_delete.js";
-import utils from "./utils.js";
-import dice3d from "./dice3d.js";
-import notification from "./notification.js";
-import ownRolls from "./own_rolls.js";
-import { refreshRollHistory } from "./party_roll_history.js";
+import './monster_delete.js';
+import utils from './utils.js';
+import dice3d from './dice3d.js';
+import notification from './notification.js';
+import ownRolls from './own_rolls.js';
+import { refreshRollHistory } from './party_roll_history.js';
 
 window.KW_alert = utils.styledAlert;
 
@@ -15,13 +15,17 @@ window.KW_rollDiceCallback = async (sides) => {
   itemRolling = true;
   try {
     const body = new URLSearchParams({
-      dice: sides.map((side) => `d${side}`).join('+'), csrf_token: config.dataset.csrf, public_roll: 'on',
+      dice: sides.map((side) => `d${side}`).join('+'),
+      csrf_token: config.dataset.csrf,
+      public_roll: 'on',
     });
-    const result = await ownRolls.track((async () => {
-      const response = await fetch(config.dataset.url, {method: 'POST', body, cache: 'no-store'});
-      if (!response.ok || response.redirected) throw new Error(config.dataset.error);
-      return response.json();
-    })());
+    const result = await ownRolls.track(
+      (async () => {
+        const response = await fetch(config.dataset.url, { method: 'POST', body, cache: 'no-store' });
+        if (!response.ok || response.redirected) throw new Error(config.dataset.error);
+        return response.json();
+      })(),
+    );
     refreshRollHistory(party_id);
     // Once the dice settle, the result in words (the party's echo of this roll is not shown here).
     await dice3d.show(result);
@@ -34,12 +38,17 @@ window.KW_rollDiceCallback = async (sides) => {
 };
 
 // A double click must not roll twice.
-document.addEventListener('submit', event => {
+document.addEventListener('submit', (event) => {
   const form = event.target.closest('form[data-submit-once]');
   if (!form) return;
-  if (form.dataset.submitted) { event.preventDefault(); return; }
+  if (form.dataset.submitted) {
+    event.preventDefault();
+    return;
+  }
   form.dataset.submitted = 'true';
-  form.querySelectorAll('[type=submit]').forEach(button => { button.disabled = true; });
+  form.querySelectorAll('[type=submit]').forEach((button) => {
+    button.disabled = true;
+  });
 });
 
 // Storage dialogs open in the page flow; bring them fully into view, as on Edit party.
@@ -47,7 +56,7 @@ for (const name of ['item-edit', 'container-edit']) {
   document.body.addEventListener(name, () => {
     const card = document.getElementById('modal-card');
     if (card?.scrollIntoViewIfNeeded) card.scrollIntoViewIfNeeded();
-    else card?.scrollIntoView({block: 'nearest'});
+    else card?.scrollIntoView({ block: 'nearest' });
   });
 }
 
@@ -81,8 +90,7 @@ window.addEventListener('pageshow', () => {
   document.querySelectorAll('.wilderness-form').forEach(updateWildernessAction);
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-
+document.addEventListener('DOMContentLoaded', function () {
   const tabs = Array.from(document.querySelectorAll('#party-tabs [role="tab"]'));
   function selectTab(tab) {
     tabs.forEach((item) => {
@@ -94,9 +102,14 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   function restoreTab() {
     // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself.
-    const target = location.hash.length > 1 ? document.querySelector(`[data-open-on="${CSS.escape(location.hash.slice(1))}"]`) : null;
+    const target =
+      location.hash.length > 1
+        ? document.querySelector(`[data-open-on="${CSS.escape(location.hash.slice(1))}"]`)
+        : null;
     const panel = target?.closest('[role="tabpanel"]')?.id;
-    selectTab(tabs.find(tab => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel : location.hash)) || tabs[0]);
+    selectTab(
+      tabs.find((tab) => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel : location.hash)) || tabs[0],
+    );
   }
   if (tabs.length) {
     restoreTab();
@@ -120,7 +133,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-
   document.querySelectorAll('.wilderness-form').forEach((form) => {
     updateWildernessAction(form);
     form.addEventListener('change', () => updateWildernessAction(form));
@@ -131,23 +143,16 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // prepare join code button
-  if (document.getElementById("join-code-button")) {
-    document
-      .getElementById("join-code-button")
-      .addEventListener("click", function () {
-        navigator.clipboard.writeText(joinCode).then(
-          function () {
-            utils.styledAlert(
-              "Party join code",
-              "Party join code copied to clipboard",
-              "#party-form"
-            );
-          },
-          function (err) {
-            console.error("Could not copy text: ", err);
-          }
-        );
-      });
+  if (document.getElementById('join-code-button')) {
+    document.getElementById('join-code-button').addEventListener('click', function () {
+      navigator.clipboard.writeText(joinCode).then(
+        function () {
+          utils.styledAlert('Party join code', 'Party join code copied to clipboard', '#party-form');
+        },
+        function (err) {
+          console.error('Could not copy text: ', err);
+        },
+      );
+    });
   }
-
 });

@@ -13,7 +13,11 @@
   });
 
   const sameOrigin = (url) => {
-    try { return new URL(url, location.href).origin === location.origin; } catch { return false; }
+    try {
+      return new URL(url, location.href).origin === location.origin;
+    } catch {
+      return false;
+    }
   };
   const nativeFetch = window.fetch.bind(window);
   window.fetch = function (input, init = {}) {
@@ -23,6 +27,6 @@
     if (SAFE.includes(method) || !sameOrigin(url)) return nativeFetch(input, init);
     const headers = new Headers(init.headers || (request && request.headers) || undefined);
     if (!headers.has('X-CSRFToken') && !headers.has('X-CSRF-Token')) headers.set('X-CSRFToken', token);
-    return nativeFetch(input, {...init, headers});
+    return nativeFetch(input, { ...init, headers });
   };
 })();

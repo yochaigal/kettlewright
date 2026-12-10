@@ -4,4 +4,6 @@
 // script, because a Discord Activity runs none (docs/discord.md). shared_map.js keeps the theme after this.
 try {
   if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
-} catch (_) { /* Storage blocked: the board stays light. */ }
+} catch (_) {
+  /* Storage blocked: the board stays light. */
+}

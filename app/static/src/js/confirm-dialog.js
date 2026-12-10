@@ -8,8 +8,9 @@
 // checked, and removed when not; so the form says what to do by default, without the dialog.
 
 export function confirmMessage(form, choices = []) {
-  const unchecked = [...choices, ...form.querySelectorAll('[data-confirm-unchecked]')]
-    .find(input => input.dataset?.confirmUnchecked && !input.checked);
+  const unchecked = [...choices, ...form.querySelectorAll('[data-confirm-unchecked]')].find(
+    (input) => input.dataset?.confirmUnchecked && !input.checked,
+  );
   return unchecked ? unchecked.dataset.confirmUnchecked : form.dataset.confirm;
 }
 
@@ -20,37 +21,57 @@ export function applyChoices(form, choices, document = globalThis.document) {
     for (const field of form.querySelectorAll(`input[type="hidden"][name="${box.name}"]`)) field.remove();
     if (box.checked) {
       const field = document.createElement('input');
-      field.type = 'hidden'; field.name = box.name; field.value = box.value || '1';
+      field.type = 'hidden';
+      field.name = box.name;
+      field.value = box.value || '1';
       form.append(field);
     }
   }
 }
 
-globalThis.document?.addEventListener('submit', (event) => {
-  const form = event.target;
-  if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
-  if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
-  const dialog = document.getElementById('kw-confirm-dialog');
-  if (!dialog?.showModal) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  const message = dialog.querySelector('[data-confirm-message]');
-  const slot = dialog.querySelector('[data-confirm-extra-slot]');
-  const extra = form.querySelector('template[data-confirm-extra]');
-  slot?.replaceChildren(...(extra && slot ? [extra.content.cloneNode(true)] : []));
-  if (slot) slot.hidden = !extra;
-  const choices = slot ? [...slot.querySelectorAll('input[type="checkbox"]')] : [];
-  const ask = () => { message.textContent = confirmMessage(form, choices); };
-  for (const box of choices) box.addEventListener('change', ask);
-  ask();
-  const ok = dialog.querySelector('[data-confirm-ok]');
-  ok.textContent = form.dataset.confirmLabel || ok.dataset.default;
-  ok.onclick = () => {
-    applyChoices(form, choices);
-    dialog.close();
-    form.dataset.confirmed = '1';
-    form.requestSubmit();
-  };
-  dialog.addEventListener('close', () => { if (slot) { slot.replaceChildren(); slot.hidden = true; } }, {once: true});
-  dialog.showModal();
-}, true);
+globalThis.document?.addEventListener(
+  'submit',
+  (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+    if (form.dataset.confirmed) {
+      delete form.dataset.confirmed;
+      return;
+    }
+    const dialog = document.getElementById('kw-confirm-dialog');
+    if (!dialog?.showModal) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const message = dialog.querySelector('[data-confirm-message]');
+    const slot = dialog.querySelector('[data-confirm-extra-slot]');
+    const extra = form.querySelector('template[data-confirm-extra]');
+    slot?.replaceChildren(...(extra && slot ? [extra.content.cloneNode(true)] : []));
+    if (slot) slot.hidden = !extra;
+    const choices = slot ? [...slot.querySelectorAll('input[type="checkbox"]')] : [];
+    const ask = () => {
+      message.textContent = confirmMessage(form, choices);
+    };
+    for (const box of choices) box.addEventListener('change', ask);
+    ask();
+    const ok = dialog.querySelector('[data-confirm-ok]');
+    ok.textContent = form.dataset.confirmLabel || ok.dataset.default;
+    ok.onclick = () => {
+      applyChoices(form, choices);
+      dialog.close();
+      form.dataset.confirmed = '1';
+      form.requestSubmit();
+    };
+    dialog.addEventListener(
+      'close',
+      () => {
+        if (slot) {
+          slot.replaceChildren();
+          slot.hidden = true;
+        }
+      },
+      { once: true },
+    );
+    dialog.showModal();
+  },
+  true,
+);

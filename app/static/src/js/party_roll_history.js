@@ -52,8 +52,12 @@ export function initializeRollHistory() {
   const form = panel.querySelector('#clear-roll-history');
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const confirmed = await styledConfirm(form.dataset.confirmTitle, form.dataset.confirm,
-                                          form.dataset.confirmTitle, form.dataset.cancel);
+    const confirmed = await styledConfirm(
+      form.dataset.confirmTitle,
+      form.dataset.confirm,
+      form.dataset.confirmTitle,
+      form.dataset.cancel,
+    );
     if (!confirmed.isConfirmed) return;
     const button = form.querySelector('button');
     const error = panel.querySelector('.roll-history-error');

@@ -1,11 +1,11 @@
 // This module manages the inventory data
 
-import utils from "./utils.js";
-import {defaultContainers, fatigueItem, slotsUsed} from "#kettlewright";
+import utils from './utils.js';
+import { defaultContainers, fatigueItem, slotsUsed } from '#kettlewright';
 
 const inventory = {
   items: [],
-  containers: [{ name: "Main", slots: 10, id: 0 }],
+  containers: [{ name: 'Main', slots: 10, id: 0 }],
   transfer: [],
 
   setItems(items) {
@@ -13,7 +13,7 @@ const inventory = {
     const usedIds = new Set();
 
     this.items.forEach((item) => {
-      if (!("id" in item) || item.id === undefined || item.id === null) {
+      if (!('id' in item) || item.id === undefined || item.id === null) {
         item.id = utils.getNextUniqueId(this.items);
       }
 
@@ -73,12 +73,12 @@ const inventory = {
       let itemToUpdate = collection.find((i) => i.id === item.id);
       if (itemToUpdate) {
         for (let key in item) {
-          if (key !== "id") {
+          if (key !== 'id') {
             itemToUpdate[key] = item[key];
           }
         }
       } else {
-        console.error("Item not found in collection", item, collection);
+        console.error('Item not found in collection', item, collection);
         item.id = utils.getNextUniqueId(collection);
         collection.push(item);
       }
@@ -101,7 +101,7 @@ const inventory = {
       // add a carying item for each load
       for (let i = 0; i < container.load; i++) {
         let item = {
-          name: "Carrying " + container.name,
+          name: 'Carrying ' + container.name,
           location: +container.carried_by,
           carrying: +container.id,
           tags: [],
@@ -116,7 +116,7 @@ const inventory = {
     if (item) {
       item[key] = value;
     }
-    if (key === "uses" && value === 0) {
+    if (key === 'uses' && value === 0) {
       this.deleteItem(id);
     }
   },
@@ -143,7 +143,7 @@ const inventory = {
       item.tags = [];
     }
     if (item.description === undefined) {
-      item.description = "";
+      item.description = '';
     }
     return item.id;
   },
@@ -163,7 +163,7 @@ const inventory = {
   },
 
   addFatigue() {
-    const fatigue = fatigueItem();  // The game system's (kettlewright); none without Fatigue.
+    const fatigue = fatigueItem(); // The game system's (kettlewright); none without Fatigue.
     if (fatigue) this.addItem(fatigue);
   },
 
@@ -257,13 +257,13 @@ const inventory = {
     // rather than the id of the container
 
     this.containers.forEach((container) => {
-      if (typeof container.carried_by === "string") {
+      if (typeof container.carried_by === 'string') {
         let carriedBy = this.getContainerID(container.carried_by);
-        if (typeof carriedBy === "number") {
+        if (typeof carriedBy === 'number') {
           // if the container is found
           container.carried_by = carriedBy;
         }
-        if (container.load > 0 && typeof container.carried_by === "number") {
+        if (container.load > 0 && typeof container.carried_by === 'number') {
           for (let i = 0; i < container.load; i++) {
             this.addOrUpdateItem({
               name: `Carrying ${container.name}`,

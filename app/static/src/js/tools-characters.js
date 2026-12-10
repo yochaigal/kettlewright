@@ -1,8 +1,8 @@
 // Character: an ordinary tool. Roll asks the server for a character (the Background select picks one, or
 // Random), and it goes in the shared feed like any result: Save to Party / Save as NPC, Copy text,
 // Copy Markdown, then Export JSON and Print, which only a character has.
-import {plainText} from './tools-results.js';
-import {richContentHTML} from './rich-content.js';
+import { plainText } from './tools-results.js';
+import { richContentHTML } from './rich-content.js';
 
 export function initToolsCharacters(labels, results, notify) {
   const config = document.getElementById('tools-character');
@@ -12,7 +12,7 @@ export function initToolsCharacters(labels, results, notify) {
   const csrf = () => document.querySelector('#pcgen-save-form [name=csrf_token], [name=csrf_token]')?.value || '';
 
   function exportJSON(raw, name) {
-    const url = URL.createObjectURL(new Blob([raw], {type:'application/json'}));
+    const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `${name.replace(/[\\/]/g, '-')}.json`;
@@ -30,9 +30,11 @@ export function initToolsCharacters(labels, results, notify) {
     post.method = 'post';
     post.action = config.dataset.printUrl;
     post.target = frame.name;
-    for (const [name, value] of Object.entries({json_data:raw, csrf_token:csrf()})) {
+    for (const [name, value] of Object.entries({ json_data: raw, csrf_token: csrf() })) {
       const input = document.createElement('input');
-      input.type = 'hidden'; input.name = name; input.value = value;
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value;
       post.append(input);
     }
     frame.addEventListener('load', async () => {
@@ -41,10 +43,14 @@ export function initToolsCharacters(labels, results, notify) {
       doc.getElementById('navbar')?.classList.add('hidden');
       doc.body.classList.remove('dark-mode');
       await doc.fonts.ready;
-      frame.contentWindow.addEventListener('afterprint', () => {
-        frame.remove();
-        button?.focus();
-      }, {once:true});
+      frame.contentWindow.addEventListener(
+        'afterprint',
+        () => {
+          frame.remove();
+          button?.focus();
+        },
+        { once: true },
+      );
       frame.contentWindow.focus();
       frame.contentWindow.print();
     });
@@ -103,41 +109,54 @@ export function initToolsCharacters(labels, results, notify) {
     const holder = document.createElement('div');
     // eslint-disable-next-line no-unsanitized/property -- same-origin HTML the server rendered and escaped
     holder.innerHTML = html;
-    const value = id => holder.querySelector(`#${id}`)?.value || '';
-    const raw = value('json_data'), snapshot = value('pcgen-snapshot'), name = value('character_name');
+    const value = (id) => holder.querySelector(`#${id}`)?.value || '';
+    const raw = value('json_data'),
+      snapshot = value('pcgen-snapshot'),
+      name = value('character_name');
     const markdown = holder.querySelector('#pcgen-markdown-source')?.content.textContent || '';
     const copySource = holder.querySelector('#pcgen-copy-source');
     const copyText = copySource ? plainText(copySource.content) : '';
     // The data is read; only the sheet is shown. Several characters can be in the feed at once.
-    holder.querySelectorAll('input[type=hidden], template#pcgen-markdown-source, template#pcgen-copy-source').forEach(node => node.remove());
-    const save = saveDialog ? Object.entries(options).map(([kind, choice]) => ({
-      label:choice.label, icon:kind === 'party' ? 'fa-solid fa-users' : 'fa-solid fa-bookmark',
-      onClick:() => openSave(kind, snapshot, name, choice.url),
-    })) : null;
+    holder
+      .querySelectorAll('input[type=hidden], template#pcgen-markdown-source, template#pcgen-copy-source')
+      .forEach((node) => node.remove());
+    const save = saveDialog
+      ? Object.entries(options).map(([kind, choice]) => ({
+          label: choice.label,
+          icon: kind === 'party' ? 'fa-solid fa-users' : 'fa-solid fa-bookmark',
+          onClick: () => openSave(kind, snapshot, name, choice.url),
+        }))
+      : null;
     // A sheet's ids style it, so only the newest character shows its sheet; earlier ones show their
     // Markdown and keep every action. Two sheets would repeat every id on the page.
     if (latest?.body.isConnected) latest.body.innerHTML = richContentHTML(latest.markdown);
     const entry = results.add({
-      title:name, type:labels.navigation.Character, html:holder.innerHTML,
+      title: name,
+      type: labels.navigation.Character,
+      html: holder.innerHTML,
       // The server writes the character's Markdown, name included.
-      copyMarkdown:markdown, copyText, save,
-      extra:[
-        {label:`${labels.export} JSON`, icon:'fa-solid fa-file-export', onClick:() => exportJSON(raw, name)},
-        {label:labels.print, icon:'fa-solid fa-print', onClick:event => print(raw, event.currentTarget)},
+      copyMarkdown: markdown,
+      copyText,
+      save,
+      extra: [
+        { label: `${labels.export} JSON`, icon: 'fa-solid fa-file-export', onClick: () => exportJSON(raw, name) },
+        { label: labels.print, icon: 'fa-solid fa-print', onClick: (event) => print(raw, event.currentTarget) },
       ],
     });
     // The inventory tabs switch containers inside this one result.
-    entry.body.addEventListener('click', event => {
+    entry.body.addEventListener('click', (event) => {
       const tab = event.target.closest('[data-preview-container]');
       if (!tab) return;
-      const template = [...entry.body.querySelectorAll('template[data-pcgen-inventory]')].find(node => node.dataset.pcgenInventory === tab.dataset.previewContainer);
+      const template = [...entry.body.querySelectorAll('template[data-pcgen-inventory]')].find(
+        (node) => node.dataset.pcgenInventory === tab.dataset.previewContainer,
+      );
       const active = entry.body.querySelector('#pcgen-active-inventory');
       if (!template || !active) return;
       active.replaceChildren(template.content.cloneNode(true));
       active.querySelector('[aria-pressed="true"]')?.focus();
     });
-    latest = {body:entry.body, markdown};
+    latest = { body: entry.body, markdown };
   }
 
-  return {roll, background};
+  return { roll, background };
 }

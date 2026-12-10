@@ -1,5 +1,5 @@
-import {initMonsterBatchPicker, monsterPreview} from './monster-picker.js';
-import {initMonsterPreviews} from './monster-previews.js';
+import { initMonsterBatchPicker, monsterPreview } from './monster-picker.js';
+import { initMonsterPreviews } from './monster-previews.js';
 const catalog = JSON.parse(document.getElementById('monster-catalog').textContent);
 const preview = document.getElementById('monster-preview');
 const previewContent = document.getElementById('monster-preview-content');
@@ -15,7 +15,9 @@ initMonsterPreviews({
   triggers: [...document.querySelectorAll('[data-preview]')],
   panel: preview,
   closeButton: document.getElementById('monster-close-preview'),
-  render(key) { previewContent.replaceChildren(monsterPreview(catalog[key])); },
+  render(key) {
+    previewContent.replaceChildren(monsterPreview(catalog[key]));
+  },
 });
 // Token art (Kettlewright or Oozejar): the cards and previews show the art the new monsters will get.
 for (const radio of document.querySelectorAll('input[name="monster_art"]')) {

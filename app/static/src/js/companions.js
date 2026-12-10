@@ -10,7 +10,7 @@
     input.disabled = true;
     status.textContent = '';
     try {
-      const response = await fetch(form.action, {method: 'POST', body: payload});
+      const response = await fetch(form.action, { method: 'POST', body: payload });
       if (response.status !== 204) throw new Error('Save failed');
       input.defaultValue = input.value;
       status.textContent = form.dataset.saved;
@@ -21,11 +21,11 @@
       input.disabled = false;
     }
   }
-  document.addEventListener('change', event => {
+  document.addEventListener('change', (event) => {
     const form = event.target.closest('.companion-stat-form');
     if (form) save(form);
   });
-  document.addEventListener('submit', event => {
+  document.addEventListener('submit', (event) => {
     if (event.target.matches('.companion-stat-form')) {
       event.preventDefault();
       save(event.target);

@@ -6,7 +6,11 @@ import globals from 'globals';
 
 // Libraries the pages load with <script> tags (base.html, shared_map.html).
 const pageLibraries = {
-  htmx: 'readonly', Alpine: 'readonly', Swal: 'readonly', io: 'readonly', bulmaToast: 'readonly',
+  htmx: 'readonly',
+  Alpine: 'readonly',
+  Swal: 'readonly',
+  io: 'readonly',
+  bulmaToast: 'readonly',
 };
 
 // Classic scripts (no import/export): loaded with a plain <script src>, they share the page's globals.
@@ -24,8 +28,13 @@ const classicScripts = [
 export default [
   {
     ignores: [
-      '**/node_modules/**', '.venv/**', 'app/obsolete/**', 'app/static/vendor/**', 'app/static/dist/**',
-      'app/static/.webassets-cache/**', 'instance/**',
+      '**/node_modules/**',
+      '.venv/**',
+      'app/obsolete/**',
+      'app/static/vendor/**',
+      'app/static/dist/**',
+      'app/static/.webassets-cache/**',
+      'instance/**',
       // Loaded only by app/obsolete/party.html.
       'app/static/src/js/party.js',
     ],
@@ -47,15 +56,24 @@ export default [
     },
   },
   // Their top-level functions are called from templates (onclick=..., @click=...).
-  { files: classicScripts, languageOptions: { sourceType: 'script' }, rules: { 'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }] } },
-  // Values the page's inline <script> sets before these modules run.
-  { files: ['app/static/src/js/**'], languageOptions: { globals: { resizeTextarea: 'readonly' } } },  // base.html
   {
-    files: ['app/static/src/js/character_view.js'],  // character_view.html, companion.html
-    languageOptions: { globals: { party_id: 'writable', companion_id: 'readonly', character_id: 'readonly', isOwner: 'readonly' } },
+    files: classicScripts,
+    languageOptions: { sourceType: 'script' },
+    rules: { 'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }] },
   },
-  { files: ['app/static/src/js/party_view.js'], languageOptions: { globals: { party_id: 'readonly', joinCode: 'readonly' } } },
-  { files: ['app/static/src/js/tools.js'], languageOptions: { globals: { data: 'readonly' } } },  // tools.html
+  // Values the page's inline <script> sets before these modules run.
+  { files: ['app/static/src/js/**'], languageOptions: { globals: { resizeTextarea: 'readonly' } } }, // base.html
+  {
+    files: ['app/static/src/js/character_view.js'], // character_view.html, companion.html
+    languageOptions: {
+      globals: { party_id: 'writable', companion_id: 'readonly', character_id: 'readonly', isOwner: 'readonly' },
+    },
+  },
+  {
+    files: ['app/static/src/js/party_view.js'],
+    languageOptions: { globals: { party_id: 'readonly', joinCode: 'readonly' } },
+  },
+  { files: ['app/static/src/js/tools.js'], languageOptions: { globals: { data: 'readonly' } } }, // tools.html
   {
     files: ['tests/js/**', 'eslint.config.js', 'scripts/**'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
