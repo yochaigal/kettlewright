@@ -48,4 +48,4 @@ def test_closing_from_scripts_and_the_keyboard():
     """main.js closes a <dialog>, or an HTMX modal through its Cancel; Escape and the backdrop do the same."""
     script = Path('app/static/src/js/main.js').read_text()
     assert 'function kwCloseModal(from)' in script and '.inventory-modal-cancel-button, [data-modal-cancel]' in script
-    assert script.count('}, true);') >= 2  # Captured, before the inventory's own handlers.
+    assert len(re.findall(r'\},\s*true,?\s*\);', script)) >= 2  # Captured, before the inventory's own handlers.

@@ -723,8 +723,10 @@ def test_the_browser_engine_has_no_system_of_its_own():
     assert not re.search(r'[Cc]airn|strength|deprived|panicked|bulky|petty|\d Armor', code)
     # Its plainest rules are GameSystem's defaults.
     plain = GameSystem('', '', Stat('hp', 'HP', 'Hit Points')).manifest()
+    # Spaces and Prettier's trailing commas aside.
+    compact = re.sub(r',([}\]])', r'\1', re.sub(r'\s', '', source))
     for key in ('inventory', 'armor', 'save', 'weak_die', 'fatigue', 'conditions', 'attributes'):
-        assert re.sub(r'\s', '', json_js(plain[key])) in re.sub(r'\s', '', source), key
+        assert re.sub(r'\s', '', json_js(plain[key])) in compact, key
 
 
 def json_js(value):
