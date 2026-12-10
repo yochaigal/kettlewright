@@ -5,8 +5,9 @@ Any other stat a system adds is kept in the sheet's system_stats JSON, so a seco
 columns. The model mixing this in has a system_stats Text column.
 """
 
-from kettlewright import system
 import json
+
+from kettlewright import system
 
 
 class SystemStats:

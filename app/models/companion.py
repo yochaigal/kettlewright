@@ -1,52 +1,69 @@
 """Small sheets for party hirelings and character (or hireling) pets."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from flask import url_for
-from .globals import db
-from .types import Container, Item, JSONText, LenientInteger, json_list
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from kettlewright import system
+
 from .game_stats import SystemStats
+from .globals import Model, db
+
+if TYPE_CHECKING:
+    from .character import Character
+    from .party import Party
+from .types import Container, Item, JSONText, LenientInteger, json_list
 
 
-class Companion(SystemStats, db.Model):
+class Companion(SystemStats, Model):
     __tablename__ = 'companions'
     KEEPS_CONDITIONS = False  # No conditions on a companion's sheet.
-    id = db.Column(db.Integer, primary_key=True)
-    kind = db.Column(db.String(10), nullable=False)
-    character_id = db.Column(db.Integer, db.ForeignKey('characters.id', ondelete='CASCADE'), index=True)
-    party_id = db.Column(db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), index=True)
-    hireling_id = db.Column(db.Integer, db.ForeignKey('companions.id', ondelete='CASCADE'), index=True)
-    name = db.Column(db.String(100), nullable=False)
-    role = db.Column(db.String(100), nullable=False, default='')
-    hp = db.Column(db.Integer)
-    hp_max = db.Column(db.Integer)
-    strength = db.Column(db.Integer)
-    strength_max = db.Column(db.Integer)
-    dexterity = db.Column(db.Integer)
-    dexterity_max = db.Column(db.Integer)
-    willpower = db.Column(db.Integer)
-    willpower_max = db.Column(db.Integer)
-    armor = db.Column(db.Integer, nullable=False, default=0)
-    image_url = db.Column(db.String(512))
-    custom_image = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
-    attack = db.Column(db.String(200), nullable=False, default='')
-    daily_cost = db.Column(db.Integer, nullable=False, default=0)
-    gold = db.Column(LenientInteger, nullable=False, default=0)
-    notes = db.Column(db.Text, nullable=False, default='')
-    items = db.Column(db.Text, nullable=False, default='[]')
-    containers = db.Column(db.Text, nullable=False, default='[{"id": 0, "name": "Main", "slots": 10}]')
+    id: Mapped[int] = mapped_column(db.Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(db.String(10), nullable=False)
+    character_id: Mapped[int | None] = mapped_column(
+        db.Integer, db.ForeignKey('characters.id', ondelete='CASCADE'), index=True
+    )
+    party_id: Mapped[int | None] = mapped_column(
+        db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), index=True
+    )
+    hireling_id: Mapped[int | None] = mapped_column(
+        db.Integer, db.ForeignKey('companions.id', ondelete='CASCADE'), index=True
+    )
+    name: Mapped[str] = mapped_column(db.String(100), nullable=False)
+    role: Mapped[str] = mapped_column(db.String(100), nullable=False, default='')
+    hp: Mapped[int | None] = mapped_column(db.Integer)
+    hp_max: Mapped[int | None] = mapped_column(db.Integer)
+    strength: Mapped[int | None] = mapped_column(db.Integer)
+    strength_max: Mapped[int | None] = mapped_column(db.Integer)
+    dexterity: Mapped[int | None] = mapped_column(db.Integer)
+    dexterity_max: Mapped[int | None] = mapped_column(db.Integer)
+    willpower: Mapped[int | None] = mapped_column(db.Integer)
+    willpower_max: Mapped[int | None] = mapped_column(db.Integer)
+    armor: Mapped[int] = mapped_column(db.Integer, nullable=False, default=0)
+    image_url: Mapped[str | None] = mapped_column(db.String(512))
+    custom_image: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=False, server_default='0')
+    attack: Mapped[str] = mapped_column(db.String(200), nullable=False, default='')
+    daily_cost: Mapped[int] = mapped_column(db.Integer, nullable=False, default=0)
+    gold: Mapped[int] = mapped_column(LenientInteger, nullable=False, default=0)
+    notes: Mapped[str] = mapped_column(db.Text, nullable=False, default='')
+    items: Mapped[str] = mapped_column(db.Text, nullable=False, default='[]')
+    containers: Mapped[str] = mapped_column(db.Text, nullable=False, default='[{"id": 0, "name": "Main", "slots": 10}]')
     item_list = JSONText[list[Item]]('items', json_list)
     container_list = JSONText[list[Container]]('containers', json_list)
-    public_notes = db.Column(db.Text, nullable=False, default='', server_default='')
-    shared = db.Column(db.Boolean, nullable=False, default=True)
+    public_notes: Mapped[str] = mapped_column(db.Text, nullable=False, default='', server_default='')
+    shared: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=True)
     # Stats of the game system that have no column of their own (#487; see game_stats.py).
-    system_stats = db.Column(db.Text, nullable=False, default='{}', server_default='{}')
-    character = db.relationship(
+    system_stats: Mapped[str] = mapped_column(db.Text, nullable=False, default='{}', server_default='{}')
+    character: Mapped[Character | None] = relationship(
         'Character', backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id')
     )
-    party = db.relationship(
+    party: Mapped[Party | None] = relationship(
         'Party', backref=db.backref('party_companions', cascade='all, delete-orphan', order_by='Companion.id')
     )
-    hireling = db.relationship(
+    hireling: Mapped[Companion | None] = relationship(
         'Companion', remote_side=[id], backref=db.backref('pets', cascade='all, delete-orphan', order_by='Companion.id')
     )
     __table_args__ = (
@@ -57,6 +74,9 @@ class Companion(SystemStats, db.Model):
             name='companion_parent',
         ),
     )
+
+    if TYPE_CHECKING:  # Made by backrefs on the other models.
+        pets: Mapped[list[Companion]]
 
     @property
     def portrait_src(self):
