@@ -55,6 +55,9 @@ def from_env(environ=os.environ):
         GOOGLE_BASE_URL=environ.get('GOOGLE_BASE_URL', origins[0]),
         # The whiteboard's Load map waits until there are maps worth loading (#438).
         WHITEBOARD_LOAD_MAP=flag(environ.get('WHITEBOARD_LOAD_MAP')),
+        # Where webassets keeps its cache; static/.webassets-cache when unset. Apps that run side by side from
+        # one checkout (the test workers) each use their own, since webassets' cache writes are not safe to share.
+        ASSETS_CACHE_DIR=environ.get('ASSETS_CACHE_DIR'),
         # Verification codes and SMTP credentials must not appear in debug logs.
         MAIL_DEBUG=False,
         MAIL_SERVER=environ.get('MAIL_SERVER'),
