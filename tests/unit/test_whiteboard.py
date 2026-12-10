@@ -17,16 +17,29 @@ def sources(shared):
         root = ContentEntry(owner_id=1, campaign=campaign, category='geography', title='Region', body='ROOT SECRET')
         first = ContentEntry(owner_id=1, campaign=campaign, category='location', title='Town', body='TOWN SECRET')
         second = ContentEntry(owner_id=1, campaign=campaign, category='location', title='Cave', body='CAVE SECRET')
-        path = ContentEntry(owner_id=1, campaign=campaign, category='path', title='Path', body='PATH SECRET', path_type='hidden')
+        path = ContentEntry(
+            owner_id=1, campaign=campaign, category='path', title='Path', body='PATH SECRET', path_type='hidden'
+        )
         board = PointcrawlMap(id=101, entry=root, kind='region', drawing=deepcopy(DRAWING))
         a = MapNode(map=board, entry=first, number=1, x=10, y=20)
         b = MapNode(map=board, entry=second, number=2, x=200, y=100)
         db.session.add_all([board, a, b])
         db.session.flush()
         db.session.add(MapEdge(map=board, entry=path, source_id=a.id, target_id=b.id))
-        db.session.add_all([
-            PointcrawlMap(id=102, entry=ContentEntry(owner_id=1, category='dungeon', title='Unfiled dungeon'), drawing=deepcopy(DRAWING)),
-            PointcrawlMap(id=103, entry=ContentEntry(owner_id=4, category='dungeon', title='Other owner'), drawing=deepcopy(DRAWING))])
+        db.session.add_all(
+            [
+                PointcrawlMap(
+                    id=102,
+                    entry=ContentEntry(owner_id=1, category='dungeon', title='Unfiled dungeon'),
+                    drawing=deepcopy(DRAWING),
+                ),
+                PointcrawlMap(
+                    id=103,
+                    entry=ContentEntry(owner_id=4, category='dungeon', title='Other owner'),
+                    drawing=deepcopy(DRAWING),
+                ),
+            ]
+        )
         db.session.commit()
     return shared
 
@@ -122,14 +135,28 @@ def test_fog_lazy_creation_idempotency_and_independent_versions(shared):
 def test_the_players_map_as_the_fog_stays_until_plain_fog(shared):
     """#519: the Warden picks an image on the board as the fog; Cover all and Reveal all keep it, plain fog drops it."""
     _, clients, _ = shared
-    assert fog(clients, {'id': 'pick', 'type': 'image', 'element': 'players-map_1'}).json['fog']['image'] == 'players-map_1'
+    assert (
+        fog(clients, {'id': 'pick', 'type': 'image', 'element': 'players-map_1'}).json['fog']['image']
+        == 'players-map_1'
+    )
     assert fog(clients, {'id': 'all', 'type': 'hide_all'}).json['fog']['image'] == 'players-map_1'
     assert fog(clients, {'id': 'clear', 'type': 'reveal_all'}).json['fog']['image'] == 'players-map_1'
     assert 'image' not in fog(clients, {'id': 'plain', 'type': 'image', 'element': None}).json['fog']
     assert clients[2].get(URL).json['fog'].get('image') is None
     scene = clients[2].get(URL).json
-    assert clients[2].post(f'{BASE}/fog', json={'generation': scene['generation'], 'fog_version': scene['fog_version'],
-                           'operation': {'id': 'player', 'type': 'image', 'element': 'x'}}).status_code == 403
+    assert (
+        clients[2]
+        .post(
+            f'{BASE}/fog',
+            json={
+                'generation': scene['generation'],
+                'fog_version': scene['fog_version'],
+                'operation': {'id': 'player', 'type': 'image', 'element': 'x'},
+            },
+        )
+        .status_code
+        == 403
+    )
 
 
 def test_replacement_rejects_old_fog_queue(sources):
@@ -139,12 +166,20 @@ def test_replacement_rejects_old_fog_queue(sources):
     assert clients[2].get(URL).json['fog']['base'] == 'covered'
 
 
-@pytest.mark.parametrize('operation', [None, {}, {'id': 'a', 'type': 'arbitrary'},
-    {'id': 'disabled-stroke', 'type': 'reveal', 'radius': 10, 'points': [[0, 0]]},
-    {'id': 'a', 'type': 'reveal', 'radius': True, 'points': [[0, 0]]},
-    {'id': 'a', 'type': 'cover', 'radius': 10, 'points': [[float('inf'), 0]]},
-    {'id': 'a', 'type': 'image', 'element': 7}, {'id': 'a', 'type': 'image', 'element': '<script>'},
-    {'id': 'a', 'type': 'image', 'element': 'x' * 201}])
+@pytest.mark.parametrize(
+    'operation',
+    [
+        None,
+        {},
+        {'id': 'a', 'type': 'arbitrary'},
+        {'id': 'disabled-stroke', 'type': 'reveal', 'radius': 10, 'points': [[0, 0]]},
+        {'id': 'a', 'type': 'reveal', 'radius': True, 'points': [[0, 0]]},
+        {'id': 'a', 'type': 'cover', 'radius': 10, 'points': [[float('inf'), 0]]},
+        {'id': 'a', 'type': 'image', 'element': 7},
+        {'id': 'a', 'type': 'image', 'element': '<script>'},
+        {'id': 'a', 'type': 'image', 'element': 'x' * 201},
+    ],
+)
 def test_invalid_fog_does_not_mutate(shared, operation):
     app, clients, _ = shared
     assert fog(clients, operation).status_code == 400
@@ -175,16 +210,28 @@ def test_import_keeps_images_groups_and_bindings(sources):
     import base64
     import io
     from PIL import Image
+
     app, clients, _ = sources
     image = io.BytesIO()
     Image.new('RGB', (2, 2), 'red').save(image, format='PNG')
     url = 'data:image/png;base64,' + base64.b64encode(image.getvalue()).decode()
-    drawing = {'elements': [
-        {'id': 'box', 'type': 'rectangle', 'x': 0, 'y': 0, 'width': 100, 'height': 80,
-         'groupIds': ['group'], 'boundElements': [{'id': 'label', 'type': 'text'}]},
-        {'id': 'label', 'type': 'text', 'text': 'Label', 'containerId': 'box', 'groupIds': ['group']},
-        {'id': 'photo', 'type': 'image', 'fileId': 'file', 'x': 150, 'y': 0, 'width': 40, 'height': 40},
-    ], 'files': {'file': {'id': 'file', 'mimeType': 'image/png', 'dataURL': url}}}
+    drawing = {
+        'elements': [
+            {
+                'id': 'box',
+                'type': 'rectangle',
+                'x': 0,
+                'y': 0,
+                'width': 100,
+                'height': 80,
+                'groupIds': ['group'],
+                'boundElements': [{'id': 'label', 'type': 'text'}],
+            },
+            {'id': 'label', 'type': 'text', 'text': 'Label', 'containerId': 'box', 'groupIds': ['group']},
+            {'id': 'photo', 'type': 'image', 'fileId': 'file', 'x': 150, 'y': 0, 'width': 40, 'height': 40},
+        ],
+        'files': {'file': {'id': 'file', 'mimeType': 'image/png', 'dataURL': url}},
+    }
     with app.app_context():
         db.session.get(PointcrawlMap, 102).drawing = drawing
         db.session.commit()
@@ -201,13 +248,15 @@ def test_import_keeps_images_groups_and_bindings(sources):
 
 def test_party_tokens_use_current_roster_and_membership(shared):
     from app.models import Character
+
     app, clients, _ = shared
     path = '/party/1/shared-map/tokens'
     for user in (1, 2):
         result = clients[user].get(path)
         assert result.headers['Cache-Control'] == 'no-store'
-        assert result.json['tokens'] == [{'id': 1, 'name': 'Player',
-            'portrait': '/static/images/portraits/default-portrait.webp'}]
+        assert result.json['tokens'] == [
+            {'id': 1, 'name': 'Player', 'portrait': '/static/images/portraits/default-portrait.webp'}
+        ]
     assert clients[3].get(path).status_code == 403
     assert clients[4].get(path).status_code == 403
     with app.app_context():
@@ -228,17 +277,20 @@ def test_party_tokens_use_current_roster_and_membership(shared):
 
 def test_party_tokens_include_pets_hirelings_and_their_pets(shared):
     from app.models import Character, Companion
+
     app, clients, _ = shared
     with app.app_context():
-        db.session.add_all([
-            Companion(id=1, kind='pet', character_id=1, name='Moss', notes='Private pet notes'),
-            Companion(id=2, kind='hireling', party_id=1, name='Ada', shared=False, notes='Private hireling notes'),
-            Companion(id=3, kind='pet', hireling_id=2, name='Pip'),
-            Companion(id=4, kind='hireling', party_id=2, name='Other hireling'),
-            Companion(id=5, kind='pet', hireling_id=4, name='Other pet'),
-            Character(id=2, owner=3, name='Not on roster', background='Test', party_id=1),
-            Companion(id=6, kind='pet', character_id=2, name='Unlisted pet'),
-        ])
+        db.session.add_all(
+            [
+                Companion(id=1, kind='pet', character_id=1, name='Moss', notes='Private pet notes'),
+                Companion(id=2, kind='hireling', party_id=1, name='Ada', shared=False, notes='Private hireling notes'),
+                Companion(id=3, kind='pet', hireling_id=2, name='Pip'),
+                Companion(id=4, kind='hireling', party_id=2, name='Other hireling'),
+                Companion(id=5, kind='pet', hireling_id=4, name='Other pet'),
+                Character(id=2, owner=3, name='Not on roster', background='Test', party_id=1),
+                Companion(id=6, kind='pet', character_id=2, name='Unlisted pet'),
+            ]
+        )
         db.session.commit()
     path = BASE + '/tokens'
     tokens = clients[1].get(path).json['tokens']
@@ -287,9 +339,11 @@ def test_laser_only_reaches_current_party_and_does_not_save(shared):
     app.config['WTF_CSRF_ENABLED'] = False
     with app.app_context():
         from app.models import Character
+
         db.session.get(Character, 1).party_id = None
         db.session.commit()
-    for sock in sockets.values(): sock.get_received()
+    for sock in sockets.values():
+        sock.get_received()
     sockets[2].emit('whiteboard_laser', packet)
     assert sockets[1].get_received() == []
     sockets[1].emit('whiteboard_laser', packet)
@@ -301,19 +355,27 @@ def test_laser_has_its_own_bounded_rate(shared):
     packet = {'party_id': 1, 'generation': 1, 'pointer': {'x': 1, 'y': 2, 'tool': 'laser'}, 'button': 'down'}
     # Pin the limiter clock so a test cannot straddle its one-second window.
     from unittest.mock import patch
-    with patch('app.lib.socket_rate_limit.monotonic', return_value=100):
-        for _ in range(45): sockets[2].emit('whiteboard_laser', packet)
-    assert len(sockets[1].get_received()) == 40
 
+    with patch('app.lib.socket_rate_limit.monotonic', return_value=100):
+        for _ in range(45):
+            sockets[2].emit('whiteboard_laser', packet)
+    assert len(sockets[1].get_received()) == 40
 
 
 def test_socket_delta_omits_unchanged_images_and_preserves_order():
     from app.lib.whiteboard import board_update
     from copy import deepcopy
+
     image = {'id': 'image', 'type': 'image', 'x': 0, 'fileId': 'f'}
-    before = {'generation': 1, 'version': 1, 'fog_version': 0, 'fog': {},
-              'drawing': {'elements': [image, {'id': 'removed'}], 'files': {'f': {'dataURL': 'large image'}}}}
-    after = deepcopy(before); after['version'] = 2
+    before = {
+        'generation': 1,
+        'version': 1,
+        'fog_version': 0,
+        'fog': {},
+        'drawing': {'elements': [image, {'id': 'removed'}], 'files': {'f': {'dataURL': 'large image'}}},
+    }
+    after = deepcopy(before)
+    after['version'] = 2
     after['drawing']['elements'] = [{**image, 'x': 240}]
     delta = board_update(before, after)['drawing']
     assert delta['files'] == {} and delta['order'] == ['image']
@@ -324,29 +386,49 @@ def test_socket_delta_omits_unchanged_images_and_preserves_order():
 
 def test_player_token_picker_excludes_other_owners_and_all_monsters(shared):
     from app.models import Character, Companion, Party
+
     app, clients, _ = shared
     with app.app_context():
         db.session.get(Party, 1).members = '[1,2]'
-        db.session.add_all([
-            Character(id=2, owner=3, name='Other player', background='Test', party_id=1),
-            Companion(id=1, kind='pet', character_id=1, name='My pet'),
-            Companion(id=2, kind='pet', character_id=2, name='Their pet'),
-            Companion(id=3, kind='hireling', party_id=1, name='Shared hireling', shared=True),
-            Companion(id=4, kind='pet', hireling_id=3, name='Shared hireling pet'),
-            Companion(id=5, kind='hireling', party_id=1, name='Private hireling', shared=False),
-            Companion(id=6, kind='pet', hireling_id=5, name='Private hireling pet'),
-            Companion(id=7, kind='monster', party_id=1, name='Public monster', shared=True),
-            Companion(id=8, kind='monster', party_id=1, name='Private monster', shared=False),
-        ])
+        db.session.add_all(
+            [
+                Character(id=2, owner=3, name='Other player', background='Test', party_id=1),
+                Companion(id=1, kind='pet', character_id=1, name='My pet'),
+                Companion(id=2, kind='pet', character_id=2, name='Their pet'),
+                Companion(id=3, kind='hireling', party_id=1, name='Shared hireling', shared=True),
+                Companion(id=4, kind='pet', hireling_id=3, name='Shared hireling pet'),
+                Companion(id=5, kind='hireling', party_id=1, name='Private hireling', shared=False),
+                Companion(id=6, kind='pet', hireling_id=5, name='Private hireling pet'),
+                Companion(id=7, kind='monster', party_id=1, name='Public monster', shared=True),
+                Companion(id=8, kind='monster', party_id=1, name='Private monster', shared=False),
+            ]
+        )
         db.session.commit()
     path = BASE + '/tokens'
     assert [t['name'] for t in clients[2].get(path).json['tokens']] == [
-        'Player', 'My pet', 'Shared hireling', 'Shared hireling pet']
+        'Player',
+        'My pet',
+        'Shared hireling',
+        'Shared hireling pet',
+    ]
     assert [t['name'] for t in clients[3].get(path).json['tokens']] == [
-        'Other player', 'Their pet', 'Shared hireling', 'Shared hireling pet']
+        'Other player',
+        'Their pet',
+        'Shared hireling',
+        'Shared hireling pet',
+    ]
     assert {t['name'] for t in clients[1].get(path).json['tokens']} == {
-        'Player', 'Other player', 'My pet', 'Their pet', 'Shared hireling',
-        'Shared hireling pet', 'Private hireling', 'Private hireling pet', 'Public monster', 'Private monster'}
+        'Player',
+        'Other player',
+        'My pet',
+        'Their pet',
+        'Shared hireling',
+        'Shared hireling pet',
+        'Private hireling',
+        'Private hireling pet',
+        'Public monster',
+        'Private monster',
+    }
     with app.app_context():
         db.session.get(Companion, 3).shared = False
         db.session.commit()
@@ -358,9 +440,12 @@ def test_scene_reads_renew_the_csrf_token_and_expired_tokens_are_named(shared):
     # The board stays open longer than a CSRF token lasts; every read hands out a fresh one (#386, #399, #400).
     from unittest.mock import patch
     import time
+
     app, clients, _ = shared
     html = clients[1].get(BASE).get_data(as_text=True)
-    page_token = json.loads(re.search(r'id="shared-map-config" type="application/json">(.*?)</script>', html, re.S)[1])['csrfToken']
+    page_token = json.loads(re.search(r'id="shared-map-config" type="application/json">(.*?)</script>', html, re.S)[1])[
+        'csrfToken'
+    ]
     # Tokens now last as long as the session (WTF_CSRF_TIME_LIMIT None); with a limit, the board still renews them.
     app.config.update(WTF_CSRF_ENABLED=True, WTF_CSRF_TIME_LIMIT=3600)
     try:
@@ -378,7 +463,7 @@ def test_scene_reads_renew_the_csrf_token_and_expired_tokens_are_named(shared):
             assert renewed.status_code == 200
         fog_refused = clients[1].post(f'{BASE}/fog', json={'generation': 1, 'fog_version': 0, 'operation': {}})
         assert fog_refused.status_code == 400 and fog_refused.json['reason'] == 'csrf'
-        app.config['WTF_CSRF_TIME_LIMIT'] = None   # The default: the page's own token still saves hours later.
+        app.config['WTF_CSRF_TIME_LIMIT'] = None  # The default: the page's own token still saves hours later.
         with patch('itsdangerous.timed.time.time', return_value=later):
             kept = clients[1].post(URL, json={**payload, 'version': 1, 'csrf_token': page_token})
             assert kept.status_code == 200
@@ -393,19 +478,27 @@ def test_refused_drawings_say_why(shared):
     refused = clients[1].post(URL, json={'version': 0, 'drawing': too_many})
     assert refused.status_code == 400
     assert refused.json == {'reason': 'invalid', 'message': 'A drawing supports up to 2000 elements.'}
-    svg = {'elements': [{'id': 'art', 'type': 'image', 'fileId': 'svg'}],
-           'files': {'svg': {'id': 'svg', 'mimeType': 'image/svg+xml', 'dataURL': 'data:image/svg+xml;base64,PHN2Zz4='}}}
+    svg = {
+        'elements': [{'id': 'art', 'type': 'image', 'fileId': 'svg'}],
+        'files': {'svg': {'id': 'svg', 'mimeType': 'image/svg+xml', 'dataURL': 'data:image/svg+xml;base64,PHN2Zz4='}},
+    }
     assert clients[1].post(URL, json={'version': 0, 'drawing': svg}).json['reason'] == 'invalid'
 
 
 def board(count, locked=()):
-    return {'elements': [{'id': f'e{i}', 'type': 'rectangle', 'x': i * 10, 'y': 0, 'width': 5, 'height': 5,
-                          'locked': i in locked} for i in range(count)], 'files': {}}
+    return {
+        'elements': [
+            {'id': f'e{i}', 'type': 'rectangle', 'x': i * 10, 'y': 0, 'width': 5, 'height': 5, 'locked': i in locked}
+            for i in range(count)
+        ],
+        'files': {},
+    }
 
 
 def test_players_cannot_wipe_the_whole_board(shared):
     # Reset the canvas, or select all and delete, would clear the board for everyone (#437).
     from app.lib.whiteboard import CLEAR_BOARD_MINIMUM
+
     _, clients, _ = shared
     full = board(CLEAR_BOARD_MINIMUM, locked={0})
     assert clients[1].post(URL, json={'version': 0, 'drawing': full}).status_code == 200
@@ -425,7 +518,7 @@ def test_players_cannot_wipe_the_whole_board(shared):
 
 def test_players_can_clear_a_nearly_empty_board(shared):
     from app.lib.whiteboard import CLEAR_BOARD_MINIMUM
+
     _, clients, _ = shared
     assert clients[2].post(URL, json={'version': 0, 'drawing': board(CLEAR_BOARD_MINIMUM - 1)}).status_code == 200
     assert clients[2].post(URL, json={'version': 1, 'drawing': {'elements': [], 'files': {}}}).status_code == 200
-

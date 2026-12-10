@@ -9,6 +9,7 @@ parser accepts them in English and in the current language, so a file exported
 and imported in the same language round-trips. Lost on the way: item IDs, armor
 switched off on an item, the portrait, and pet containers other than Main.
 """
+
 from kettlewright import system
 import re
 
@@ -80,6 +81,7 @@ class _Sheet:
 def _rules(data):
     """The game system (kettlewright, #487): the one the instance plays."""
     from kettlewright import system
+
     return system()
 
 
@@ -162,6 +164,7 @@ def render_character(data, markdown=True):
 
 # ----- Parsing -----
 
+
 def _labels(english):
     """A label as written in English and in the current language, lowercased."""
     return {english.lower(), _(english).lower()}
@@ -187,8 +190,10 @@ def _known_equipment():
         elif isinstance(node, list):
             for value in node:
                 walk(value)
+
     from app.lib.data import load_market
     from kettlewright.web import plugin
+
     walk(load_market())
     walk(plugin().barebones_data())
     return tags, names
@@ -197,6 +202,7 @@ def _known_equipment():
 def _known_backgrounds():
     from app.lib.data import load_backgrounds
     from kettlewright.web import plugin
+
     names = set(load_backgrounds())
     bare = plugin().barebones_data()
     names.update(entry['name'] for entry in bare.get('backgrounds', []) if isinstance(entry, dict) and 'name' in entry)
@@ -225,8 +231,11 @@ class _Parser:
         self.stats = {key: _labels(label) for key, label in STATS}
         self.stats.update(armor=_labels('Armor'), gold=_labels('Gold'))
         self.conditions = {key: _labels(label) for key, label in CONDITIONS}
-        self.fields = {'background': _labels('Background'), 'conditions': _labels('Conditions'),
-                       'attack': _labels('Attack')}
+        self.fields = {
+            'background': _labels('Background'),
+            'conditions': _labels('Conditions'),
+            'attack': _labels('Attack'),
+        }
         self.barebones = _labels('Barebones')
         self.slots = _labels('slots')
         tags, names = _known_equipment()
@@ -236,6 +245,7 @@ class _Parser:
         self.uses = [_number_pattern(_uses)]
         self.charges = [_number_pattern(_charges)]
         from flask_babel import force_locale
+
         with force_locale('en'):
             self.uses.append(_number_pattern(_uses))
             self.charges.append(_number_pattern(_charges))
@@ -301,8 +311,19 @@ class _Parser:
         if len(text) > MAX_MARKDOWN:
             raise ValueError('Markdown file is too large')
         lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-        data = {'name': '', 'background': '', 'edition': '2e', 'items': [], 'containers': [], 'pets': [],
-                'custom_image': False, 'image_url': '', 'deprived': False, 'panicked': False, 'dead': False}
+        data = {
+            'name': '',
+            'background': '',
+            'edition': '2e',
+            'items': [],
+            'containers': [],
+            'pets': [],
+            'custom_image': False,
+            'image_url': '',
+            'deprived': False,
+            'panicked': False,
+            'dead': False,
+        }
         for field, _label in SECTIONS:
             data[field] = ''
         for stat, _label in STATS:
@@ -393,8 +414,13 @@ class _Parser:
             if heading:
                 name, slots = self.container_heading(heading.group(1))
                 location = len(data['containers'])
-                data['containers'].append({'id': location, 'name': 'Main' if location == 0 and name.lower() in _labels('Main') else name,
-                                           'slots': slots})
+                data['containers'].append(
+                    {
+                        'id': location,
+                        'name': 'Main' if location == 0 and name.lower() in _labels('Main') else name,
+                        'slots': slots,
+                    }
+                )
             elif re.match(r'^[-*]\s+', line):
                 data['items'].append(self.item(line, location or 0))
 
@@ -405,8 +431,16 @@ class _Parser:
             if heading:
                 match = re.match(r'^(.*?)\s*\(([^()]*)\)$', heading.group(1))
                 name, role = (match.group(1), match.group(2)) if match else (heading.group(1), '')
-                pet = {'name': name.strip(), 'role': role.strip(), 'attack': '', 'armor': 0, 'gold': 0,
-                       'items': [], 'containers': [{'id': 0, 'name': 'Main', 'slots': 10}], 'notes': []}
+                pet = {
+                    'name': name.strip(),
+                    'role': role.strip(),
+                    'attack': '',
+                    'armor': 0,
+                    'gold': 0,
+                    'items': [],
+                    'containers': [{'id': 0, 'name': 'Main', 'slots': 10}],
+                    'notes': [],
+                }
                 for stat, _label in STATS:
                     pet[stat] = pet[stat + '_max'] = None
                 data['pets'].append(pet)

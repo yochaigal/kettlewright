@@ -6,8 +6,14 @@ from tests.unit.test_campaigns import setup, create_entry, login, reveal
 
 
 def prepare(client, ids, campaign_id=1):
-    return client.post('/materials/bulk-reveal', data={'campaign_id':campaign_id,
-        'entry_ids':[str(item) for item in ids], **{f'version_{item}':'1' for item in ids}})
+    return client.post(
+        '/materials/bulk-reveal',
+        data={
+            'campaign_id': campaign_id,
+            'entry_ids': [str(item) for item in ids],
+            **{f'version_{item}': '1' for item in ids},
+        },
+    )
 
 
 def confirmation(response):
@@ -24,7 +30,7 @@ def test_bulk_reveal_publishes_exact_selection_to_selected_audience(setup):
     assert preview.status_code == 200
     with app.app_context():
         assert PartyPresentation.query.count() == 1
-    response = client.post('/materials/bulk-reveal', data={'reveal_token':confirmation(preview), 'party_ids':'1'})
+    response = client.post('/materials/bulk-reveal', data={'reveal_token': confirmation(preview), 'party_ids': '1'})
     assert response.status_code == 302
     with app.app_context():
         rows = PartyPresentation.query.all()
@@ -39,9 +45,15 @@ def test_bulk_reveal_shows_originals(setup):
     first = create_entry(client, title='First', body='First text')
     preview = prepare(client, [first])
     page = preview.get_data(as_text=True)
-    assert 'Reveal 1 articles' in page and 'Titles only' not in page and 'Each party reads the articles themselves' in page
-    assert client.post('/materials/bulk-reveal', data={'reveal_token': confirmation(preview), 'party_ids': '1',
-                                                       'mode': 'title'}).status_code == 302  # Mode is ignored.
+    assert (
+        'Reveal 1 articles' in page and 'Titles only' not in page and 'Each party reads the articles themselves' in page
+    )
+    assert (
+        client.post(
+            '/materials/bulk-reveal', data={'reveal_token': confirmation(preview), 'party_ids': '1', 'mode': 'title'}
+        ).status_code
+        == 302
+    )  # Mode is ignored.
     with app.app_context():
         assert [(row.title, row.body) for row in PartyPresentation.query] == [('First', 'First text')]
 
@@ -54,13 +66,13 @@ def test_bulk_reveal_rejects_stale_or_cross_owner_selection(setup):
     with app.app_context():
         db.session.get(ContentEntry, second).body = 'Changed'
         db.session.commit()
-    assert client.post('/materials/bulk-reveal',data={'reveal_token':token,'party_ids':'1'}).status_code == 409
+    assert client.post('/materials/bulk-reveal', data={'reveal_token': token, 'party_ids': '1'}).status_code == 409
     with app.app_context():
         assert PartyPresentation.query.count() == 0
     login(client, 4)
-    assert client.post('/materials/bulk-reveal',data={'reveal_token':token,'party_ids':'3'}).status_code == 403
+    assert client.post('/materials/bulk-reveal', data={'reveal_token': token, 'party_ids': '3'}).status_code == 403
     login(client, 1)
     assert prepare(client, [first], campaign_id='').status_code == 400
     token = confirmation(prepare(client, [first]))
-    assert client.post('/materials/bulk-reveal',data={'reveal_token':token,'party_ids':'3'}).status_code == 403
-    assert client.post('/materials/bulk-reveal',data={'reveal_token':token}).status_code == 400
+    assert client.post('/materials/bulk-reveal', data={'reveal_token': token, 'party_ids': '3'}).status_code == 403
+    assert client.post('/materials/bulk-reveal', data={'reveal_token': token}).status_code == 400

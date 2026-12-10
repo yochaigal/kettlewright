@@ -1,4 +1,5 @@
 """Public read-only API for the Tools (#137)."""
+
 import json
 import random
 
@@ -18,8 +19,13 @@ def test_index_lists_every_endpoint(client):
     assert response.status_code == 200 and response.is_json
     endpoints = response.json['endpoints']
     assert set(endpoints['rolls']) == set(ROLLS)
-    for url in [endpoints['backgrounds'], endpoints['random_character'], endpoints['monsters'],
-                endpoints['tables'], *(r['url'] for r in endpoints['rolls'].values())]:
+    for url in [
+        endpoints['backgrounds'],
+        endpoints['random_character'],
+        endpoints['monsters'],
+        endpoints['tables'],
+        *(r['url'] for r in endpoints['rolls'].values()),
+    ]:
         assert client.get(url).status_code == 200, url
 
 
@@ -47,6 +53,7 @@ def test_unknown_background_is_a_json_404(client, background):
 
 def test_backgrounds_match_the_character_generator(client):
     from app.lib.data import load_backgrounds
+
     with client.application.test_request_context('/'):
         names = list(load_backgrounds())
     assert [b['name'] for b in client.get('/api/v1/backgrounds').json['backgrounds']] == names
@@ -93,6 +100,7 @@ def test_any_origin_may_call_the_api(client):
 def test_lang_translates_without_changing_the_site_language(client):
     from flask_babel import Babel
     from app import get_locale
+
     Babel(client.application, locale_selector=get_locale)
     english = client.get('/api/v1/tables').json['Reaction Roll']
     response = client.get('/api/v1/tables?lang=ru')
@@ -104,8 +112,17 @@ def test_lang_translates_without_changing_the_site_language(client):
 def test_older_character_endpoint_still_works(client):
     with client.application.app_context():
         db.session.add(User(id=1, username='owner'))
-        db.session.add(Character(owner=1, owner_username='owner', name='Ambrose', url_name='ambrose',
-                                 background='Mountebank', items='[]', containers='[]'))
+        db.session.add(
+            Character(
+                owner=1,
+                owner_username='owner',
+                name='Ambrose',
+                url_name='ambrose',
+                background='Mountebank',
+                items='[]',
+                containers='[]',
+            )
+        )
         db.session.commit()
     response = client.get('/api/users/owner/characters/ambrose/')
     assert response.status_code == 200 and response.json['name'] == 'Ambrose'

@@ -1,4 +1,5 @@
 """Empty bonds and omens stay empty when a character is created in a translated locale."""
+
 import json
 
 import pytest
@@ -27,13 +28,30 @@ def test_empty_bonds_and_omens_are_saved_empty(app, client):
     with app.test_request_context('/'):
         generated, raw = generate_character('Outrider')
     data = json.loads(raw)
-    form = dict(name='Custom', custom_name='Blank Rider', background='Outrider', custom_background='',
-                strength_max=10, dexterity_max=10, willpower_max=10, hp_max=4, gold=0, armor=0,
-                items=json.dumps(data['items']), containers=json.dumps(data['containers']),
-                background_table1_select=generated.table1.option['description'],
-                background_table2_select=generated.table2.option['description'],
-                custom_image='false', portrait_src='', age=30, bonds='', omens='')
-    form.update({name: 'Quiet' for name in ('Physique', 'Skin', 'Hair', 'Face', 'Speech', 'Clothing', 'Virtue', 'Vice')})
+    form = dict(
+        name='Custom',
+        custom_name='Blank Rider',
+        background='Outrider',
+        custom_background='',
+        strength_max=10,
+        dexterity_max=10,
+        willpower_max=10,
+        hp_max=4,
+        gold=0,
+        armor=0,
+        items=json.dumps(data['items']),
+        containers=json.dumps(data['containers']),
+        background_table1_select=generated.table1.option['description'],
+        background_table2_select=generated.table2.option['description'],
+        custom_image='false',
+        portrait_src='',
+        age=30,
+        bonds='',
+        omens='',
+    )
+    form.update(
+        {name: 'Quiet' for name in ('Physique', 'Skin', 'Hair', 'Face', 'Speech', 'Clothing', 'Virtue', 'Vice')}
+    )
     # #when the character is saved
     assert client.post('/charcreo/save', data=form).headers.get('HX-Redirect')
     # #then neither field holds the translation catalog header

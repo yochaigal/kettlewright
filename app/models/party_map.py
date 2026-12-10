@@ -9,5 +9,6 @@ class PartyMap(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     generation = db.Column(db.Integer, nullable=False, default=1)
     fog_version = db.Column(db.Integer, nullable=False, default=0)
-    fog = db.Column(db.JSON, nullable=False, default=lambda: {
-        'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []})
+    fog = db.Column(
+        db.JSON, nullable=False, default=lambda: {'enabled': False, 'base': 'covered', 'strokes': [], 'applied': []}
+    )

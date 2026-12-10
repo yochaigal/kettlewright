@@ -9,8 +9,15 @@ from app.models import Character, Companion, User, db
 ITEMS = [
     {'id': 'a', 'name': 'Shield', 'tags': ['1 Armor', 'bulky'], 'location': 0},
     {'id': 'b', 'name': 'Torch', 'tags': ['uses'], 'uses': 2, 'max_uses': 3, 'location': 0},
-    {'id': 'c', 'name': 'Wand of Sparks', 'tags': ['charges'], 'charges': 1, 'max_charges': 4, 'location': 1,
-     'description': 'Sets small things on fire.'},
+    {
+        'id': 'c',
+        'name': 'Wand of Sparks',
+        'tags': ['charges'],
+        'charges': 1,
+        'max_charges': 4,
+        'location': 1,
+        'description': 'Sets small things on fire.',
+    },
     {'id': 'd', 'name': 'Rope (50ft)', 'tags': [], 'location': 1},
     {'id': 'e', 'name': 'Dagger', 'tags': ['d6'], 'location': 0},
 ]
@@ -18,14 +25,39 @@ CONTAINERS = [{'id': 0, 'name': 'Main', 'slots': 10}, {'id': 1, 'name': 'Satchel
 
 
 def make_character(owner_id, **overrides):
-    fields = dict(name='Ada Vell', background='Custom', url_name='ada-vell', owner=owner_id,
-        strength=8, strength_max=12, dexterity=14, dexterity_max=14, willpower=9, willpower_max=11,
-        hp=2, hp_max=5, gold=17, deprived=True, panicked=False, dead=False, custom_image=False, image_url='',
-        description='Tall and *quiet*.', traits='Patient.', bonds='Owes a debt.', omens='A crow follows.',
-        scars='Lost a finger.', notes='Line one\n\nLine two', edition='2e',
-        background_table1_question='Who taught you?', background_table1_answer='My aunt.',
-        background_table2_question='What did you steal?', background_table2_answer='A bell.',
-        items=json.dumps(ITEMS), containers=json.dumps(CONTAINERS))
+    fields = dict(
+        name='Ada Vell',
+        background='Custom',
+        url_name='ada-vell',
+        owner=owner_id,
+        strength=8,
+        strength_max=12,
+        dexterity=14,
+        dexterity_max=14,
+        willpower=9,
+        willpower_max=11,
+        hp=2,
+        hp_max=5,
+        gold=17,
+        deprived=True,
+        panicked=False,
+        dead=False,
+        custom_image=False,
+        image_url='',
+        description='Tall and *quiet*.',
+        traits='Patient.',
+        bonds='Owes a debt.',
+        omens='A crow follows.',
+        scars='Lost a finger.',
+        notes='Line one\n\nLine two',
+        edition='2e',
+        background_table1_question='Who taught you?',
+        background_table1_answer='My aunt.',
+        background_table2_question='What did you steal?',
+        background_table2_answer='A bell.',
+        items=json.dumps(ITEMS),
+        containers=json.dumps(CONTAINERS),
+    )
     fields.update(overrides)
     return Character(**fields)
 
@@ -41,11 +73,34 @@ def owner(app_with_babel):
 
 
 def comparable(data):
-    keys = ('name', 'background', 'edition', 'strength', 'strength_max', 'dexterity', 'dexterity_max',
-            'willpower', 'willpower_max', 'hp', 'hp_max', 'gold', 'deprived', 'panicked', 'dead',
-            'description', 'traits', 'bonds', 'omens', 'scars', 'notes',
-            'background_table1_question', 'background_table1_answer',
-            'background_table2_question', 'background_table2_answer', 'containers')
+    keys = (
+        'name',
+        'background',
+        'edition',
+        'strength',
+        'strength_max',
+        'dexterity',
+        'dexterity_max',
+        'willpower',
+        'willpower_max',
+        'hp',
+        'hp_max',
+        'gold',
+        'deprived',
+        'panicked',
+        'dead',
+        'description',
+        'traits',
+        'bonds',
+        'omens',
+        'scars',
+        'notes',
+        'background_table1_question',
+        'background_table1_answer',
+        'background_table2_question',
+        'background_table2_answer',
+        'containers',
+    )
     result = {key: data[key] for key in keys}
     # Items come back grouped by container, so compare them in that order.
     items = [{k: v for k, v in item.items() if k != 'id'} for item in data['items']]
@@ -56,9 +111,23 @@ def comparable(data):
 def test_markdown_round_trip(app_with_babel, owner):
     with app_with_babel.test_request_context():
         character = make_character(owner)
-        character.pets.append(Companion(kind='pet', name='Pip', role='Dog', hp=3, hp_max=3, strength=8,
-            strength_max=8, dexterity=12, dexterity_max=12, armor=1, attack='d6 bite', notes='Good boy.',
-            items=json.dumps([{'id': 'x', 'name': 'Collar', 'tags': ['petty'], 'location': 0}])))
+        character.pets.append(
+            Companion(
+                kind='pet',
+                name='Pip',
+                role='Dog',
+                hp=3,
+                hp_max=3,
+                strength=8,
+                strength_max=8,
+                dexterity=12,
+                dexterity_max=12,
+                armor=1,
+                attack='d6 bite',
+                notes='Good boy.',
+                items=json.dumps([{'id': 'x', 'name': 'Collar', 'tags': ['petty'], 'location': 0}]),
+            )
+        )
         db.session.add(character)
         db.session.commit()
         data = character.export_data()
@@ -68,7 +137,13 @@ def test_markdown_round_trip(app_with_babel, owner):
     assert '- Rope (50ft)' in markdown
     assert comparable(parsed) == comparable(data)
     pet = parsed['pets'][0]
-    assert (pet['name'], pet['role'], pet['attack'], pet['notes'], pet['armor']) == ('Pip', 'Dog', 'd6 bite', 'Good boy.', 1)
+    assert (pet['name'], pet['role'], pet['attack'], pet['notes'], pet['armor']) == (
+        'Pip',
+        'Dog',
+        'd6 bite',
+        'Good boy.',
+        1,
+    )
     assert (pet['hp'], pet['strength'], pet['willpower'], pet['willpower_max']) == (3, 8, None, None)
     assert pet['items'][0]['name'] == 'Collar' and pet['items'][0]['tags'] == ['petty']
 
@@ -99,10 +174,18 @@ def test_hand_written_markdown(app_with_babel):
     with app_with_babel.test_request_context():
         parsed = parse_character(markdown)
     assert parsed['name'] == 'Wren'
-    assert (parsed['strength'], parsed['strength_max'], parsed['dexterity'], parsed['dexterity_max']) == (10, 10, 12, 13)
+    assert (parsed['strength'], parsed['strength_max'], parsed['dexterity'], parsed['dexterity_max']) == (
+        10,
+        10,
+        12,
+        13,
+    )
     assert parsed['notes'] == 'A wandering cartographer.'  # Unrecognized lines are kept, not dropped.
     assert parsed['containers'] == [{'id': 0, 'name': 'Main', 'slots': 10}]
-    assert [(item['name'], item['tags']) for item in parsed['items']] == [('Map case', ['petty']), ('Mystery box (sealed)', [])]
+    assert [(item['name'], item['tags']) for item in parsed['items']] == [
+        ('Map case', ['petty']),
+        ('Mystery box (sealed)', []),
+    ]
 
 
 def test_markdown_without_name_is_rejected(app_with_babel):
@@ -121,9 +204,14 @@ def test_round_trip_in_another_language(app_with_babel, owner, locale):
     assert parsed['strength_max'] == 12 and parsed['notes'] == data['notes']  # ...and read back to the stored keys.
 
 
-@pytest.mark.parametrize('export_format, content_type, extension', [
-    ('json', 'application/json', 'json'), ('md', 'text/markdown; charset=utf-8', 'md'),
-    ('txt', 'text/plain; charset=utf-8', 'txt')])
+@pytest.mark.parametrize(
+    'export_format, content_type, extension',
+    [
+        ('json', 'application/json', 'json'),
+        ('md', 'text/markdown; charset=utf-8', 'md'),
+        ('txt', 'text/plain; charset=utf-8', 'txt'),
+    ],
+)
 def test_export_route_formats(app_with_babel, owner, export_format, content_type, extension):
     with app_with_babel.app_context():
         db.session.add(make_character(owner))
@@ -155,8 +243,11 @@ def test_markdown_import_end_to_end(app_with_babel, owner):
     parsed = client.post('/new_from_json/markdown', data={'markdown': markdown})
     assert parsed.status_code == 200
     data = parsed.get_json()
-    form = {key: json.dumps(value) if isinstance(value, (list, bool)) else value
-            for key, value in data.items() if value is not None}
+    form = {
+        key: json.dumps(value) if isinstance(value, (list, bool)) else value
+        for key, value in data.items()
+        if value is not None
+    }
     assert client.post('/new_from_json/', data=form).status_code == 302
     with app_with_babel.app_context():
         imported = Character.query.order_by(Character.id.desc()).first()
@@ -176,7 +267,10 @@ def test_markdown_parse_endpoint_reports_errors(app_with_babel, owner):
 def test_generated_character_offers_markdown(app_with_babel, background):
     import html
     import re
-    response = app_with_babel.test_client().get('/gen/character', query_string={'background': background, 'view': 'sheet'})
+
+    response = app_with_babel.test_client().get(
+        '/gen/character', query_string={'background': background, 'view': 'sheet'}
+    )
     page = response.text
     snapshot = json.loads(html.unescape(re.search(r'id="json_data" value="([^"]*)"', page)[1]))
     markdown = html.unescape(re.search(r'<template id="pcgen-markdown-source">(.*?)</template>', page, re.S)[1])
@@ -190,6 +284,7 @@ def test_generated_character_offers_markdown(app_with_babel, background):
 def test_export_dialog_lists_every_option_for_the_owner(app_with_babel, owner):
     import html
     import re
+
     with app_with_babel.app_context():
         db.session.add(make_character(owner))
         db.session.commit()

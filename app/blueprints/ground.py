@@ -1,4 +1,5 @@
 """Player-owned dropping and pickup through the shared party ground container."""
+
 from app.lib.inventory import FATIGUE_NAME
 from flask import Blueprint, abort, make_response, render_template, request
 from flask_login import current_user, login_required
@@ -20,8 +21,17 @@ def render_ground(party, error=None):
     template = 'partial/partyview/ground.html' if request.headers.get('HX-Request') else 'main/ground.html'
     inventory = Inventory(party)
     inventory.decorate()
-    response = make_response(render_template(template, party=party, ground_items=ground_items(party),
-        characters=characters, inventory=inventory, form=FlaskForm(), error=error))
+    response = make_response(
+        render_template(
+            template,
+            party=party,
+            ground_items=ground_items(party),
+            characters=characters,
+            inventory=inventory,
+            form=FlaskForm(),
+            error=error,
+        )
+    )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -90,13 +100,30 @@ def drop(character_id, kind, object_id):
             inventory.select(entry['location'] if kind == 'item' else 0)
             inventory.decorate()
             owner = db.session.get(User, character.owner)
-            response = make_response(render_template('partial/charedit/inventory.html',
-                user=owner, character=character, username=owner.username, url_name=character.url_name,
-                inventory=inventory, is_owner=True))
+            response = make_response(
+                render_template(
+                    'partial/charedit/inventory.html',
+                    user=owner,
+                    character=character,
+                    username=owner.username,
+                    url_name=character.url_name,
+                    inventory=inventory,
+                    is_owner=True,
+                )
+            )
             response.headers['HX-Trigger'] = 'refresh-stats'
             return response
-    response = make_response(render_template('partial/modal/drop.html', character=character,
-        entry=entry, kind=kind, object_id=object_id, form=FlaskForm(), error=error))
+    response = make_response(
+        render_template(
+            'partial/modal/drop.html',
+            character=character,
+            entry=entry,
+            kind=kind,
+            object_id=object_id,
+            form=FlaskForm(),
+            error=error,
+        )
+    )
     if error:
         response.headers['HX-Retarget'] = '#modal-anchor'
     response.headers['Cache-Control'] = 'no-store'

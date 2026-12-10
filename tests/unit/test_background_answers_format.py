@@ -1,4 +1,5 @@
 """#536: background table answers carry the Cairn SRD's formatting: items in bold, mechanics in italics."""
+
 import importlib.util
 import json
 from pathlib import Path
@@ -38,16 +39,21 @@ def test_the_answer_shows_its_formatting_on_the_sheet(app_with_babel):
     app = app_with_babel
     from flask import render_template
     from types import SimpleNamespace
+
     with app.test_request_context():
-        character = SimpleNamespace(background_table1_question='What went horribly wrong?',
-                                    background_table1_answer='Take a **Tin of Snuff** or become _deprived_.',
-                                    background_table2_question='', background_table2_answer='')
+        character = SimpleNamespace(
+            background_table1_question='What went horribly wrong?',
+            background_table1_answer='Take a **Tin of Snuff** or become _deprived_.',
+            background_table2_question='',
+            background_table2_answer='',
+        )
         html = render_template('partial/character_background_answers.html', character=character)
     assert '<strong>Tin of Snuff</strong>' in html and '<em>deprived</em>' in html
 
 
 def test_existing_characters_answers_get_the_formatting_in_their_language():
     from babel.messages.pofile import read_po
+
     m = migration()
     english = next(o['description'] for o in answers() if o['description'].startswith('There was an explosion'))
     with open('app/translations/es/LC_MESSAGES/messages.po', 'rb') as file:
@@ -55,8 +61,10 @@ def test_existing_characters_answers_get_the_formatting_in_their_language():
     assert '**' in spanish  # The translation carries the formatting too.
     engine = sa.create_engine('sqlite://')
     with engine.begin() as connection:
-        connection.exec_driver_sql('create table characters (id integer primary key, '
-                                   'background_table1_answer text, background_table2_answer text)')
+        connection.exec_driver_sql(
+            'create table characters (id integer primary key, '
+            'background_table1_answer text, background_table2_answer text)'
+        )
         rows = [(1, m.plain(english), 'My own answer'), (2, m.plain(spanish), None), (3, english, '')]
         connection.exec_driver_sql('insert into characters values (?, ?, ?)', rows[0])
         connection.exec_driver_sql('insert into characters values (?, ?, ?)', rows[1])
@@ -66,5 +74,8 @@ def test_existing_characters_answers_get_the_formatting_in_their_language():
             m.upgrade()
             assert stored() == [(1, english, 'My own answer'), (2, spanish, None), (3, english, '')]
             m.downgrade()
-            assert stored() == [(1, m.plain(english), 'My own answer'), (2, m.plain(spanish), None),
-                                (3, m.plain(english), '')]
+            assert stored() == [
+                (1, m.plain(english), 'My own answer'),
+                (2, m.plain(spanish), None),
+                (3, m.plain(english), ''),
+            ]

@@ -6,6 +6,7 @@ instance plays; without it, the one system/__init__.py names as DEFAULT. On firs
 GameSystem. Another system means another GAME_SYSTEM and a restart: everything the instance stores (campaigns,
 parties, characters) plays the system it runs.
 """
+
 import importlib
 import os
 from contextlib import contextmanager
@@ -49,7 +50,9 @@ def load():
     except ModuleNotFoundError as error:
         if error.name not in (f'{PACKAGE}.{key}', PACKAGE):
             raise
-        raise UnknownGameSystem(f"GAME_SYSTEM={key}: no such game system. Available: {', '.join(available())}.") from None
+        raise UnknownGameSystem(
+            f"GAME_SYSTEM={key}: no such game system. Available: {', '.join(available())}."
+        ) from None
     if _state['system'] is None:
         raise UnknownGameSystem(f"system.{key} registered no game system with the key '{key}'.")
     return _state['system']

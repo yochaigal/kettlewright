@@ -14,6 +14,7 @@ from flask_babel import lazy_gettext as _l, _
 generator = Blueprint('generator', __name__)
 BAREBONES = 'barebones'
 
+
 def parse_character(data):
     c = Character()
     c.armor = str(data['armor'])
@@ -30,12 +31,14 @@ def parse_character(data):
     c.hp = data['hp']
     c.hp_max = data['hp_max']
     from app.lib.data import load_images
+
     portrait = data.get('image_url', '')
     c.image_url = portrait if portrait in load_images(include_categories=True) else ''
     c.items = json.dumps(data['items'])
     c.name = data['name']
     c.notes = data['notes']
     from app.models.character import BACKGROUND_FIELDS
+
     for field in BACKGROUND_FIELDS:
         setattr(c, field, data.get(field, ''))
     c.omens = data['omens']
@@ -46,11 +49,12 @@ def parse_character(data):
     c.willpower = data['willpower']
     c.willpower_max = data['willpower_max']
     from app.models.character import EDITIONS, EDITION_SECOND
+
     c.edition = data.get('edition') if data.get('edition') in EDITIONS else EDITION_SECOND
     from app.lib.companions import import_pet
+
     c.pets.extend(import_pet(pet) for pet in data.get('pets', []))
     return c
-    
 
 
 # Route: generate random character
@@ -60,6 +64,7 @@ def character():
     if background and (background == BAREBONES or background.startswith(BAREBONES + ':')):
         # "barebones" rolls a random Barebones PC; "barebones:Fighter" uses a gear package.
         from system.cairn.web.barebones import generate_character as generate_barebones
+
         try:
             genchar, json_data = generate_barebones(background.partition(':')[2] or None)
         except ValueError:
@@ -70,19 +75,22 @@ def character():
     dmode = request.args.get('darkmode')
     if dmode != None and dmode.upper() == 'TRUE':
         darkmode = True
-    
+
     out = request.args.get('output')
     if out and out == 'json':
         response = make_response(json_data)
         response.headers['Content-Type'] = 'application/json'
         return response
-    
+
     if request.args.get('view') == 'sheet':
         from random import choice
         from app.lib.data import load_images
         from app.lib.generated_character import sign_snapshot
+
         snapshot = json.loads(json_data)
-        snapshot['image_url'] = choice([name for name in load_images(include_categories=True) if name.startswith('humanoid/')])
+        snapshot['image_url'] = choice(
+            [name for name in load_images(include_categories=True) if name.startswith('humanoid/')]
+        )
         json_data = json.dumps(snapshot)
         preview = parse_character(snapshot)
         inventories = []
@@ -92,21 +100,37 @@ def character():
             inventory.decorate()
             inventories.append((container['id'], inventory))
         from app.lib.character_markdown import render_character
-        render = render_template('partial/tools/pcgen_sheet.html', character=preview,
+
+        render = render_template(
+            'partial/tools/pcgen_sheet.html',
+            character=preview,
             generated_markdown=render_character(preview.export_data()),
-            json_data=json_data, inventory=inventories[0][1], preview_inventories=inventories,
-            generated_preview=True, generated_snapshot=sign_snapshot(snapshot), generated_character=genchar, is_owner=False, username='', url_name='', party=None,
-            portrait_src=url_for('static', filename='images/portraits/' + preview.image_url))
+            json_data=json_data,
+            inventory=inventories[0][1],
+            preview_inventories=inventories,
+            generated_preview=True,
+            generated_snapshot=sign_snapshot(snapshot),
+            generated_character=genchar,
+            is_owner=False,
+            username='',
+            url_name='',
+            party=None,
+            portrait_src=url_for('static', filename='images/portraits/' + preview.image_url),
+        )
     else:
-        render = render_template("partial/tools/pcgen_text.html",character=genchar, json_data=json_data, darkmode=darkmode)
+        render = render_template(
+            "partial/tools/pcgen_text.html", character=genchar, json_data=json_data, darkmode=darkmode
+        )
     response = make_response(render)
     response.headers["HX-Trigger-After-Settle"] = "show-print"
     return response
 
+
 # Route: clear pc generator value
 @generator.route('/gen/character/clear', methods=['GET'])
 def character_clear():
-    return render_template('partial/tools/pcgen.html',pcgen_value="")
+    return render_template('partial/tools/pcgen.html', pcgen_value="")
+
 
 # Route: print generated character
 @generator.route('/gen/character/print', methods=['POST'])
@@ -117,12 +141,20 @@ def character_print():
         return make_response('')
     character = parse_character(json.loads(data['json_data']))
     inventory = Inventory(character)
-    
-    render = render_template('main/character_print.html', character=character, items_json=json.dumps(character.items), 
-                           containers_json=json.dumps(character.containers), party=None, inventory=inventory, from_generator=True)
+
+    render = render_template(
+        'main/character_print.html',
+        character=character,
+        items_json=json.dumps(character.items),
+        containers_json=json.dumps(character.containers),
+        party=None,
+        inventory=inventory,
+        from_generator=True,
+    )
     response = make_response(render)
     response.headers["HX-Trigger-After-Settle"] = "do-print"
     return response
+
 
 @generator.post('/gen/character/save/<kind>')
 @login_required
@@ -131,6 +163,7 @@ def save_character(kind):
     from itsdangerous import BadSignature
     from app.models import Campaign, ContentEntry
     from app.lib.generated_character import read_snapshot, as_party_companion, character_markdown
+
     request.max_content_length = 256 * 1024
     if kind not in ('party', 'monster', 'npc'):
         abort(404)
@@ -160,10 +193,12 @@ def save_character(kind):
     if target.owner_id != current_user.id:
         abort(403)
     from app.lib.campaigns import content_value
+
     portrait = url_for('static', filename='images/portraits/' + snapshot['image_url'], _external=True)
     body = f"![{_('Portrait')}]({portrait})\n\n" + character_markdown(snapshot)
-    result = ContentEntry(owner_id=current_user.id, campaign=target, category='npc',
-                          title=snapshot['name'], body=content_value(body))
+    result = ContentEntry(
+        owner_id=current_user.id, campaign=target, category='npc', title=snapshot['name'], body=content_value(body)
+    )
     db.session.add(result)
     db.session.commit()
     return redirect(url_for('campaigns.edit_entry', entry_id=result.id))

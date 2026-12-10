@@ -1,4 +1,5 @@
 """Wilderness actions record who did what in the party's roll history (#305, #306)."""
+
 import json
 from unittest.mock import patch
 
@@ -15,11 +16,35 @@ def party(app_with_babel):
     app = app_with_babel
     with app.app_context():
         db.session.add_all(User(id=i, username=f'user{i}') for i in range(1, 4))
-        db.session.add(Party(id=1, owner=1, owner_username='user1', name='Party', party_url='party',
-                             members='[1, 2]', subowners='[]', items='[]', containers=CONTAINERS))
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                owner_username='user1',
+                name='Party',
+                party_url='party',
+                members='[1, 2]',
+                subowners='[]',
+                items='[]',
+                containers=CONTAINERS,
+            )
+        )
         for i, name in ((1, 'Aldous'), (2, 'Wren')):
-            db.session.add(Character(id=i, owner=i + 1, owner_username=f'user{i + 1}', name=name, url_name=f'hero{i}',
-                                     background='Test', party_id=1, items='[]', containers=CONTAINERS, hp=3, hp_max=6))
+            db.session.add(
+                Character(
+                    id=i,
+                    owner=i + 1,
+                    owner_username=f'user{i + 1}',
+                    name=name,
+                    url_name=f'hero{i}',
+                    background='Test',
+                    party_id=1,
+                    items='[]',
+                    containers=CONTAINERS,
+                    hp=3,
+                    hp_max=6,
+                )
+            )
         db.session.commit()
     clients = {}
     for i in range(1, 4):
@@ -44,24 +69,31 @@ def test_supply_names_the_foragers_and_die_steps(party):
     app, clients = party
     with patch('app.lib.wilderness.secrets.randbelow', return_value=2):
         assert act(clients, 'supply', bonus='1').status_code == 302
-    assert last_entry(app) == ('Supply by Aldous, Wren (+1 die steps): d8 → 3 Rations (3 uses each), '
-                               'added to party storage.')
+    assert last_entry(app) == (
+        'Supply by Aldous, Wren (+1 die steps): d8 → 3 Rations (3 uses each), added to party storage.'
+    )
 
 
 def test_make_camp_is_recorded_with_its_details(party):
     app, clients = party
     with app.app_context():
         aldous, wren = db.session.get(Character, 1), db.session.get(Character, 2)
-        aldous.items = json.dumps([dict(id='f', name='Fatigue', tags=[], location=0),
-                                   dict(id='r', name='Rations', tags=['uses'], uses=3, location=0)])
+        aldous.items = json.dumps(
+            [
+                dict(id='f', name='Fatigue', tags=[], location=0),
+                dict(id='r', name='Rations', tags=['uses'], uses=3, location=0),
+            ]
+        )
         wren.items = json.dumps([dict(id='g', name='Fatigue', tags=[], location=0)])
         wren.deprived = True
         db.session.get(Party, 1).items = json.dumps([dict(id='s', name='Rations', tags=['uses'], uses=3, location=0)])
         db.session.commit()
     assert act(clients, 'camp').status_code == 302
     entry = last_entry(app)
-    assert entry == ('Make Camp: Aldous, Wren rested. Ration uses: 1 from their own packs, 1 from party storage. '
-                     'Fatigue removed: Aldous. Still deprived, Fatigue kept: Wren.')
+    assert entry == (
+        'Make Camp: Aldous, Wren rested. Ration uses: 1 from their own packs, 1 from party storage. '
+        'Fatigue removed: Aldous. Still deprived, Fatigue kept: Wren.'
+    )
     # A night camped quietly moves the party's calendar to the next day (#147), without a word in the message.
     with app.app_context():
         party = db.session.get(Party, 1)
@@ -72,14 +104,25 @@ def test_make_camp_is_recorded_with_its_details(party):
         assert PartyRoll.query.filter_by(party_id=1).one().private_user_id is None
 
 
-@pytest.mark.parametrize('path,roll,expected', [
-    ('road', None, 'Travel by Road (Aldous, Wren): no risk of getting lost. Now: Afternoon watch.'),
-    ('trail', 1, 'Travel by Trail (Aldous, Wren): rolled 2 on d6 and got lost. Recovering may take another action. '
-                 'Now: Afternoon watch.'),
-    ('trail', 2, 'Travel by Trail (Aldous, Wren): rolled 3 on d6 and stayed on course. Now: Afternoon watch.'),
-    ('wilderness', 2, 'Travel by Wilderness (Aldous, Wren): rolled 3 on d6 and got lost. Recovering may take another '
-                      'action. Now: Afternoon watch.'),
-])
+@pytest.mark.parametrize(
+    'path,roll,expected',
+    [
+        ('road', None, 'Travel by Road (Aldous, Wren): no risk of getting lost. Now: Afternoon watch.'),
+        (
+            'trail',
+            1,
+            'Travel by Trail (Aldous, Wren): rolled 2 on d6 and got lost. Recovering may take another action. '
+            'Now: Afternoon watch.',
+        ),
+        ('trail', 2, 'Travel by Trail (Aldous, Wren): rolled 3 on d6 and stayed on course. Now: Afternoon watch.'),
+        (
+            'wilderness',
+            2,
+            'Travel by Wilderness (Aldous, Wren): rolled 3 on d6 and got lost. Recovering may take another '
+            'action. Now: Afternoon watch.',
+        ),
+    ],
+)
 def test_travel_rolls_to_stay_on_course(party, path, roll, expected):
     app, clients = party
     with patch('app.lib.wilderness.secrets.randbelow', return_value=roll if roll is not None else 0) as rolled:
@@ -141,8 +184,19 @@ def test_long_name_lists_stay_within_the_history_limit(party):
     with app.app_context():
         ids = []
         for i in range(3, 13):
-            db.session.add(Character(id=i, owner=2, owner_username='user2', name='N' * 90 + str(i), url_name=f'h{i}',
-                                     background='Test', party_id=1, items='[]', containers=CONTAINERS))
+            db.session.add(
+                Character(
+                    id=i,
+                    owner=2,
+                    owner_username='user2',
+                    name='N' * 90 + str(i),
+                    url_name=f'h{i}',
+                    background='Test',
+                    party_id=1,
+                    items='[]',
+                    containers=CONTAINERS,
+                )
+            )
             ids.append(i)
         db.session.get(Party, 1).members = json.dumps([1, 2, *ids])
         db.session.commit()
@@ -168,7 +222,9 @@ def test_travel_spends_the_watch_and_the_night_ends_the_day(party):
     for version, expected in enumerate([(1, 0), (2, 0), (0, 1)]):
         assert act(clients, 'travel', version=version, path='road').status_code == 302
         assert watch_of(app) == expected
-    assert last_entry(app).startswith('Travel by Road (Aldous, Wren): no risk of getting lost. A new day: Garden Day, 2 Mourning')
+    assert last_entry(app).startswith(
+        'Travel by Road (Aldous, Wren): no risk of getting lost. A new day: Garden Day, 2 Mourning'
+    )
 
 
 def test_explore_and_supply_leave_the_watch_to_the_warden(party):
@@ -183,7 +239,7 @@ def test_the_warden_moves_to_the_next_watch(party):
     assert watch_of(app) == (1, 0)
     assert last_entry(app) == 'Now: Afternoon watch.'
     page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
-    section = page[page.index('class="wilderness-watch"'):]
+    section = page[page.index('class="wilderness-watch"') :]
     assert 'Afternoon watch' in section[:600]
     assert clients[1].post(WATCH).status_code == 302
     page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)

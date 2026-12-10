@@ -9,6 +9,7 @@ OAuth 2.0 authorization code flow with PKCE; `state` and the verifier wait in th
 comes from Google's userinfo endpoint (`sub` is the account's stable id). Off unless GOOGLE_CLIENT_ID and
 GOOGLE_CLIENT_SECRET are set; the redirect URI to register with Google is GOOGLE_BASE_URL + /account/google/callback.
 """
+
 import base64
 import hashlib
 import hmac
@@ -43,20 +44,42 @@ def callback_url():
 def _start(purpose, **extra):
     """Send the browser to Google, remembering why (link or login) in the session."""
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-    session['google_oauth'] = dict(state=state, verifier=verifier, purpose=purpose,
-                                   expires=int(time.time()) + LIFETIME, **extra)
+    session['google_oauth'] = dict(
+        state=state, verifier=verifier, purpose=purpose, expires=int(time.time()) + LIFETIME, **extra
+    )
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
-    return redirect(AUTHORIZE + '?' + urlencode(dict(
-        client_id=current_app.config['GOOGLE_CLIENT_ID'], response_type='code', scope='openid email profile',
-        redirect_uri=callback_url(), state=state, code_challenge=challenge, code_challenge_method='S256',
-        prompt='select_account')))
+    return redirect(
+        AUTHORIZE
+        + '?'
+        + urlencode(
+            dict(
+                client_id=current_app.config['GOOGLE_CLIENT_ID'],
+                response_type='code',
+                scope='openid email profile',
+                redirect_uri=callback_url(),
+                state=state,
+                code_challenge=challenge,
+                code_challenge_method='S256',
+                prompt='select_account',
+            )
+        )
+    )
 
 
 def _identity(code, verifier):
     """The Google account that signed in: {'sub': ..., 'email': ...}. Raises ValueError or requests errors."""
-    response = requests.post(TOKEN, data=dict(
-        client_id=current_app.config['GOOGLE_CLIENT_ID'], client_secret=current_app.config['GOOGLE_CLIENT_SECRET'],
-        grant_type='authorization_code', code=code, code_verifier=verifier, redirect_uri=callback_url()), timeout=5)
+    response = requests.post(
+        TOKEN,
+        data=dict(
+            client_id=current_app.config['GOOGLE_CLIENT_ID'],
+            client_secret=current_app.config['GOOGLE_CLIENT_SECRET'],
+            grant_type='authorization_code',
+            code=code,
+            code_verifier=verifier,
+            redirect_uri=callback_url(),
+        ),
+        timeout=5,
+    )
     response.raise_for_status()
     token = response.json()['access_token']
     response = requests.get(USERINFO, headers={'Authorization': 'Bearer ' + token}, timeout=5)
@@ -100,14 +123,18 @@ def login():
     if not enabled():
         abort(404)
     from app.blueprints.auth import safe_next
+
     return _start('login', next=safe_next(request.args.get('next')))
 
 
 @google.get('/account/google/callback')
 def callback():
     pending = session.pop('google_oauth', None)
-    if (not pending or pending['expires'] < time.time()
-            or not hmac.compare_digest(pending['state'], request.args.get('state', ''))):
+    if (
+        not pending
+        or pending['expires'] < time.time()
+        or not hmac.compare_digest(pending['state'], request.args.get('state', ''))
+    ):
         abort(400)
     linking = pending['purpose'] == 'link'
     if linking and (not current_user.is_authenticated or current_user.id != pending.get('user_id')):
@@ -136,10 +163,16 @@ def callback():
                 flash(_('That Google account is linked to another Kettlewright account.'), 'error')
         return _no_referrer(redirect(back))
     if owner is None or not owner.confirmed:
-        flash(_('No Kettlewright account is linked to that Google account. Sign in with your password, then link '
-                'Google from your account page.'), 'error')
+        flash(
+            _(
+                'No Kettlewright account is linked to that Google account. Sign in with your password, then link '
+                'Google from your account page.'
+            ),
+            'error',
+        )
         return _no_referrer(redirect(back))
     from app.blueprints.auth import finish_login
+
     session.pop('mfa_pending', None)
     return _no_referrer(finish_login(owner, False, pending.get('next')))
 

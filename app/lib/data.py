@@ -1,6 +1,6 @@
 from kettlewright import system
 import os
-import app 
+import app
 import json
 from .paths import app_static_path
 from app.models import db, User, Party, Character
@@ -18,6 +18,7 @@ def load_scars():
         result[name] = desc
     return result
 
+
 # Copies of other portraits (#538): humanoid/humanoidN.png is portraitN.webp again (humanoid0, default-portrait.webp).
 # Characters may store their paths, so the files stay valid; the picker doesn't offer them twice.
 DUPLICATE_PORTRAITS = frozenset(f'humanoid/humanoid{n}.png' for n in range(70))
@@ -28,19 +29,35 @@ def load_images(include_categories=False):
     image_files = [f for f in os.listdir(image_folder) if f.endswith('.webp')]
     if include_categories:
         from pathlib import Path
-        image_files.extend(path.relative_to(image_folder).as_posix()
-                           for pattern in ('*/*.png', '*/*.webp') for path in Path(image_folder).glob(pattern))
+
+        image_files.extend(
+            path.relative_to(image_folder).as_posix()
+            for pattern in ('*/*.png', '*/*.webp')
+            for path in Path(image_folder).glob(pattern)
+        )
     return sorted(image_files, key=lambda image: ('/' in image, image))
+
 
 # The portrait picker's groups (#502), and the Illustrated Bestiary tokens as a fifth. The files keep their folders, because characters, companions
 # and monsters store paths such as 'monster/monster2.png'; only where the picker shows them changes.
 PORTRAIT_GROUPS = ('humanoids', 'animals', 'monsters', 'objects', 'bestiary')
 PORTRAIT_FOLDER_GROUPS = {
-    '': 'humanoids', 'humanoid': 'humanoids', 'human-npcs-for-itmod': 'humanoids', 'fairy': 'humanoids',
+    '': 'humanoids',
+    'humanoid': 'humanoids',
+    'human-npcs-for-itmod': 'humanoids',
+    'fairy': 'humanoids',
     'brute': 'humanoids',
-    'aqua': 'animals', 'beast': 'animals', 'coldblooded': 'animals', 'insect': 'animals',
-    'monster': 'monsters', 'undead': 'monsters', 'green': 'monsters', 'demonic': 'monsters', 'large': 'monsters',
-    'other': 'objects', 'statues': 'objects',
+    'aqua': 'animals',
+    'beast': 'animals',
+    'coldblooded': 'animals',
+    'insect': 'animals',
+    'monster': 'monsters',
+    'undead': 'monsters',
+    'green': 'monsters',
+    'demonic': 'monsters',
+    'large': 'monsters',
+    'other': 'objects',
+    'statues': 'objects',
     # Oozejar's Illustrated Bestiary, one token per Cairn monster (CC BY-SA 4.0; see the folder's LICENSE.md).
     'oozejar': 'bestiary',
 }
@@ -87,12 +104,13 @@ def load_market():
             result.append(item)
     return result
 
+
 # Retrieve character data
 def get_char_data(username, url_name):
     user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(
-        owner=user.id, url_name=url_name).first_or_404()
+    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
     return user, character
+
 
 def sanitize_data(data):
     if isinstance(data, str):
@@ -115,8 +133,7 @@ def sanitize_json_content(json_str):
     def sanitize_string(value):
         if not isinstance(value, str):
             return value
-        sanitized_value = bleach.clean(value, tags=['p', 'b', 'i'], attributes={
-                                       'a': ['href']}, strip=True)
+        sanitized_value = bleach.clean(value, tags=['p', 'b', 'i'], attributes={'a': ['href']}, strip=True)
         # Replace backticks with single quotes, necessary since JSON read by javascript as template literals
         sanitized_value = sanitized_value.replace('`', "'")
         return sanitized_value
@@ -141,27 +158,33 @@ def load_version():
         ver_data = json.load(file)
     return ver_data["version"]
 
+
 def load_backgrounds():
     """The backgrounds to choose from: the official ones, or a campaign's during character creation for its party."""
     from app.lib.campaign_backgrounds import active_backgrounds, official_backgrounds
+
     custom = active_backgrounds()
     return custom if custom is not None else official_backgrounds()
+
 
 def load_traits():
     result = []
     traits_data = system().content.load('traits', {})
     return traits_data
 
+
 def load_bonds():
     result = []
     bonds_data = system().content.load('bonds', {'Bonds': []})
     return bonds_data["Bonds"]
-    
+
+
 # safe dictionary value
 def sdv(dict, key, default=""):
     if key in dict:
         return dict[key]
     return default
+
 
 def safeint(val):
     if val != None and val != '':

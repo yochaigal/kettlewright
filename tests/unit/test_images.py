@@ -1,4 +1,5 @@
 """Pictures of their own (#476): an article's (above its text, on its card), a campaign's (its cover) and a party's."""
+
 import base64
 import io
 import json
@@ -23,8 +24,17 @@ def stored_image(app, entry_id):
 
 
 def edit(client, entry_id, version, **values):
-    return client.post(f'/materials/{entry_id}/edit', data={'version': version, 'title': 'SECRET NAME',
-        'body': 'SECRET BODY', 'category': 'npc', 'campaign_id': 1, **values})
+    return client.post(
+        f'/materials/{entry_id}/edit',
+        data={
+            'version': version,
+            'title': 'SECRET NAME',
+            'body': 'SECRET BODY',
+            'category': 'npc',
+            'campaign_id': 1,
+            **values,
+        },
+    )
 
 
 def test_upload_is_stored_and_shown_above_the_text(setup):
@@ -90,10 +100,19 @@ def test_party_sees_the_image_only_once_revealed(setup):
 def test_card_prefers_its_own_image(setup):
     app, client = setup
     from app.lib.rich_content import RICH_PREFIX
-    entry_id = create_entry(client, body=RICH_PREFIX + '<p><img src="https://example.com/in-text.png"></p>',
-                           image='https://example.com/own.png')
+
+    entry_id = create_entry(
+        client,
+        body=RICH_PREFIX + '<p><img src="https://example.com/in-text.png"></p>',
+        image='https://example.com/own.png',
+    )
     assert client.get(f'/materials/{entry_id}/image').location == 'https://example.com/own.png'
-    assert edit(client, entry_id, 1, image='', body=RICH_PREFIX + '<p><img src="https://example.com/in-text.png"></p>').status_code == 302
+    assert (
+        edit(
+            client, entry_id, 1, image='', body=RICH_PREFIX + '<p><img src="https://example.com/in-text.png"></p>'
+        ).status_code
+        == 302
+    )
     assert client.get(f'/materials/{entry_id}/image').location == 'https://example.com/in-text.png'
 
 
@@ -107,6 +126,7 @@ def test_export_and_import_keep_an_image_url(setup):
     assert 'image: https://example.com/castle.png' in text
     import pytest
     from app.lib.campaign_import import ImportError as ArchiveError, parse_markdown, imported_image
+
     assert parse_markdown('articles/castle.md', text)['image'] == 'https://example.com/castle.png'
     with pytest.raises(ArchiveError):
         parse_markdown('articles/bad.md', text.replace('https://example.com/castle.png', 'javascript:alert(1)'))
@@ -128,12 +148,14 @@ def test_campaign_cover_can_be_an_articles_image(setup):
 
 def campaign_image(app):
     from app.models import Campaign
+
     with app.app_context():
         return db.session.get(Campaign, 1).image
 
 
 def party_image(app):
     from app.models import Party
+
     with app.app_context():
         return db.session.get(Party, 1).image
 
@@ -141,6 +163,7 @@ def party_image(app):
 def test_campaign_image_is_its_cover(setup, tmp_path):
     app, client = setup
     from app.models import Campaign
+
     with app.app_context():
         version = db.session.get(Campaign, 1).version
     assert 'name="image"' in client.get('/campaigns/1/').text  # In Campaign settings.
@@ -162,6 +185,7 @@ def test_campaign_image_is_its_cover(setup, tmp_path):
 def test_party_image_for_its_members(setup):
     app, client = setup
     from tests.unit.test_campaigns import renderable_party_page
+
     renderable_party_page(app)
     assert 'name="image"' in client.get('/party/edit/user1/party1').text
     response = client.post('/party/edit/user1/party1/save', data={'name': 'Party 1', 'description': '', 'image': png()})
@@ -175,5 +199,10 @@ def test_party_image_for_its_members(setup):
     login(client, 3)  # Not in party 1.
     assert client.get('/party/1/image').status_code == 403
     login(client, 2)  # Members do not change it.
-    assert client.post('/party/edit/user1/party1/save', data={'name': 'Party 1', 'description': '', 'image': ''}).status_code == 403
+    assert (
+        client.post(
+            '/party/edit/user1/party1/save', data={'name': 'Party 1', 'description': '', 'image': ''}
+        ).status_code
+        == 403
+    )
     assert party_image(app) != ''

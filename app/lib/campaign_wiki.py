@@ -11,6 +11,7 @@ Three sources share one template:
   /party/<id>/materials/<entry>).
   Party pages only ever see published versions (known_entries), never originals.
 """
+
 import html
 import re
 
@@ -38,12 +39,20 @@ def _ordered(entries):
 
 
 def campaign_entries(campaign):
-    return ContentEntry.query.filter_by(owner_id=campaign.owner_id, campaign_id=campaign.id).order_by(ContentEntry.id).all()
+    return (
+        ContentEntry.query.filter_by(owner_id=campaign.owner_id, campaign_id=campaign.id)
+        .order_by(ContentEntry.id)
+        .all()
+    )
 
 
 def unfiled_entries(owner_id):
-    return ContentEntry.query.filter_by(owner_id=owner_id, campaign_id=None).filter(
-        ContentEntry.category != PARTY_NOTE).order_by(ContentEntry.id).all()
+    return (
+        ContentEntry.query.filter_by(owner_id=owner_id, campaign_id=None)
+        .filter(ContentEntry.category != PARTY_NOTE)
+        .order_by(ContentEntry.id)
+        .all()
+    )
 
 
 def _path_to(items, entry_id, trail=()):
@@ -68,8 +77,14 @@ def _find(items, entry_id):
     return None
 
 
-_MAP_KINDS = {'realm': N_('Realm'), 'dungeon': N_('Dungeon'), 'forest': N_('Forest'), 'freeform': N_('Freeform'),
-              'image': N_('Image'), 'hex': N_('Hex map')}
+_MAP_KINDS = {
+    'realm': N_('Realm'),
+    'dungeon': N_('Dungeon'),
+    'forest': N_('Forest'),
+    'freeform': N_('Freeform'),
+    'image': N_('Image'),
+    'hex': N_('Hex map'),
+}
 
 
 def wiki_maps(entries, url):
@@ -78,12 +93,22 @@ def wiki_maps(entries, url):
     for entry in entries:
         if isinstance(entry, dict):
             if entry.get('map_id'):
-                maps.append({'id': entry['id'], 'map_id': entry['map_id'], 'title': entry['title'],
-                             'kind': entry.get('map_kind', 'freeform')})
+                maps.append(
+                    {
+                        'id': entry['id'],
+                        'map_id': entry['map_id'],
+                        'title': entry['title'],
+                        'kind': entry.get('map_kind', 'freeform'),
+                    }
+                )
         elif entry.pointcrawl is not None:
-            maps.append({'id': entry.id, 'map_id': entry.pointcrawl.id, 'title': entry.title, 'kind': entry.pointcrawl.kind})
-    return [dict(item, url=url(item), kind_label=_MAP_KINDS.get(item['kind'], N_('Freeform')))
-            for item in sorted(maps, key=lambda item: (item['title'].casefold(), item['id']))]
+            maps.append(
+                {'id': entry.id, 'map_id': entry.pointcrawl.id, 'title': entry.title, 'kind': entry.pointcrawl.kind}
+            )
+    return [
+        dict(item, url=url(item), kind_label=_MAP_KINDS.get(item['kind'], N_('Freeform')))
+        for item in sorted(maps, key=lambda item: (item['title'].casefold(), item['id']))
+    ]
 
 
 def home_groups(entries):
@@ -113,14 +138,22 @@ def _article_parts(hierarchy, entry_id, by_id, outgoing, incoming):
 
 # ----- Owner: a campaign, or the unfiled articles -----
 
+
 def page_context(campaign, entry=None, owner_id=None, module=None):
     """Owner pages: everything in a campaign, or (module) one module of it. With campaign=None, unfiled articles."""
     if module is not None:
-        entries = ContentEntry.query.filter_by(owner_id=campaign.owner_id, module_id=module.id).order_by(ContentEntry.id).all()
-        page_url = lambda entry_id=None: url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id,
-                                                 entry_id=entry_id)
-        home = dict(home_title=module.title, home_edit_url=url_for('campaigns.module_view', campaign_id=campaign.id,
-                                                                   module_id=module.id))
+        entries = (
+            ContentEntry.query.filter_by(owner_id=campaign.owner_id, module_id=module.id)
+            .order_by(ContentEntry.id)
+            .all()
+        )
+        page_url = lambda entry_id=None: url_for(
+            'campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id, entry_id=entry_id
+        )
+        home = dict(
+            home_title=module.title,
+            home_edit_url=url_for('campaigns.module_view', campaign_id=campaign.id, module_id=module.id),
+        )
     elif campaign is not None:
         entries = campaign_entries(campaign)
         page_url = lambda entry_id=None: url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=entry_id)
@@ -131,15 +164,26 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
         home = dict(home_title=_('Unfiled articles'), home_edit_url=url_for('campaigns.library'))
     by_id = {item.id: item for item in entries}
     link = lambda target_id: page_url(target_id)
-    context = dict(campaign=campaign, module=module, entry=entry, hierarchy=material_hierarchy(article_entries(entries)),
-                   maps=wiki_maps(entries, lambda item: page_url(item['id'])), page_url=page_url,
-                   article_count=len(entries), content_categories=CATEGORIES,
-                   # Article cards show the article's first picture (served by entry_image).
-                   card_images={item.id for item in entries if item.image or first_image(item.body)}, **home)
+    context = dict(
+        campaign=campaign,
+        module=module,
+        entry=entry,
+        hierarchy=material_hierarchy(article_entries(entries)),
+        maps=wiki_maps(entries, lambda item: page_url(item['id'])),
+        page_url=page_url,
+        article_count=len(entries),
+        content_categories=CATEGORIES,
+        # Article cards show the article's first picture (served by entry_image).
+        card_images={item.id for item in entries if item.image or first_image(item.body)},
+        **home,
+    )
     if module is not None:
         # Listed on its home and in the sidebar of every page.
-        context.update(module_backgrounds=module_backgrounds(module), module_items=module_items(module),
-                       module_monsters=module_monster_cards(module))
+        context.update(
+            module_backgrounds=module_backgrounds(module),
+            module_items=module_items(module),
+            module_monsters=module_monster_cards(module),
+        )
     elif campaign is not None:
         # Several modules (#566): the campaign's wiki keeps each one's articles together, so the Warden can tell
         # which module an article comes from.
@@ -153,15 +197,27 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
         if module is not None:
             description = module.description
         else:  # A campaign made by adding a module is named after it: that module's description.
-            description = next((item.description for item in (campaign.modules if campaign else [])
-                                if item.title == campaign.name and item.description), '')
+            description = next(
+                (
+                    item.description
+                    for item in (campaign.modules if campaign else [])
+                    if item.title == campaign.name and item.description
+                ),
+                '',
+            )
         if description:
             intro = None
-        context.update(intro=intro, intro_text=description or (intro.body if intro else ''), references={},
-                       groups=home_groups([item for item in roots if item is not intro]),
-                       hearts=[item for item in entries if item.is_heart])
+        context.update(
+            intro=intro,
+            intro_text=description or (intro.body if intro else ''),
+            references={},
+            groups=home_groups([item for item in roots if item is not intro]),
+            hearts=[item for item in entries if item.is_heart],
+        )
         for section in context.get('module_sections') or []:
-            section['groups'] = home_groups([item['entry'] for item in section['hierarchy'] if item['entry'] is not intro])
+            section['groups'] = home_groups(
+                [item['entry'] for item in section['hierarchy'] if item['entry'] is not intro]
+            )
         if module is not None:
             if module_cover(module, entries) is not None:
                 context['cover_url'] = url_for('campaigns.module_cover', campaign_id=campaign.id, module_id=module.id)
@@ -178,14 +234,19 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
     by_key = {item.reference_key: item.id for item in entries}
     inline = {by_key[key] for key in (bindings or {}).values() if key in by_key}
     outgoing = {link.target_id for link in entry.links} | map_related_ids(entry) | inline
-    incoming = ({link.source_id for link in entry.incoming_links}
-                | {item_id for item_id, found in all_bindings.items() if entry.reference_key in found.values()})
+    incoming = {link.source_id for link in entry.incoming_links} | {
+        item_id for item_id, found in all_bindings.items() if entry.reference_key in found.values()
+    }
     # An article's place starts with its module, when the wiki shows several (#566).
-    context['crumb_module'] = next((section for section in context.get('module_sections') or []
-                                    if section['module'].id == entry.module_id), None)
-    context.update(references=reference_urls(entry.body, bindings, by_id, link=link), toc=headings(entry.body),
-                   edit_url=url_for('campaigns.edit_entry', entry_id=entry.id),
-                   **_article_parts(context['hierarchy'], entry.id, by_id, outgoing, incoming))
+    context['crumb_module'] = next(
+        (section for section in context.get('module_sections') or [] if section['module'].id == entry.module_id), None
+    )
+    context.update(
+        references=reference_urls(entry.body, bindings, by_id, link=link),
+        toc=headings(entry.body),
+        edit_url=url_for('campaigns.edit_entry', entry_id=entry.id),
+        **_article_parts(context['hierarchy'], entry.id, by_id, outgoing, incoming),
+    )
     return context
 
 
@@ -199,12 +260,22 @@ def module_sections(campaign, entries):
         return []
     modules = {module.id: module for module in campaign.modules}
     sections = []
-    for module_id in sorted(by_module, key=lambda key: (key not in modules, list(modules).index(key) if key in modules else 0)):
+    for module_id in sorted(
+        by_module, key=lambda key: (key not in modules, list(modules).index(key) if key in modules else 0)
+    ):
         module = modules.get(module_id)
         articles = article_entries(by_module[module_id])
-        sections.append({'module': module, 'title': module.title if module else campaign.name,
-                         'url': url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) if module else None,
-                         'hierarchy': material_hierarchy(articles), 'count': len(articles)})
+        sections.append(
+            {
+                'module': module,
+                'title': module.title if module else campaign.name,
+                'url': url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id)
+                if module
+                else None,
+                'hierarchy': material_hierarchy(articles),
+                'count': len(articles),
+            }
+        )
     return sections
 
 
@@ -215,8 +286,9 @@ PARTY_LINK = re.compile(r'/party/\d+/materials/(\d+)(?:#|$)')
 
 def party_url(party):
     """The party page."""
-    return url_for('party.party_view', ownername=party.owner_username or party.party_owner.username,
-                   party_url=party.party_url)
+    return url_for(
+        'party.party_view', ownername=party.owner_username or party.party_owner.username, party_url=party.party_url
+    )
 
 
 def _warden_kinds(party, entries):
@@ -230,32 +302,61 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
     Built from published versions only. The home is the one place for everything the party knows (#440):
     the party notes, then what was revealed by type."""
     from app.lib.campaigns import known_entries, party_knowledge_tree
+
     entries, hierarchy = party_knowledge_tree(party.id)
     # Maps open on the party map page (fog and pins), never as wiki articles.
-    maps = wiki_maps(known_entries(party.id).values(),
-                     lambda item: url_for('campaigns.party_map_view', party_id=party.id, map_id=item['map_id']))
+    maps = wiki_maps(
+        known_entries(party.id).values(),
+        lambda item: url_for('campaigns.party_map_view', party_id=party.id, map_id=item['map_id']),
+    )
     by_id = {entry['id']: entry for entry in entries}
-    page_url = lambda target_id=None: (url_for('campaigns.party_entry', party_id=party.id, entry_id=target_id)
-                                       if target_id is not None else url_for('campaigns.party_wiki', party_id=party.id))
-    context = dict(party=party, campaign=None, hierarchy=hierarchy, maps=maps, page_url=page_url, back_url=party_url(party),
-                   content_categories=dict(CATEGORIES, **{PARTY_NOTE: N_('Party note')}),
-                   home_title=party.name, article_count=len(entries), owner_view=owner_view,
-                   # The Warden's buttons per item: note (Edit, Delete), original (Hide).
-                   # Members edit the party's notes too (only the Warden deletes them or hides articles).
-                   warden_kinds=_warden_kinds(party, entries) if owner_view else
-                   {entry['id']: 'member_note' for entry in entries if entry['category'] == PARTY_NOTE})
+    page_url = lambda target_id=None: (
+        url_for('campaigns.party_entry', party_id=party.id, entry_id=target_id)
+        if target_id is not None
+        else url_for('campaigns.party_wiki', party_id=party.id)
+    )
+    context = dict(
+        party=party,
+        campaign=None,
+        hierarchy=hierarchy,
+        maps=maps,
+        page_url=page_url,
+        back_url=party_url(party),
+        content_categories=dict(CATEGORIES, **{PARTY_NOTE: N_('Party note')}),
+        home_title=party.name,
+        article_count=len(entries),
+        owner_view=owner_view,
+        # The Warden's buttons per item: note (Edit, Delete), original (Hide).
+        # Members edit the party's notes too (only the Warden deletes them or hides articles).
+        warden_kinds=_warden_kinds(party, entries)
+        if owner_view
+        else {entry['id']: 'member_note' for entry in entries if entry['category'] == PARTY_NOTE},
+    )
     if entry_id is None:
         # Like a campaign's home: top-level articles by type. No front page: that belongs to the
         # Warden's private campaign. Party notes come first, newest first.
         roots = [item['entry'] for item in hierarchy]
-        notes = sorted((item for item in roots if item['category'] == PARTY_NOTE), key=lambda item: item['id'], reverse=True)
+        notes = sorted(
+            (item for item in roots if item['category'] == PARTY_NOTE), key=lambda item: item['id'], reverse=True
+        )
         # A cover like a campaign's, from what the party was shown: the first picture in a revealed
         # top-level article, else in any revealed article, else in a party note.
-        pictured = [item for item in roots if item['category'] != PARTY_NOTE] + \
-                   [item for item in entries if item['category'] != PARTY_NOTE] + notes
+        pictured = (
+            [item for item in roots if item['category'] != PARTY_NOTE]
+            + [item for item in entries if item['category'] != PARTY_NOTE]
+            + notes
+        )
         cover = next((item['id'] for item in pictured if item['has_image']), None)
-        context.update(entry=None, intro=None, hearts=[], cover=False, party_cover=cover, home_edit_url=None, party_notes=notes,
-                       groups=home_groups([item for item in roots if item['category'] != PARTY_NOTE]))
+        context.update(
+            entry=None,
+            intro=None,
+            hearts=[],
+            cover=False,
+            party_cover=cover,
+            home_edit_url=None,
+            party_notes=notes,
+            groups=home_groups([item for item in roots if item['category'] != PARTY_NOTE]),
+        )
         return context
     entry = by_id.get(entry_id)
     if entry is None:
@@ -278,8 +379,13 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
     incoming = {other['id'] for other in entries if entry_id in linked_ids(other)}
     # The Warden's buttons come from warden_kinds (see wiki.html warden_actions); originals are
     # edited in their module, notes from the party.
-    context.update(entry=entry, references=entry.get('references') or {}, toc=headings(entry['body']),
-                   edit_url=None, **_article_parts(hierarchy, entry_id, by_id, outgoing, incoming))
+    context.update(
+        entry=entry,
+        references=entry.get('references') or {},
+        toc=headings(entry['body']),
+        edit_url=None,
+        **_article_parts(hierarchy, entry_id, by_id, outgoing, incoming),
+    )
     return context
 
 
@@ -293,14 +399,21 @@ IMAGE_IN_BODY = re.compile(r'!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|
 def module_backgrounds(module):
     """A module's backgrounds for its wiki (#476): name, description and their Markdown (no front matter)."""
     from app.lib.campaign_backgrounds import background_markdown
-    return [{'name': name, 'description': background.get('background_description', ''),
-             'text': background_markdown(name, background, localized=True).split('---\n', 2)[2]}
-            for name, background in sorted((module.backgrounds or {}).items(), key=lambda item: item[0].casefold())]
+
+    return [
+        {
+            'name': name,
+            'description': background.get('background_description', ''),
+            'text': background_markdown(name, background, localized=True).split('---\n', 2)[2],
+        }
+        for name, background in sorted((module.backgrounds or {}).items(), key=lambda item: item[0].casefold())
+    ]
 
 
 def first_image(body):
     from app.lib.material_images import LOCAL_IMAGE
     from app.lib.rich_content import IMAGE_URL, remote_image_url
+
     for match in IMAGE_IN_BODY.finditer(body or ''):
         url = match.group(1) or html.unescape(match.group(2))
         # The same images an article is allowed to show.
@@ -325,7 +438,6 @@ def cover_image(campaign, entries):
     return None
 
 
-
 def module_cover(module, entries):
     """A module's picture: the first in its description (or an Overview named after it), else in its articles."""
     if first_image(module.description):
@@ -343,16 +455,31 @@ def module_monster_cards(module):
     from, and its key in a party's Add monsters."""
     from app.lib.module_monsters import module_monsters, monster_line, sorted_monsters
     from kettlewright import system
+
     count = 1 + len(system().attributes)
-    return [{'name': name, 'key': key, 'badges': monster_line(monster).split(', ')[:count + (1 if monster.get('armor') else 0)],
-             'attack': monster.get('attack', ''), 'notes': monster.get('notes', ''), 'source': monster.get('source', '')}
-            for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))]
+    return [
+        {
+            'name': name,
+            'key': key,
+            'badges': monster_line(monster).split(', ')[: count + (1 if monster.get('armor') else 0)],
+            'attack': monster.get('attack', ''),
+            'notes': monster.get('notes', ''),
+            'source': monster.get('source', ''),
+        }
+        for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))
+    ]
 
 
 def module_items(module):
     """A module's items for its wiki (#476): name, badges (its tags, as written: "bulky", "charges 3/3") and
     description (Markdown)."""
     from app.lib.module_items import item_details, sorted_items
-    return [{'name': name, 'badges': [tag for tag in item_details(item, localized=True).split(', ') if tag],
-             'description': item.get('description', '')}
-            for name, item in sorted_items(module)]
+
+    return [
+        {
+            'name': name,
+            'badges': [tag for tag in item_details(item, localized=True).split(', ') if tag],
+            'description': item.get('description', ''),
+        }
+        for name, item in sorted_items(module)
+    ]

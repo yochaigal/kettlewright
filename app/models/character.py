@@ -10,7 +10,12 @@ from .types import LenientInteger
 from .game_stats import SystemStats
 from kettlewright import system
 
-BACKGROUND_FIELDS = ('background_table1_question', 'background_table1_answer', 'background_table2_question', 'background_table2_answer')
+BACKGROUND_FIELDS = (
+    'background_table1_question',
+    'background_table1_answer',
+    'background_table2_question',
+    'background_table2_answer',
+)
 
 # Rules edition a character was made with. Barebones characters have no bonds,
 # omens or background tables, so their sheets leave those sections out.
@@ -26,8 +31,7 @@ class Character(SystemStats, db.Model):
     url_name = db.Column(db.String(100))
     owner = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'))
     owner_username = db.Column(db.String(100))
-    created_at = db.Column(db.DateTime(timezone=True),
-                           server_default=func.now())
+    created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
 
     name = db.Column(db.String(64), nullable=False)
     background = db.Column(db.String(64), nullable=False)
@@ -83,7 +87,7 @@ class Character(SystemStats, db.Model):
             'name': self.name,
             'background': self.background,
             'strength': self.strength,
-            'strength_max': self.strength_max
+            'strength_max': self.strength_max,
         }
 
     @property
@@ -92,7 +96,7 @@ class Character(SystemStats, db.Model):
 
     def __repr__(self):
         return f'<Character {self.name}>'
-    
+
     # The rules below are the game system's (kettlewright, #487): the one the instance plays.
 
     def active_conditions(self):
@@ -100,8 +104,10 @@ class Character(SystemStats, db.Model):
 
     # HP that counts right now, and its maximum (Cairn: 0 with a full inventory or Panicked).
     def hpValue(self):
-        return [system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions(), self.mainCapacity()),
-                self.hp_max]
+        return [
+            system().effective_hp(self.hp, self.occupiedMainSlots(), self.active_conditions(), self.mainCapacity()),
+            self.hp_max,
+        ]
 
     # The main inventory's size: its container's slots, or from a stat (kettlewright: Strength + 8).
     def mainCapacity(self):
@@ -145,7 +151,9 @@ class Character(SystemStats, db.Model):
         """{list key: [entry, ...]} for the system's lists; an entry: {'id', 'name', 'note', 'uses', 'uses_max',
         'stat', 'lost'}."""
         data = _json_dict(self.sheet_lists)
-        return {entry.key: [e for e in data.get(entry.key, []) if isinstance(e, dict)] for entry in system().sheet_lists}
+        return {
+            entry.key: [e for e in data.get(entry.key, []) if isinstance(e, dict)] for entry in system().sheet_lists
+        }
 
     def save_lists(self, lists):
         self.sheet_lists = json.dumps(lists, sort_keys=True)
@@ -163,8 +171,9 @@ class Character(SystemStats, db.Model):
     # The exported sheet as a dictionary; JSON and Markdown exports both use it.
     def export_data(self):
         excluded = {'id', 'party_id', 'party_code', 'created_at', 'url_name', 'owner_username', 'owner', 'scar_effects'}
-        data = {column.name: getattr(self, column.name) for column in self.__table__.columns
-                if column.name not in excluded}
+        data = {
+            column.name: getattr(self, column.name) for column in self.__table__.columns if column.name not in excluded
+        }
         # A game system's stats without a column (#487) are listed like the others: {'luck': 7, 'luck_max': 9}.
         data.update(self._extra_stats())
         data['game_system'] = system().key  # The system it plays: another instance only imports one of its own.

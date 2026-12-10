@@ -1,4 +1,5 @@
 """Characters whose stored inventory is older or odder than the editor makes it today still open (#600)."""
+
 import json
 
 import pytest
@@ -9,8 +10,14 @@ from tests.unit.test_character_markdown import make_character
 
 MAIN = {'id': 0, 'name': 'Main', 'slots': 10}
 # An item as an older editor saved it: tagged 'charges', with no count (#600).
-SPEAR = {'id': 'spear', 'name': 'Lightning Spear', 'bulky,d8': [], 'location': 0, 'description': '',
-         'tags': ['bulky', 'charges', 'd8']}
+SPEAR = {
+    'id': 'spear',
+    'name': 'Lightning Spear',
+    'bulky,d8': [],
+    'location': 0,
+    'description': '',
+    'tags': ['bulky', 'charges', 'd8'],
+}
 
 ODD = {
     'charges without a count': dict(items=json.dumps([SPEAR])),
@@ -55,7 +62,9 @@ def test_charges_without_a_count_show_as_zero_and_can_go_up(app_with_babel, owne
     client = login(app_with_babel.test_client(), owner)
 
     assert '0/0' in client.get('/users/odd-owner/characters/odd/').get_data(as_text=True)
-    response = client.post('/charedit/inplace-inventory/odd-owner/odd/item-edit/spear/amount?action=minus&property=charges')
+    response = client.post(
+        '/charedit/inplace-inventory/odd-owner/odd/item-edit/spear/amount?action=minus&property=charges'
+    )
     assert response.status_code == 200
     with app_with_babel.app_context():
         spear = json.loads(Character.query.filter_by(url_name='odd').one().items)[0]

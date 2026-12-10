@@ -15,7 +15,11 @@ def test_private_roll_migration_preserves_shared_history():
     with engine.begin() as connection:
         connection.execute(text('CREATE TABLE users (id INTEGER PRIMARY KEY)'))
         connection.execute(text('CREATE TABLE parties (id INTEGER PRIMARY KEY)'))
-        connection.execute(text('CREATE TABLE party_rolls (id INTEGER PRIMARY KEY, party_id INTEGER NOT NULL, character_name TEXT NOT NULL, result TEXT NOT NULL, created_at DATETIME NOT NULL)'))
+        connection.execute(
+            text(
+                'CREATE TABLE party_rolls (id INTEGER PRIMARY KEY, party_id INTEGER NOT NULL, character_name TEXT NOT NULL, result TEXT NOT NULL, created_at DATETIME NOT NULL)'
+            )
+        )
         connection.execute(text("INSERT INTO party_rolls VALUES (1, 1, 'Bran', '6 (d6)', '2026-10-09')"))
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()

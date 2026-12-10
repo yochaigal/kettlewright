@@ -1,7 +1,19 @@
 from kettlewright import system
 # Character inline editor blueprint
 
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session, make_response, Response, abort, send_from_directory
+from flask import (
+    Blueprint,
+    render_template,
+    redirect,
+    url_for,
+    request,
+    flash,
+    session,
+    make_response,
+    Response,
+    abort,
+    send_from_directory,
+)
 from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from app.models import db, User, Character, Party
@@ -20,8 +32,8 @@ from flask_babel import _
 from flask_babel import lazy_gettext as _l
 
 
-
 character_edit = Blueprint('character_edit', __name__)
+
 
 @character_edit.app_context_processor
 def inventory_permissions():
@@ -34,16 +46,19 @@ def character_editor_context():
     username = (request.view_args or {}).get('username')
     url_name = (request.view_args or {}).get('url_name')
     character = get_char_data(username, url_name)[1] if username and url_name else None
-    return dict(is_owner=current_user.is_authenticated and current_user.username == username,
-                can_edit_sheet=can_edit_character(character) if character is not None else False,
-                inventory_full_edit=request.values.get('inventory_context') == 'character')
+    return dict(
+        is_owner=current_user.is_authenticated and current_user.username == username,
+        can_edit_sheet=can_edit_character(character) if character is not None else False,
+        inventory_full_edit=request.values.get('inventory_context') == 'character',
+    )
 
 
 @character_edit.before_request
 def protect_inventory_editor():
     endpoint = request.endpoint.rsplit('.', 1)[-1]
     editing = endpoint.startswith('charedit_inplace_inventory') or (
-        endpoint == 'charedit_inventory_select_container' and request.args.get('mode') == 'edit')
+        endpoint == 'charedit_inventory_select_container' and request.args.get('mode') == 'edit'
+    )
     if editing:
         _, character = get_char_data(request.view_args['username'], request.view_args['url_name'])
         if not can_transfer_from(character):
@@ -55,12 +70,14 @@ def protect_inventory_editor():
 @character_edit.after_request
 def refresh_inventory_stats(response):
     # Container capacity and item uses can change armor or available HP too.
-    if (request.endpoint.rsplit('.', 1)[-1].startswith('charedit_inplace_inventory')
-            and request.method == 'POST' and response.status_code == 200
-            and 'HX-Retarget' not in response.headers):
+    if (
+        request.endpoint.rsplit('.', 1)[-1].startswith('charedit_inplace_inventory')
+        and request.method == 'POST'
+        and response.status_code == 200
+        and 'HX-Retarget' not in response.headers
+    ):
         response.headers.setdefault('HX-Trigger', 'refresh-stats')
     return response
-
 
 
 # Prepare some party data for template
@@ -122,24 +139,46 @@ def character_section(username, url_name, section):
                     setattr(character, field, sanitize_data(form[field].data))
             db.session.commit()
             editing = False
-    response = section_response(character, username, url_name, section, editing, form=form, errors=errors,
-                                party_button_oob=section == 'party' and request.method == 'POST' and not errors)
+    response = section_response(
+        character,
+        username,
+        url_name,
+        section,
+        editing,
+        form=form,
+        errors=errors,
+        party_button_oob=section == 'party' and request.method == 'POST' and not errors,
+    )
     if request.method == 'POST' and not errors:
-        response.headers['HX-Trigger'] = json.dumps({'character-section-saved': {
-            'section': section, 'partyId': character.party_id}})
+        response.headers['HX-Trigger'] = json.dumps(
+            {'character-section-saved': {'section': section, 'partyId': character.party_id}}
+        )
     return response
 
 
-def section_response(character, username, url_name, section, editing=False, form=None, errors=(), party_button_oob=False):
+def section_response(
+    character, username, url_name, section, editing=False, form=None, errors=(), party_button_oob=False
+):
     """A sheet section (partial/charview/inline_section.html), being edited or read."""
     party, party_url = prepare_party_data(character.party_id)
-    response = make_response(render_template(
-        'partial/charview/inline_section.html', section=section, editing=editing,
-        fields=INLINE_SECTIONS[section], form=form or with_system_stats(CharacterEditForm)(obj=character),
-        errors=list(errors), character=character, username=username,
-        url_name=url_name, is_owner=character.owner == current_user.id, stat_form=FlaskForm(), party=party,
-        party_url=party_url,
-        party_button_oob=party_button_oob))
+    response = make_response(
+        render_template(
+            'partial/charview/inline_section.html',
+            section=section,
+            editing=editing,
+            fields=INLINE_SECTIONS[section],
+            form=form or with_system_stats(CharacterEditForm)(obj=character),
+            errors=list(errors),
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=character.owner == current_user.id,
+            stat_form=FlaskForm(),
+            party=party,
+            party_url=party_url,
+            party_button_oob=party_button_oob,
+        )
+    )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -156,7 +195,9 @@ def _scar_request(username, url_name):
 def _scar_response(character, username, url_name, title, lines):
     """The Scars card again; the sheet says what was done, like a save roll."""
     response = section_response(character, username, url_name, 'scars')
-    response.headers['HX-Trigger'] = json.dumps({'refresh-stats': True, 'scar-notice': {'title': title, 'lines': lines}})
+    response.headers['HX-Trigger'] = json.dumps(
+        {'refresh-stats': True, 'scar-notice': {'title': title, 'lines': lines}}
+    )
     return response
 
 
@@ -185,8 +226,9 @@ def scar_apply(username, url_name, effect_id):
         abort(404)
     party = db.session.get(Party, character.party_id) if character.party_id else None
     if party is not None:  # The party sees it in its roll history, like a roll.
-        db.session.add(PartyRoll(party_id=party.id, character_name=character.name,
-                                 result=f"{_(name)}: {' '.join(summary)}"[:500]))
+        db.session.add(
+            PartyRoll(party_id=party.id, character_name=character.name, result=f"{_(name)}: {' '.join(summary)}"[:500])
+        )
     db.session.commit()
     return _scar_response(character, username, url_name, _(name), summary)
 
@@ -202,9 +244,18 @@ def scar_delete(username, url_name, effect_id):
     if text_removed is None:
         abort(404)
     db.session.commit()
-    return _scar_response(character, username, url_name, _(name), [
-        _('Deleted. Your stats stay as they are.'),
-        _('Its text was removed from your Scars.') if text_removed else _('Its text was edited, so it stays in your Scars.')])
+    return _scar_response(
+        character,
+        username,
+        url_name,
+        _(name),
+        [
+            _('Deleted. Your stats stay as they are.'),
+            _('Its text was removed from your Scars.')
+            if text_removed
+            else _('Its text was edited, so it stays in your Scars.'),
+        ],
+    )
 
 
 # The old full-page editor is retired: the sheet edits every field in place. Its address opens the sheet.
@@ -216,6 +267,7 @@ def charedit_show(username, url_name):
 
 def sheet_url(username, url_name):
     return url_for('main.character', username=username, url_name=url_name)
+
 
 # Route: character page save
 @character_edit.route('/charedit/<username>/<url_name>/save', methods=['POST'])
@@ -249,10 +301,10 @@ def charedit_save(username, url_name):
             character.party_code = party_code
         else:
             party_url = None
-            flash("Invalid party code: "+party_code)
+            flash("Invalid party code: " + party_code)
     else:
         character.party_code = ""
-    character.armor = character.armorValue() # update armor
+    character.armor = character.armorValue()  # update armor
     # Backward compatibility: update item ids
     items = json.loads(character.items)
     result = []
@@ -263,11 +315,12 @@ def charedit_save(username, url_name):
     character.items = json.dumps(result)
     finish_companion_transfers(character)
     db.session.commit()
-    
+
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = "/users/"+username+"/characters/"+url_name
+    response.headers["HX-Redirect"] = "/users/" + username + "/characters/" + url_name
 
     return response
+
 
 # Route: character page cancel
 @character_edit.route('/charedit/<username>/<url_name>/cancel', methods=['POST'])
@@ -279,6 +332,7 @@ def charedit_cancel(username, url_name):
         abort(400)
     data = request.form
     from app.lib.ground_items import ground_revision
+
     ground_changed = ground_revision(data.get('old_containers')) != ground_revision(character.containers)
     changed = False
     # restore some data
@@ -286,7 +340,7 @@ def charedit_cancel(username, url_name):
         restored_items = json.loads(data['old_items'])
         finish_companion_transfers(character, restored_items)
         character.items = json.dumps(restored_items)
-        character.armor = character.armorValue() # update armor
+        character.armor = character.armorValue()  # update armor
         changed = True
     if data['old_gold'] != None:
         character.gold = data['old_gold']
@@ -295,15 +349,16 @@ def charedit_cancel(username, url_name):
         character.containers = data['old_containers']
         changed = True
     if changed:
-        db.session.commit()        
+        db.session.commit()
     inventory = Inventory(character)
     inventory.remove_items_from_party(json.loads(character.items))
-    
+
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = "/users/"+username+"/characters/"+url_name
+    response.headers["HX-Redirect"] = "/users/" + username + "/characters/" + url_name
     return response
 
-# ----- PARTY ----    
+
+# ----- PARTY ----
 
 
 # Route: leave current character party
@@ -321,11 +376,12 @@ def charedit_leave_party(username, url_name):
     response.headers["HX-Redirect"] = sheet_url(username, url_name)
     return response
 
-    
-# ----- SCARS ----    
+
+# ----- SCARS ----
 
 
 # ----- PORTRAIT -----
+
 
 # Route: edit character portrait
 @character_edit.route('/charedit/inplace-portrait/<username>/<url_name>', methods=['GET'])
@@ -335,7 +391,16 @@ def charedit_inplace_portrait(username, url_name):
     if not can_edit_character(character):
         abort(403)
     images = load_images(include_categories=True)
-    return render_template('partial/charedit/portrait.html', user=user, character=character, username=username, url_name=url_name, images=images, portrait_form=FlaskForm())
+    return render_template(
+        'partial/charedit/portrait.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        images=images,
+        portrait_form=FlaskForm(),
+    )
+
 
 # Route: edit character portrait - cancel
 @character_edit.route('/charedit/inplace-portrait/<username>/<url_name>/cancel', methods=['GET'])
@@ -345,11 +410,16 @@ def charedit_inplace_portrait_cancel(username, url_name):
     response = make_response("Redirecting")
     response.headers["HX-Redirect"] = sheet_url(username, url_name)
     if request.values.get('sheet_context') == 'inline':
-        return render_template('partial/charview/portrait.html', character=character,
-                               username=username, url_name=url_name,
-                               is_owner=current_user.is_authenticated and current_user.id == character.owner,
-                               portrait_src=character_portrait_link(character))
+        return render_template(
+            'partial/charview/portrait.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=current_user.is_authenticated and current_user.id == character.owner,
+            portrait_src=character_portrait_link(character),
+        )
     return response
+
 
 # Route: edit character portrait - save
 @character_edit.route('/charedit/inplace-portrait/<username>/<url_name>/save', methods=['POST'])
@@ -359,23 +429,37 @@ def charedit_inplace_portrait_save(username, url_name):
     if not can_edit_character(character):
         abort(403)
     if request.content_length and request.content_length > 3 * 1024 * 1024:
-        return render_template('partial/charedit/portrait.html', user=user, character=character,
-                               username=username, url_name=url_name, images=load_images(include_categories=True),
-                               portrait_form=FlaskForm(formdata=None),
-                               error=_('Choose an image smaller than 2 MB.'))
+        return render_template(
+            'partial/charedit/portrait.html',
+            user=user,
+            character=character,
+            username=username,
+            url_name=url_name,
+            images=load_images(include_categories=True),
+            portrait_form=FlaskForm(formdata=None),
+            error=_('Choose an image smaller than 2 MB.'),
+        )
     form = FlaskForm()
     if not form.validate_on_submit():
         abort(400)
     from app.lib.portraits import save_portrait, delete_unreferenced_portrait
+
     previous_portrait = character.image_url
     upload = request.files.get('portrait-file')
     if upload and upload.filename:
         try:
             portrait_url = save_portrait(upload)
         except ValueError as error:
-            return render_template('partial/charedit/portrait.html', user=user, character=character,
-                                   username=username, url_name=url_name, images=load_images(include_categories=True),
-                                   portrait_form=form, error=_(str(error)))
+            return render_template(
+                'partial/charedit/portrait.html',
+                user=user,
+                character=character,
+                username=username,
+                url_name=url_name,
+                images=load_images(include_categories=True),
+                portrait_form=form,
+                error=_(str(error)),
+            )
         character.image_url = portrait_url
         character.custom_image = True
         db.session.commit()
@@ -383,9 +467,14 @@ def charedit_inplace_portrait_save(username, url_name):
         response = make_response('Redirecting')
         response.headers['HX-Redirect'] = sheet_url(username, url_name)
         if request.values.get('sheet_context') == 'inline':
-            return render_template('partial/charview/portrait.html', character=character,
-                                   username=username, url_name=url_name, is_owner=True,
-                                   portrait_src=character_portrait_link(character))
+            return render_template(
+                'partial/charview/portrait.html',
+                character=character,
+                username=username,
+                url_name=url_name,
+                is_owner=True,
+                portrait_src=character_portrait_link(character),
+            )
         return response
     data = request.form
     custom_url = data['custom-url']
@@ -394,21 +483,27 @@ def charedit_inplace_portrait_save(username, url_name):
         if not is_url_image(custom_url):
             print("Bad image url!!!", custom_url)
         else:
-            setattr(character,"image_url", custom_url)
-            setattr(character,"custom_image",True)
-            db.session.commit()    
+            setattr(character, "image_url", custom_url)
+            setattr(character, "custom_image", True)
+            db.session.commit()
     elif selected_portrait != "" and selected_portrait != None:
-        setattr(character,"image_url", selected_portrait)
-        setattr(character,"custom_image",False)
-        db.session.commit()    
+        setattr(character, "image_url", selected_portrait)
+        setattr(character, "custom_image", False)
+        db.session.commit()
     delete_unreferenced_portrait(previous_portrait)
     response = make_response("Redirecting")
     response.headers["HX-Redirect"] = sheet_url(username, url_name)
     if request.values.get('sheet_context') == 'inline':
-        return render_template('partial/charview/portrait.html', character=character,
-                               username=username, url_name=url_name, is_owner=True,
-                               portrait_src=character_portrait_link(character))
+        return render_template(
+            'partial/charview/portrait.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=True,
+            portrait_src=character_portrait_link(character),
+        )
     return response
+
 
 # ----- EXPORT -----
 
@@ -417,6 +512,7 @@ EXPORT_FORMATS = {
     'md': ('md', 'text/markdown; charset=utf-8'),
     'txt': ('txt', 'text/plain; charset=utf-8'),
 }
+
 
 # Route: export character as JSON (default), Markdown (?format=md) or plain text (?format=txt)
 @character_edit.route('/charedit/export/<username>/<url_name>', methods=['GET'])
@@ -430,13 +526,18 @@ def charedit_export(username, url_name):
         body = character.toJSON()
     else:
         from app.lib.character_markdown import character_text
+
         body = character_text(character, markdown=export_format == 'md')
     response = make_response(body)
     response.headers.set('Content-Type', content_type)
     response.headers.set(
-        'Content-Disposition', 'attachment', filename=unidecode(user.username) + '_' + unidecode(character.name) + '.' + extension)
+        'Content-Disposition',
+        'attachment',
+        filename=unidecode(user.username) + '_' + unidecode(character.name) + '.' + extension,
+    )
     return response
-    
+
+
 # Route: rest
 @character_edit.route('/charedit/rest/<username>/<url_name>', methods=['POST'])
 @login_required
@@ -449,14 +550,34 @@ def charedit_rest(username, url_name):
     # The game system's rest (kettlewright): all HP in Cairn; a roll, cleared conditions, restored lists elsewhere.
     change = character.take_rest()
     db.session.commit()
-    response = make_response(render_template('partial/charview/stats.html', user=user, character=character,
-                             username=username, url_name=url_name, is_owner=current_user.id == character.owner,
-                             stat_form=FlaskForm()))
+    response = make_response(
+        render_template(
+            'partial/charview/stats.html',
+            user=user,
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=current_user.id == character.owner,
+            stat_form=FlaskForm(),
+        )
+    )
     if change['healed']:
-        response.headers['HX-Trigger'] = json.dumps({'refresh-lists': True, 'scar-notice': {
-            'title': _('Rest'), 'lines': [_('Rolled %(dice)s: %(values)s. HP is now %(hp)s.',
-                                             dice=f"{len(change['healed']) if len(change['healed']) > 1 else ''}d{system().rest.heal[1]}",
-                                             values=' + '.join(map(str, change['healed'])), hp=change['hp'])]}})
+        response.headers['HX-Trigger'] = json.dumps(
+            {
+                'refresh-lists': True,
+                'scar-notice': {
+                    'title': _('Rest'),
+                    'lines': [
+                        _(
+                            'Rolled %(dice)s: %(values)s. HP is now %(hp)s.',
+                            dice=f"{len(change['healed']) if len(change['healed']) > 1 else ''}d{system().rest.heal[1]}",
+                            values=' + '.join(map(str, change['healed'])),
+                            hp=change['hp'],
+                        )
+                    ],
+                },
+            }
+        )
     else:
         response.headers['HX-Trigger'] = json.dumps({'refresh-lists': True})
     return response
@@ -464,11 +585,17 @@ def charedit_rest(username, url_name):
 
 # The sheet's lists (kettlewright: the system's SheetList: spells, talents): add, remove, spend a use, a check.
 def _lists_response(character, username, url_name):
-    response = make_response(render_template('partial/charview/sheet_lists.html', character=character,
-                                             username=username, url_name=url_name,
-                                             can_edit_sheet=can_edit_character(character),
-                                             is_owner=current_user.is_authenticated and current_user.id == character.owner,
-                                             stat_form=FlaskForm()))
+    response = make_response(
+        render_template(
+            'partial/charview/sheet_lists.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            can_edit_sheet=can_edit_character(character),
+            is_owner=current_user.is_authenticated and current_user.id == character.owner,
+            stat_form=FlaskForm(),
+        )
+    )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -492,6 +619,7 @@ def sheet_lists(username, url_name):
 @login_required
 def sheet_list_add(username, url_name, list_key):
     from app.lib.sheet_lists import add_entry
+
     character = _list_request(username, url_name)
     if add_entry(character, list_key, request.form) is None:
         abort(400)
@@ -503,6 +631,7 @@ def sheet_list_add(username, url_name, list_key):
 @login_required
 def sheet_list_entry(username, url_name, list_key, entry_id, action):
     from app.lib import sheet_lists
+
     character = _list_request(username, url_name)
     if action == 'delete':
         done = sheet_lists.remove_entry(character, list_key, entry_id)
@@ -525,6 +654,7 @@ def sheet_list_check(username, url_name, list_key, entry_id):
     from flask import jsonify
     from app.lib import sheet_lists
     from app.lib.character_rolls import character_party, publish_roll, roll_for_party
+
     user, character = get_char_data(username, url_name)
     if character.owner != current_user.id:
         abort(403)
@@ -535,8 +665,13 @@ def sheet_list_check(username, url_name, list_key, entry_id):
         abort(404)
     stat, target, entry = found
     party = character_party(character)
-    rolled = roll_for_party(character.name, f'd{system().save_die}', party,
-                            save=(stat, character.get_stat(stat), target), label=entry['name'])
+    rolled = roll_for_party(
+        character.name,
+        f'd{system().save_die}',
+        party,
+        save=(stat, character.get_stat(stat), target),
+        label=entry['name'],
+    )
     sheet_lists.after_check(character, list_key, entry_id, rolled['save']['success'])
     db.session.commit()
     publish_roll(party, character.name, rolled['result'])
@@ -561,6 +696,7 @@ def character_level_up(username, url_name):
     if not rules.can_level_up(values):
         abort(400)
     import random
+
     changes, roll = rules.level_up(values, character.choices(), random.SystemRandom())
     for field, value in changes.items():
         character.set_stat(field, value)
@@ -568,8 +704,16 @@ def character_level_up(username, url_name):
     lines = [_('Level %(level)s.', level=changes[rules.advancement.level])]
     if roll:
         lines.append(_('Rolled d%(die)s: %(rolled)s. Max HP +%(gain)s.', **roll))
-    response = make_response(render_template('partial/charview/stats.html', character=character, username=username,
-                             url_name=url_name, is_owner=current_user.id == character.owner, stat_form=FlaskForm()))
+    response = make_response(
+        render_template(
+            'partial/charview/stats.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=current_user.id == character.owner,
+            stat_form=FlaskForm(),
+        )
+    )
     response.headers['HX-Trigger'] = json.dumps({'scar-notice': {'title': _('Level up'), 'lines': lines}})
     return response
 
@@ -579,8 +723,16 @@ def character_stats(username, url_name):
     user = User.query.filter_by(username=username).first_or_404()
     character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
     is_owner = current_user.is_authenticated and current_user.id == character.owner
-    response = make_response(render_template('partial/charview/stats.html', character=character,
-                             username=username, url_name=url_name, is_owner=is_owner, stat_form=FlaskForm()))
+    response = make_response(
+        render_template(
+            'partial/charview/stats.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            is_owner=is_owner,
+            stat_form=FlaskForm(),
+        )
+    )
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -594,6 +746,7 @@ def character_stat_save(username, url_name):
         abort(403)
     return save_character_stat(character)
 
+
 @character_edit.route('/charedit/<username>/<url_name>/roll', methods=['POST'])
 @login_required
 def character_roll(username, url_name):
@@ -601,6 +754,7 @@ def character_roll(username, url_name):
     the party still hears about it over the socket (publish_roll)."""
     from flask import jsonify
     from app.lib.character_rolls import roll_character, publish_roll
+
     user = User.query.filter_by(username=username).first_or_404()
     character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
     if character.owner != current_user.id:
@@ -608,9 +762,15 @@ def character_roll(username, url_name):
     if not FlaskForm().validate_on_submit():
         abort(400)
     try:
-        result, party = roll_character(current_user.id, character, request.form.get('dice'),
-                                       save=request.form.get('save') or None, label=request.form.get('label'),
-                                       target=request.form.get('target'), attack=request.form.get('attack') or None)
+        result, party = roll_character(
+            current_user.id,
+            character,
+            request.form.get('dice'),
+            save=request.form.get('save') or None,
+            label=request.form.get('label'),
+            target=request.form.get('target'),
+            attack=request.form.get('attack') or None,
+        )
     except ValueError as error:
         response = jsonify(error=str(error))
         response.status_code = 400
@@ -637,7 +797,9 @@ def charedit_omen_roll(username, url_name):
     response.headers["HX-Trigger-After-Settle"] = 'omen-roll'
     return response
 
+
 # --- INVENTORY ---
+
 
 # Route: select inventory container
 @character_edit.route('/charedit/inventory-select-container/<username>/<url_name>/<container_id>', methods=['GET'])
@@ -650,7 +812,10 @@ def charedit_inventory_select_container(username, url_name, container_id):
     mode = request.args.get('mode')
     if mode != None and mode == "edit":
         tpl = 'partial/charedit/inventory.html'
-    return render_template(tpl, user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        tpl, user=user, character=character, username=username, url_name=url_name, inventory=inventory
+    )
+
 
 # Route: edit inventory in-place
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/<container_id>', methods=['GET'])
@@ -660,7 +825,15 @@ def charedit_inplace_inventory(username, url_name, container_id):
     if container_id != "None":
         inventory.select(int(container_id))
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: close inventory editor
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/<container_id>/close', methods=['GET'])
@@ -669,7 +842,15 @@ def charedit_inplace_inventory_close(username, url_name, container_id):
     inventory = Inventory(character)
     inventory.select(int(container_id))
     inventory.decorate()
-    return render_template('partial/charview/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charview/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/move', methods=['POST'])
 def charedit_inplace_inventory_move(username, url_name):
@@ -679,30 +860,50 @@ def charedit_inplace_inventory_move(username, url_name):
         # Dropped on a container tab or a carried container: keep showing the source.
         inventory.move_to_container(request.form.get('item_id'), request.form['container'])
         inventory.decorate()
-        return render_template('partial/charview/inventory_slots.html', character=character,
-                               username=username, url_name=url_name, inventory=inventory)
+        return render_template(
+            'partial/charview/inventory_slots.html',
+            character=character,
+            username=username,
+            url_name=url_name,
+            inventory=inventory,
+        )
     try:
         slot = int(request.form['slot'])
     except (KeyError, ValueError):
         abort(400)
     inventory.place_item(request.form.get('item_id'), slot)
     inventory.decorate()
-    return render_template('partial/charview/inventory_slots.html', character=character,
-                           username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charview/inventory_slots.html',
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
 
 
 # Route: remove inventory item
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/<container_id>/item-delete/<item_id>', methods=['POST'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/<container_id>/item-delete/<item_id>', methods=['POST']
+)
 def charedit_inplace_inventory_delete_item(username, url_name, container_id, item_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
     inventory.delete_item(container_id, item_id)
     inventory.select(int(container_id))
     inventory.decorate()
-    render =  render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    render = render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
     response = make_response(render)
     response.headers["HX-Trigger"] = "refresh-stats"
     return response
+
 
 # Route: add fatigue inventory item
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/<container_id>/fatigue', methods=['POST'])
@@ -712,13 +913,23 @@ def charedit_inplace_inventory_add_fatigue(username, url_name, container_id):
     inventory.add_fatigue(container_id)
     inventory.select(int(container_id))
     inventory.decorate()
-    render = render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    render = render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
     response = make_response(render)
     response.headers["HX-Trigger"] = "refresh-stats"
     return response
 
+
 # Route: edit container dialog
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>', methods=['GET'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>', methods=['GET']
+)
 def charedit_inplace_inventory_container_edit(username, url_name, container_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
@@ -730,28 +941,49 @@ def charedit_inplace_inventory_container_edit(username, url_name, container_id):
         container = inventory.get_container(container_id)
     else:
         container = None
-    return render_template('partial/modal/edit_container.html', user=user, character=character, username=username, url_name=url_name, 
-                           inventory=inventory, container=container, mode=mode)
+    return render_template(
+        'partial/modal/edit_container.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+        container=container,
+        mode=mode,
+    )
+
 
 # Route: edit container dialog save
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>/save', methods=['POST'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>/save', methods=['POST']
+)
 def charedit_inplace_inventory_container_edit_save(username, url_name, container_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
     data = request.form
     if data["mode"] == "edit":
-        inventory.update_container(container_id,data["name"],data["slots"],data["carried_by"],data["load"])
+        inventory.update_container(container_id, data["name"], data["slots"], data["carried_by"], data["load"])
         inventory.select(int(container_id))
         container = inventory.get_container(container_id)
     else:
-        id = inventory.add_container(data["name"],data["slots"],data["carried_by"],data["load"])
+        id = inventory.add_container(data["name"], data["slots"], data["carried_by"], data["load"])
         inventory.select(id)
         container = inventory.get_container(id)
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: delete container
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>/delete', methods=['POST'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/container-edit/<container_id>/delete', methods=['POST']
+)
 def charedit_inplace_inventory_container_delete(username, url_name, container_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
@@ -759,10 +991,20 @@ def charedit_inplace_inventory_container_delete(username, url_name, container_id
     inventory.delete_container(container_id, data["delete-items"])
     inventory.select(0)
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: set a carried container down or pick it back up
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/container-edit/<int:container_id>/set-down', methods=['POST'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/container-edit/<int:container_id>/set-down', methods=['POST']
+)
 def charedit_inplace_inventory_container_set_down(username, url_name, container_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
@@ -772,10 +1014,20 @@ def charedit_inplace_inventory_container_set_down(username, url_name, container_
     shown = request.form.get('container', '')
     inventory.select(int(shown) if shown.isdigit() and inventory.get_container(shown) else container_id)
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: delete everything in a container
-@character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/container-edit/<int:container_id>/clear', methods=['POST'])
+@character_edit.route(
+    '/charedit/inplace-inventory/<username>/<url_name>/container-edit/<int:container_id>/clear', methods=['POST']
+)
 def charedit_inplace_inventory_container_clear(username, url_name, container_id):
     user, character = get_char_data(username, url_name)
     inventory = Inventory(character)
@@ -784,7 +1036,15 @@ def charedit_inplace_inventory_container_clear(username, url_name, container_id)
     inventory.clear_container(container_id)
     inventory.select(container_id)
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: edit item dialog
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/item-edit/<item_id>', methods=['GET'])
@@ -801,11 +1061,21 @@ def charedit_inplace_inventory_item_edit(username, url_name, item_id):
         item = inventory.get_item(item_id)
     else:
         item = None
-    return render_template('partial/modal/edit_item.html', user=user, character=character, username=username, url_name=url_name, 
-                           inventory=inventory, item=item, mode=mode, library=Market().buy([it["name"] for it in load_market()]),
-                           party_containers=[c for c in json.loads(party.containers or '[]') if not c.get('on_the_ground')] if
-                           (party := db.session.get(Party, character.party_id)) and
-                           character.id in json.loads(party.members or '[]') else [])
+    return render_template(
+        'partial/modal/edit_item.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+        item=item,
+        mode=mode,
+        library=Market().buy([it["name"] for it in load_market()]),
+        party_containers=[c for c in json.loads(party.containers or '[]') if not c.get('on_the_ground')]
+        if (party := db.session.get(Party, character.party_id)) and character.id in json.loads(party.members or '[]')
+        else [],
+    )
+
 
 # Route: edit item save
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/item-edit/<item_id>/save', methods=['POST'])
@@ -821,6 +1091,7 @@ def charedit_inplace_inventory_item_edit_save(username, url_name, item_id):
         if mode != 'edit':
             abort(400)
         from werkzeug.exceptions import HTTPException
+
         try:
             save_item_to_companion(inventory, item_id, data["edit_item_container"])
         except HTTPException as error:
@@ -841,14 +1112,22 @@ def charedit_inplace_inventory_item_edit_save(username, url_name, item_id):
         except ValueError:
             abort(400)
         from werkzeug.exceptions import HTTPException
+
         try:
             # Persist the edits and transfer together; a rejected destination
             # must leave both inventories unchanged.
-            inventory.update_item(item_id, data["edit_item_name"], data["edit_item_tags"],
-                                  data["edit_item_uses"], data["edit_item_charges"],
-                                  data["edit_item_max_charges"], source['location'],
-                                  data["edit_item_description"],
-                                  armor_active=data.get("edit_item_armor_active") == "on", commit=False)
+            inventory.update_item(
+                item_id,
+                data["edit_item_name"],
+                data["edit_item_tags"],
+                data["edit_item_uses"],
+                data["edit_item_charges"],
+                data["edit_item_max_charges"],
+                source['location'],
+                data["edit_item_description"],
+                armor_active=data.get("edit_item_armor_active") == "on",
+                commit=False,
+            )
             inventory.move_item_to_party(item_id, party_container)
         except HTTPException as error:
             db.session.rollback()
@@ -857,28 +1136,47 @@ def charedit_inplace_inventory_item_edit_save(username, url_name, item_id):
             return response
         inventory.select(source['location'])
     elif mode == "edit":
-        item = inventory.update_item(item_id,data["edit_item_name"],data["edit_item_tags"],data["edit_item_uses"],
-                                     data["edit_item_charges"], data["edit_item_max_charges"], data["edit_item_container"],
-                                     data["edit_item_description"], armor_active=data.get("edit_item_armor_active") == "on")
+        item = inventory.update_item(
+            item_id,
+            data["edit_item_name"],
+            data["edit_item_tags"],
+            data["edit_item_uses"],
+            data["edit_item_charges"],
+            data["edit_item_max_charges"],
+            data["edit_item_container"],
+            data["edit_item_description"],
+            armor_active=data.get("edit_item_armor_active") == "on",
+        )
         inventory.select(int(item["location"]))
     else:
-        item = inventory.create_item(data["edit_item_name"],data["edit_item_tags"],data["edit_item_uses"],
-                                     data["edit_item_charges"], data["edit_item_max_charges"], data["edit_item_container"],
-                                     data["edit_item_description"], armor_active=data.get("edit_item_armor_active") == "on", commit=False,
-                                     source=Market().find_item_by_label(data["edit_item_name"]))
+        item = inventory.create_item(
+            data["edit_item_name"],
+            data["edit_item_tags"],
+            data["edit_item_uses"],
+            data["edit_item_charges"],
+            data["edit_item_max_charges"],
+            data["edit_item_container"],
+            data["edit_item_description"],
+            armor_active=data.get("edit_item_armor_active") == "on",
+            commit=False,
+            source=Market().find_item_by_label(data["edit_item_name"]),
+        )
         if item is None:
-            response = make_response(render_template('partial/inventory_error.html',
-                message=_('The item does not fit in this container.')))
+            response = make_response(
+                render_template('partial/inventory_error.html', message=_('The item does not fit in this container.'))
+            )
             response.headers['HX-Retarget'] = '#add-edit-item-modal-error-text'
             return response
         inventory.select(int(item["location"]))
         requested_slot = data.get('edit_item_slot', '')
         if requested_slot.isdigit() and str(item['location']) == data.get('slot_container'):
             from app.lib.inventory_slots import item_size
+
             size = item_size(item)
             if size:
                 last_slot = int(inventory.selected_container['slots']) - size
                 from werkzeug.exceptions import HTTPException
+
                 try:
                     inventory.place_item(item['id'], min(int(requested_slot), last_slot), commit=False)
                 except HTTPException as error:
@@ -888,12 +1186,19 @@ def charedit_inplace_inventory_item_edit_save(username, url_name, item_id):
                     return response
         db.session.commit()
     inventory.decorate()
-    render = render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name,inventory=inventory)    
+    render = render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
     response = make_response(render)
     response.headers["HX-Trigger"] = "refresh-stats"
     return response
-    
-    
+
+
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/item-edit/<item_id>/uses', methods=['POST'])
 def charedit_inplace_inventory_item_uses(username, url_name, item_id):
     _, character = get_char_data(username, url_name)
@@ -916,8 +1221,13 @@ def charedit_inplace_inventory_item_uses(username, url_name, item_id):
     inventory = Inventory(character)
     inventory.select(item['location'])
     inventory.decorate()
-    return render_template('partial/charview/inventory_slots.html', character=character,
-                           username=username, url_name=url_name, inventory=inventory)
+    return render_template(
+        'partial/charview/inventory_slots.html',
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
 
 
 # Route: change some amount property in item
@@ -931,7 +1241,15 @@ def charedit_inplace_inventory_item_edit_amount(username, url_name, item_id):
     if "location" in item:
         inventory.select(item["location"])
     inventory.decorate()
-    return render_template('partial/charedit/inventory.html', user=user, character=character, username=username, url_name=url_name, inventory=inventory)    
+    return render_template(
+        'partial/charedit/inventory.html',
+        user=user,
+        character=character,
+        username=username,
+        url_name=url_name,
+        inventory=inventory,
+    )
+
 
 # Route: move item to party storage
 @character_edit.route('/charedit/inplace-inventory/<username>/<url_name>/item-edit/<item_id>/party', methods=['POST'])
@@ -951,6 +1269,7 @@ def charedit_inplace_inventory_item_edit_party(username, url_name, item_id):
     except ValueError:
         abort(400)
     from werkzeug.exceptions import HTTPException
+
     try:
         inventory.move_item_to_party(item_id, destination)
     except HTTPException as error:
@@ -959,8 +1278,16 @@ def charedit_inplace_inventory_item_edit_party(username, url_name, item_id):
         return response
     inventory.select(source_container)
     inventory.decorate()
-    response = make_response(render_template('partial/charedit/inventory.html', user=user, character=character,
-                             username=username, url_name=url_name, inventory=inventory))
+    response = make_response(
+        render_template(
+            'partial/charedit/inventory.html',
+            user=user,
+            character=character,
+            username=username,
+            url_name=url_name,
+            inventory=inventory,
+        )
+    )
     response.headers['HX-Trigger'] = 'refresh-stats'
     return response
 
@@ -969,6 +1296,7 @@ def charedit_inplace_inventory_item_edit_party(username, url_name, item_id):
 def uploaded_portrait(filename):
     import re
     from app.lib.portraits import portrait_directory
+
     if not re.fullmatch(r'[0-9a-f]{64}\.webp', filename):
         abort(404)
     response = send_from_directory(portrait_directory(), filename, mimetype='image/webp', max_age=31536000)

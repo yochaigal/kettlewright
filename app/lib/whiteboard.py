@@ -1,4 +1,5 @@
 """Whiteboard snapshots and independent, Warden-controlled fog operations."""
+
 from copy import deepcopy
 import hashlib
 import json
@@ -19,18 +20,26 @@ def empty_fog():
 
 
 def board_state(row):
-    return {'drawing': row.drawing if row else deepcopy(EMPTY_DRAWING),
-            'version': row.version if row else 0, 'generation': row.generation if row else 1,
-            'fog': row.fog if row else empty_fog(), 'fog_version': row.fog_version if row else 0}
+    return {
+        'drawing': row.drawing if row else deepcopy(EMPTY_DRAWING),
+        'version': row.version if row else 0,
+        'generation': row.generation if row else 1,
+        'fog': row.fog if row else empty_fog(),
+        'fog_version': row.fog_version if row else 0,
+    }
 
 
 def drawing_value(value, *, stored_files=None, reuse_files=None):
     if reuse_files is not None:
-        if (not isinstance(reuse_files, list) or len(reuse_files) > 2000
-                or any(not isinstance(key, str) or key not in (stored_files or {}) for key in reuse_files)
-                or len(set(reuse_files)) != len(reuse_files)
-                or not isinstance(value, dict) or not isinstance(value.get('files'), dict)
-                or any(key in value['files'] for key in reuse_files)):
+        if (
+            not isinstance(reuse_files, list)
+            or len(reuse_files) > 2000
+            or any(not isinstance(key, str) or key not in (stored_files or {}) for key in reuse_files)
+            or len(set(reuse_files)) != len(reuse_files)
+            or not isinstance(value, dict)
+            or not isinstance(value.get('files'), dict)
+            or any(key in value['files'] for key in reuse_files)
+        ):
             abort(400, 'Invalid drawing image references.')
         value = {**value, 'files': {**{key: stored_files[key] for key in reuse_files}, **value['files']}}
     drawing = validate_drawing(value, allow_frames=True, trusted_files=stored_files)
@@ -60,9 +69,15 @@ def protect_locked_elements(before, after, dungeon=False):
     for element in before['elements']:
         if free(element) and (element['id'] not in elements or dungeon_shape(elements[element['id']])):
             continue
-        if element.get('locked') and (element['id'] not in elements or clean(element) != clean(elements[element['id']])):
+        if element.get('locked') and (
+            element['id'] not in elements or clean(element) != clean(elements[element['id']])
+        ):
             abort(400, 'Only the Warden can change locked map objects.')
-        if element.get('locked') and element.get('fileId') and before['files'].get(element['fileId']) != after['files'].get(element['fileId']):
+        if (
+            element.get('locked')
+            and element.get('fileId')
+            and before['files'].get(element['fileId']) != after['files'].get(element['fileId'])
+        ):
             abort(400, 'Only the Warden can change locked map images.')
     previous = {e['id']: e for e in before['elements']}
     for element in after['elements']:
@@ -87,52 +102,102 @@ def source_snapshot(pointcrawl):
     drawing = deepcopy(pointcrawl.drawing or EMPTY_DRAWING)
     elements = drawing['elements']
     nodes = {node.id: node for node in pointcrawl.nodes}
+
     def shape(key, kind, x, y, **values):
-        return {'id': key, 'type': kind, 'x': x, 'y': y, 'width': 60, 'height': 60,
-                'angle': 0, 'strokeColor': '#1b1b1f', 'backgroundColor': 'transparent',
-                'fillStyle': 'solid', 'strokeWidth': 2, 'strokeStyle': 'solid',
-                'roughness': 0, 'opacity': 100, 'groupIds': [], 'seed': 1, 'version': 1,
-                'versionNonce': 1, 'isDeleted': False, 'locked': False, **values}
+        return {
+            'id': key,
+            'type': kind,
+            'x': x,
+            'y': y,
+            'width': 60,
+            'height': 60,
+            'angle': 0,
+            'strokeColor': '#1b1b1f',
+            'backgroundColor': 'transparent',
+            'fillStyle': 'solid',
+            'strokeWidth': 2,
+            'strokeStyle': 'solid',
+            'roughness': 0,
+            'opacity': 100,
+            'groupIds': [],
+            'seed': 1,
+            'version': 1,
+            'versionNonce': 1,
+            'isDeleted': False,
+            'locked': False,
+            **values,
+        }
+
     if pointcrawl.kind == 'hex':
         # A hex map's grid is the board's background (#520): locked hexes under the drawing, in their terrain.
         from app.lib.hexes import default_grid, snapshot_shapes
+
         room = 2000 - len(elements) - 3 * len(nodes) - len(pointcrawl.edges)
-        elements[:0] = [shape(item.pop('id'), item.pop('type'), item.pop('x'), item.pop('y'), **item)
-                        for item in snapshot_shapes(pointcrawl.hex_grid or default_grid(), room)]
+        elements[:0] = [
+            shape(item.pop('id'), item.pop('type'), item.pop('x'), item.pop('y'), **item)
+            for item in snapshot_shapes(pointcrawl.hex_grid or default_grid(), room)
+        ]
     for edge in sorted(pointcrawl.edges, key=lambda edge: edge.id):
         a, b = nodes.get(edge.source_id), nodes.get(edge.target_id)
         if a is None or b is None:
             continue
-        elements.append(shape(f'kw-edge-{edge.id}', 'line', a.x, a.y,
-            width=abs(b.x-a.x), height=abs(b.y-a.y), points=[[0, 0], [b.x-a.x, b.y-a.y]],
-            strokeStyle='dashed' if edge.entry.path_type == 'hidden' else
-                        'dotted' if edge.entry.path_type == 'conditional' else 'solid'))
+        elements.append(
+            shape(
+                f'kw-edge-{edge.id}',
+                'line',
+                a.x,
+                a.y,
+                width=abs(b.x - a.x),
+                height=abs(b.y - a.y),
+                points=[[0, 0], [b.x - a.x, b.y - a.y]],
+                strokeStyle='dashed'
+                if edge.entry.path_type == 'hidden'
+                else 'dotted'
+                if edge.entry.path_type == 'conditional'
+                else 'solid',
+            )
+        )
     for node in sorted(nodes.values(), key=lambda node: (node.number, node.id)):
-        elements.append(shape(f'kw-node-{node.id}', 'ellipse', node.x-30, node.y-30,
-                              backgroundColor='#ffffff'))
+        elements.append(shape(f'kw-node-{node.id}', 'ellipse', node.x - 30, node.y - 30, backgroundColor='#ffffff'))
         title = re.sub(r'(.{1,24})(?:\s+|$)', r'\1\n', f'{node.number}. {node.entry.title}').strip()
         lines = title.split('\n')
-        elements.append(shape(f'kw-label-{node.id}', 'text', node.x-55, node.y+36,
-            text=title, originalText=title, fontSize=16, fontFamily=2, lineHeight=1.25,
-            textAlign='left', verticalAlign='top', autoResize=True,
-            width=max(map(len, lines), default=1)*9, height=len(lines)*20))
+        elements.append(
+            shape(
+                f'kw-label-{node.id}',
+                'text',
+                node.x - 55,
+                node.y + 36,
+                text=title,
+                originalText=title,
+                fontSize=16,
+                fontFamily=2,
+                lineHeight=1.25,
+                textAlign='left',
+                verticalAlign='top',
+                autoResize=True,
+                width=max(map(len, lines), default=1) * 9,
+                height=len(lines) * 20,
+            )
+        )
     # Stable per snapshot, fresh relative to the source, including groups/files.
     namespace = uuid5(NAMESPACE_URL, f'whiteboard-source:{pointcrawl.id}')
     remap = lambda value: uuid5(namespace, str(value)).hex
     ids = {element['id']: remap(element['id']) for element in elements}
-    file_ids = {key: remap('file:'+key) for key in drawing['files']}
+    file_ids = {key: remap('file:' + key) for key in drawing['files']}
     for element in elements:
         element['id'] = ids[element['id']]
         element.pop('customData', None)
         element['link'] = None
-        element['groupIds'] = [remap('group:'+key) for key in element.get('groupIds', [])]
+        element['groupIds'] = [remap('group:' + key) for key in element.get('groupIds', [])]
         for key in ('containerId', 'frameId'):
             element[key] = ids.get(element.get(key))
         for key in ('startBinding', 'endBinding'):
             if element.get(key):
                 element[key]['elementId'] = ids.get(element[key].get('elementId'))
         if element.get('boundElements'):
-            element['boundElements'] = [{**item, 'id': ids[item['id']]} for item in element['boundElements'] if item['id'] in ids]
+            element['boundElements'] = [
+                {**item, 'id': ids[item['id']]} for item in element['boundElements'] if item['id'] in ids
+            ]
         if element.get('fileId'):
             element['fileId'] = file_ids.get(element['fileId'])
     drawing['files'] = {file_ids[key]: {**value, 'id': file_ids[key]} for key, value in drawing['files'].items()}
@@ -158,8 +223,11 @@ def fog_operation(current, operation):
         if not isinstance(points, list) or not 1 <= len(points) <= 5000:
             abort(400, 'Invalid fog stroke.')
         for point in points:
-            if not isinstance(point, list) or len(point) != 2 or any(
-                    type(n) not in (int, float) or not math.isfinite(n) or abs(n) > 1000000 for n in point):
+            if (
+                not isinstance(point, list)
+                or len(point) != 2
+                or any(type(n) not in (int, float) or not math.isfinite(n) or abs(n) > 1000000 for n in point)
+            ):
                 abort(400, 'Invalid fog coordinates.')
         if not fog['enabled']:
             abort(400, 'Enable fog before painting.')
@@ -167,10 +235,13 @@ def fog_operation(current, operation):
     elif kind in ('reveal_hex', 'cover_hex'):
         # A hex map (#520): whole hexes, uncovered or covered in their turn with the brush strokes.
         from app.lib.hexes import fog_hexes
+
         hexes = fog_hexes(operation.get('hexes'))
         if not fog['enabled']:
             abort(400, 'Enable fog before painting.')
-        fog['strokes'].append({'id': op_id, 'type': kind, 'hexes': hexes, **({'travel': True} if operation.get('travel') is True else {})})
+        fog['strokes'].append(
+            {'id': op_id, 'type': kind, 'hexes': hexes, **({'travel': True} if operation.get('travel') is True else {})}
+        )
     elif kind == 'image':
         # The players' map as the fog (#519): an image on the board, drawn where the fog covers; None goes back to
         # plain fog. Cover all and Reveal all keep it.

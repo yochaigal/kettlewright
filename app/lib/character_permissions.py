@@ -1,4 +1,5 @@
 """Character sheet edits belong to its owner and its current party's Warden."""
+
 from flask_login import current_user
 
 from app.lib.character_rolls import character_party

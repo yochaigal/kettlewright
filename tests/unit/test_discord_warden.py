@@ -1,5 +1,6 @@
 """/warden (#607): the Warden runs the party's procedures from Discord; /kw party says where the party is, /kw jobs
 shows the job board; the website's rolls posted to a channel that asked for them. /pc has the character's commands."""
+
 import itertools
 import json
 
@@ -8,8 +9,19 @@ import pytest
 from app.lib import discord_feed
 from app.lib.discord_commands import command_definition, pc_command_definition
 from app.lib.discord_warden import command_definition as warden_definition, summary_text
-from app.models import (Campaign, ContentEntry, DiscordChannel, Job, MapPin, Module, Party, PartyPresentation,
-                        PartyRoll, PointcrawlMap, db)
+from app.models import (
+    Campaign,
+    ContentEntry,
+    DiscordChannel,
+    Job,
+    MapPin,
+    Module,
+    Party,
+    PartyPresentation,
+    PartyRoll,
+    PointcrawlMap,
+    db,
+)
 from tests.unit.test_discord import command, content, game, signed  # noqa: F401 (game is a fixture)
 
 ids = itertools.count(5000)
@@ -20,10 +32,20 @@ def warden(game, group, name=None, user=WARDEN, interaction_type=2, focused=None
     """A /warden command: /warden group name options, or /warden group options for a command without a group."""
     app, key = game
     leaf = [dict(name=k.replace('_', '-'), value=v, type=3, focused=k == focused) for k, v in options.items()]
-    first = dict(name=group, type=2, options=[dict(name=name, type=1, options=leaf)]) if name \
+    first = (
+        dict(name=group, type=2, options=[dict(name=name, type=1, options=leaf)])
+        if name
         else dict(name=group, type=1, options=leaf)
-    payload = dict(id=str(next(ids)), application_id='900', type=interaction_type, guild_id='10', channel_id='20',
-                   member=dict(user=dict(id=str(user)), permissions='0'), data=dict(name='warden', options=[first]))
+    )
+    payload = dict(
+        id=str(next(ids)),
+        application_id='900',
+        type=interaction_type,
+        guild_id='10',
+        channel_id='20',
+        member=dict(user=dict(id=str(user)), permissions='0'),
+        data=dict(name='warden', options=[first]),
+    )
     return signed(app, key, payload)
 
 
@@ -45,12 +67,26 @@ def campaign(game):
         db.session.add(Campaign(id=1, owner_id=3, name='Twin Lakes'))
         db.session.add(Module(id=1, campaign_id=1, title='Homebrew'))
         db.session.get(Party, 1).campaign_id = 1
-        db.session.add(ContentEntry(id=1, owner_id=3, campaign_id=1, category='settlement', title='Reed Ford',
-                                    body='# Reed Ford\n\nA shallow ford, watched by **herons**.\n\nMore below.'))
+        db.session.add(
+            ContentEntry(
+                id=1,
+                owner_id=3,
+                campaign_id=1,
+                category='settlement',
+                title='Reed Ford',
+                body='# Reed Ford\n\nA shallow ford, watched by **herons**.\n\nMore below.',
+            )
+        )
         hexes = ContentEntry(id=2, owner_id=3, campaign_id=1, category='map', title='The Marsh')
         db.session.add(hexes)
-        db.session.add(PointcrawlMap(id=1, entry=hexes, kind='hex',
-                                     hex_grid={'orientation': 'flat', 'size': 60, 'cols': 6, 'rows': 6, 'cells': {}}))
+        db.session.add(
+            PointcrawlMap(
+                id=1,
+                entry=hexes,
+                kind='hex',
+                hex_grid={'orientation': 'flat', 'size': 60, 'cols': 6, 'rows': 6, 'cells': {}},
+            )
+        )
         db.session.add(PartyPresentation(entry=hexes, party_id=1, title='The Marsh', body='', published=True))
         db.session.add(Job(campaign_id=1, module_id=1, title='Clear the Old Mill', pay='50 gp', status='posted'))
         db.session.commit()
@@ -127,7 +163,9 @@ def test_a_pin_in_a_hex_of_the_partys_hex_map(campaign):
     with app.app_context():
         pin = MapPin.query.one()
         assert (pin.party_id, pin.color, pin.entry.title, pin.entry.body) == (1, 'blue', 'Heron nests', 'Eggs!')
-    choices = warden(campaign, 'pin', interaction_type=4, focused='map', map='Mar', hex='', title='').json['data']['choices']
+    choices = warden(campaign, 'pin', interaction_type=4, focused='map', map='Mar', hex='', title='').json['data'][
+        'choices'
+    ]
     assert choices == [{'name': 'The Marsh', 'value': '1'}]
 
 
@@ -144,8 +182,10 @@ def test_reveal_shares_the_article_with_the_party(campaign):
 
 
 def test_summary_text_is_the_first_paragraph_without_markup():
-    assert summary_text('# Title\n\n![x](y.png)\n\nThe [[Mill|old mill]] *burns*. [See](z)\n\nNext') == \
-        'The old mill burns. See'
+    assert (
+        summary_text('# Title\n\n![x](y.png)\n\nThe [[Mill|old mill]] *burns*. [See](z)\n\nNext')
+        == 'The old mill burns. See'
+    )
     assert summary_text('word ' * 100).endswith('…')
     assert summary_text('') == ''
 
@@ -171,6 +211,7 @@ def posted(game, monkeypatch):
 
         def start(self):
             self.target(*self.args)
+
     monkeypatch.setattr(discord_feed.threading, 'Thread', Now)
     monkeypatch.setattr(discord_feed, 'post', lambda token, channel, text, logger: sent.append((channel, text)))
     game[0].config['DISCORD_BOT_TOKEN'] = 'bot-token'
@@ -205,11 +246,17 @@ def test_travel_toward_a_hex_of_the_partys_map(campaign):
     with campaign[0].app_context():
         row = PartyPresentation.query.filter_by(entry_id=2, party_id=1).one()
         row.travel = {'hex': '1,2', 'log': []}
-        db.session.get(PointcrawlMap, 1).hex_grid = {'orientation': 'flat', 'size': 60, 'cols': 6, 'rows': 6,
-                                                      'cells': {'3,3': {'name': 'Heronry'}}}
+        db.session.get(PointcrawlMap, 1).hex_grid = {
+            'orientation': 'flat',
+            'size': 60,
+            'cols': 6,
+            'rows': 6,
+            'cells': {'3,3': {'name': 'Heronry'}},
+        }
         db.session.commit()
-    choices = warden(campaign, 'wilderness', 'travel', interaction_type=4, focused='destination',
-                     destination='hero').json['data']['choices']
+    choices = warden(
+        campaign, 'wilderness', 'travel', interaction_type=4, focused='destination', destination='hero'
+    ).json['data']['choices']
     assert choices == [{'name': 'The Marsh: Hex 0404 · Heronry', 'value': '1:3,3'}]
     text = said(warden(campaign, 'wilderness', 'travel', destination='1:3,3'))
     assert 'Travel toward hex 0404 · Heronry on The Marsh' in text
@@ -220,7 +267,7 @@ def test_travel_toward_a_hex_of_the_partys_map(campaign):
 
 def test_the_discord_page_lists_the_warden_procedures(game):
     html = game[0].test_client().get('/account/discord').get_data(as_text=True)
-    section = html[html.index('id="discord-warden-commands-title"'):]
+    section = html[html.index('id="discord-warden-commands-title"') :]
     assert '/warden bind' in section and '/warden roll' in section
     assert '/warden wilderness travel' in section and '/warden feed on:true' in section
     assert '/kw where' not in html and '/kw jobs' in html
@@ -239,4 +286,3 @@ def test_the_warden_binds_and_rolls_with_warden(game):
     assert '**Warden** rolled' in content(response) and 'flags' not in response.json['data']
     panel = warden(game, 'roll').json['data']['components'][0]['components'][0]
     assert panel['custom_id'].startswith('kw:warden-roll:3:1:0:')  # Its buttons stay as they were.
-

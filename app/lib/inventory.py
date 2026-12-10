@@ -14,6 +14,7 @@ CARRYING_NAME = "Carrying"
 COINS_ID = "coins"
 non_editable_items = [FATIGUE_NAME]
 
+
 def bring_fatigue_to_end(item):
     if item["name"] == FATIGUE_NAME:
         return "zzzzzzzzzzzzz"
@@ -21,7 +22,7 @@ def bring_fatigue_to_end(item):
         return "zzzzzzzzzz"
     else:
         return item["name"]
-    
+
 
 def _int_or_none(value):
     try:
@@ -62,9 +63,17 @@ def carrying_items(carrier_id, container_id, name, load):
     load = int(load)
     base = uuid.uuid4().hex
     sizes = [2] * (load // 2) + [1] * (load % 2)
-    return [{"id": base + "_" + str(i), "name": "Carrying " + name, "editable": False,
-             "location": int(carrier_id), "tags": ["bulky"] if size == 2 else [], "carrying": int(container_id)}
-            for i, size in enumerate(sizes)]
+    return [
+        {
+            "id": base + "_" + str(i),
+            "name": "Carrying " + name,
+            "editable": False,
+            "location": int(carrier_id),
+            "tags": ["bulky"] if size == 2 else [],
+            "carrying": int(container_id),
+        }
+        for i, size in enumerate(sizes)
+    ]
 
 
 def starting_containers(specs, items, next_id=1):
@@ -98,22 +107,27 @@ class Inventory:
 
         self.parse(character)
         self.select(0)
-        self.itemsWithRolls = True        
-        
+        self.itemsWithRolls = True
 
     def setItemsWithRolls(self, value):
         self.itemsWithRolls = value
-        
+
     def parse(self, character):
         # Stored inventories can be older or odder than the editor makes them today (#600): a container without
         # an id or with blank slots, an item tagged 'charges' with no count. They are tidied here, as they are
         # read, so the sheet still opens.
-        containers = [c for c in _json_list(character.containers) if isinstance(c, dict) and _int_or_none(c.get('id')) is not None]
+        containers = [
+            c for c in _json_list(character.containers) if isinstance(c, dict) and _int_or_none(c.get('id')) is not None
+        ]
         if isinstance(character, Character) and not any(_int_or_none(c.get('id')) == 0 for c in containers):
             containers.insert(0, system().inventory.default_containers()[0])  # A character always has its main one.
         cdict = {}
         # A capacity from a stat (kettlewright: Strength + 8) sizes the main inventory on every load.
-        capacity = character.mainCapacity() if system().inventory.capacity_from and hasattr(character, 'mainCapacity') else None
+        capacity = (
+            character.mainCapacity()
+            if system().inventory.capacity_from and hasattr(character, 'mainCapacity')
+            else None
+        )
         for c in containers:
             c['id'] = _int_or_none(c['id'])
             slots = _int_or_none(c.get('slots'))
@@ -150,18 +164,33 @@ class Inventory:
         slots = rules.coin_slots(gold)  # One from 100gp (Cairn), or one per 100 after the first 100.
         if main is None or not slots:
             return
-        description = (_("A bag of coins worth 100gp or more is not petty: it takes one slot until you carry less than 100gp.")
-                       if not rules.coins_per_slot else
-                       _("The first %(free)s coins are free to carry; then every %(per)s take a slot.",
-                         free=rules.coins_free, per=rules.coins_per_slot))
-        main["items"].append({
-            "id": COINS_ID, "name": _("Coins"), "tags": [f"{int(gold)} {_('gp')}"], "location": 0,
-            "coins": int(gold), "coin_slots": slots, "is_empty": False, "editable": False, "removable": False,
-            "description": description,
-        })
-        
+        description = (
+            _("A bag of coins worth 100gp or more is not petty: it takes one slot until you carry less than 100gp.")
+            if not rules.coins_per_slot
+            else _(
+                "The first %(free)s coins are free to carry; then every %(per)s take a slot.",
+                free=rules.coins_free,
+                per=rules.coins_per_slot,
+            )
+        )
+        main["items"].append(
+            {
+                "id": COINS_ID,
+                "name": _("Coins"),
+                "tags": [f"{int(gold)} {_('gp')}"],
+                "location": 0,
+                "coins": int(gold),
+                "coin_slots": slots,
+                "is_empty": False,
+                "editable": False,
+                "removable": False,
+                "description": description,
+            }
+        )
+
     def slot_layout(self):
         from app.lib.inventory_slots import arrange_slots
+
         return arrange_slots(self.selected_container['items'], self.selected_container['slots'])
 
     def pin_slots(self, container_id):
@@ -169,6 +198,7 @@ class Inventory:
         if not isinstance(self.character, (Character, Companion)):
             return
         from app.lib.inventory_slots import arrange_slots
+
         container = self.get_container(container_id)
         if container is None:
             return
@@ -181,6 +211,7 @@ class Inventory:
 
     def place_item(self, item_id, slot, commit=True):
         from app.lib.inventory_slots import arrange_slots, item_size
+
         item = self.get_item(item_id)
         if item is None:
             abort(404)
@@ -197,8 +228,9 @@ class Inventory:
                 entry['slot'] = current['positions'][str(entry['id'])]
                 if str(entry['id']) == str(item_id):
                     entry['slot'] = slot
-        arranged = arrange_slots([entry for entry in items if entry['location'] == item['location']],
-                                 container['slots'], first_id=item_id)
+        arranged = arrange_slots(
+            [entry for entry in items if entry['location'] == item['location']], container['slots'], first_id=item_id
+        )
         if current['used'] <= int(container['slots']) and any(row['overflow'] for row in arranged['rows']):
             abort(400, description='The item does not fit in these slots.')
         for entry in items:
@@ -212,6 +244,7 @@ class Inventory:
 
     def free_slots(self, container_id):
         from app.lib.inventory_slots import item_size
+
         container = self.get_container(container_id)
         used = sum(item_size(item) for item in container['items'] if not item.get('is_empty'))
         return max(0, int(container['slots']) - used)
@@ -224,6 +257,7 @@ class Inventory:
         items in both containers keep their slots.
         """
         from app.lib.inventory_slots import item_size
+
         item = self.get_item(item_id)
         target = self.get_container(container_id) if str(container_id).lstrip('-').isdigit() else None
         if item is None or target is None:
@@ -240,6 +274,7 @@ class Inventory:
         self.pin_slots(source_id)
         self.pin_slots(target_id)
         from app.lib.inventory_slots import arrange_slots
+
         items = json.loads(self.character.items)
         for entry in items:
             if str(entry['id']) == str(item_id):
@@ -262,8 +297,8 @@ class Inventory:
         coins as the system counts them)."""
         rules = system().inventory
         return sum(rules.item_size(it) for it in container["items"] if "tags" in it)
-        
-    # decorate items and containers for display        
+
+    # decorate items and containers for display
     def decorate(self):
         for c in self.containers:
             curr_slots = self.container_slots(c)
@@ -273,7 +308,7 @@ class Inventory:
                 for item in c['items']:
                     self.decorate_item(item)
                 continue
-            c["title"] = c["name"] + " ("+str(curr_slots)+"/"+str(c["slots"])+")"
+            c["title"] = c["name"] + " (" + str(curr_slots) + "/" + str(c["slots"]) + ")"
             if c.get("set_down"):
                 c["title"] += " · " + _("set down")
             c["used_slots"] = curr_slots
@@ -283,27 +318,26 @@ class Inventory:
             else:
                 c["encumbered"] = False
             for it in c["items"]:
-                self.decorate_item(it)                
-            while len(c["items"]) < int(c["slots"]): # fill empty slots
-                c["items"].append({ "name":"", "is_empty":True, "editable": False })
-            
-        
+                self.decorate_item(it)
+            while len(c["items"]) < int(c["slots"]):  # fill empty slots
+                c["items"].append({"name": "", "is_empty": True, "editable": False})
+
     # decorate single item
     def decorate_item(self, item):
         title = translate_term(item["name"], 'equipment')
         item["blocker"] = False
         item["editable"] = True
         item["removable"] = True
-        
+
         if item["name"] in non_editable_items or "carrying" in item:
-            item["editable"] = False                       
-            
+            item["editable"] = False
+
         if "description" in item and item["description"] == "-":
             item["description"] = ""
-            
+
         if "carrying" in item:
-            item["removable"] = False           
-            
+            item["removable"] = False
+
         if "carrying" in item or item["name"] == FATIGUE_NAME:
             item["blocker"] = True
 
@@ -311,7 +345,7 @@ class Inventory:
             item["editable"] = False
             item["removable"] = False
             item["blocker"] = True
-            
+
         item["dice"] = []
         # tags
         if "tags" in item and len(item["tags"]) > 0:
@@ -322,39 +356,39 @@ class Inventory:
                 bf = True
             for tag in item["tags"]:
                 # extract dice info
-                dice_match = re.findall(r'^d(\d+)(?:\s*\+\s*d(\d+))?$', tag)                
+                dice_match = re.findall(r'^d(\d+)(?:\s*\+\s*d(\d+))?$', tag)
                 dices = []
                 if self.itemsWithRolls:
                     for x in dice_match:
                         for y in x:
                             if y != "":
                                 item["dice"].append(int(y))
-                # annotate tags                            
+                # annotate tags
                 if tag == "bulky" or tag == "petty":
-                    tt.append("<i>"+_(tag)+"</i>")
+                    tt.append("<i>" + _(tag) + "</i>")
                 elif tag == "uses" and "uses" in item:
                     if item["uses"] == 1:
                         tt.append(_("1 use"))
                     else:
-                        tt.append(str(item["uses"])+" "+_("uses"))
+                        tt.append(str(item["uses"]) + " " + _("uses"))
                 elif tag == "charges" and "charges" in item and "max_charges" in item:
-                    tt.append(str(item["charges"])+"/"+str(item["max_charges"])+" "+_("charges"))
+                    tt.append(str(item["charges"]) + "/" + str(item["max_charges"]) + " " + _("charges"))
                 elif "1 Armor" in tag or "2 Armor" in tag or "3 Armor" in tag:
                     if bf:
-                        tt.append("+"+_(tag))
+                        tt.append("+" + _(tag))
                     else:
                         tt.append(_(tag))
                 else:
                     if tag != "bonus defense":
                         tt.append(_(tag))
             title += ", ".join(tt)
-            title += ") "                    
+            title += ") "
         if any(tag in ("1 Armor", "2 Armor", "3 Armor") for tag in item.get("tags", [])):
             if not item.get("armor_active", item.get("name") != "Sloth-Tarp"):
                 title += " — " + _("Armor inactive")
         item["title"] = title
         return item
-            
+
     # select active container
     def select(self, id):
         for c in self.containers:
@@ -363,12 +397,12 @@ class Inventory:
                 self.selected_container = c
             else:
                 c["is_selected"] = False
-                
+
     # delete item
-    def delete_item(self,container_id,item_id, commit=True):
+    def delete_item(self, container_id, item_id, commit=True):
         self.require_regular_container(container_id)
         idx = 0
-        items = json.loads(self.character.items)        
+        items = json.loads(self.character.items)
         deleted = None
         for it in items:
             if str(it["id"]) == str(item_id) and it["location"] == int(container_id):
@@ -382,7 +416,7 @@ class Inventory:
         if commit:
             db.session.commit()
         self.parse(self.character)
-        
+
     # get container
     def get_container(self, container_id):
         conts = self.containers
@@ -397,14 +431,14 @@ class Inventory:
         container = self.get_container(container_id)
         if container and container.get('on_the_ground'):
             abort(400, description='Use Drop item or Pick up for items on the ground.')
-    
+
     def get_containers_wo_items(self):
         conts = self.containers
         result = []
         for c in conts:
             result.append({"id": c['id'], "name": c['name'], "slots": c['slots']})
         return result
-        
+
     # get items for container:
     def get_items_for_container(self, container_id, decorated):
         result = []
@@ -419,7 +453,7 @@ class Inventory:
                 else:
                     result.append(it)
         return result
-    
+
     # generate new item id
     def generate_item_id(self):
         return uuid.uuid4().hex
@@ -430,7 +464,7 @@ class Inventory:
         #         max = it["id"]
         # max += 1
         # return max
-    
+
     # generate new container id
     def generate_container_id(self):
         cnts = json.loads(self.character.containers)
@@ -440,25 +474,27 @@ class Inventory:
                 max = it["id"]
         max += 1
         return max
-        
+
     # add fatigue
     def add_fatigue(self, container_id):
         if not system().fatigue:  # A game system without Fatigue (kettlewright).
             return
-        idx = 0        
+        idx = 0
         cont_items = self.get_items_for_container(container_id, False)
         cnt = self.get_container(container_id)
         if cnt == None:
             return
         if self.container_slots(cnt) >= cnt["slots"]:
             return
-        items = json.loads(self.character.items)                
+        items = json.loads(self.character.items)
         new_id = self.generate_item_id()
-        items.append({"id": new_id, "name": system().fatigue, "editable": False, "location": int(container_id),"tags":[]})
+        items.append(
+            {"id": new_id, "name": system().fatigue, "editable": False, "location": int(container_id), "tags": []}
+        )
         self.character.items = json.dumps(items)
         db.session.commit()
         self.parse(self.character)
-        
+
     # get containers other than selected
     def get_other_containers(self, container_id):
         result = []
@@ -466,22 +502,22 @@ class Inventory:
             if c["id"] != int(container_id):
                 result.append(c)
         return result
-    
+
     # remove carrying tag from items
     def remove_carrying(self, container_id):
         result = []
         items = json.loads(self.character.items)
         for it in items:
             if not "carrying" in it or int(it["carrying"]) != int(container_id):
-                result.append(it)            
+                result.append(it)
         return result
-    
+
     # add carrying tag
     def add_carrying(self, carried_by, container_id, name, amount):
         items = json.loads(self.character.items)
         items.extend(carrying_items(carried_by, container_id, name, amount))
         return items
-    
+
     # remove carried by
     def remove_carried_by(self, carried_by):
         containers = json.loads(self.character.containers)
@@ -491,16 +527,15 @@ class Inventory:
                 if "load" in c:
                     del c["load"]
         return containers
-        
-    
+
     # update container data
     def update_container(self, container_id, name, slots, carried_by, load):
         self.require_regular_container(container_id)
         cnt = self.get_container(container_id)
         cnt["name"] = name
         cnt["slots"] = int(slots)
-        cnt['items'] = [] # clean items, because they will be parsed later
-        
+        cnt['items'] = []  # clean items, because they will be parsed later
+
         has_carried = carried_by != None and carried_by != "" and load != "" and load != None and int(load) != 0
         if has_carried:
             cnt["carried_by"] = carried_by
@@ -509,23 +544,24 @@ class Inventory:
             cnt.pop("carried_by", None)
             cnt.pop("load", None)
             cnt.pop("set_down", None)
-            
+
         containers = json.loads(self.character.containers)
         result = []
         for c in containers:
             if c["id"] != int(container_id):
                 result.append(c)
         result.append(cnt)
-        
+
         # Replace all old reservations, including duplicates from earlier edits.
         self.character.items = json.dumps(self.remove_carrying(container_id))
         if has_carried and not cnt.get("set_down"):
-            items = self.add_carrying(carried_by,container_id, name, int(load))
+            items = self.add_carrying(carried_by, container_id, name, int(load))
             self.character.items = json.dumps(items)
-            
+
         self.character.containers = json.dumps(result)
         if cnt.get('mount') and hasattr(self.character, 'pets'):  # A mount's name follows its container's (#537).
             from app.lib.mounts import renamed_container
+
             renamed_container(self.character, cnt)
         db.session.commit()
         self.parse(self.character)
@@ -559,7 +595,7 @@ class Inventory:
         self.character.containers = json.dumps(containers)
         db.session.commit()
         self.parse(self.character)
-        
+
     # move items to other container
     def move_items(self, from_container, to_container):
         self.require_regular_container(from_container)
@@ -571,7 +607,7 @@ class Inventory:
         self.character.items = json.dumps(items)
         db.session.commit()
         self.parse(self.character)
-        
+
     # remove items from container
     def remove_items(self, container_id):
         self.require_regular_container(container_id)
@@ -583,7 +619,7 @@ class Inventory:
         self.character.items = json.dumps(result)
         db.session.commit()
         self.parse(self.character)
-        
+
     # delete container
     def delete_container(self, container_id, move_to):
         self.require_regular_container(container_id)
@@ -596,6 +632,7 @@ class Inventory:
                 result.append(c)
             elif c.get('mount') and hasattr(self.character, 'pets'):  # The mount is a plain pet again (#537).
                 from app.lib.mounts import container_removed
+
                 container_removed(self.character, c)
         self.character.containers = json.dumps(result)
         items = json.loads(self.character.items)
@@ -606,13 +643,12 @@ class Inventory:
             result.append(it)
         self.character.items = json.dumps(result)
         db.session.commit()
-        self.parse(self.character)                        
+        self.parse(self.character)
         if move_to != None and move_to != "":
             self.move_items(container_id, move_to)
         else:
             self.remove_items(container_id)
 
-    
     # add container
     def add_container(self, name, slots, carried_by, load):
         new_id = self.generate_container_id()
@@ -622,14 +658,14 @@ class Inventory:
         if has_carried:
             obj["carried_by"] = carried_by
             obj["load"] = load
-            items = self.add_carrying(carried_by,new_id, name, int(load))
+            items = self.add_carrying(carried_by, new_id, name, int(load))
             self.character.items = json.dumps(items)
         containers.append(obj)
-        self.character.containers = json.dumps(containers)                        
+        self.character.containers = json.dumps(containers)
         db.session.commit()
         self.parse(self.character)
         return new_id
-    
+
     # get item by id
     def get_item(self, item_id):
         items = json.loads(self.character.items)
@@ -637,15 +673,28 @@ class Inventory:
             if isinstance(it, dict) and str(it.get("id")) == str(item_id):
                 return tidy_item(it)
         return None
-    
+
     # create item
-    def create_item(self, name, tags, uses, charges, max_charges, container, description, armor_active=None, commit=True, source=None):
+    def create_item(
+        self,
+        name,
+        tags,
+        uses,
+        charges,
+        max_charges,
+        container,
+        description,
+        armor_active=None,
+        commit=True,
+        source=None,
+    ):
         cnt = self.get_container(container)
         if cnt == None:
             return None
         if cnt.get('on_the_ground'):
             abort(400, description='Drop items from your character and specify a place.')
         from app.lib.inventory_slots import item_size
+
         size = item_size({'tags': tags.split(',') if tags else []})
         if size and self.container_slots(cnt) + size > int(cnt['slots']):
             return None
@@ -654,13 +703,33 @@ class Inventory:
         items = json.loads(self.character.items)
         # A library item starts from its English source, so unchanged translated text keeps it.
         source = source or {}
-        items.append({"id":new_id,"name":source.get("name", ""),"tags":[],"location":0,"description":source.get("description", "")})
+        items.append(
+            {
+                "id": new_id,
+                "name": source.get("name", ""),
+                "tags": [],
+                "location": 0,
+                "description": source.get("description", ""),
+            }
+        )
         self.character.items = json.dumps(items)
-        return self.update_item(new_id,name, tags, uses, charges, max_charges, container, description, armor_active=armor_active, commit=commit)
-        
-    
+        return self.update_item(
+            new_id,
+            name,
+            tags,
+            uses,
+            charges,
+            max_charges,
+            container,
+            description,
+            armor_active=armor_active,
+            commit=commit,
+        )
+
     # update item
-    def update_item(self, item_id, name, tags, uses, charges, max_charges, container, description, armor_active=None, commit=True):
+    def update_item(
+        self, item_id, name, tags, uses, charges, max_charges, container, description, armor_active=None, commit=True
+    ):
         item = self.get_item(item_id)
         if item == None:
             return
@@ -714,7 +783,7 @@ class Inventory:
             db.session.commit()
         self.parse(self.character)
         return item
-    
+
     # change item amount
     def change_amount(self, item_id, action, prop):
         item = self.get_item(item_id)
@@ -722,7 +791,7 @@ class Inventory:
             return None
         self.require_regular_container(item['location'])
         if not prop in item:
-            print("cannot find",prop,"in item",item["name"])
+            print("cannot find", prop, "in item", item["name"])
             return
         val = item[prop]
         if action == "plus":
@@ -732,7 +801,7 @@ class Inventory:
         if val < 0:
             val = 0
         if prop == "charges" and val > item["max_charges"]:
-            val = item["max_charges"]            
+            val = item["max_charges"]
         if prop == 'uses':
             item['max_uses'] = max(item.get('max_uses', item[prop]), item[prop], val)
         item[prop] = val
@@ -746,7 +815,7 @@ class Inventory:
         db.session.commit()
         self.parse(self.character)
         return item
-    
+
     def transfer_item(self, item_id, recipient, container_id=0, commit=True, ground_action=False):
         """Validate both inventories before moving an item in one transaction."""
         item = self.get_item(item_id)
@@ -759,7 +828,9 @@ class Inventory:
         if container is None:
             abort(400, description="Destination container does not exist.")
         source_container = self.get_container(item['location'])
-        if not ground_action and (container.get('on_the_ground') or (source_container and source_container.get('on_the_ground'))):
+        if not ground_action and (
+            container.get('on_the_ground') or (source_container and source_container.get('on_the_ground'))
+        ):
             abort(400, description='Use Drop item or Pick up for items on the ground.')
         tags = item.get("tags") or []
         slots = 0 if "petty" in tags else 2 if "bulky" in tags else 1
@@ -791,22 +862,25 @@ class Inventory:
             return
         keys = []
         for it in char_items:
-            key = str(it["id"])+"~"+it["name"]
+            key = str(it["id"]) + "~" + it["name"]
             keys.append(key)
         items = json.loads(party.items)
         result = []
         for it in items:
-            k = str(it["id"])+"~"+it["name"]
-            if not k in keys: 
+            k = str(it["id"]) + "~" + it["name"]
+            if not k in keys:
                 result.append(it)
         party.items = json.dumps(result)
         db.session.commit()
-        
+
     # move item from party storage to a current member's main inventory
     def move_item_to_user(self, item_id, user_id):
         character = db.session.get(Character, user_id)
-        if (not character or character.party_id != self.character.id
-                or character.id not in json.loads(self.character.members or '[]')):
+        if (
+            not character
+            or character.party_id != self.character.id
+            or character.id not in json.loads(self.character.members or '[]')
+        ):
             abort(400, description="Destination character does not belong to this party.")
         return self.transfer_item(item_id, character, 0)
 
@@ -817,22 +891,21 @@ class Inventory:
             return
         keys = []
         for it in char_items:
-            key = str(it["id"])+"~"+it["name"]
+            key = str(it["id"]) + "~" + it["name"]
             keys.append(key)
-        members_list = json.loads(
-            party.members) if party.members and party.members.strip() else []
+        members_list = json.loads(party.members) if party.members and party.members.strip() else []
         for member_id in members_list:
             character = Character.query.filter_by(id=member_id).first()
             if character:
                 items = json.loads(character.items)
                 result = []
                 for it in items:
-                    k = str(it["id"])+"~"+it["name"]
-                    if not k in keys: 
+                    k = str(it["id"]) + "~" + it["name"]
+                    if not k in keys:
                         result.append(it)
                 character.items = json.dumps(result)
-                db.session.commit()        
-                
+                db.session.commit()
+
     def compute_armor(self):
         return system().armor_value(self.get_items_for_container(0, False))
 

@@ -40,13 +40,13 @@ def test_roll_bond_excluding_works():
     bonds = load_bonds()
     if len(bonds) < 2:
         pytest.skip("Need at least 2 bonds to test exclusion")
-    
+
     # Get the first bond description
     first_bond_desc = bonds[0]['description']
-    
+
     # Roll a bond excluding the first one
     excluded_bond = roll_bond_excluding([first_bond_desc])
-    
+
     # Make sure we didn't get the excluded bond
     assert excluded_bond is not None
     assert excluded_bond['description'] != first_bond_desc
@@ -57,21 +57,21 @@ if __name__ == "__main__":
     print("Testing Fieldwarden...")
     test_fieldwarden_requires_two_bonds()
     print("✓ Fieldwarden requires 2 bonds")
-    
+
     print("Testing Outrider with debt...")
     test_outrider_with_debt_requires_two_bonds()
     print("✓ Outrider with debt requires 2 bonds")
-    
+
     print("Testing Outrider without debt...")
     test_outrider_without_debt_requires_one_bond()
     print("✓ Outrider without debt requires 1 bond")
-    
+
     print("Testing normal background...")
     test_normal_background_requires_one_bond()
     print("✓ Normal background requires 1 bond")
-    
+
     print("Testing bond exclusion...")
     test_roll_bond_excluding_works()
     print("✓ Bond exclusion works")
-    
+
     print("\nAll tests passed!")

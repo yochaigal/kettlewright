@@ -12,6 +12,7 @@ PDF sheets). A system that doesn't, like a new fork's, gets these instead, so th
 
 A system outgrows these by writing its own plug-in with the same functions (see system/cairn/web/__init__.py).
 """
+
 import json
 import random
 
@@ -52,13 +53,27 @@ def _stats_from(form, rules):
 def new_character(name, background, stats, owner=None):
     """A character of the instance's system, not yet saved."""
     from app.models import Character
+
     rules = system()
     character = Character(
-        name=name, background=background or '', custom_background='', custom_name='',
-        owner=owner.id if owner else None, owner_username=owner.username if owner else '',
-        gold=0, items='[]', containers=json.dumps(rules.inventory.default_containers()),
-        description='', notes='', traits='', bonds='', omens='', scars='',
-        image_url='default-portrait.webp', custom_image=False)
+        name=name,
+        background=background or '',
+        custom_background='',
+        custom_name='',
+        owner=owner.id if owner else None,
+        owner_username=owner.username if owner else '',
+        gold=0,
+        items='[]',
+        containers=json.dumps(rules.inventory.default_containers()),
+        description='',
+        notes='',
+        traits='',
+        bonds='',
+        omens='',
+        scars='',
+        image_url='default-portrait.webp',
+        custom_image=False,
+    )
     for field, value in stats.items():
         character.set_stat(field, value)
     for key in rules.condition_keys:
@@ -72,6 +87,7 @@ def creation_page(method='2e'):
     if method != '2e':
         abort(404)
     from app.lib.campaign_backgrounds import party_for_code
+
     rules = system()
     party = party_for_code(request.values.get('party_code') or request.args.get('party'))
     choices = rules.choices_made(request.values)  # The creation choices made, by their keys (?class=fighter).
@@ -83,29 +99,48 @@ def creation_page(method='2e'):
         stats = _stats_from(request.form, rules)
         if not name or stats is None:
             flash(_('Give the character a name, and stats within their limits.'))
-            return render_template('plain/character_create.html', stats=stats or roll(rules, choices), choices=choices,
-                                   name=name, background=background, party=party, form=FlaskForm()), 400
+            return render_template(
+                'plain/character_create.html',
+                stats=stats or roll(rules, choices),
+                choices=choices,
+                name=name,
+                background=background,
+                party=party,
+                form=FlaskForm(),
+            ), 400
         from app.main import create_unique_url_name
         from app.models import db
+
         character = new_character(name, background, stats, current_user)
         character.set_choices(choices)
         character.url_name = create_unique_url_name(name)
         db.session.add(character)
         if party is not None:
             from app.lib.party_utils import add_character_to_party
+
             db.session.flush()
             character.party_id, character.party_code = party.id, party.join_code
             add_character_to_party(character)
         db.session.commit()
         return redirect(url_for('main.character', username=current_user.username, url_name=character.url_name))
-    return render_template('plain/character_create.html', stats=roll(rules, choices), choices=choices, name='',
-                           background='', party=party, form=FlaskForm())
+    return render_template(
+        'plain/character_create.html',
+        stats=roll(rules, choices),
+        choices=choices,
+        name='',
+        background='',
+        party=party,
+        form=FlaskForm(),
+    )
 
 
 def roll(rules, choices=None):
     """A new character's stats by the system's rules, with the creation choices made if it offers some."""
-    return rules.new_character(random.SystemRandom(), choices or {}) if rules.creation_choices else rules.new_character(
-        random.SystemRandom())
+    return (
+        rules.new_character(random.SystemRandom(), choices or {})
+        if rules.creation_choices
+        else rules.new_character(random.SystemRandom())
+    )
 
 
 def random_character(background=None):

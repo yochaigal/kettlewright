@@ -5,6 +5,7 @@ d6 HP, d10 traits, a d100 background with three items, d6 armor and weapon
 rolls, one d100 additional gear roll, 3d6 gold, rations and a torch. A gear
 package (Fighter, Thief, Magic-User, Cleric) can replace all of the rolled gear.
 """
+
 from kettlewright import system
 import json
 import os
@@ -31,6 +32,7 @@ def _rows(table):
     """A table's rows. The background table can be a party's (its campaign's backgrounds), set for the request."""
     if table == 'backgrounds':
         from flask import g, has_app_context
+
         if has_app_context() and g.get('barebones_backgrounds') is not None:
             return g.barebones_backgrounds
     return _data()[table]
@@ -73,8 +75,7 @@ def spell_item(spell_name, kind='spellbook', petty=False):
     if spell.get('personality'):
         description = f"{description} *{spell['personality']}*".strip()
     label = 'Scroll' if kind == 'scroll' else 'Spellbook'
-    return {'name': f'{label} ({spell["name"]})', 'tags': ['petty'] if petty else [],
-            'description': description}
+    return {'name': f'{label} ({spell["name"]})', 'tags': ['petty'] if petty else [], 'description': description}
 
 
 def resolve(item):
@@ -148,8 +149,13 @@ def build_inventory(item_groups):
     items = []
     for group in item_groups:
         for raw in group:
-            item = {'id': uuid.uuid4().hex, 'name': raw['name'], 'tags': list(raw.get('tags', [])),
-                    'location': 0, 'description': raw.get('description', '')}
+            item = {
+                'id': uuid.uuid4().hex,
+                'name': raw['name'],
+                'tags': list(raw.get('tags', [])),
+                'location': 0,
+                'description': raw.get('description', ''),
+            }
             if 'uses' in item['tags']:
                 item['uses'] = item['max_uses'] = int(raw.get('uses', 1))
             if not any(tag in item['tags'] for tag in ('1 Armor', '2 Armor', '3 Armor')):
@@ -157,8 +163,7 @@ def build_inventory(item_groups):
             items.append(item)
             container = _containers_for(raw['name'])
             if container:
-                containers.append({'name': container['name'], 'slots': container['slots'],
-                                   'id': len(containers)})
+                containers.append({'name': container['name'], 'slots': container['slots'], 'id': len(containers)})
     return items, containers
 
 
@@ -184,8 +189,13 @@ def generate_character(package=None):
     else:
         index = roll_index('backgrounds')
         background = background_name(index)
-        groups = [starting_items(), background_items(index), armor_items(roll_index('armor')),
-                  weapon_items(roll_index('weapons')), gear_items(roll_index('gear'))]
+        groups = [
+            starting_items(),
+            background_items(index),
+            armor_items(roll_index('armor')),
+            weapon_items(roll_index('weapons')),
+            gear_items(roll_index('gear')),
+        ]
     items, containers = build_inventory(groups)
     for item in items:
         item['title'] = item_text(item)
@@ -208,15 +218,33 @@ def generate_character(package=None):
 
     attrs = genchar.attributes
     snapshot = {
-        'edition': 'barebones', 'name': genchar.name, 'background': background,
-        'armor': attrs.armor, 'gold': genchar.gold, 'deprived': False,
-        'strength': attrs.str, 'strength_max': attrs.str, 'dexterity': attrs.dex, 'dexterity_max': attrs.dex,
-        'willpower': attrs.wil, 'willpower_max': attrs.wil, 'hp': attrs.hp, 'hp_max': attrs.hp,
+        'edition': 'barebones',
+        'name': genchar.name,
+        'background': background,
+        'armor': attrs.armor,
+        'gold': genchar.gold,
+        'deprived': False,
+        'strength': attrs.str,
+        'strength_max': attrs.str,
+        'dexterity': attrs.dex,
+        'dexterity_max': attrs.dex,
+        'willpower': attrs.wil,
+        'willpower_max': attrs.wil,
+        'hp': attrs.hp,
+        'hp_max': attrs.hp,
         'traits': traits_text(genchar.age, genchar.traits),
-        'description': '', 'bonds': '', 'omens': '', 'scars': '', 'notes': '',
-        'background_table1_question': '', 'background_table1_answer': '',
-        'background_table2_question': '', 'background_table2_answer': '',
+        'description': '',
+        'bonds': '',
+        'omens': '',
+        'scars': '',
+        'notes': '',
+        'background_table1_question': '',
+        'background_table1_answer': '',
+        'background_table2_question': '',
+        'background_table2_answer': '',
         'items': [{key: value for key, value in item.items() if key != 'title'} for item in items],
-        'containers': containers, 'image_url': 'default-portrait.webp', 'pets': [],
+        'containers': containers,
+        'image_url': 'default-portrait.webp',
+        'pets': [],
     }
     return genchar, json.dumps(snapshot)

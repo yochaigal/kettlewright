@@ -1,4 +1,5 @@
 """Cairn, second edition (cairnrpg.com): the system Kettlewright was built for. Registered with the engine on import."""
+
 from kettlewright.registry import register
 
 from system.cairn.system import CAIRN, Cairn

@@ -10,6 +10,7 @@ by its join code, use_party_backgrounds() puts the party's list on flask.g, and
 load_backgrounds() returns it for the rest of the request. Characters keep a copy
 of what they rolled, so later changes never alter them.
 """
+
 from kettlewright import system
 import copy
 import json
@@ -61,8 +62,10 @@ def _list(value, where, limit=MAX_LIST):
 def _item(item, where):
     if not isinstance(item, dict):
         raise BackgroundError(f'{where}: an item must be an object with a name.')
-    clean = {'name': _text(item.get('name'), f'{where} name', ITEM_TEXT['name'], True),
-             'tags': [_text(tag, f'{where} tag', 40, True) for tag in _list(item.get('tags'), f'{where} tags', MAX_TAGS)]}
+    clean = {
+        'name': _text(item.get('name'), f'{where} name', ITEM_TEXT['name'], True),
+        'tags': [_text(tag, f'{where} tag', 40, True) for tag in _list(item.get('tags'), f'{where} tags', MAX_TAGS)],
+    }
     if 'description' in item:
         clean['description'] = _text(item['description'], f'{where} description')
     for key in ITEM_INTEGERS:
@@ -78,8 +81,10 @@ def _item(item, where):
 def _container(container, where):
     if not isinstance(container, dict):
         raise BackgroundError(f'{where}: a container must be an object with a name and slots.')
-    clean = {'name': _text(container.get('name'), f'{where} name', 100, True),
-             'slots': _integer(container.get('slots'), f'{where} slots', 0, 100)}
+    clean = {
+        'name': _text(container.get('name'), f'{where} name', 100, True),
+        'slots': _integer(container.get('slots'), f'{where} slots', 0, 100),
+    }
     if 'carried_by' in container:
         clean['carried_by'] = _text(container['carried_by'], f'{where} carried_by', 100, True)
     if 'load' in container:
@@ -106,7 +111,9 @@ def _option(option, where):
     if 'pets' in option:
         clean['pets'] = [_pet(pet, f'{where} pet') for pet in _list(option['pets'], f'{where} pets', 5)]
     if 'containers' in option:
-        clean['containers'] = [_container(c, f'{where} container') for c in _list(option['containers'], f'{where} containers', 5)]
+        clean['containers'] = [
+            _container(c, f'{where} container') for c in _list(option['containers'], f'{where} containers', 5)
+        ]
     if 'bonus_gold' in option:
         clean['bonus_gold'] = _integer(option['bonus_gold'], f'{where} bonus_gold', 0, 10000)
     if 'gear_table' in option:
@@ -120,8 +127,10 @@ def _table(table, where):
     options = _list(table.get('options'), f'{where} options', MAX_OPTIONS)
     if not options:
         raise BackgroundError(f'{where}: add at least one option.')
-    return {'question': _text(table.get('question'), f'{where} question', 500, True),
-            'options': [_option(option, f'{where} option {i + 1}') for i, option in enumerate(options)]}
+    return {
+        'question': _text(table.get('question'), f'{where} question', 500, True),
+        'options': [_option(option, f'{where} option {i + 1}') for i, option in enumerate(options)],
+    }
 
 
 def validate_background(name, data):
@@ -135,18 +144,24 @@ def validate_background(name, data):
     names = [_text(item, f'{where} name', MAX_NAME, True) for item in _list(data.get('names'), f'{where} names')]
     if not names:
         raise BackgroundError(f'{where}: add at least one character name.')
-    clean = {'background_description': _text(data.get('background_description'), f'{where} background_description',
-                                             required=True),
-             'names': names,
-             'starting_gear': [_item(item, f'{where} starting gear')
-                               for item in _list(data.get('starting_gear'), f'{where} starting_gear')]}
+    clean = {
+        'background_description': _text(
+            data.get('background_description'), f'{where} background_description', required=True
+        ),
+        'names': names,
+        'starting_gear': [
+            _item(item, f'{where} starting gear') for item in _list(data.get('starting_gear'), f'{where} starting_gear')
+        ],
+    }
     for key in ('table1', 'table2'):
         if key not in data:
             raise BackgroundError(f'{where}: {key} is missing (a question and its options).')
         clean[key] = _table(data[key], f'{where} {key}')
     if 'starting_containers' in data:
-        clean['starting_containers'] = [_container(c, f'{where} starting container')
-                                        for c in _list(data['starting_containers'], f'{where} starting_containers', 5)]
+        clean['starting_containers'] = [
+            _container(c, f'{where} starting container')
+            for c in _list(data['starting_containers'], f'{where} starting_containers', 5)
+        ]
     return name, clean
 
 
@@ -167,7 +182,7 @@ def remove_background(module, name):
 def custom_backgrounds(campaign):
     """The backgrounds of the campaign's modules; a later module's background replaces an earlier one of that name."""
     custom = {}
-    for module in (campaign.modules if campaign is not None else []):
+    for module in campaign.modules if campaign is not None else []:
         custom.update(module.backgrounds or {})
     return custom
 
@@ -185,13 +200,18 @@ def party_backgrounds(party):
 def background_panel(party):
     """The party page's Backgrounds section (Warden): the official switch, the modules' backgrounds, the result."""
     modules = [module for module in (party.campaign.modules if party.campaign else []) if module.backgrounds]
-    return {'official': party.official_backgrounds, 'official_count': len(official_backgrounds()),
-            'modules': [(module, sorted(module.backgrounds)) for module in modules],
-            'offered': sorted(party_backgrounds(party)), 'fallback': not party.official_backgrounds and not modules,
-            # Cairn Barebones: the d100 table, the same module backgrounds (name and starting gear).
-            'barebones': party.official_barebones, 'barebones_count': len(official_barebones()),
-            'barebones_offered': len(party_barebones_backgrounds(party)),
-            'barebones_fallback': not party.official_barebones and not modules}
+    return {
+        'official': party.official_backgrounds,
+        'official_count': len(official_backgrounds()),
+        'modules': [(module, sorted(module.backgrounds)) for module in modules],
+        'offered': sorted(party_backgrounds(party)),
+        'fallback': not party.official_backgrounds and not modules,
+        # Cairn Barebones: the d100 table, the same module backgrounds (name and starting gear).
+        'barebones': party.official_barebones,
+        'barebones_count': len(official_barebones()),
+        'barebones_offered': len(party_barebones_backgrounds(party)),
+        'barebones_fallback': not party.official_barebones and not modules,
+    }
 
 
 def official_barebones():
@@ -203,8 +223,10 @@ def party_barebones_backgrounds(party):
     """What a party's Barebones characters roll on: the official d100 table (unless the party hides it), then its
     campaign's module backgrounds as a name and their starting gear (Barebones has no background tables). A module
     background with an official name replaces it. Never empty: without module backgrounds the official table stays."""
-    custom = [{'name': name, 'items': copy.deepcopy(background.get('starting_gear', []))}
-              for name, background in sorted(custom_backgrounds(party.campaign).items())]
+    custom = [
+        {'name': name, 'items': copy.deepcopy(background.get('starting_gear', []))}
+        for name, background in sorted(custom_backgrounds(party.campaign).items())
+    ]
     if not party.official_barebones and custom:
         return custom
     names = {row['name'] for row in custom}
@@ -286,14 +308,26 @@ SECTIONS = {'names': 'names', 'starting gear': 'starting_gear', 'starting contai
 # and the wiki show them in the reader's language, and the parser takes either. A translation may list other
 # forms after a "|" ("tirado por|tirada por"): the first is the one shown, all of them are read.
 SECTION_HEADINGS = {'names': 'Names', 'starting_gear': 'Starting gear', 'starting_containers': 'Starting containers'}
-KEYWORDS = ('uses', 'charges', 'armor active', 'armor inactive', 'slots', 'carried by', 'load', 'gold', 'pet',
-            'container', 'gear table')
+KEYWORDS = (
+    'uses',
+    'charges',
+    'armor active',
+    'armor inactive',
+    'slots',
+    'carried by',
+    'load',
+    'gold',
+    'pet',
+    'container',
+    'gear table',
+)
 # Tags that the app knows by name, shown translated on items: written in either language, kept in English.
 KNOWN_TAGS = ('petty', 'bulky', 'blast')
 
 
 def _localized():
     from flask import has_request_context
+
     return has_request_context()
 
 
@@ -302,6 +336,7 @@ def section_headings():
     if not _localized():
         return dict(SECTION_HEADINGS)
     from flask_babel import pgettext
+
     return {key: pgettext('background section', heading) for key, heading in SECTION_HEADINGS.items()}
 
 
@@ -310,6 +345,7 @@ def _forms(word):
     forms = [word]
     if _localized():
         from flask_babel import pgettext
+
         forms += [form.strip() for form in pgettext('background keyword', word).split('|') if form.strip()]
     return list(dict.fromkeys(form.casefold() for form in forms))
 
@@ -320,10 +356,15 @@ def shown_words(localized):
     tags = {tag: tag for tag in KNOWN_TAGS}
     if localized and _localized():
         from flask_babel import gettext, pgettext
+
         words = {word: pgettext('background keyword', word).split('|')[0].strip() or word for word in KEYWORDS}
         tags = {tag: gettext(tag) for tag in KNOWN_TAGS}
-    return {'words': words, 'tags': tags, 'headings': section_headings() if localized else dict(SECTION_HEADINGS),
-            'localized': bool(localized and _localized())}
+    return {
+        'words': words,
+        'tags': tags,
+        'headings': section_headings() if localized else dict(SECTION_HEADINGS),
+        'localized': bool(localized and _localized()),
+    }
 
 
 def _alternatives(word):
@@ -344,6 +385,7 @@ def _known_tag(token):
         return lower
     if _localized():
         from flask_babel import gettext
+
         for tag in KNOWN_TAGS:
             if gettext(tag).casefold() == lower:
                 return tag
@@ -356,6 +398,7 @@ def _pet_name(name):
     if name in pets or not _localized():
         return name
     from flask_babel import gettext
+
     return {gettext(pet).casefold(): pet for pet in pets}.get(name.casefold(), name)
 
 
@@ -418,7 +461,7 @@ def _md_container(line, where):
         elif load:
             container['load'] = int(load.group(1))
         elif carried:
-            container['carried_by'] = token[carried.end():].strip()
+            container['carried_by'] = token[carried.end() :].strip()
         else:
             raise BackgroundError(f'{where}: unknown container detail "{token}". Use N slots, carried by X or load N.')
     return _container(container, where)
@@ -435,9 +478,9 @@ def _md_reward(option, line, where):
     elif gear:
         option['gear_table'] = int(gear.group(1))
     elif pet:
-        option.setdefault('pets', []).append(_pet_name(line[pet.end():].strip()))
+        option.setdefault('pets', []).append(_pet_name(line[pet.end() :].strip()))
     elif container:
-        option.setdefault('containers', []).append(_md_container(line[container.end():].strip(), where))
+        option.setdefault('containers', []).append(_md_container(line[container.end() :].strip(), where))
     else:
         option.setdefault('items', []).append(_md_item(line, where))
 
@@ -478,14 +521,18 @@ def background_from_markdown(title, body):
     for heading, lines in sections:
         key = _section_key(heading)
         if key == 'names':
-            text = ' '.join(re.sub(r'^\s*[-*]\s+', '', line).strip() + (',' if re.match(r'^\s*[-*]\s+', line) else '')
-                           for line in lines if line.strip())
+            text = ' '.join(
+                re.sub(r'^\s*[-*]\s+', '', line).strip() + (',' if re.match(r'^\s*[-*]\s+', line) else '')
+                for line in lines
+                if line.strip()
+            )
             data['names'] = [name.strip() for name in text.split(',') if name.strip()]
         elif key == 'starting_gear':
             data['starting_gear'] = [_md_item(text, f'{where} starting gear') for text, _ in _list_items(lines, where)]
         elif key == 'starting_containers':
-            data['starting_containers'] = [_md_container(text, f'{where} starting container')
-                                           for text, _ in _list_items(lines, where)]
+            data['starting_containers'] = [
+                _md_container(text, f'{where} starting container') for text, _ in _list_items(lines, where)
+            ]
         else:
             options = []
             for text, rewards in _list_items(lines, f'{where} "{heading}"'):
@@ -495,8 +542,9 @@ def background_from_markdown(title, body):
                 options.append(option)
             tables.append({'question': heading, 'options': options})
     if len(tables) != 2:
-        raise BackgroundError(f'{where}: write exactly two tables, each a ## question heading with its options '
-                              f'(found {len(tables)}).')
+        raise BackgroundError(
+            f'{where}: write exactly two tables, each a ## question heading with its options (found {len(tables)}).'
+        )
     data['table1'], data['table2'] = tables
     return validate_background(title, data)
 
@@ -509,7 +557,9 @@ def _item_markdown(item, shown=None):
         if tag == 'uses' and 'uses' in item:
             tokens.append(f'{words["uses"]} {item["uses"]}')
         elif tag == 'charges' and 'charges' in item:
-            tokens.append(f'{words["charges"]} {item["charges"]}' + (f'/{item["max_charges"]}' if 'max_charges' in item else ''))
+            tokens.append(
+                f'{words["charges"]} {item["charges"]}' + (f'/{item["max_charges"]}' if 'max_charges' in item else '')
+            )
         else:
             tokens.append(tags.get(tag, tag))
     if 'armor_active' in item:
@@ -538,9 +588,19 @@ def background_markdown(name, background, localized=False):
     shown = shown_words(localized)
     words, headings = shown['words'], shown['headings']
     pet_name = _shown_pet if shown['localized'] else (lambda pet: pet)
-    lines = ['---', 'layout: default', f'title: {json.dumps(name, ensure_ascii=False)}', 'type: Background', '---',
-             background['background_description'], '', f'## {headings["names"]}', ', '.join(background['names']), '',
-             f'## {headings["starting_gear"]}']
+    lines = [
+        '---',
+        'layout: default',
+        f'title: {json.dumps(name, ensure_ascii=False)}',
+        'type: Background',
+        '---',
+        background['background_description'],
+        '',
+        f'## {headings["names"]}',
+        ', '.join(background['names']),
+        '',
+        f'## {headings["starting_gear"]}',
+    ]
     lines += [f'- {_item_markdown(item, shown)}' for item in background.get('starting_gear', [])]
     if background.get('starting_containers'):
         lines += ['', f'## {headings["starting_containers"]}']
@@ -560,6 +620,7 @@ def background_markdown(name, background, localized=False):
 
 def _shown_pet(pet):
     from flask_babel import gettext
+
     return gettext(pet)
 
 
@@ -568,6 +629,7 @@ def background_template():
     if not _localized():
         return BACKGROUND_TEMPLATE
     from flask_babel import gettext
+
     return gettext(BACKGROUND_TEMPLATE)
 
 
@@ -577,6 +639,7 @@ def parse_background_text(text, source='background'):
     if stripped.startswith('{') or stripped.startswith('['):
         raise BackgroundError(f'{source}: backgrounds are Markdown files (type: Background), not JSON.')
     from app.lib.campaign_import import parse_markdown, ImportError as ArchiveError
+
     try:
         row = parse_markdown(source, stripped)
     except ArchiveError as exc:
@@ -604,6 +667,7 @@ def active_backgrounds():
 def party_for_code(code):
     """The party with this join code, or None."""
     from app.models import Party
+
     code = (code or '').strip()
     if not code or len(code) > 64:
         return None

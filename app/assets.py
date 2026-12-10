@@ -15,21 +15,41 @@ def compile_static_assets(app):
         assets.cache = False
         assets.manifest = False  # Disable manifest in debug mode
 
-    scss = Bundle('src/scss/magic.css/normalize.css', 'src/scss/magic.css/magick.css',
-                  'src/scss/main.scss', 'src/scss/modals.scss', 'src/scss/components.scss', 'src/scss/inventory.scss',
-                  'src/scss/create.scss', 'src/scss/character.scss', 'src/scss/characters-parties.scss', 'src/scss/party.scss', 'src/scss/tools.scss', 'src/scss/cards.scss', 'src/scss/adventures.scss',
-                  'src/scss/sheet-clean.scss',  # Last: the character sheet and party page's cleaner look.
-                  filters='libsass',
-                  # SCSS must be compiled even when Flask debug mode is enabled.
-                  debug=False,
-                  output='dist/css/style.css',
-                  depends=('**/*.scss'))
+    scss = Bundle(
+        'src/scss/magic.css/normalize.css',
+        'src/scss/magic.css/magick.css',
+        'src/scss/main.scss',
+        'src/scss/modals.scss',
+        'src/scss/components.scss',
+        'src/scss/inventory.scss',
+        'src/scss/create.scss',
+        'src/scss/character.scss',
+        'src/scss/characters-parties.scss',
+        'src/scss/party.scss',
+        'src/scss/tools.scss',
+        'src/scss/cards.scss',
+        'src/scss/adventures.scss',
+        'src/scss/sheet-clean.scss',  # Last: the character sheet and party page's cleaner look.
+        filters='libsass',
+        # SCSS must be compiled even when Flask debug mode is enabled.
+        debug=False,
+        output='dist/css/style.css',
+        depends=('**/*.scss'),
+    )
 
     assets.register('scss_all', scss)
     # Share the site's modal layout without applying its global typography/reset
     # to the standalone Excalidraw editor.
-    assets.register('board_modals', Bundle('src/scss/board-modals.scss', filters='libsass',
-                    debug=False, output='dist/css/board-modals.css', depends=('**/*.scss')))
+    assets.register(
+        'board_modals',
+        Bundle(
+            'src/scss/board-modals.scss',
+            filters='libsass',
+            debug=False,
+            output='dist/css/board-modals.css',
+            depends=('**/*.scss'),
+        ),
+    )
 
     if app.config['DEBUG']:
         print('Compiling static assets in debug mode', file=sys.stderr)

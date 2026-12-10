@@ -1,5 +1,6 @@
 """#529: hirelings start with the Cairn SRD's gear (and pets) and a portrait, and their sheet is laid out like a
 character's. #537: a mount carries for its owner: its slots are a container in the owner's inventory, kept in sync."""
+
 import importlib.util
 import json
 
@@ -25,11 +26,14 @@ def containers(record):
 
 # #529: hirelings.
 
+
 def test_hirelings_start_with_the_srd_s_gear_pets_and_a_portrait(app_with_babel):
     with app_with_babel.app_context():
-        expected = {'Alchemist': ['Rations', 'Torch', 'Dagger', 'Acid', 'Lens', 'Gloves'],
-                    'Veteran Bodyguard': ['Rations', 'Torch', 'Long Sword', 'Helmet', 'Gambeson'],
-                    'Scholar': ['Rations', 'Candle', 'Parchment & Ink', 'Stylus', 'Staff', 'Robes']}
+        expected = {
+            'Alchemist': ['Rations', 'Torch', 'Dagger', 'Acid', 'Lens', 'Gloves'],
+            'Veteran Bodyguard': ['Rations', 'Torch', 'Long Sword', 'Helmet', 'Gambeson'],
+            'Scholar': ['Rations', 'Candle', 'Parchment & Ink', 'Stylus', 'Staff', 'Robes'],
+        }
         for role, gear in expected.items():
             assert names(new_hireling(Party(name='Test'), role)) == gear
         veteran = new_hireling(Party(name='Test'), 'Veteran Bodyguard')
@@ -54,8 +58,15 @@ def test_a_hireling_s_sheet_is_laid_out_like_a_character_s(world):
     assert 'Natural armor' in clients[1].get('/companions/1').get_data(as_text=True)
     with app.app_context():
         hireling = db.session.get(Companion, 1)
-        form = {'name': hireling.name, 'role': hireling.role, 'attack': '', 'notes': '', 'gold': 0, 'daily_cost': 10,
-                **{field: hireling.get_stat(field) for stat in system().stats for field in (stat.key, stat.key + '_max')}}
+        form = {
+            'name': hireling.name,
+            'role': hireling.role,
+            'attack': '',
+            'notes': '',
+            'gold': 0,
+            'daily_cost': 10,
+            **{field: hireling.get_stat(field) for stat in system().stats for field in (stat.key, stat.key + '_max')},
+        }
     assert clients[1].post('/companions/1', data=form).status_code == 302
     with app.app_context():
         assert db.session.get(Companion, 1).armor == 1
@@ -63,9 +74,11 @@ def test_a_hireling_s_sheet_is_laid_out_like_a_character_s(world):
 
 # #537: mounts.
 
+
 def add_pet(client, template, carries=True):
-    return client.post('/characters/1/pets/add', data={'template': template, 'name': '',
-                                                       **({'carries': 'on'} if carries else {})})
+    return client.post(
+        '/characters/1/pets/add', data={'template': template, 'name': '', **({'carries': 'on'} if carries else {})}
+    )
 
 
 def test_a_horse_added_to_carry_is_a_container_of_its_owner(world):
@@ -82,25 +95,40 @@ def test_a_horse_added_to_carry_is_a_container_of_its_owner(world):
     page = clients[2].get(f'/companions/{horse_id}').get_data(as_text=True)
     assert 'Carries for Hero1: Horse, 4 slots.' in page and '/users/keeper2/characters/hero1/' in page
     page = clients[2].get('/characters/1/pets/add').get_data(as_text=True)
-    assert 'name="carries"' in page and '&#34;Horse&#34;: 4' in page and 'Raven Familiar&#34;' not in page.split('slots: ')[1][:400]
+    assert (
+        'name="carries"' in page
+        and '&#34;Horse&#34;: 4' in page
+        and 'Raven Familiar&#34;' not in page.split('slots: ')[1][:400]
+    )
 
 
 def test_the_pet_list_is_alphabetical_and_a_pet_gets_its_portrait_and_stats(world):
     import re
+
     app, clients = world
     page = clients[2].get('/characters/1/pets/add').get_data(as_text=True)
-    options = re.findall(r'<option value="([^"]+)"', page[page.index('id="template"'):page.index('</select>', page.index('id="template"'))])
+    options = re.findall(
+        r'<option value="([^"]+)"',
+        page[page.index('id="template"') : page.index('</select>', page.index('id="template"'))],
+    )
     assert options[-1] == 'Custom' and options[:-1] == sorted(options[:-1], key=str.casefold)  # #582
     assert add_pet(clients[2], 'Horse', carries=False).status_code == 302
     with app.app_context():
         horse = Companion.query.filter_by(character_id=1, name='Horse').one()
         assert (horse.image_url, horse.hp, horse.strength, horse.dexterity, horse.willpower, horse.attack) == (
-            'beast/beast1.png', 6, 11, 10, 12, 'Hooves (d6+d6)')
+            'beast/beast1.png',
+            6,
+            11,
+            10,
+            12,
+            'Hooves (d6+d6)',
+        )
 
 
 def test_a_mount_and_its_container_stay_in_sync(world):
     from app.lib.inventory import Inventory
     from app.lib.mounts import mount_container, pet_removed
+
     app, clients = world
     add_pet(clients[2], 'Horse')
     with app.app_context():
@@ -135,11 +163,17 @@ def test_a_mount_and_its_container_stay_in_sync(world):
 def test_an_outrider_s_mount_carries_its_background_container(world):
     from app.lib.companions import import_pet, pet_data
     from app.lib.mounts import link_mounts, mount_container
+
     app, _ = world
     with app.app_context():
         hero = db.session.get(Character, 2)
-        hero.containers = json.dumps([{'id': 0, 'name': 'Main', 'slots': 10}, {'id': 1, 'name': 'Stray Fogger', 'slots': 2},
-                                      {'id': 2, 'name': 'Horse', 'slots': 4, 'mount': 999}])  # A link to another site's pet.
+        hero.containers = json.dumps(
+            [
+                {'id': 0, 'name': 'Main', 'slots': 10},
+                {'id': 1, 'name': 'Stray Fogger', 'slots': 2},
+                {'id': 2, 'name': 'Horse', 'slots': 4, 'mount': 999},
+            ]
+        )  # A link to another site's pet.
         hero.pets.append(import_pet(pet_data(catalog('pet')['Stray Fogger'], hero)))
         link_mounts(hero)
         db.session.commit()
@@ -155,17 +189,22 @@ def test_the_migration_links_existing_outriders_mounts():
     engine = sa.create_engine('sqlite://')
     with engine.begin() as connection:
         connection.exec_driver_sql('create table characters (id integer primary key, containers text)')
-        connection.exec_driver_sql('create table companions (id integer primary key, kind text, name text, '
-                                   'character_id integer, hireling_id integer, items text, containers text)')
+        connection.exec_driver_sql(
+            'create table companions (id integer primary key, kind text, name text, '
+            'character_id integer, hireling_id integer, items text, containers text)'
+        )
         hero = [{'id': 0, 'name': 'Main', 'slots': 10}, {'id': 1, 'name': 'Linden White', 'slots': 3}]
         connection.exec_driver_sql('insert into characters values (1, ?)', (json.dumps(hero),))
         pet = lambda i, name, items, slots: connection.exec_driver_sql(
             'insert into companions values (?, ?, ?, 1, null, ?, ?)',
-            (i, 'pet', name, json.dumps(items), json.dumps([{'id': 0, 'name': 'Main', 'slots': slots}])))
+            (i, 'pet', name, json.dumps(items), json.dumps([{'id': 0, 'name': 'Main', 'slots': slots}])),
+        )
         pet(5, 'Linden White', [], 3)
         pet(6, 'Carrion Cat', [], 0)  # Carries nothing.
-        stored = lambda: (json.loads(connection.exec_driver_sql('select containers from characters').scalar()),
-                          {i: json.loads(c) for i, c in connection.exec_driver_sql('select id, containers from companions')})
+        stored = lambda: (
+            json.loads(connection.exec_driver_sql('select containers from characters').scalar()),
+            {i: json.loads(c) for i, c in connection.exec_driver_sql('select id, containers from companions')},
+        )
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
             owner, pets = stored()

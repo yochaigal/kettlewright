@@ -1,4 +1,5 @@
 """The party whiteboard as a Discord Activity (#423): sign-in, scoped tokens, CSP-clean pages."""
+
 import json
 import re
 import time
@@ -14,19 +15,28 @@ from test_shared_map import shared, DRAWING, URL  # noqa: F401 (fixture)
 @pytest.fixture
 def activity(shared):
     app, clients, sockets = shared
-    app.config.update(DISCORD_APPLICATION_ID='900', DISCORD_PUBLIC_KEY='00' * 32,
-                      DISCORD_CLIENT_SECRET='secret', DISCORD_BASE_URL='https://kw.example')
+    app.config.update(
+        DISCORD_APPLICATION_ID='900',
+        DISCORD_PUBLIC_KEY='00' * 32,
+        DISCORD_CLIENT_SECRET='secret',
+        DISCORD_BASE_URL='https://kw.example',
+    )
     with app.app_context():
-        db.session.add_all([DiscordAccount(user_id=1, discord_id='1001', display_name='Warden'),
-                            DiscordAccount(user_id=2, discord_id='1002', display_name='Player'),
-                            DiscordAccount(user_id=3, discord_id='1003', display_name='Outsider'),
-                            DiscordChannel(guild_id='10', channel_id='20', party_id=1, linked_by=1)])
+        db.session.add_all(
+            [
+                DiscordAccount(user_id=1, discord_id='1001', display_name='Warden'),
+                DiscordAccount(user_id=2, discord_id='1002', display_name='Player'),
+                DiscordAccount(user_id=3, discord_id='1003', display_name='Outsider'),
+                DiscordChannel(guild_id='10', channel_id='20', party_id=1, linked_by=1),
+            ]
+        )
         db.session.commit()
     return app, clients, sockets
 
 
 def issue(app, kind, user=2, party=1, discord='1002', csrf=None):
     from app.lib.activity import issue as make
+
     with app.app_context():
         return make(kind, user, party, discord, csrf)
 
@@ -43,6 +53,7 @@ def executable_scripts(html):
 
 class Discord:
     """Stands in for Discord's OAuth token and identity endpoints."""
+
     def __init__(self, discord_id='1002', fail=False):
         self.discord_id, self.fail, self.calls = discord_id, fail, []
 
@@ -61,6 +72,7 @@ class Discord:
         def raise_for_status(self):
             if self.fail:
                 import requests
+
                 raise requests.HTTPError('denied')
 
         def json(self):
@@ -102,18 +114,25 @@ def test_code_exchange_opens_the_channels_party_for_a_member(activity, monkeypat
     assert response.json['party'] == 'Party'
     assert response.json['board'].startswith('/activity/board/1?ticket=')
     # Only the code goes to Discord, with the app's secret; no redirect URI for an Activity.
-    assert discord.calls[0][2] == {'client_id': '900', 'client_secret': 'secret',
-                                   'grant_type': 'authorization_code', 'code': 'code'}
+    assert discord.calls[0][2] == {
+        'client_id': '900',
+        'client_secret': 'secret',
+        'grant_type': 'authorization_code',
+        'code': 'code',
+    }
     assert discord.calls[1][2] == {'Authorization': 'Bearer access'}
     # The Discord access token never reaches the page.
     assert 'access' not in response.get_data(as_text=True)
 
 
-@pytest.mark.parametrize('discord_id, body, reason', [
-    ('9999', {}, 'not_linked'),
-    ('1003', {}, 'not_member'),
-    ('1002', {'channel_id': '21'}, 'not_bound'),
-])
+@pytest.mark.parametrize(
+    'discord_id, body, reason',
+    [
+        ('9999', {}, 'not_linked'),
+        ('1003', {}, 'not_member'),
+        ('1002', {'channel_id': '21'}, 'not_bound'),
+    ],
+)
 def test_code_exchange_explains_why_it_cannot_open(activity, monkeypatch, discord_id, body, reason):
     app, _, _ = activity
     response, _ = exchange(app, monkeypatch, Discord(discord_id), **body)
@@ -177,7 +196,9 @@ def test_board_token_works_without_cookies_for_its_board_only(activity):
     try:
         read = fresh.get(URL, headers=bearer)
         assert read.status_code == 200 and read.headers['X-CSRF-Token']
-        saved = fresh.post(URL, headers=bearer, json={'version': 0, 'drawing': DRAWING, 'csrf_token': config['csrfToken']})
+        saved = fresh.post(
+            URL, headers=bearer, json={'version': 0, 'drawing': DRAWING, 'csrf_token': config['csrfToken']}
+        )
         assert saved.status_code == 200
         # The CSRF token still has to match the one made for this board.
         forged = fresh.post(URL, headers=bearer, json={'version': 1, 'drawing': DRAWING, 'csrf_token': 'forged'})
@@ -201,6 +222,7 @@ def test_disconnecting_discord_or_leaving_the_party_closes_the_board(activity):
     assert client.get(URL, headers=bearer).status_code == 200
     with app.app_context():
         from app.models import Character
+
         db.session.get(Character, 1).party_id = None
         db.session.commit()
     assert client.get(URL, headers=bearer).status_code == 403
@@ -224,7 +246,9 @@ def test_warden_rolls_need_the_tokens_party(activity):
 def test_activity_socket_signs_in_with_its_token(activity):
     app, _, sockets = activity
     token = issue(app, 'session')
-    csrf_page = page_config(app.test_client().get(f'/activity/board/1?ticket={issue(app, "ticket")}').get_data(as_text=True))
+    csrf_page = page_config(
+        app.test_client().get(f'/activity/board/1?ticket={issue(app, "ticket")}').get_data(as_text=True)
+    )
     assert socketio.test_client(app, auth={'activity': 'nonsense'}).is_connected() is False
     assert socketio.test_client(app).is_connected() is False
     player = socketio.test_client(app, auth={'activity': csrf_page['activityToken']})
@@ -233,8 +257,13 @@ def test_activity_socket_signs_in_with_its_token(activity):
         socket.get_received()
     app.config['WTF_CSRF_ENABLED'] = True
     try:
-        packet = {'party_id': 1, 'generation': 1, 'pointer': {'x': 1, 'y': 2, 'tool': 'laser'}, 'button': 'down',
-                  'csrf_token': csrf_page['csrfToken']}
+        packet = {
+            'party_id': 1,
+            'generation': 1,
+            'pointer': {'x': 1, 'y': 2, 'tool': 'laser'},
+            'button': 'down',
+            'csrf_token': csrf_page['csrfToken'],
+        }
         player.emit('whiteboard_laser', packet)
         received = sockets[1].get_received()
         assert [event['name'] for event in received] == ['whiteboard_laser']
@@ -247,6 +276,7 @@ def test_activity_socket_signs_in_with_its_token(activity):
     assert not player.emit('roll_dice', {'character_id': 1, 'party_id': 1, 'dice': 'd6'}, callback=True)
     with app.app_context():
         from app.models import PartyRoll
+
         assert PartyRoll.query.count() == 0
     player.disconnect()
     assert token
@@ -254,13 +284,15 @@ def test_activity_socket_signs_in_with_its_token(activity):
 
 class EsmSh:
     """Stands in for esm.sh: every module path has a small module, unless listed otherwise."""
+
     def __init__(self, answers=None):
         self.answers, self.calls = answers or {}, []
 
     def get(self, url, timeout=None, stream=None):
         self.calls.append(url)
-        status, content_type, body, final = self.answers.get(url, (200, 'application/javascript; charset=utf-8',
-                                                                     b'export default 1;', url))
+        status, content_type, body, final = self.answers.get(
+            url, (200, 'application/javascript; charset=utf-8', b'export default 1;', url)
+        )
         return self.Response(status, content_type, body, final)
 
     class Response:
@@ -275,7 +307,7 @@ class EsmSh:
 
         def iter_content(self, size):
             for start in range(0, len(self.body), size):
-                yield self.body[start:start + size]
+                yield self.body[start : start + size]
 
 
 @pytest.fixture
@@ -294,8 +326,10 @@ def test_esm_paths_are_served_from_esm_sh_without_a_redirect(esm_sh):
         ('/react@18.3.1', 'https://esm.sh/react@18.3.1'),
         ('/react-dom@18.3.1/X-ZHJl/es2022/client.mjs', 'https://esm.sh/react-dom@18.3.1/X-ZHJl/es2022/client.mjs'),
         ('/scheduler@%5E0.23.2?target=es2022', 'https://esm.sh/scheduler@%5E0.23.2?target=es2022'),
-        ('/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?deps=react@18.3.1',
-         'https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?deps=react@18.3.1'),
+        (
+            '/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?deps=react@18.3.1',
+            'https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?deps=react@18.3.1',
+        ),
         ('/node/process.mjs', 'https://esm.sh/node/process.mjs'),
     ]:
         response = client.get(path)
@@ -315,12 +349,14 @@ def test_esm_paths_are_served_from_esm_sh_without_a_redirect(esm_sh):
 def test_esm_failures_are_not_kept(esm_sh):
     app, fake = esm_sh
     client = app.test_client()
-    fake.answers.update({
-        'https://esm.sh/missing@1.0.0': (404, 'text/plain', b'not found', 'https://esm.sh/missing@1.0.0'),
-        'https://esm.sh/broken@1.0.0': (500, 'text/plain', b'error', 'https://esm.sh/broken@1.0.0'),
-        'https://esm.sh/page@1.0.0': (200, 'text/html', b'<html>', 'https://esm.sh/page@1.0.0'),
-        'https://esm.sh/away@1.0.0': (200, 'application/javascript', b'x', 'https://elsewhere.example/away'),
-    })
+    fake.answers.update(
+        {
+            'https://esm.sh/missing@1.0.0': (404, 'text/plain', b'not found', 'https://esm.sh/missing@1.0.0'),
+            'https://esm.sh/broken@1.0.0': (500, 'text/plain', b'error', 'https://esm.sh/broken@1.0.0'),
+            'https://esm.sh/page@1.0.0': (200, 'text/html', b'<html>', 'https://esm.sh/page@1.0.0'),
+            'https://esm.sh/away@1.0.0': (200, 'application/javascript', b'x', 'https://elsewhere.example/away'),
+        }
+    )
     assert client.get('/missing@1.0.0').status_code == 404
     for path in ('/broken@1.0.0', '/page@1.0.0', '/away@1.0.0'):
         assert client.get(path).status_code == 502, path
@@ -337,11 +373,14 @@ def test_nothing_the_activity_loads_is_a_redirect(esm_sh):
     """Discord's proxy follows redirects against Kettlewright, so every page, module and asset must answer 200.
     /esm/… and /cdnjs/… are Discord's own URL mappings and never reach Kettlewright."""
     from urllib.parse import urljoin
+
     app, _ = esm_sh
     client = app.test_client()
     launch = client.get('/?frame_id=f&instance_id=i&platform=desktop&guild_id=10&channel_id=20')
     board = client.get(f"/activity/board/1?ticket={issue(app, 'ticket')}")
-    pending = [urljoin('/?frame_id=f', url) for page in (launch, board) for url in ASSETS.findall(page.get_data(as_text=True))]
+    pending = [
+        urljoin('/?frame_id=f', url) for page in (launch, board) for url in ASSETS.findall(page.get_data(as_text=True))
+    ]
     seen = set()
     while pending:
         url = pending.pop()
@@ -351,21 +390,26 @@ def test_nothing_the_activity_loads_is_a_redirect(esm_sh):
         response = client.get(url)
         assert response.status_code == 200, (url, response.status_code, response.location)
         if 'javascript' in response.headers['Content-Type']:
-            pending += [urljoin(url, spec) for spec in IMPORTS.findall(response.get_data(as_text=True))
-                        if spec.startswith(('/', './', '../'))]
+            pending += [
+                urljoin(url, spec)
+                for spec in IMPORTS.findall(response.get_data(as_text=True))
+                if spec.startswith(('/', './', '../'))
+            ]
     assert '/activity/static/vendor/discord-embedded-app-sdk/embedded-app-sdk.js' in seen
     assert {path for path in seen if path.startswith('/react')}, seen
 
 
 def test_activity_modules_import_esm_paths_instead_of_the_import_map(activity):
     from app.lib.activity import ESM_IMPORTS, rewrite_imports
+
     app, _, _ = activity
     client = app.test_client()
     source = client.get('/activity/static/src/js/maps/shared_map.js').get_data(as_text=True)
     assert "from 'excalidraw'" not in source and "from 'react'" not in source
     assert f"from '{ESM_IMPORTS['excalidraw']}'" in source and f"from '{ESM_IMPORTS['react-dom/client']}'" in source
     assert rewrite_imports("import {x} from \"react\";\nimport('excalidraw')") == (
-        f"import {{x}} from \"{ESM_IMPORTS['react']}\";\nimport('{ESM_IMPORTS['excalidraw']}')")
+        f"import {{x}} from \"{ESM_IMPORTS['react']}\";\nimport('{ESM_IMPORTS['excalidraw']}')"
+    )
     assert rewrite_imports("from 'reactive'; from './react.js'") == "from 'reactive'; from './react.js'"
     # Other static files are served as they are; nothing outside the static folder.
     assert client.get('/activity/static/src/css/shared_map.css').status_code == 200
@@ -381,13 +425,19 @@ def hero(activity):
     app, clients, sockets = activity
     with app.app_context():
         from app.models import Character
+
         character = db.session.get(Character, 1)
         character.hp, character.hp_max, character.willpower, character.willpower_max = 4, 6, 8, 9
-        character.containers = json.dumps([{'id': 0, 'name': 'Main', 'slots': 10}, {'id': 1, 'name': 'Backpack', 'slots': 6}])
-        character.items = json.dumps([
-            {'id': 1, 'name': 'Torch', 'tags': ['uses'], 'uses': 1, 'max_uses': 3, 'location': 0},
-            {'id': 2, 'name': 'Tent', 'tags': ['bulky'], 'location': 1},
-            {'id': 3, 'name': 'Rope', 'tags': [], 'location': 0}])
+        character.containers = json.dumps(
+            [{'id': 0, 'name': 'Main', 'slots': 10}, {'id': 1, 'name': 'Backpack', 'slots': 6}]
+        )
+        character.items = json.dumps(
+            [
+                {'id': 1, 'name': 'Torch', 'tags': ['uses'], 'uses': 1, 'max_uses': 3, 'location': 0},
+                {'id': 2, 'name': 'Tent', 'tags': ['bulky'], 'location': 1},
+                {'id': 3, 'name': 'Rope', 'tags': [], 'location': 0},
+            ]
+        )
         db.session.commit()
     return app, clients, sockets
 
@@ -421,7 +471,11 @@ def test_compact_sheet_changes_use_the_kw_rules(hero):
     player = clients[2]
     assert change(player, action='stat', stat='hp', value=-1).json['hp']['stored'] == 3
     refused = change(player, action='stat', stat='wil', value=2)
-    assert refused.status_code == 400 and refused.json['reason'] == 'invalid' and 'between 0 and 9' in refused.json['message']
+    assert (
+        refused.status_code == 400
+        and refused.json['reason'] == 'invalid'
+        and 'between 0 and 9' in refused.json['message']
+    )
     assert change(player, action='condition', condition='panicked', active=True).json['hp']['value'] == 0
     sheet = change(player, action='fatigue', amount=1).json
     fatigue = next(i for i in sheet['containers'][0]['items'] if i['fatigue'])
@@ -439,7 +493,9 @@ def test_compact_sheet_changes_use_the_kw_rules(hero):
 
 def test_compact_sheet_works_in_the_activity_and_needs_csrf(hero):
     app, _, _ = hero
-    config = page_config(app.test_client().get(f'/activity/board/1?ticket={issue(app, "ticket")}').get_data(as_text=True))
+    config = page_config(
+        app.test_client().get(f'/activity/board/1?ticket={issue(app, "ticket")}').get_data(as_text=True)
+    )
     assert config['sheetsUrl'] == SHEET
     bearer = {'Authorization': 'Bearer ' + config['activityToken']}
     client = app.test_client()
@@ -454,5 +510,9 @@ def test_compact_sheet_works_in_the_activity_and_needs_csrf(hero):
     # The button and dialog are only on the Activity's board, for players with a character.
     site = hero[1][2].get('/party/1/shared-map').get_data(as_text=True)
     assert 'id="board-sheet"' not in site and page_config(site)['sheetsUrl'] is None
-    warden = app.test_client().get(f'/activity/board/1?ticket={issue(app, "ticket", user=1, discord="1001")}').get_data(as_text=True)
+    warden = (
+        app.test_client()
+        .get(f'/activity/board/1?ticket={issue(app, "ticket", user=1, discord="1001")}')
+        .get_data(as_text=True)
+    )
     assert 'id="board-sheet"' not in warden

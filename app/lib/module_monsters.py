@@ -12,6 +12,7 @@ A module's articles may hold stat blocks too (the CAS adventures do): importing 
 adds each one the module doesn't already have. The Warden adds copies to a party from its Add monsters, where each
 module's monsters are listed beside the bestiary; the module keeps its monster.
 """
+
 import re
 
 from kettlewright import system
@@ -22,8 +23,8 @@ HEADING = re.compile(r'^(#{1,6})\s+(\S.*?)\s*#*\s*$')
 EMPHASIS = re.compile(r'^[*_\s]+|[*_\s]+$')
 PICTURE = re.compile(r'^\s*!\[[^\]]*\]\([^)]*\)\s*$')
 INLINE = re.compile(r'^\s*[-*+]\s+\*\*([^*]+?)\*\*\s*(\(x?\d+\))?\s*:?\s*(.+)$')
-NEAR = 3            # A stat line is among the first lines under its heading (a picture or a sentence may come first).
-MAX_NOTES = 4000    # Notes beyond this are cut at a line: the article keeps the rest.
+NEAR = 3  # A stat line is among the first lines under its heading (a picture or a sentence may come first).
+MAX_NOTES = 4000  # Notes beyond this are cut at a line: the article keeps the rest.
 
 # What "New monster" starts from: a complete, valid example to change.
 MONSTER_TEMPLATE = """### Bog Hag
@@ -38,6 +39,7 @@ class MonsterError(ValueError):
 
 
 # ----- Reading monsters: a Monsters file, or the stat blocks in articles -----
+
 
 def _stat_line(line):
     """The line as a stat line (without **bold** or _italics_ around it), or None. A stat line starts with its hit
@@ -58,11 +60,12 @@ def stat_blocks(title, body):
     any heading (an NPC's own article) is that monster, named after the article."""
     lines = (body or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
     # The article's title heads its first lines; real headings take over after it.
-    headings = [(-1, 0, title)] + [(i, len(match[1]), match[2]) for i, line in enumerate(lines)
-                                   for match in [HEADING.match(line)] if match]
+    headings = [(-1, 0, title)] + [
+        (i, len(match[1]), match[2]) for i, line in enumerate(lines) for match in [HEADING.match(line)] if match
+    ]
     found = []
     for n, (start, level, name) in enumerate(headings):
-        following = headings[n + 1:]
+        following = headings[n + 1 :]
         stop = following[0][0] if following else len(lines)
         near = [i for i in range(start + 1, stop) if lines[i].strip()][:NEAR]
         stats = next(((i, text) for i in near for text in [_stat_line(lines[i])] if text), None)
@@ -71,9 +74,11 @@ def stat_blocks(title, body):
         # The notes run to the next heading as deep or deeper in the outline (the title's: the next heading at all).
         end = next((i for i, depth, _ in following if level and depth <= level), stop if not level else len(lines))
         # A picture on its own line belongs to the article (a map, a portrait), not to a copy for the party.
-        notes = '\n'.join(line for line in lines[stats[0] + 1:end] if not PICTURE.match(line)).strip()
+        notes = '\n'.join(line for line in lines[stats[0] + 1 : end] if not PICTURE.match(line)).strip()
         if len(notes) > MAX_NOTES:
-            notes = notes[:notes.rfind('\n', 0, MAX_NOTES)].rstrip() if '\n' in notes[:MAX_NOTES] else notes[:MAX_NOTES]
+            notes = (
+                notes[: notes.rfind('\n', 0, MAX_NOTES)].rstrip() if '\n' in notes[:MAX_NOTES] else notes[:MAX_NOTES]
+            )
         found.append((_plain(name), stats[1], notes))
     # A stat block in a list: "- **Bandit Leader:** 6 HP, 2 Armor, 13 STR, …" (or "**Bandits** (x2): …").
     for line in lines:
@@ -87,6 +92,7 @@ def stat_blocks(title, body):
 def _monster(name, stats, notes):
     """A monster from its name, stat line and notes. Raises ValueError (parse_monster) if they aren't one."""
     from app.lib.monsters import parse_monster
+
     monster = parse_monster(f'# {name}\n{stats}\n{notes}')
     # "sharpened piton (d6). A lanky, haughty Scrivener." The attack ends at its sentence; the rest is a note.
     attack, _, more = monster['attack'].partition('. ')
@@ -114,22 +120,23 @@ def monsters_from_markdown(body, where='Monsters'):
     """Monsters from a Monsters file's body (after any front matter): {name: monster}, in order. Raises MonsterError."""
     lines = (body or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
     starts = [i for i, line in enumerate(lines) if re.match(r'^###\s+(?!#)\S', line)]
-    if any(line.strip() for line in lines[:starts[0] if starts else len(lines)]):
+    if any(line.strip() for line in lines[: starts[0] if starts else len(lines)]):
         raise MonsterError(f'{where}: each monster starts with a ### heading with its name.')
     found = {}
     for n, start in enumerate(starts):
         name = _plain(re.sub(r'^###\s+', '', lines[start]))
-        block = [line for line in lines[start + 1:starts[n + 1] if n + 1 < len(starts) else len(lines)]]
+        block = [line for line in lines[start + 1 : starts[n + 1] if n + 1 < len(starts) else len(lines)]]
         stat = next((i for i, line in enumerate(block) if line.strip()), None)
         stats = _stat_line(block[stat]) if stat is not None else None
         if not name or stats is None:
-            example = monster_line({'hp': 8, 'armor': 0, 'attack': 'claws (d6)',
-                                    **{stat.key: 10 for stat in system().attributes}})
+            example = monster_line(
+                {'hp': 8, 'armor': 0, 'attack': 'claws (d6)', **{stat.key: 10 for stat in system().attributes}}
+            )
             raise MonsterError(f'{where}: "{name or "?"}" needs a stat line below its heading, such as {example}.')
         if name in found:
             raise MonsterError(f'{where}: monster "{name}" is defined twice.')
         try:
-            found[name] = _monster(name, stats, '\n'.join(block[stat + 1:]).strip())
+            found[name] = _monster(name, stats, '\n'.join(block[stat + 1 :]).strip())
         except ValueError as problem:
             raise MonsterError(f'{where}: {name}: {problem}') from problem
     return found
@@ -144,6 +151,7 @@ def parse_monster_text(text):
 
 
 # ----- Writing monsters: the editor and export -----
+
 
 def monster_line(monster):
     """Its stat line, in the game system's labels: "8 HP, 14 STR, 11 DEX, 4 WIL, claws (d8+d8)"."""
@@ -175,6 +183,7 @@ def monsters_file(title, monsters):
 
 # ----- A module's monsters -----
 
+
 def add_monsters(module, monsters, replace=True):
     """Add a module's monsters by name (replacing those of the same name, unless replace=False). The caller commits."""
     merged = dict(module.monsters or {})
@@ -193,6 +202,7 @@ def remove_monster(module, name):
 
 def monster_anchor(name):
     from slugify import slugify
+
     return 'monster-' + (slugify(name) or 'unnamed')
 
 
@@ -204,13 +214,18 @@ def module_monsters(module):
     """The module's monsters for a party's Add monsters: {key: template}, by name, with their art."""
     from slugify import slugify
     from app.lib.monsters import monster_portrait, MONSTER_ARTS
+
     monsters = {}
     for name, monster in sorted_monsters(module):
         key = f'module-{module.id}-{slugify(name)[:60] or "monster"}'
         if key in monsters:
             continue
-        monsters[key] = dict(monster, name=name, art={art: monster_portrait(name, art) for art in MONSTER_ARTS},
-                             origin={'module': module.title, 'module_id': module.id})
+        monsters[key] = dict(
+            monster,
+            name=name,
+            art={art: monster_portrait(name, art) for art in MONSTER_ARTS},
+            origin={'module': module.title, 'module_id': module.id},
+        )
         monsters[key].pop('source', None)
     return monsters
 
@@ -219,11 +234,15 @@ def campaign_monsters(campaign, art='kettlewright'):
     """[(module, {key: template})] for the campaign's modules that have monsters, in the reader's language, with the
     party's art. What a party's Add monsters lists beside the bestiary."""
     from flask_babel import gettext
+
     if campaign is None:
         return []
     rules = system()
-    labels = {rules.hit_points.key: gettext(rules.hit_points.abbr), 'armor': gettext('Armor'),
-              **{stat.key: gettext(stat.abbr) for stat in rules.attributes}}
+    labels = {
+        rules.hit_points.key: gettext(rules.hit_points.abbr),
+        'armor': gettext('Armor'),
+        **{stat.key: gettext(stat.abbr) for stat in rules.attributes},
+    }
     groups = []
     for module in sorted(campaign.modules, key=lambda module: (module.title.casefold(), module.id)):
         monsters = module_monsters(module)

@@ -5,11 +5,33 @@ from markupsafe import Markup
 from flask_login import login_user, login_required, fresh_login_required, confirm_login, logout_user, current_user
 from flask_wtf import FlaskForm
 from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
-from app.lib.mfa import (issue_challenge, issue_app_challenge, pending_challenge, consume_challenge, device_trusted,
-                         trust_device, trusted_count, forget_devices, new_app_key, seal_key, open_key, code_step,
-                         app_link, qr_svg)
+from app.lib.mfa import (
+    issue_challenge,
+    issue_app_challenge,
+    pending_challenge,
+    consume_challenge,
+    device_trusted,
+    trust_device,
+    trusted_count,
+    forget_devices,
+    new_app_key,
+    seal_key,
+    open_key,
+    code_step,
+    app_link,
+    qr_svg,
+)
 from app.models import db, User
-from app.forms import LoginForm, RegistrationForm, PasswordResetRequestForm, PasswordResetForm, ResendConfirmationForm, PasswordUpdateForm, EmailUpdateForm, DeleteAccountForm
+from app.forms import (
+    LoginForm,
+    RegistrationForm,
+    PasswordResetRequestForm,
+    PasswordResetForm,
+    ResendConfirmationForm,
+    PasswordUpdateForm,
+    EmailUpdateForm,
+    DeleteAccountForm,
+)
 from app.email import send_email
 import os
 from flask_babel import _
@@ -17,8 +39,7 @@ import requests
 
 auth = Blueprint('auth', __name__)
 
-require_signup_code = os.environ.get(
-    'REQUIRE_SIGNUP_CODE', 'False').lower() == 'true'  # converts string to boolean
+require_signup_code = os.environ.get('REQUIRE_SIGNUP_CODE', 'False').lower() == 'true'  # converts string to boolean
 signup_code = os.environ.get('SIGNUP_CODE', 'default')
 
 # __________ User Login and Logout __________
@@ -34,7 +55,12 @@ def login():
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data.lower()).first()
         if user is not None and user.confirmed == 0:
-            flash(Markup('Please confirm your account before logging in. If you did not receive a confirmation link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend.'), 'error')
+            flash(
+                Markup(
+                    'Please confirm your account before logging in. If you did not receive a confirmation link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend.'
+                ),
+                'error',
+            )
         elif user is not None and user.verify_password(form.password.data):
             if user.confirmed:
                 session.pop('mfa_pending', None)
@@ -43,8 +69,11 @@ def login():
                     return finish_login(user, form.remember_me.data, request.args.get('next'))
                 if user.mfa_enabled and user.totp_secret and open_key(user.totp_secret):
                     # An authenticator app's code (#583): nothing to send.
-                    session['mfa_pending'] = dict(nonce=issue_app_challenge(user), remember=bool(form.remember_me.data),
-                                                  next=safe_next(request.args.get('next')))
+                    session['mfa_pending'] = dict(
+                        nonce=issue_app_challenge(user),
+                        remember=bool(form.remember_me.data),
+                        next=safe_next(request.args.get('next')),
+                    )
                     return redirect(url_for('auth.mfa_verify'))
                 if user.mfa_enabled:
                     try:
@@ -55,15 +84,20 @@ def login():
                     if nonce is None:
                         flash(_('Please wait a minute before requesting another code.'), 'error')
                         return _login_page(form), 429
-                    session['mfa_pending'] = dict(nonce=nonce, remember=bool(form.remember_me.data),
-                                                  next=safe_next(request.args.get('next')))
+                    session['mfa_pending'] = dict(
+                        nonce=nonce, remember=bool(form.remember_me.data), next=safe_next(request.args.get('next'))
+                    )
                     return redirect(url_for('auth.mfa_verify'))
                 return finish_login(user, form.remember_me.data, request.args.get('next'))
             else:
-                flash(Markup('Please confirm your account before logging in. If you did not receive a confirmation link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend.'), 'error')
+                flash(
+                    Markup(
+                        'Please confirm your account before logging in. If you did not receive a confirmation link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend.'
+                    ),
+                    'error',
+                )
         else:
-            flash(Markup(
-                'Invalid email or password.'), 'error')
+            flash(Markup('Invalid email or password.'), 'error')
 
     return _login_page(form)
 
@@ -71,6 +105,7 @@ def login():
 def _login_page(form):
     """The login page, with Sign in with Google when it is set up."""
     from app.blueprints.google import enabled as google_enabled
+
     return render_template('auth/login.html', form=form, google=google_enabled(), google_form=FlaskForm())
 
 
@@ -83,6 +118,7 @@ def logout():
 
 # __________ User Registration and Confirmation __________
 
+
 @auth.route('/signup', methods=['GET', 'POST'])
 def signup():
     use_captcha = False
@@ -90,20 +126,18 @@ def signup():
         use_captcha = True
     captcha_block = False
     if os.environ.get('CAPTCHA_BLOCK') == "True":
-        captcha_block = True    
-    captcha_key=os.environ.get('CAPTCHA_KEY')
+        captcha_block = True
+    captcha_key = os.environ.get('CAPTCHA_KEY')
 
     form = RegistrationForm()
     if form.validate_on_submit():
-
         # Convert email to lowercase immediately after form validation
         form.email.data = form.email.data.lower()
 
         # Check if the username is restricted
         restricted_usernames = ["admin", "administrator", "guest"]
         if form.user_name.data.lower() in restricted_usernames:
-            flash(
-                'This username is restricted. Please choose a different username.', 'error')
+            flash('This username is restricted. Please choose a different username.', 'error')
             return redirect(url_for('auth.signup'))
 
         # check if the email already exists in database
@@ -117,7 +151,7 @@ def signup():
         if user:
             flash('An account with this name already exists', 'error')
             return redirect(url_for('auth.signup'))
-        
+
         # check captcha assessment
         if use_captcha:
             token = form.captcha_token.data
@@ -126,20 +160,21 @@ def signup():
             resp = {}
             if token:
                 try:
-                    resp = create_assessment(project_id, captcha_key, api_key,
-                                             token, 'signup', request.remote_addr)
+                    resp = create_assessment(project_id, captcha_key, api_key, token, 'signup', request.remote_addr)
                 except (requests.RequestException, ValueError):
                     # Do not log the request URL or payload: they contain secrets.
                     current_app.logger.warning('reCAPTCHA assessment request failed')
             if not assessment_allows_signup(resp):
                 current_app.logger.info('reCAPTCHA signup assessment rejected')
                 if captcha_block:
-                    flash('Signup try marked as risky by recaptcha. If this is a real signup, please contact administrator.', 'error')
-                    return redirect(url_for('auth.signup'))            
-            
+                    flash(
+                        'Signup try marked as risky by recaptcha. If this is a real signup, please contact administrator.',
+                        'error',
+                    )
+                    return redirect(url_for('auth.signup'))
+
         # create a new user with the form data and hash the password
-        new_user = User(email=form.email.data, username=form.user_name.data,
-                        password=form.password.data)
+        new_user = User(email=form.email.data, username=form.user_name.data, password=form.password.data)
 
         db.session.add(new_user)
         db.session.commit()
@@ -147,15 +182,22 @@ def signup():
         # send email to new user
         token = new_user.generate_confirmation_token()
 
-        send_email(new_user.email, "Confirm Your Account",
-                   "auth/email/confirm", user=new_user, token=token)
-        flash(Markup('A confirmation email has been sent. If you did not receive a link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend'), 'success')
+        send_email(new_user.email, "Confirm Your Account", "auth/email/confirm", user=new_user, token=token)
+        flash(
+            Markup(
+                'A confirmation email has been sent. If you did not receive a link, please click <a href="/resend_confirmation" class="alert-link">here</a> to resend'
+            ),
+            'success',
+        )
         return redirect(url_for('auth.login'))
 
-    return render_template('auth/signup.html', form=form, 
-                           require_signup_code=require_signup_code, 
-                           use_captcha=use_captcha,
-                           captcha_key=captcha_key)
+    return render_template(
+        'auth/signup.html',
+        form=form,
+        require_signup_code=require_signup_code,
+        use_captcha=use_captcha,
+        captcha_key=captcha_key,
+    )
 
 
 @auth.route('/confirm/<token>')
@@ -170,7 +212,12 @@ def confirm(token):
         flash('You have confirmed your account! Please login to continue.', 'success')
         return redirect(url_for('auth.login'))
     else:
-        flash(Markup('The confirmation link is invalid or has expired. Please click <a href="/resend_confirmation" class="alert-link">here</a> to resend confirmation email.'), 'error')
+        flash(
+            Markup(
+                'The confirmation link is invalid or has expired. Please click <a href="/resend_confirmation" class="alert-link">here</a> to resend confirmation email.'
+            ),
+            'error',
+        )
         return redirect(url_for('auth.login'))
 
 
@@ -182,16 +229,15 @@ def resend_confirmation():
         user = User.query.filter_by(email=form.email.data.lower()).first()
         if user:
             token = user.generate_confirmation_token()
-            send_email(user.email, "Confirm Your Account",
-                       "auth/email/confirm", user=user, token=token)
-            flash(
-                f'A new confirmation email has been sent to {email}', 'success')
+            send_email(user.email, "Confirm Your Account", "auth/email/confirm", user=user, token=token)
+            flash(f'A new confirmation email has been sent to {email}', 'success')
         else:
             flash('Email address does not exist', 'error')
     return render_template('auth/resend_confirmation.html', form=form)
 
 
 # __________ User Forgot Password __________
+
 
 @auth.route('/reset', methods=['GET', 'POST'])
 def password_reset_request():
@@ -202,11 +248,8 @@ def password_reset_request():
         user = User.query.filter_by(email=form.email.data.lower()).first()
         if user:
             token = user.generate_reset_token()
-            send_email(user.email, 'Reset Your Password',
-                       'auth/email/reset_password',
-                       user=user, token=token)
-            flash('An email with instructions to reset your password has been '
-                  'sent to you.', 'success')
+            send_email(user.email, 'Reset Your Password', 'auth/email/reset_password', user=user, token=token)
+            flash('An email with instructions to reset your password has been sent to you.', 'success')
         else:
             flash('Email address does not exist', 'error')
 
@@ -228,13 +271,20 @@ def password_reset(token):
             return redirect(url_for('main.index'))
     return render_template('auth/reset_password.html', form=form)
 
+
 # __________ User Update Email or Password __________
 @auth.route('/account', methods=['GET', 'POST'])
 @login_required
 def account():
     from app.blueprints.google import enabled as google_enabled
-    return render_template('auth/account.html', username=current_user.username, email=current_user.email,
-                           google=google_enabled(), google_form=FlaskForm())
+
+    return render_template(
+        'auth/account.html',
+        username=current_user.username,
+        email=current_user.email,
+        google=google_enabled(),
+        google_form=FlaskForm(),
+    )
 
 
 @auth.route('/change_password', methods=['GET', 'POST'])
@@ -269,8 +319,7 @@ def change_email():
         # verify password
         if current_user.verify_password(form.password.data):
             # check to see if new email address in already in the db
-            user = User.query.filter_by(
-                email=form.email.data.lower()).first()
+            user = User.query.filter_by(email=form.email.data.lower()).first()
             if user:
                 flash('Email address already exists', 'error')
                 return redirect(url_for('auth.change_email'))
@@ -289,28 +338,30 @@ def change_email():
 
     return render_template('auth/change_email.html', form=form)
 
+
 # __________ Delete account __________
 @auth.route('/delete_account', methods=['GET', 'POST'])
 @login_required
 def delete_account():
     form = DeleteAccountForm()
-    
+
     if form.validate_on_submit():
         # validate_on_submit() ensures method is POST and CSRF token is valid
-        password = form.password.data #Accessing data via form object
-        
+        password = form.password.data  # Accessing data via form object
+
         # Verify if password is correct
         if current_user.verify_password(password):
             user_id = current_user.id
-            
+
             # Logout before deleting to clear session
             logout_user()
-            
+
             # Delete user from database
             user_to_delete = db.session.get(User, user_id)
             if user_to_delete:
                 from app.lib.portraits import uploaded_portraits_of, delete_unreferenced_portrait
                 from app.lib.material_images import remove_owner_images
+
                 portraits = uploaded_portraits_of(user_id)
                 db.session.delete(user_to_delete)
                 db.session.commit()
@@ -318,14 +369,15 @@ def delete_account():
                 for url in portraits:
                     delete_unreferenced_portrait(url)
                 remove_owner_images(user_id)
-            
+
             flash(_('Your account has been successfully deleted.'), 'success')
             return redirect(url_for('main.index'))
         else:
             flash(_('Invalid password. Account deletion cancelled.'), 'error')
             return redirect(url_for('auth.delete_account'))
-    
+
     return render_template('auth/delete_account.html', form=form)
+
 
 # ________________ CAPTCHA STUFF __________________________________
 def assessment_allows_signup(assessment):
@@ -337,10 +389,12 @@ def assessment_allows_signup(assessment):
         return False
     score = risk_analysis.get('score')
     # Higher scores mean lower risk. Keep the existing threshold of 0.7.
-    return (token_properties.get('valid') is True
-            and token_properties.get('action') == 'signup'
-            and type(score) in (int, float)
-            and 0.7 <= score <= 1.0)
+    return (
+        token_properties.get('valid') is True
+        and token_properties.get('action') == 'signup'
+        and type(score) in (int, float)
+        and 0.7 <= score <= 1.0
+    )
 
 
 def create_assessment(
@@ -352,15 +406,15 @@ def create_assessment(
     user_ip_address: str,
     # user_agent: str,
     # ja3: str,
-    ):
+):
     msg = {
-        "event":{
-            "token": token, 
+        "event": {
+            "token": token,
             "siteKey": recaptcha_site_key,
             # "userAgent": user_agent,
             "userIpAddress": user_ip_address,
             # "ja3": ja3,
-            "expectedAction": recaptcha_action
+            "expectedAction": recaptcha_action,
         }
     }
     url = f"https://recaptchaenterprise.googleapis.com/v1/projects/{project_id}/assessments?key={api_key}"
@@ -371,7 +425,14 @@ def create_assessment(
 
 def safe_next(value):
     from urllib.parse import urlsplit
-    if not value or not value.startswith('/') or value.startswith('//') or '\\' in value or any(ord(c) < 32 for c in value):
+
+    if (
+        not value
+        or not value.startswith('/')
+        or value.startswith('//')
+        or '\\' in value
+        or any(ord(c) < 32 for c in value)
+    ):
         return None
     parsed = urlsplit(value)
     return value if not parsed.scheme and not parsed.netloc else None
@@ -407,8 +468,12 @@ def mfa_settings():
 
 def _mfa_extras():
     """What the settings page shows besides the email codes (#583): the app, and the trusted computers."""
-    return dict(app_form=FlaskForm(), forget_form=FlaskForm(), trusted=trusted_count(current_user),
-                remove_form=MFASettingsForm())
+    return dict(
+        app_form=FlaskForm(),
+        forget_form=FlaskForm(),
+        trusted=trusted_count(current_user),
+        remove_form=MFASettingsForm(),
+    )
 
 
 @auth.route('/account/mfa/app', methods=['GET', 'POST'])
@@ -435,8 +500,13 @@ def mfa_app():
             flash(_('Your authenticator app is set up. Sign-in now asks for its code.'), 'success')
             return redirect(url_for('auth.mfa_settings'))
     link = app_link(current_user, key)
-    return render_template('auth/mfa_app.html', form=form, qr=Markup(qr_svg(link)), link=link,
-                           key=[key[i:i + 4] for i in range(0, len(key), 4)])
+    return render_template(
+        'auth/mfa_app.html',
+        form=form,
+        qr=Markup(qr_svg(link)),
+        link=link,
+        key=[key[i : i + 4] for i in range(0, len(key), 4)],
+    )
 
 
 @auth.post('/account/mfa/app/remove')
@@ -472,7 +542,9 @@ def mfa_verify():
         session.pop('mfa_pending', None)
         flash(_('Code expired or too many attempts. Please start again.'), 'error')
         return redirect(url_for('auth.mfa_settings' if current_user.is_authenticated else 'auth.login'))
-    if challenge.purpose not in ('login', 'app') and (not current_user.is_authenticated or current_user.id != challenge.user_id):
+    if challenge.purpose not in ('login', 'app') and (
+        not current_user.is_authenticated or current_user.id != challenge.user_id
+    ):
         session.pop('mfa_pending', None)
         return redirect(url_for('auth.login'))
     form = MFACodeForm()
@@ -484,7 +556,10 @@ def mfa_verify():
             if purpose == 'login':
                 response = finish_login(user, pending.get('remember', False), pending.get('next'))
                 return trust_device(user, response) if form.trust.data else response
-            flash(_('Email verification enabled.') if purpose == 'enable' else _('Email verification disabled.'), 'success')
+            flash(
+                _('Email verification enabled.') if purpose == 'enable' else _('Email verification disabled.'),
+                'success',
+            )
             return redirect(url_for('auth.account'))
         flash(_('Invalid verification code.'), 'error')
     return render_template('auth/mfa_verify.html', form=form, resend_form=FlaskForm(), purpose=challenge.purpose)
@@ -498,7 +573,9 @@ def mfa_resend():
     challenge = pending_challenge(pending.get('nonce'))
     if challenge is None:
         return redirect(url_for('auth.mfa_verify'))
-    if challenge.purpose not in ('login', 'app') and (not current_user.is_authenticated or current_user.id != challenge.user_id):
+    if challenge.purpose not in ('login', 'app') and (
+        not current_user.is_authenticated or current_user.id != challenge.user_id
+    ):
         return '', 403
     try:
         # Instead of the app's code (#583): a code by email, for a phone that's lost or not at hand.
@@ -508,7 +585,10 @@ def mfa_resend():
         return redirect(url_for('auth.mfa_verify'))
     if nonce:
         session['mfa_pending'] = dict(pending, nonce=nonce)
-        flash(_('We emailed you a code.') if challenge.purpose == 'app' else _('A new verification code has been sent.'), 'success')
+        flash(
+            _('We emailed you a code.') if challenge.purpose == 'app' else _('A new verification code has been sent.'),
+            'success',
+        )
     else:
         flash(_('Please wait a minute before requesting another code.'), 'error')
     return redirect(url_for('auth.mfa_verify'))

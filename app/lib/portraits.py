@@ -1,4 +1,5 @@
 """Validate and normalize uploaded portraits into persistent instance storage."""
+
 import hashlib
 import re
 from io import BytesIO
@@ -13,8 +14,7 @@ MAX_PORTRAIT_BYTES = 2 * 1024 * 1024
 
 
 def portrait_directory():
-    return Path(current_app.config.get('PORTRAIT_UPLOAD_FOLDER',
-                Path(current_app.instance_path) / 'portraits'))
+    return Path(current_app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(current_app.instance_path) / 'portraits'))
 
 
 def save_portrait(upload):
@@ -86,9 +86,13 @@ def validate_portrait_reference(image_url, custom_image):
         return
     try:
         parsed = urlsplit(image_url)
-        valid = (parsed.scheme in ('http', 'https') and parsed.hostname
-                 and not parsed.username and not parsed.password
-                 and not any(char.isspace() or ord(char) < 32 for char in image_url))
+        valid = (
+            parsed.scheme in ('http', 'https')
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and not any(char.isspace() or ord(char) < 32 for char in image_url)
+        )
     except ValueError:
         valid = False
     if not valid:
@@ -98,11 +102,13 @@ def validate_portrait_reference(image_url, custom_image):
 def uploaded_portraits_of(user_id):
     """Uploaded portraits on a user's characters and companions, to clean up after deleting the account (#455)."""
     from app.models import Party
+
     characters = Character.query.filter_by(owner=user_id).all()
     character_ids = [c.id for c in characters]
     party_ids = [p.id for p in Party.query.filter_by(owner=user_id).all()]
-    companions = Companion.query.filter(db.or_(Companion.character_id.in_(character_ids),
-                                               Companion.party_id.in_(party_ids))).all()
+    companions = Companion.query.filter(
+        db.or_(Companion.character_id.in_(character_ids), Companion.party_id.in_(party_ids))
+    ).all()
     hireling_ids = [c.id for c in companions if c.kind == 'hireling']
     companions += Companion.query.filter(Companion.hireling_id.in_(hireling_ids)).all() if hireling_ids else []
     return {item.image_url for item in [*characters, *companions] if item.image_url}

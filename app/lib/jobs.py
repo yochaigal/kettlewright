@@ -17,6 +17,7 @@ player takes it for their party (or the Warden assigns it). Taking it shows the 
 The Warden can release it back to the board, or mark it done (its pay goes to the party's Stash) or failed. Each step
 is a line in the party's roll history.
 """
+
 import re
 
 from flask_babel import gettext as _
@@ -26,9 +27,20 @@ from app.models import ContentEntry, Job, PartyRoll, db
 MAX_JOBS = 200
 
 # The field labels a job's list items may use (any case), and the field each fills.
-FIELDS = {'pay': 'pay', 'reward': 'pay', 'quest-giver': 'giver', 'quest giver': 'giver', 'questgiver': 'giver',
-          'giver': 'giver', 'patron': 'giver', 'contact': 'giver', 'destination': 'destination', 'location': 'destination',
-          'where': 'destination', 'travel': 'travel'}
+FIELDS = {
+    'pay': 'pay',
+    'reward': 'pay',
+    'quest-giver': 'giver',
+    'quest giver': 'giver',
+    'questgiver': 'giver',
+    'giver': 'giver',
+    'patron': 'giver',
+    'contact': 'giver',
+    'destination': 'destination',
+    'location': 'destination',
+    'where': 'destination',
+    'travel': 'travel',
+}
 FIELD = re.compile(r'^\s*[-*+]\s+\*\*([^*:]+?)\s*:?\*\*\s*:?\s*(.*)$')
 LINK = re.compile(r'^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$')
 
@@ -49,6 +61,7 @@ class JobError(ValueError):
 
 # ----- Markdown: the editor, Jobs files and export -----
 
+
 def _target(value):
     """A [[link]] (or a plain title) as the title it names; '' for none."""
     value = (value or '').strip()
@@ -61,7 +74,7 @@ def jobs_from_markdown(body, where='Jobs'):
     destination, travel, details} and giver and destination are article titles. Raises JobError."""
     lines = (body or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
     starts = [i for i, line in enumerate(lines) if re.match(r'^###\s+(?!#)\S', line)]
-    if any(line.strip() for line in lines[:starts[0] if starts else len(lines)]):
+    if any(line.strip() for line in lines[: starts[0] if starts else len(lines)]):
         raise JobError(f'{where}: each job starts with a ### heading with its title.')
     found = {}
     for n, start in enumerate(starts):
@@ -71,7 +84,7 @@ def jobs_from_markdown(body, where='Jobs'):
         if title in found:
             raise JobError(f'{where}: job "{title}" is defined twice.')
         job = {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': ''}
-        block = lines[start + 1:starts[n + 1] if n + 1 < len(starts) else len(lines)]
+        block = lines[start + 1 : starts[n + 1] if n + 1 < len(starts) else len(lines)]
         i = 0
         while i < len(block):  # Its fields come first; the first other line starts its details.
             match = FIELD.match(block[i])
@@ -101,9 +114,12 @@ def parse_job_text(text):
 def job_markdown(job):
     """A job (a row) as the editor and export write it."""
     lines = [f'### {job.title}']
-    for label, value in (('Pay', job.pay), ('Quest-giver', f'[[{job.giver.title}]]' if job.giver else ''),
-                         ('Destination', f'[[{job.destination.title}]]' if job.destination else ''),
-                         ('Travel', job.travel)):
+    for label, value in (
+        ('Pay', job.pay),
+        ('Quest-giver', f'[[{job.giver.title}]]' if job.giver else ''),
+        ('Destination', f'[[{job.destination.title}]]' if job.destination else ''),
+        ('Travel', job.travel),
+    ):
         if value:
             lines.append(f'- **{label}**: {value}')
     text = '\n'.join(lines) + '\n'
@@ -122,6 +138,7 @@ def jobs_file(title, jobs):
 
 # ----- A job's articles: its quest-giver and destination -----
 
+
 def find_article(campaign, title, module=None, extra=()):
     """The campaign's article with this title (any case): the module's first, then the campaign's; extra (articles
     being imported, not in the database yet) before both. None if there's none."""
@@ -131,11 +148,15 @@ def find_article(campaign, title, module=None, extra=()):
     for entry in extra:
         if (entry.title or '').strip().casefold() == key:
             return entry
-    query = ContentEntry.query.filter(ContentEntry.campaign_id == campaign.id,
-                                      db.func.lower(ContentEntry.title) == key, ContentEntry.category != 'map_note')
+    query = ContentEntry.query.filter(
+        ContentEntry.campaign_id == campaign.id,
+        db.func.lower(ContentEntry.title) == key,
+        ContentEntry.category != 'map_note',
+    )
     found = query.order_by(ContentEntry.id).all()
-    return next((entry for entry in found if module is not None and entry.module_id == module.id), None) or \
-        (found[0] if found else None)
+    return next((entry for entry in found if module is not None and entry.module_id == module.id), None) or (
+        found[0] if found else None
+    )
 
 
 def apply_job(job, data, campaign, module, strict=True, extra=()):
@@ -168,10 +189,12 @@ def add_jobs(module, jobs, extra=()):
 
 # ----- The board -----
 
+
 def history(party, text):
     """A line in the party's roll history, by whoever acted."""
     from flask_login import current_user
     from app.blueprints.party import fit_roll
+
     db.session.add(PartyRoll(party_id=party.id, character_name=current_user.username, result=fit_roll(text)))
 
 
@@ -182,6 +205,7 @@ def _with_pay(job):
 def take(job, party):
     """The party takes a posted job: it's theirs, and they're shown its quest-giver and destination."""
     from app.lib.campaigns import reveal_entry
+
     if job.status != 'posted':
         raise JobError('This job is not on the board.')
     job.status, job.party = 'taken', party
@@ -203,6 +227,7 @@ def release(job):
 def finish(job, done):
     """Done (its pay goes to the party's Stash) or failed. The job stays with its party, on the board's Completed."""
     from app.lib.module_items import send_item
+
     if job.status != 'taken' or job.party is None:
         raise JobError('Only a taken job can be done or failed.')
     job.status = 'done' if done else 'failed'
@@ -211,8 +236,9 @@ def finish(job, done):
         return
     if job.pay:
         # Petty, so it always fits: the party shares it out.
-        send_item({'name': _('Pay: %(job)s', job=job.title)[:100], 'tags': ['petty'], 'description': job.pay},
-                  job.party, 0)
+        send_item(
+            {'name': _('Pay: %(job)s', job=job.title)[:100], 'tags': ['petty'], 'description': job.pay}, job.party, 0
+        )
         history(job.party, _('Job done: %(job)s. The pay (%(pay)s) is in the Stash.', job=job.title, pay=job.pay))
     else:
         history(job.party, _('Job done: %(job)s', job=job.title))

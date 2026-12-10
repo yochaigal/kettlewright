@@ -1,8 +1,21 @@
 """Campaign workspaces, party knowledge, and pointcrawl editing."""
+
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for, send_from_directory, send_file
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+    send_from_directory,
+    send_file,
+)
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from flask_babel import _
 from flask_login import current_user, login_required
@@ -13,22 +26,77 @@ from sqlalchemy.orm import selectinload
 
 import json
 
-from app.models import (db, Campaign, Module, MapPin, ContentEntry, ContentLink,
-                        Party, PartyPresentation, PointcrawlMap, CampaignImport)
-from app.lib.campaign_import import (preview_archive, single_file_preview, import_preview, apply_overrides,
-    ImportError, MAX_ARCHIVE, MAX_FILE)
+from app.models import (
+    db,
+    Campaign,
+    Module,
+    MapPin,
+    ContentEntry,
+    ContentLink,
+    Party,
+    PartyPresentation,
+    PointcrawlMap,
+    CampaignImport,
+)
+from app.lib.campaign_import import (
+    preview_archive,
+    single_file_preview,
+    import_preview,
+    apply_overrides,
+    ImportError,
+    MAX_ARCHIVE,
+    MAX_FILE,
+)
 from app.lib.campaign_backgrounds import BackgroundError
 from app.lib.modules import MODULES, add_module
-from app.lib.campaigns import (CATEGORIES, MAP_KINDS, PATH_TYPES, article_map_kind, campaign_for, check_version, pin_color,
-    entry_audiences, integer, known_entries, map_projection, map_related_ids, notify_parties, owned,
-    party_access, publishable_party, render_content, save_geometry, text_value, content_value,
-    material_hierarchy, material_deletion_plan, map_deletion_plan, delete_material_plan, save_article_children, set_article_parent, POINT_TYPES,
-    PIN_SIZES, campaign_maps, reveal_with_map, set_world_map, world_map)
+from app.lib.campaigns import (
+    CATEGORIES,
+    MAP_KINDS,
+    PATH_TYPES,
+    article_map_kind,
+    campaign_for,
+    check_version,
+    pin_color,
+    entry_audiences,
+    integer,
+    known_entries,
+    map_projection,
+    map_related_ids,
+    notify_parties,
+    owned,
+    party_access,
+    publishable_party,
+    render_content,
+    save_geometry,
+    text_value,
+    content_value,
+    material_hierarchy,
+    material_deletion_plan,
+    map_deletion_plan,
+    delete_material_plan,
+    save_article_children,
+    set_article_parent,
+    POINT_TYPES,
+    PIN_SIZES,
+    campaign_maps,
+    reveal_with_map,
+    set_world_map,
+    world_map,
+)
 from app.lib.rich_content import content_excerpt
-from app.lib.article_references import (private_reference_urls, bind_references, reference_urls,
-    headings, tokens)
+from app.lib.article_references import private_reference_urls, bind_references, reference_urls, headings, tokens
 from app.lib.content_types import CATEGORY_GROUPS, CATEGORY_ROOTS, ARTICLE_MAP_KINDS, ARTICLE_PARENT_TYPES, PARTY_NOTE
-from app.lib.campaigns import attach_map, map_only, article_entries, reveal_entry, ensure_article_map, ensure_article_tree_maps, populate_realm_map, article_parent_choices, place_new_realm_poi
+from app.lib.campaigns import (
+    attach_map,
+    map_only,
+    article_entries,
+    reveal_entry,
+    ensure_article_map,
+    ensure_article_tree_maps,
+    populate_realm_map,
+    article_parent_choices,
+    place_new_realm_poi,
+)
 from app.lib.material_images import LOCAL_IMAGE, image_directory, cleanup_images, image_references, image_value
 
 campaigns = Blueprint('campaigns', __name__)
@@ -39,7 +107,13 @@ campaigns = Blueprint('campaigns', __name__)
 def authorize():
     # Validate the whole operation before flushing partial edits or advancing versions.
     db.session.autoflush = False
-    if request.endpoint in ('campaigns.new_map', 'campaigns.map_data', 'campaigns.new_entry', 'campaigns.edit_entry', 'campaigns.reveal'):
+    if request.endpoint in (
+        'campaigns.new_map',
+        'campaigns.map_data',
+        'campaigns.new_entry',
+        'campaigns.edit_entry',
+        'campaigns.reveal',
+    ):
         request.max_content_length = 32 * 1024 * 1024
         request.max_form_memory_size = 32 * 1024 * 1024
     if request.endpoint == 'campaigns.import_archive':
@@ -69,23 +143,39 @@ def conflict(error):
 def csrf_token():
     """A CSRF token for small forms on any page (the star button, #476)."""
     from flask_wtf.csrf import generate_csrf
+
     return generate_csrf()
 
 
 @campaigns.context_processor
 def common_context():
-    return {'content_categories': CATEGORIES, 'category_groups': CATEGORY_GROUPS, 'category_roots': CATEGORY_ROOTS, 'article_map_kinds': ARTICLE_MAP_KINDS, 'article_parent_types': ARTICLE_PARENT_TYPES,
-            'point_categories': {k: CATEGORIES[k] for k in CATEGORIES if k in POINT_TYPES}, 'path_types': PATH_TYPES,
-            'content_form': FlaskForm(), 'render_content': render_content, 'content_excerpt': content_excerpt,
-            'private_reference_urls': private_reference_urls, 'module_parts': _module_parts(),
-            'part_badges': _part_badges, 'is_starred': _is_starred, 'background_anchor': _background_anchor,
-            'item_anchor': _item_anchor, 'monster_anchor': _monster_anchor, 'monster_line': _monster_line}
+    return {
+        'content_categories': CATEGORIES,
+        'category_groups': CATEGORY_GROUPS,
+        'category_roots': CATEGORY_ROOTS,
+        'article_map_kinds': ARTICLE_MAP_KINDS,
+        'article_parent_types': ARTICLE_PARENT_TYPES,
+        'point_categories': {k: CATEGORIES[k] for k in CATEGORIES if k in POINT_TYPES},
+        'path_types': PATH_TYPES,
+        'content_form': FlaskForm(),
+        'render_content': render_content,
+        'content_excerpt': content_excerpt,
+        'private_reference_urls': private_reference_urls,
+        'module_parts': _module_parts(),
+        'part_badges': _part_badges,
+        'is_starred': _is_starred,
+        'background_anchor': _background_anchor,
+        'item_anchor': _item_anchor,
+        'monster_anchor': _monster_anchor,
+        'monster_line': _monster_line,
+    }
 
 
 def _is_starred(kind, target_id, name=''):
     """Whether this person starred it (#476); their stars are read once per request."""
     from flask import g
     from app.lib.stars import star_keys
+
     if 'star_keys' not in g:
         g.star_keys = star_keys(current_user.id)
     return (kind, target_id, name) in g.star_keys
@@ -93,42 +183,55 @@ def _is_starred(kind, target_id, name=''):
 
 def _background_anchor(name):
     from app.lib.stars import background_anchor
+
     return background_anchor(name)
 
 
 def _item_anchor(name):
     from app.lib.module_items import item_anchor
+
     return item_anchor(name)
 
 
 def _monster_anchor(name):
     from app.lib.module_monsters import monster_anchor
+
     return monster_anchor(name)
 
 
 def _monster_line(monster):
     from app.lib.module_monsters import monster_line
+
     return monster_line(monster)
 
 
 def _module_parts():
     from app.lib.modules import MODULE_PARTS
+
     return MODULE_PARTS
 
 
 def _part_badges(counts):
     from app.lib.modules import part_badges
+
     return part_badges(counts)
 
 
 @campaigns.route('/materials/reference-catalog')
 def reference_catalog():
     campaign = campaign_for(request.args.get('campaign_id'))
-    entries = ContentEntry.query.filter_by(owner_id=current_user.id,
-        campaign_id=campaign.id if campaign else None).filter(ContentEntry.category != PARTY_NOTE).order_by(
-        ContentEntry.title, ContentEntry.id).all()
-    return jsonify(articles=[{'id': entry.id, 'title': entry.title, 'path': entry.source_path,
-        'headings': headings(entry.body)} for entry in entries])
+    entries = (
+        ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=campaign.id if campaign else None)
+        .filter(ContentEntry.category != PARTY_NOTE)
+        .order_by(ContentEntry.title, ContentEntry.id)
+        .all()
+    )
+    return jsonify(
+        articles=[
+            {'id': entry.id, 'title': entry.title, 'path': entry.source_path, 'headings': headings(entry.body)}
+            for entry in entries
+        ]
+    )
 
 
 @campaigns.route('/materials/reference-preview', methods=['POST'])
@@ -136,18 +239,27 @@ def reference_preview():
     body = content_value(request.form.get('body', ''))
     campaign = campaign_for(request.form.get('campaign_id'))
     entry_id = request.form.get('entry_id')
-    entry = article(integer(entry_id)) if entry_id else ContentEntry(
-        owner_id=current_user.id, campaign_id=campaign.id if campaign else None)
-    entries = ContentEntry.query.filter_by(owner_id=current_user.id,
-        campaign_id=campaign.id if campaign else None).filter(ContentEntry.category != PARTY_NOTE).all()
+    entry = (
+        article(integer(entry_id))
+        if entry_id
+        else ContentEntry(owner_id=current_user.id, campaign_id=campaign.id if campaign else None)
+    )
+    entries = (
+        ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=campaign.id if campaign else None)
+        .filter(ContentEntry.category != PARTY_NOTE)
+        .all()
+    )
     bindings = bind_references(entry, body, entry.references, entries)
     targets = {item.id: item for item in entries}
     if entry.id:
         # Self-heading links in an unsaved draft use that draft's headings.
         targets[entry.id] = {'body': body, 'reference_key': entry.reference_key}
     refs = reference_urls(body, bindings, targets)
-    return jsonify(html=str(render_content(body, refs)), references=refs,
-        unresolved=[token for token in tokens(body) if token not in refs])
+    return jsonify(
+        html=str(render_content(body, refs)),
+        references=refs,
+        unresolved=[token for token in tokens(body) if token not in refs],
+    )
 
 
 def my_parties():
@@ -155,8 +267,12 @@ def my_parties():
 
 
 def my_campaigns():
-    return Campaign.query.filter_by(owner_id=current_user.id).options(
-        selectinload(Campaign.entries)).order_by(Campaign.name).all()
+    return (
+        Campaign.query.filter_by(owner_id=current_user.id)
+        .options(selectinload(Campaign.entries))
+        .order_by(Campaign.name)
+        .all()
+    )
 
 
 def article(entry_id):
@@ -168,16 +284,24 @@ def article(entry_id):
 
 
 def library_entries():
-    return ContentEntry.query.filter_by(owner_id=current_user.id).filter(ContentEntry.category != PARTY_NOTE).options(
-        selectinload(ContentEntry.pointcrawl), selectinload(ContentEntry.presentations))
+    return (
+        ContentEntry.query.filter_by(owner_id=current_user.id)
+        .filter(ContentEntry.category != PARTY_NOTE)
+        .options(selectinload(ContentEntry.pointcrawl), selectinload(ContentEntry.presentations))
+    )
 
 
 def campaign_audience(campaign):
     """Parties that have been shown at least one of this campaign's articles (no stored connection)."""
     if campaign is None:
         return set()
-    return {party_id for (party_id,) in db.session.query(PartyPresentation.party_id).join(ContentEntry).filter(
-        ContentEntry.campaign_id == campaign.id, PartyPresentation.published.is_(True)).distinct()}
+    return {
+        party_id
+        for (party_id,) in db.session.query(PartyPresentation.party_id)
+        .join(ContentEntry)
+        .filter(ContentEntry.campaign_id == campaign.id, PartyPresentation.published.is_(True))
+        .distinct()
+    }
 
 
 def available_parties(entry):
@@ -185,8 +309,10 @@ def available_parties(entry):
 
     Parties of other campaigns that were already shown it stay listed, so the Warden can still change or hide that."""
     shown = {p.party_id for p in entry.presentations}
-    return sorted((party for party in my_parties() if party.campaign_id == entry.campaign_id or party.id in shown),
-                  key=lambda party: (party.campaign_id != entry.campaign_id, party.name.casefold()))
+    return sorted(
+        (party for party in my_parties() if party.campaign_id == entry.campaign_id or party.id in shown),
+        key=lambda party: (party.campaign_id != entry.campaign_id, party.name.casefold()),
+    )
 
 
 def entry_redirect(entry):
@@ -213,6 +339,7 @@ def new_campaign(name):
     """A campaign is created with its (empty) party, unless Create a party was unchecked (#501): the Warden
     adds an existing party instead. It opens on its home, ready for modules."""
     from app.lib.campaign_parties import create_campaign
+
     with_party = 'party_field' not in request.form or request.form.get('create_party') == '1'
     # It plays the default game system (#487); the app doesn't offer a choice.
     campaign = create_campaign(current_user.id, text_value(name, 200, True), with_party=with_party)
@@ -227,30 +354,47 @@ def index():
     from app.lib.campaign_wiki import cover_image
     from app.lib.campaign_parties import parties_view
     from app.lib.stars import starred_cards
+
     # Campaigns or Parties (Discord feedback): a party-first view for groups that play across campaigns, or solo.
     # Each is a section of the top bar; a plain /campaigns/ is Campaigns.
     view = 'parties' if request.args.get('view') == 'parties' else 'campaigns'
     if view == 'parties':
         # A party without a campaign is added to one from its card (it was an island of the Campaigns view).
-        return render_template('campaigns/index.html', view=view, starred=starred_cards(current_user.id),
+        return render_template(
+            'campaigns/index.html',
+            view=view,
+            starred=starred_cards(current_user.id),
             assign_campaigns=Campaign.query.filter_by(owner_id=current_user.id).order_by(Campaign.name).all(),
-            **parties_view(current_user.id))
+            **parties_view(current_user.id),
+        )
     campaigns_list = my_campaigns()
     entries = library_entries().order_by(ContentEntry.title).all()
     by_campaign = {campaign.id: [e for e in entries if e.campaign_id == campaign.id] for campaign in campaigns_list}
-    return render_template('campaigns/index.html', view=view, campaigns=campaigns_list, articles=by_campaign,
+    return render_template(
+        'campaigns/index.html',
+        view=view,
+        campaigns=campaigns_list,
+        articles=by_campaign,
         parties={c.id: c.parties for c in campaigns_list},
-        covers={campaign.id: cover_image(campaign, by_campaign[campaign.id]) is not None for campaign in campaigns_list},
+        covers={
+            campaign.id: cover_image(campaign, by_campaign[campaign.id]) is not None for campaign in campaigns_list
+        },
         # Removed from their campaign (#483): a campaign's Add existing party brings one back.
-        starred=starred_cards(current_user.id))
+        starred=starred_cards(current_user.id),
+    )
 
 
 @campaigns.route('/stars', methods=['POST'])
 def star():
     """Star or unstar (#476) a party, module, article, map or background: a bookmark on the Campaigns page."""
     from app.lib.stars import toggle_star
-    toggle_star(request.form.get('kind', ''), integer(request.form.get('target_id')),
-                (request.form.get('name') or '')[:200], request.form.get('starred', '1') == '1')
+
+    toggle_star(
+        request.form.get('kind', ''),
+        integer(request.form.get('target_id')),
+        (request.form.get('name') or '')[:200],
+        request.form.get('starred', '1') == '1',
+    )
     target = request.form.get('next', '')
     # Back where the star was pressed; only to a page of this site.
     if not target.startswith('/') or target.startswith('//') or '\\' in target:
@@ -262,6 +406,7 @@ def star():
 def campaign_cover(campaign_id):
     """The campaign card's picture: the first image in its articles."""
     from app.lib.campaign_wiki import campaign_entries, cover_image
+
     campaign = owned(Campaign, campaign_id)
     url = cover_image(campaign, campaign_entries(campaign))
     return card_image(url, own=bool(campaign.image) and url == campaign.image)
@@ -278,6 +423,7 @@ def party_image(party_id):
 def module_cover(campaign_id, module_id):
     """A module's picture, for its wiki: the first image in its description, else in its articles."""
     from app.lib.campaign_wiki import module_cover as cover
+
     campaign, module = campaign_module(campaign_id, module_id)
     return card_image(cover(module, list(module.entries)))
 
@@ -286,10 +432,11 @@ def card_image(url, own=False):
     """Serve a card's picture: inline uploads as bytes (not a 500 KB page attribute), anything else by redirect."""
     import base64
     from app.lib.rich_content import IMAGE_URL
+
     if url is None:
         abort(404)
     if IMAGE_URL.fullmatch(url):
-        kind, data = url[len('data:'):].split(';base64,', 1)
+        kind, data = url[len('data:') :].split(';base64,', 1)
         response = current_app.response_class(base64.b64decode(data), mimetype=kind)
     elif own and LOCAL_IMAGE.fullmatch(url):
         # An article's own stored image (#476): the caller checked who may see it. It is in no text,
@@ -306,6 +453,7 @@ def card_image(url, own=False):
 def entry_image(entry_id):
     """An article card's picture, for its owner: its own image (#476), else the first image in its text."""
     from app.lib.material_images import article_image
+
     entry = article(entry_id)
     url = article_image(entry)
     return card_image(url, own=url == entry.image)
@@ -316,6 +464,7 @@ def party_entry_image(party_id, entry_id):
     """A party card's picture: the article's own image (#476), else the first image in what this party
     was shown. Only for what it was shown."""
     from app.lib.campaign_wiki import first_image
+
     party_access(party_id)
     entry = known_entries(party_id).get(entry_id)
     if entry is None:
@@ -333,13 +482,16 @@ def create_new():
 
 # ----- Parties: created in a campaign (several at once for a West Marches game) -----
 
+
 @campaigns.route('/campaigns/<int:campaign_id>/parties', methods=['POST'])
 def new_party(campaign_id):
     """Another party in the campaign: same world, modules and backgrounds; its own roster, storage and board."""
     from app.lib.campaign_parties import create_party, party_page
+
     campaign = owned(Campaign, campaign_id)
-    party = create_party(campaign, text_value(request.form.get('name'), 64, True),
-                         text_value(request.form.get('description', ''), 2000))
+    party = create_party(
+        campaign, text_value(request.form.get('name'), 64, True), text_value(request.form.get('description', ''), 2000)
+    )
     db.session.commit()
     return redirect(party_page(party))
 
@@ -348,9 +500,14 @@ def new_party(campaign_id):
 def new_party_anywhere():
     """New party from the Campaigns page's Parties view (Discord feedback): in one of your campaigns, or in none."""
     from app.lib.campaign_parties import create_party, party_page
+
     campaign = owned(Campaign, integer(request.form.get('campaign_id'))) if request.form.get('campaign_id') else None
-    party = create_party(campaign, text_value(request.form.get('name'), 64, True),
-                         text_value(request.form.get('description', ''), 2000), owner_id=current_user.id)
+    party = create_party(
+        campaign,
+        text_value(request.form.get('name'), 64, True),
+        text_value(request.form.get('description', ''), 2000),
+        owner_id=current_user.id,
+    )
     db.session.commit()
     return redirect(party_page(party))
 
@@ -367,8 +524,10 @@ def add_parties(campaign_id):
     for party in parties:
         party.campaign = campaign
     db.session.commit()
-    flash(_('Added %(names)s to %(campaign)s.', names=', '.join(party.name for party in parties),
-            campaign=campaign.name), 'success')
+    flash(
+        _('Added %(names)s to %(campaign)s.', names=', '.join(party.name for party in parties), campaign=campaign.name),
+        'success',
+    )
     return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))
 
 
@@ -395,17 +554,25 @@ def remove_party(campaign_id, party_id):
         abort(404)
     party.campaign = None
     db.session.commit()
-    flash(_('Removed %(party)s from %(campaign)s. It is listed under Parties without a campaign.',
-            party=party.name, campaign=campaign.name), 'success')
+    flash(
+        _(
+            'Removed %(party)s from %(campaign)s. It is listed under Parties without a campaign.',
+            party=party.name,
+            campaign=campaign.name,
+        ),
+        'success',
+    )
     return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))
 
 
 # ----- Modules: what a campaign is built from -----
 
+
 @campaigns.route('/campaigns/<int:campaign_id>/marketplace/<slug>', methods=['POST'])
 def add_marketplace_module(campaign_id, slug):
     """Modules Marketplace: add a bundled module (articles, maps, backgrounds) to this campaign."""
     from app.lib.modules import MODULES, add_module
+
     campaign = owned(Campaign, campaign_id)
     if slug not in MODULES:
         abort(404)
@@ -426,6 +593,7 @@ def add_marketplace_module(campaign_id, slug):
 def new_module(campaign_id):
     """A new module: empty, or with a random realm, dungeon or forest (generated in the browser)."""
     from app.lib.modules import create_module
+
     campaign = owned(Campaign, campaign_id)
     module = create_module(campaign, text_value(request.form.get('name'), 200, True))
     kind = request.form.get('kind') if request.form.get('kind') in ('realm', 'dungeon', 'forest') else 'realm'
@@ -435,19 +603,32 @@ def new_module(campaign_id):
     if request.form.get('draft'):
         # The browser generated the draft: save the module and its map together.
         db.session.flush()
-        pointcrawl = create_map_entry(campaign, kind, request.form.get('title') or module.title,
-                                      request.form.get('body', ''), request.form.get('draft'), module=module)
+        pointcrawl = create_map_entry(
+            campaign,
+            kind,
+            request.form.get('title') or module.title,
+            request.form.get('body', ''),
+            request.form.get('draft'),
+            module=module,
+        )
         if world_map(campaign) is None:  # A generated setting is the World Map of a campaign without one (#488).
             set_world_map(campaign, pointcrawl)
         db.session.commit()
         return redirect(module_page(module))
     db.session.commit()
+
     # Fallback when the browser could not generate: the map page, with only bounded, known options.
     def percent(name, default):
         value = request.form.get(name, '')
         return int(value) if value.isdigit() and int(value) <= 100 else default
-    options = {'random': 1, 'world': 1, 'children': '1' if request.form.get('generate_children') else '0',
-               'forest': percent('forest_chance', 50), 'forest_pois': percent('dungeon_chance', 25)}
+
+    options = {
+        'random': 1,
+        'world': 1,
+        'children': '1' if request.form.get('generate_children') else '0',
+        'forest': percent('forest_chance', 50),
+        'forest_pois': percent('dungeon_chance', 25),
+    }
     if request.form.get('poi_count', '') in ('3', '6', '8', '12', '20'):
         options['pois'] = request.form['poi_count']
     return redirect(url_for('campaigns.new_map', campaign_id=campaign.id, module_id=module.id, kind=kind, **options))
@@ -457,6 +638,7 @@ def new_module(campaign_id):
 def module_view(campaign_id, module_id):
     """A module: its articles, notes, maps, backgrounds and items. POST saves its settings (name, description)."""
     from app.lib.campaign_backgrounds import background_markdown
+
     campaign, module = campaign_module(campaign_id, module_id)
     if request.method == 'POST':
         check_version(module, request.form.get('version'))
@@ -470,27 +652,42 @@ def module_view(campaign_id, module_id):
     backgrounds = module.backgrounds or {}
     from app.lib.module_items import destinations, item_details, sorted_items
     from app.lib.module_monsters import module_monsters, sorted_monsters
+
     # Maps are listed on their own: region maps first, then the maps entered from their points.
-    maps = sorted((entry for entry in entries if entry.pointcrawl),
-                  key=lambda entry: (bool(maps_showing(entry)), entry.title.casefold(), entry.id))
-    return render_template('campaigns/module.html', campaign=campaign, module=module,
-                           hierarchy=material_hierarchy(article_entries(entries)), article_count=len(article_entries(entries)),
-                           maps=[(entry, maps_showing(entry)) for entry in maps], backgrounds=backgrounds,
-                           items=[(name, item, item_details(item, localized=True)) for name, item in sorted_items(module)],
-                           send_choices=destinations(campaign) if module.items else [],
-                           # Monsters (#567): each with its key in a party's Add monsters.
-                           monsters=[(name, monster, key) for (name, monster), key in
-                                     zip(sorted_monsters(module), module_monsters(module))],
-                           parties=sorted(campaign.parties, key=lambda party: ((party.name or '').casefold(), party.id)))
+    maps = sorted(
+        (entry for entry in entries if entry.pointcrawl),
+        key=lambda entry: (bool(maps_showing(entry)), entry.title.casefold(), entry.id),
+    )
+    return render_template(
+        'campaigns/module.html',
+        campaign=campaign,
+        module=module,
+        hierarchy=material_hierarchy(article_entries(entries)),
+        article_count=len(article_entries(entries)),
+        maps=[(entry, maps_showing(entry)) for entry in maps],
+        backgrounds=backgrounds,
+        items=[(name, item, item_details(item, localized=True)) for name, item in sorted_items(module)],
+        send_choices=destinations(campaign) if module.items else [],
+        # Monsters (#567): each with its key in a party's Add monsters.
+        monsters=[
+            (name, monster, key) for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))
+        ],
+        parties=sorted(campaign.parties, key=lambda party: ((party.name or '').casefold(), party.id)),
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/export')
 def module_export(campaign_id, module_id):
     from slugify import slugify
     from app.lib.campaign_export import export_module
+
     campaign, module = campaign_module(campaign_id, module_id)
-    return send_file(export_module(module), mimetype='application/zip', as_attachment=True,
-                     download_name=f'{slugify(module.title) or "module"}.zip')
+    return send_file(
+        export_module(module),
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name=f'{slugify(module.title) or "module"}.zip',
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/delete', methods=['POST'])
@@ -511,8 +708,15 @@ def delete_module(campaign_id, module_id):
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/background', methods=['GET', 'POST'])
 def module_background(campaign_id, module_id):
     """Write a background (Markdown), edit one (?name=), or remove one. Files are added with Add files (import)."""
-    from app.lib.campaign_backgrounds import (BackgroundError, add_backgrounds, background_markdown,
-                                              parse_background_text, remove_background, background_template)
+    from app.lib.campaign_backgrounds import (
+        BackgroundError,
+        add_backgrounds,
+        background_markdown,
+        parse_background_text,
+        remove_background,
+        background_template,
+    )
+
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.backgrounds or {}).get(name) if name else None
@@ -545,21 +749,26 @@ def module_background(campaign_id, module_id):
             return redirect(module_page(module) + '#backgrounds')
     if text is None:
         text = background_markdown(name, current, localized=True) if current is not None else background_template()
-    return render_template('campaigns/background.html', campaign=campaign, module=module, name=name,
-                           text=text, error=error)
+    return render_template(
+        'campaigns/background.html', campaign=campaign, module=module, name=name, text=text, error=error
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/item', methods=['GET', 'POST'])
 def module_item(campaign_id, module_id):
     """Write an item (Markdown), edit one (?name=), or remove one (#476). Files are added with Add files (import)."""
     from app.lib.module_items import ItemError, add_items, item_markdown, item_template, parse_item_text, remove_item
+
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.items or {}).get(name) if name else None
     # Back where it was opened: the module's page, or (next=wiki) its wiki's Items.
     back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
-    back_url = (url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-items'
-                if back == 'wiki' else module_page(module) + '#items')
+    back_url = (
+        url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-items'
+        if back == 'wiki'
+        else module_page(module) + '#items'
+    )
     if name and current is None:
         abort(404)
     error, text = None, None
@@ -591,23 +800,41 @@ def module_item(campaign_id, module_id):
             return redirect(back_url)
     if text is None:
         text = item_markdown(current, localized=True) if current is not None else item_template()
-    return render_template('campaigns/item.html', campaign=campaign, module=module, name=name, text=text, error=error,
-                           back=back, back_url=back_url)
+    return render_template(
+        'campaigns/item.html',
+        campaign=campaign,
+        module=module,
+        name=name,
+        text=text,
+        error=error,
+        back=back,
+        back_url=back_url,
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/monster', methods=['GET', 'POST'])
 def module_monster(campaign_id, module_id):
     """Write a monster (Markdown), edit one (?name=), or remove one (#567), as items are. Files are added with Add
     files (import)."""
-    from app.lib.module_monsters import (MonsterError, add_monsters, monster_markdown, monster_template,
-                                         parse_monster_text, remove_monster)
+    from app.lib.module_monsters import (
+        MonsterError,
+        add_monsters,
+        monster_markdown,
+        monster_template,
+        parse_monster_text,
+        remove_monster,
+    )
+
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.monsters or {}).get(name) if name else None
     # Back where it was opened: the module's page, or (next=wiki) its wiki's Monsters.
     back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
-    back_url = (url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-monsters'
-                if back == 'wiki' else module_page(module) + '#monsters')
+    back_url = (
+        url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-monsters'
+        if back == 'wiki'
+        else module_page(module) + '#monsters'
+    )
     if name and current is None:
         abort(404)
     error, text = None, None
@@ -641,14 +868,24 @@ def module_monster(campaign_id, module_id):
             return redirect(back_url)
     if text is None:
         text = monster_markdown(name, current) if current is not None else monster_template()
-    return render_template('campaigns/monster.html', campaign=campaign, module=module, name=name, text=text,
-                           error=error, back=back, back_url=back_url)
+    return render_template(
+        'campaigns/monster.html',
+        campaign=campaign,
+        module=module,
+        name=name,
+        text=text,
+        error=error,
+        back=back,
+        back_url=back_url,
+    )
 
 
 # ----- Jobs (#465): West Marches missions on the campaign's job board -----
 
+
 def campaign_job(campaign, job_id):
     from app.models import Job
+
     job = db.get_or_404(Job, job_id)
     if job.campaign_id != campaign.id:
         abort(404)
@@ -668,11 +905,15 @@ def job_editor(campaign_id):
     from app.lib.jobs import JobError, apply_job, job_markdown, job_template, parse_job_text
     from app.lib.modules import default_module
     from app.models import Job
+
     campaign = owned(Campaign, campaign_id)
     job = campaign_job(campaign, integer(request.values['id'])) if request.values.get('id') else None
     modules = sorted(campaign.modules, key=lambda module: (module.title.casefold(), module.id))
-    back_url = (module_page(job.module) + '#jobs' if job and request.values.get('next') == 'module'
-                else url_for('campaigns.lobby', campaign_id=campaign.id) + '#jobs')
+    back_url = (
+        module_page(job.module) + '#jobs'
+        if job and request.values.get('next') == 'module'
+        else url_for('campaigns.lobby', campaign_id=campaign.id) + '#jobs'
+    )
     error, text = None, None
     if request.method == 'POST':
         action = request.form.get('action')
@@ -687,8 +928,11 @@ def job_editor(campaign_id):
             title, data = parse_job_text(text)
             if job is None:
                 chosen = request.form.get('module_id')
-                module = (next((m for m in campaign.modules if str(m.id) == chosen), None) if chosen
-                          else default_module(campaign))
+                module = (
+                    next((m for m in campaign.modules if str(m.id) == chosen), None)
+                    if chosen
+                    else default_module(campaign)
+                )
                 if module is None:
                     abort(400)
                 job = Job(campaign=campaign, module=module, status='draft')
@@ -704,9 +948,17 @@ def job_editor(campaign_id):
             return redirect(back_url)
     if text is None:
         text = job_markdown(job) if job is not None else job_template()
-    return render_template('campaigns/job.html', campaign=campaign, job=job, text=text, error=error, modules=modules,
-                           module_id=request.values.get('module_id', ''), back_url=back_url,
-                           next=request.values.get('next', ''))
+    return render_template(
+        'campaigns/job.html',
+        campaign=campaign,
+        job=job,
+        text=text,
+        error=error,
+        modules=modules,
+        module_id=request.values.get('module_id', ''),
+        back_url=back_url,
+        next=request.values.get('next', ''),
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/jobs/<int:job_id>/<action>', methods=['POST'])
@@ -714,6 +966,7 @@ def job_action(campaign_id, job_id, action):
     """The Warden moves a job on the board: post, back to draft, assign to a party, release, done, failed, reopen."""
     from app.lib.jobs import JobError, finish, release, set_status, take
     from app.socket_events import notify_roll_history_changed
+
     campaign = owned(Campaign, campaign_id)
     job = campaign_job(campaign, job_id)
     party = job.party
@@ -753,6 +1006,7 @@ def take_job(party_id, job_id):
     from app.lib.jobs import JobError, take
     from app.models import Job
     from app.socket_events import notify_roll_history_changed
+
     party = party_access(party_id)
     job = db.get_or_404(Job, job_id)
     if party.campaign_id is None or job.campaign_id != party.campaign_id:
@@ -774,6 +1028,7 @@ def send_module_item(campaign_id, module_id):
     """Send a copy of a module item (#476) to a party: into its storage or a character's inventory.
     The module keeps its item."""
     from app.lib.module_items import destination, destinations, item_markdown, send_item
+
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     item = (module.items or {}).get(name)
@@ -789,32 +1044,54 @@ def send_module_item(campaign_id, module_id):
             abort(403)
         if back == 'wiki':
             from app.lib.module_items import item_anchor
-            back_url = (url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id)
-                        + '#' + item_anchor(name))
+
+            back_url = (
+                url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#' + item_anchor(name)
+            )
         else:
             back_url = module_page(module) + '#items'
         if send_item(item, holder, container_id) is None:
             db.session.rollback()
-            flash(_('There is no room for %(item)s in %(container)s. Make room, or choose another container.',
-                    item=name, container=next((c['name'] for c in json.loads(holder.containers or '[]')
-                                               if c['id'] == container_id), '')), 'error')
+            flash(
+                _(
+                    'There is no room for %(item)s in %(container)s. Make room, or choose another container.',
+                    item=name,
+                    container=next(
+                        (c['name'] for c in json.loads(holder.containers or '[]') if c['id'] == container_id), ''
+                    ),
+                ),
+                'error',
+            )
             return redirect(back_url)
         db.session.commit()
         notify_parties([party.id])
         flash(_('A copy of %(item)s is now with %(holder)s.', item=name, holder=holder.name), 'success')
         return redirect(back_url)
-    return render_template('campaigns/item_send.html', campaign=campaign, module=module, name=name,
-                           text=item_markdown(item, localized=True), choices=destinations(campaign), back=back)
+    return render_template(
+        'campaigns/item_send.html',
+        campaign=campaign,
+        module=module,
+        name=name,
+        text=item_markdown(item, localized=True),
+        choices=destinations(campaign),
+        back=back,
+    )
 
 
 # ----- Character options: the backgrounds a party's characters choose from (set on the party page) -----
+
 
 @campaigns.route('/party/<int:party_id>/backgrounds', methods=['POST'])
 def party_backgrounds(party_id):
     """The Warden offers the official backgrounds to this party, or not, for Second Edition and for Barebones
     characters (its campaign's modules' ones always)."""
-    from app.lib.campaign_backgrounds import (custom_backgrounds, has_custom_options, party_backgrounds as offered,
-                                              party_barebones_backgrounds)
+    from app.lib.campaign_backgrounds import (
+        custom_backgrounds,
+        has_custom_options,
+        party_backgrounds as offered,
+        party_barebones_backgrounds,
+    )
+
     party = party_access(party_id, editing=True)
     party.official_backgrounds = request.form.get('official') == '1'
     party.official_barebones = request.form.get('barebones') == '1'
@@ -822,11 +1099,16 @@ def party_backgrounds(party_id):
     if request.accept_mimetypes.best == 'application/json':
         # Saved in place from the party page: what its players now choose from.
         none = not custom_backgrounds(party.campaign)
-        return jsonify(offered=sorted(offered(party)), customized=has_custom_options(party),
-                       fallback=not party.official_backgrounds and none,
-                       barebones_offered=len(party_barebones_backgrounds(party)),
-                       barebones_fallback=not party.official_barebones and none)
-    return redirect(url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) + '#backgrounds')
+        return jsonify(
+            offered=sorted(offered(party)),
+            customized=has_custom_options(party),
+            fallback=not party.official_backgrounds and none,
+            barebones_offered=len(party_barebones_backgrounds(party)),
+            barebones_fallback=not party.official_barebones and none,
+        )
+    return redirect(
+        url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) + '#backgrounds'
+    )
 
 
 def back_to_party(party):
@@ -837,6 +1119,7 @@ def back_to_party(party):
 # ----- Party notes: written on the party page, for that party only -----
 # Stored as an article of type PARTY_NOTE, unfiled, with one published party
 # version holding the same text. Campaigns never lists them (see article()).
+
 
 def party_note(party, entry_id):
     """A note of this party: written by its Warden and given to it. Members may edit it; only the Warden deletes it."""
@@ -865,6 +1148,7 @@ def edit_party_note(party_id, entry_id):
     """Party notes are the party's shared notes: every member can edit them (deleting stays with the Warden)."""
     from flask import g
     from app.lib.material_images import image_references
+
     party = party_access(party_id)
     entry, presentation = party_note(party, entry_id)
     if request.method == 'POST':
@@ -877,13 +1161,16 @@ def edit_party_note(party_id, entry_id):
         db.session.commit()
         notify_parties([party.id])
         return back_to_party(party)
-    return render_template('campaigns/party_note.html', party=party, entry=entry, is_warden=party.owner == current_user.id)
+    return render_template(
+        'campaigns/party_note.html', party=party, entry=entry, is_warden=party.owner == current_user.id
+    )
 
 
 def note_drawing(text):
     """A party note's sketch from the editor, validated like a map's drawing. None when it is empty."""
     import json
     from app.lib.map_drawing import validate_drawing
+
     try:
         drawing = validate_drawing(json.loads(text))
     except (ValueError, TypeError):
@@ -917,6 +1204,7 @@ def lobby(campaign_id):
     from app.lib.campaign_wiki import campaign_entries, module_cover
     from app.lib.campaign_parties import party_cards
     from app.lib.modules import marketplace, module_counts
+
     campaign = owned(Campaign, campaign_id)
     if request.method == 'POST':
         check_version(campaign, request.form.get('version'))
@@ -924,6 +1212,7 @@ def lobby(campaign_id):
         if 'image' in request.form:
             # A cover that can't be used says why (#569); the rest of the settings are still saved.
             from werkzeug.exceptions import BadRequest
+
             try:
                 campaign.image = image_value(request.form['image'])
             except BadRequest as problem:
@@ -933,27 +1222,46 @@ def lobby(campaign_id):
         return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))
     counts = {}
     # How much each party was shown from this campaign (parties of other campaigns are listed with it).
-    for (party_id,) in db.session.query(PartyPresentation.party_id).join(ContentEntry).filter(
-            ContentEntry.campaign_id == campaign.id, PartyPresentation.published.is_(True)):
+    for (party_id,) in (
+        db.session.query(PartyPresentation.party_id)
+        .join(ContentEntry)
+        .filter(ContentEntry.campaign_id == campaign.id, PartyPresentation.published.is_(True))
+    ):
         counts[party_id] = counts.get(party_id, 0) + 1
     entries = campaign_entries(campaign)
     # Add existing party (#483): the Warden's parties without a campaign first, then those of their other campaigns.
     others = {}
-    for party in sorted((party for party in my_parties() if party.campaign_id != campaign.id),
-                        key=lambda party: (party.campaign is not None, party.campaign.name.casefold() if party.campaign else '',
-                                           party.campaign_id or 0, party.name.casefold())):
+    for party in sorted(
+        (party for party in my_parties() if party.campaign_id != campaign.id),
+        key=lambda party: (
+            party.campaign is not None,
+            party.campaign.name.casefold() if party.campaign else '',
+            party.campaign_id or 0,
+            party.name.casefold(),
+        ),
+    ):
         others.setdefault(party.campaign, []).append(party)
     from app.lib.jobs import board
+
     jobs = board(campaign)
-    return render_template('campaigns/lobby.html', campaign=campaign, article_count=len(entries),
-        jobs=jobs, job_count=sum(len(column) for column in jobs.values()),
-        parties=party_cards(campaign.parties), other_parties=others,
+    return render_template(
+        'campaigns/lobby.html',
+        campaign=campaign,
+        article_count=len(entries),
+        jobs=jobs,
+        job_count=sum(len(column) for column in jobs.values()),
+        parties=party_cards(campaign.parties),
+        other_parties=others,
         # Parties of other campaigns that were shown something from this one (say, after they moved).
-        audience=[(party, counts[party.id]) for party in my_parties()
-                  if party.id in counts and party.campaign_id != campaign.id],
+        audience=[
+            (party, counts[party.id])
+            for party in my_parties()
+            if party.id in counts and party.campaign_id != campaign.id
+        ],
         modules=[(module, module_counts(module)) for module in campaign.modules],
         module_covers={module.id for module in campaign.modules if module_cover(module, list(module.entries))},
-        marketplace=marketplace(campaign))
+        marketplace=marketplace(campaign),
+    )
 
 
 def lobby_url(campaign_id, anchor=''):
@@ -965,6 +1273,7 @@ def lobby_url(campaign_id, anchor=''):
 def wiki(campaign_id, entry_id=None):
     """Read everything in the campaign (all its modules) as a wiki; the article editor stays the place to change it."""
     from app.lib.campaign_wiki import page_context
+
     campaign = owned(Campaign, campaign_id)
     entry = None
     if entry_id is not None:
@@ -979,6 +1288,7 @@ def wiki(campaign_id, entry_id=None):
 def module_wiki(campaign_id, module_id, entry_id=None):
     """Read one module as a wiki: its own articles and maps."""
     from app.lib.campaign_wiki import page_context
+
     campaign, module = campaign_module(campaign_id, module_id)
     entry = None
     if entry_id is not None:
@@ -989,6 +1299,7 @@ def module_wiki(campaign_id, module_id, entry_id=None):
     context['module_parties'] = campaign.parties  # Reveal module: to one of the campaign's parties.
     if entry is None and module.items:  # Send an item (#476), in a modal on the home's item cards.
         from app.lib.module_items import destinations
+
         context['send_choices'] = destinations(campaign)
     return render_wiki(context, entry)
 
@@ -998,9 +1309,17 @@ def render_wiki(context, entry):
         context['reveal_parties'] = reveal_choices(entry)
         if entry.pointcrawl:
             # A map's page shows the map (read only); Edit opens the map editor.
-            context.update(graph=map_projection(entry.pointcrawl), pointcrawl=None, editing=False, party=None,
-                           embedded=True, nested_maps=[], locations=[], is_map=map_only(entry),
-                           map_edit_url=url_for('campaigns.map_edit', map_id=entry.pointcrawl.id))
+            context.update(
+                graph=map_projection(entry.pointcrawl),
+                pointcrawl=None,
+                editing=False,
+                party=None,
+                embedded=True,
+                nested_maps=[],
+                locations=[],
+                is_map=map_only(entry),
+                map_edit_url=url_for('campaigns.map_edit', map_id=entry.pointcrawl.id),
+            )
             if map_only(entry):
                 context['edit_url'] = context['map_edit_url']
     return render_template('campaigns/wiki.html', **context)
@@ -1032,6 +1351,7 @@ def delete_campaign(campaign_id):
     # Its parties stay, without a campaign, when Keep its parties is checked (as Remove party does); otherwise they
     # go with it, and their characters are kept and leave them. A form without the box deletes them, as before.
     from app.lib.campaign_parties import delete_party
+
     keep_parties = request.form.get('keep_parties') == '1'
     for party in list(campaign.parties):
         if keep_parties:
@@ -1063,22 +1383,37 @@ def party_wiki(party_id):
     """Everything the party knows, read as a wiki: party notes, then revealed articles by type.
     The Warden also adds party notes here and sees the campaigns behind it."""
     from app.lib.campaign_wiki import party_context
+
     party = party_access(party_id)
-    return render_template('campaigns/wiki.html', graph=None, pointcrawl=None, editing=False, embedded=True,
-                           nested_maps=[], locations=[],
-                           **party_context(party, owner_view=party.owner == current_user.id, owner_id=current_user.id))
+    return render_template(
+        'campaigns/wiki.html',
+        graph=None,
+        pointcrawl=None,
+        editing=False,
+        embedded=True,
+        nested_maps=[],
+        locations=[],
+        **party_context(party, owner_view=party.owner == current_user.id, owner_id=current_user.id),
+    )
 
 
 @campaigns.route('/party/<int:party_id>/materials/data')
 def party_materials_data(party_id):
     party_access(party_id)
-    return jsonify(entries=[entry for entry in known_entries(party_id).values() if entry['category'] != 'path' or not db.session.get(ContentEntry, entry['id']).map_edges])
+    return jsonify(
+        entries=[
+            entry
+            for entry in known_entries(party_id).values()
+            if entry['category'] != 'path' or not db.session.get(ContentEntry, entry['id']).map_edges
+        ]
+    )
 
 
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>')
 def party_entry(party_id, entry_id):
     """A revealed article, read as a wiki page built only from what the party was shown."""
     from app.lib.campaign_wiki import party_context
+
     party = party_access(party_id)
     shown = known_entries(party.id).get(entry_id)
     if shown is not None and shown['map_only']:
@@ -1088,7 +1423,9 @@ def party_entry(party_id, entry_id):
     if context is None:
         abort(404)
     entry = context['entry']
-    map_url = url_for('campaigns.party_map_view', party_id=party.id, map_id=entry['map_id']) if entry['map_id'] else None
+    map_url = (
+        url_for('campaigns.party_map_view', party_id=party.id, map_id=entry['map_id']) if entry['map_id'] else None
+    )
     # A party note's sketch, below its text (read only here; drawn in the note's editor).
     sketch = db.session.get(ContentEntry, entry_id).drawing if entry['category'] == PARTY_NOTE else None
     return render_template('campaigns/wiki.html', graph=None, map_url=map_url, sketch=sketch, **context)
@@ -1097,10 +1434,13 @@ def party_entry(party_id, entry_id):
 @campaigns.route('/materials/<int:entry_id>/preview')
 def entry_preview(entry_id):
     entry = article(entry_id)
-    return render_template('campaigns/preview.html', entry=entry,
-                           graph=map_projection(entry.pointcrawl) if entry.pointcrawl else None,
-                           references=private_reference_urls(entry),
-                           article_url=url_for('campaigns.edit_entry', entry_id=entry.id))
+    return render_template(
+        'campaigns/preview.html',
+        entry=entry,
+        graph=map_projection(entry.pointcrawl) if entry.pointcrawl else None,
+        references=private_reference_urls(entry),
+        article_url=url_for('campaigns.edit_entry', entry_id=entry.id),
+    )
 
 
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>/preview')
@@ -1109,16 +1449,20 @@ def party_entry_preview(party_id, entry_id):
     entry = known_entries(party_id).get(entry_id)
     if entry is None:
         abort(404)
-    return render_template('campaigns/preview.html', entry=entry,
-                           graph=map_projection(db.get_or_404(PointcrawlMap, entry['map_id']), party_id) if entry['map_id'] else None,
-                           references=entry.get('references', {}),
-                           article_url=url_for('campaigns.party_entry', party_id=party_id, entry_id=entry_id))
+    return render_template(
+        'campaigns/preview.html',
+        entry=entry,
+        graph=map_projection(db.get_or_404(PointcrawlMap, entry['map_id']), party_id) if entry['map_id'] else None,
+        references=entry.get('references', {}),
+        article_url=url_for('campaigns.party_entry', party_id=party_id, entry_id=entry_id),
+    )
 
 
 def chosen_module(values):
     """The module an article goes to: module_id ("c<id>" for a campaign without modules yet), else campaign_id's
     first module. None when neither is given."""
     from app.lib.modules import default_module
+
     value = values.get('module_id') or ''
     if value.startswith('c'):
         return default_module(owned(Campaign, integer(value[1:])))
@@ -1154,20 +1498,29 @@ def new_entry():
         category = request.form.get('category')
         if category == 'location':
             from app.lib.content_types import legacy_point_type
+
             category = legacy_point_type(request.form.get('title'))
         if category not in CATEGORIES or category in ('map', 'overview'):
             abort(400)
         title = text_value(request.form.get('title'), 200, True)
         body = content_value(request.form.get('body', ''))
-        entry = ContentEntry(owner_id=current_user.id, campaign=campaign, module=module, category=category,
-                             title=title, body=body, image=image_value(request.form.get('image')),
-                             is_heart=category == 'settlement' and request.form.get('is_heart') == 'on',
-                             path_type=request.form.get('path_type', 'standard'))
+        entry = ContentEntry(
+            owner_id=current_user.id,
+            campaign=campaign,
+            module=module,
+            category=category,
+            title=title,
+            body=body,
+            image=image_value(request.form.get('image')),
+            is_heart=category == 'settlement' and request.form.get('is_heart') == 'on',
+            path_type=request.form.get('path_type', 'standard'),
+        )
         if entry.path_type not in PATH_TYPES:
             abort(400)
         db.session.add(entry)
         set_article_parent(entry, request.form.get('parent_id'))
         import json
+
         try:
             children = json.loads(request.form.get('children', '[]'))
         except (ValueError, TypeError):
@@ -1180,10 +1533,19 @@ def new_entry():
     initial_category = request.args.get('category')
     if initial_category not in CATEGORIES or initial_category in ('map', 'overview'):
         initial_category = 'custom'
-    return render_template('campaigns/entry.html', entry=None, campaign=campaign, module=module,
-                           initial_title=request.args.get('title', '')[:200], initial_category=initial_category,
-                           module_groups=module_choices(), candidates=[], selected_links=set(),
-                           parent_candidates=article_parent_choices(library_entries()), selected_parent=request.args.get('parent_id', ''))
+    return render_template(
+        'campaigns/entry.html',
+        entry=None,
+        campaign=campaign,
+        module=module,
+        initial_title=request.args.get('title', '')[:200],
+        initial_category=initial_category,
+        module_groups=module_choices(),
+        candidates=[],
+        selected_links=set(),
+        parent_candidates=article_parent_choices(library_entries()),
+        selected_parent=request.args.get('parent_id', ''),
+    )
 
 
 def move_to_campaign(entry, campaign):
@@ -1217,12 +1579,17 @@ def move_to_campaign(entry, campaign):
         if entry.parent_id and entry.parent_id not in moved_ids:
             entry.parent = None
         for item in moved:
-            if any(node.map.entry_id not in moved_ids and node.map.entry.campaign_id != campaign_id for node in item.map_nodes):
+            if any(
+                node.map.entry_id not in moved_ids and node.map.entry.campaign_id != campaign_id
+                for node in item.map_nodes
+            ):
                 abort(400, 'Move this location together with its map.')
             if item.category == 'path' and any(edge.map.entry_id not in moved_ids for edge in item.map_edges):
                 abort(400, 'Move this path together with its map.')
-            if item.pointcrawl and any(n.map.entry_id not in moved_ids and n.map.entry.campaign_id != campaign_id
-                                      for n in item.pointcrawl.entrances):
+            if item.pointcrawl and any(
+                n.map.entry_id not in moved_ids and n.map.entry.campaign_id != campaign_id
+                for n in item.pointcrawl.entrances
+            ):
                 abort(400, 'Unlink entrances from other maps before moving this map.')
         for item in moved:
             item.campaign = campaign
@@ -1250,8 +1617,11 @@ def move_to_module(entry, module):
 def maps_showing(entry):
     """The maps this article is a point on (for a map: the maps whose points lead into it)."""
     nodes = list(entry.map_nodes) + (list(entry.pointcrawl.entrances) if entry.pointcrawl else [])
-    maps = {node.map.entry_id: node.map.entry for node in nodes
-            if node.map.entry_id != entry.id and node.map.entry.owner_id == entry.owner_id}
+    maps = {
+        node.map.entry_id: node.map.entry
+        for node in nodes
+        if node.map.entry_id != entry.id and node.map.entry.owner_id == entry.owner_id
+    }
     return [maps[key] for key in sorted(maps)]
 
 
@@ -1266,6 +1636,7 @@ def edit_entry(entry_id):
         check_version(entry, request.form.get('version'))
         if 'graph' in request.form:
             import json
+
             try:
                 graph = json.loads(request.form['graph'])
             except (ValueError, TypeError):
@@ -1284,6 +1655,7 @@ def edit_entry(entry_id):
                 category = entry.pointcrawl.kind
             if category == 'location':
                 from app.lib.content_types import legacy_point_type
+
                 category = legacy_point_type(entry.title)
             if category not in CATEGORIES or category == 'map':
                 abort(400)
@@ -1326,16 +1698,33 @@ def edit_entry(entry_id):
         db.session.commit()
         notify_parties(audiences)
         return entry_redirect(entry)
-    candidates = ContentEntry.query.filter(ContentEntry.owner_id == current_user.id,
-        ContentEntry.id != entry.id, ContentEntry.category.notin_(('path', PARTY_NOTE))).order_by(ContentEntry.id).all()
+    candidates = (
+        ContentEntry.query.filter(
+            ContentEntry.owner_id == current_user.id,
+            ContentEntry.id != entry.id,
+            ContentEntry.category.notin_(('path', PARTY_NOTE)),
+        )
+        .order_by(ContentEntry.id)
+        .all()
+    )
     automatic_links = map_related_ids(entry)
     selected_links = {link.target_id for link in entry.links}
     candidates.sort(key=lambda item: (item.id not in automatic_links | selected_links, item.id))
-    return render_template('campaigns/entry.html', entry=entry, campaign=entry.campaign, party=None,
-                           module=entry.module, parent_entries=[entry.parent] if entry.parent else [], on_maps=maps_showing(entry),
-                           module_groups=module_choices(), candidates=candidates,
-                           selected_links=selected_links, automatic_links=automatic_links,
-                           parent_candidates=article_parent_choices(library_entries(), entry), selected_parent=entry.parent_id or '')
+    return render_template(
+        'campaigns/entry.html',
+        entry=entry,
+        campaign=entry.campaign,
+        party=None,
+        module=entry.module,
+        parent_entries=[entry.parent] if entry.parent else [],
+        on_maps=maps_showing(entry),
+        module_groups=module_choices(),
+        candidates=candidates,
+        selected_links=selected_links,
+        automatic_links=automatic_links,
+        parent_candidates=article_parent_choices(library_entries(), entry),
+        selected_parent=entry.parent_id or '',
+    )
 
 
 @campaigns.route('/materials/<int:entry_id>/delete', methods=['POST'])
@@ -1391,10 +1780,14 @@ def bulk_delete():
         entries, maps = map_deletion_plan(keep_map, current_user.id, campaign_id)
     else:
         entries, maps = material_deletion_plan(selected, current_user.id, campaign_id)
-    state = {'owner_id': current_user.id, 'campaign_id': campaign_id,
-             'selected_ids': selected_ids, 'keep_articles': keep_map is not None,
-             'entries': {str(key): entry.version for key, entry in entries.items()},
-             'maps': {str(key): pointcrawl.version for key, pointcrawl in maps.items()}}
+    state = {
+        'owner_id': current_user.id,
+        'campaign_id': campaign_id,
+        'selected_ids': selected_ids,
+        'keep_articles': keep_map is not None,
+        'entries': {str(key): entry.version for key, entry in entries.items()},
+        'maps': {str(key): pointcrawl.version for key, pointcrawl in maps.items()},
+    }
     back_url = materials_url(selected, campaign_id)
     if confirmation:
         if snapshot != state:
@@ -1403,9 +1796,13 @@ def bulk_delete():
         if keep_map is not None:
             flash(_('The map was deleted. Its articles are kept.'), 'success')
         return redirect(back_url)
-    return render_template('campaigns/delete_materials.html',
+    return render_template(
+        'campaigns/delete_materials.html',
         entries=sorted(entries.values(), key=lambda entry: (entry.category, entry.id)),
-        deletion_token=signer.dumps(state), back_url=back_url, map_alone=keep_map)
+        deletion_token=signer.dumps(state),
+        back_url=back_url,
+        map_alone=keep_map,
+    )
 
 
 @campaigns.route('/materials/bulk-reveal', methods=['POST'])
@@ -1437,11 +1834,20 @@ def bulk_reveal():
             check_version(entry, request.form.get(f'version_{entry.id}'))
     parties = available_parties(entries[0])
     presentations = {entry.id: {row.party_id: row for row in entry.presentations} for entry in entries}
-    state = {'owner_id': current_user.id, 'campaign_id': campaign_id, 'selected_ids': selected_ids,
-             'entries': {str(entry.id): entry.version for entry in entries},
-             'maps': {str(entry.id): entry.pointcrawl.version for entry in entries if entry.pointcrawl},
-             'presentations': {str(entry.id): {str(p.id): presentations[entry.id][p.id].version
-                 if p.id in presentations[entry.id] else 0 for p in parties} for entry in entries}}
+    state = {
+        'owner_id': current_user.id,
+        'campaign_id': campaign_id,
+        'selected_ids': selected_ids,
+        'entries': {str(entry.id): entry.version for entry in entries},
+        'maps': {str(entry.id): entry.pointcrawl.version for entry in entries if entry.pointcrawl},
+        'presentations': {
+            str(entry.id): {
+                str(p.id): presentations[entry.id][p.id].version if p.id in presentations[entry.id] else 0
+                for p in parties
+            }
+            for entry in entries
+        },
+    }
     back_url = materials_url(entries, campaign_id)
     if confirmation:
         if snapshot != state:
@@ -1466,8 +1872,13 @@ def bulk_reveal():
         notify_parties(selected)
         flash(_('Revealed %(count)s articles.', count=len(entries)), 'success')
         return redirect(back_url)
-    return render_template('campaigns/reveal_materials.html', entries=entries, parties=parties,
-                           reveal_token=signer.dumps(state), back_url=back_url)
+    return render_template(
+        'campaigns/reveal_materials.html',
+        entries=entries,
+        parties=parties,
+        reveal_token=signer.dumps(state),
+        back_url=back_url,
+    )
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/reveal', methods=['POST'])
@@ -1479,8 +1890,12 @@ def reveal_module(campaign_id, module_id):
     if party.campaign_id != campaign.id:
         abort(403)
     entries = [entry for entry in module.entries if entry.title.strip()]
-    rows = {row.entry_id: row for row in PartyPresentation.query.filter(
-        PartyPresentation.party_id == party.id, PartyPresentation.entry_id.in_([e.id for e in entries]))}
+    rows = {
+        row.entry_id: row
+        for row in PartyPresentation.query.filter(
+            PartyPresentation.party_id == party.id, PartyPresentation.entry_id.in_([e.id for e in entries])
+        )
+    }
     for entry in entries:
         row = rows.get(entry.id)
         if row is None:
@@ -1490,8 +1905,15 @@ def reveal_module(campaign_id, module_id):
         row.references, row.published = dict(entry.references or {}), True
     db.session.commit()
     notify_parties([party.id])
-    flash(_('Revealed %(count)s articles of %(module)s to %(party)s.', count=len(entries), module=module.title,
-            party=party.name), 'success')
+    flash(
+        _(
+            'Revealed %(count)s articles of %(module)s to %(party)s.',
+            count=len(entries),
+            module=module.title,
+            party=party.name,
+        ),
+        'success',
+    )
     return redirect(url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id))
 
 
@@ -1510,8 +1932,11 @@ def reveal_status(entry, row):
 
 
 def read_url(entry):
-    return (url_for('campaigns.wiki', campaign_id=entry.campaign_id, entry_id=entry.id) if entry.campaign_id
-            else url_for('campaigns.edit_entry', entry_id=entry.id))
+    return (
+        url_for('campaigns.wiki', campaign_id=entry.campaign_id, entry_id=entry.id)
+        if entry.campaign_id
+        else url_for('campaigns.edit_entry', entry_id=entry.id)
+    )
 
 
 def reveal_choices(entry):
@@ -1526,11 +1951,20 @@ def reveal_choices(entry):
     choices = []
     for party in available_parties(entry):
         row = presentations.get(party.id)
-        choices.append({'id': party.id, 'name': party.name, 'status': reveal_status(entry, row),
-                        'version': row.version if row else 0, 'title': row.title if row else '',
-                        'body': row.body if row else '', 'path_type': row.path_type if row else entry.path_type,
-                        'points': revealed(points, party.id), 'paths': revealed(paths, party.id),
-                        'own': entry.campaign_id is None or party.campaign_id == entry.campaign_id})
+        choices.append(
+            {
+                'id': party.id,
+                'name': party.name,
+                'status': reveal_status(entry, row),
+                'version': row.version if row else 0,
+                'title': row.title if row else '',
+                'body': row.body if row else '',
+                'path_type': row.path_type if row else entry.path_type,
+                'points': revealed(points, party.id),
+                'paths': revealed(paths, party.id),
+                'own': entry.campaign_id is None or party.campaign_id == entry.campaign_id,
+            }
+        )
     return choices
 
 
@@ -1561,7 +1995,9 @@ def reveal(entry_id):
         count = 0
         if entry.pointcrawl and request.form.get('with_contents') == '1':
             # The whole map at once: every pin on it (and any older path; the maps inside points stay hidden).
-            for item in [node.entry for node in entry.pointcrawl.nodes] + [edge.entry for edge in entry.pointcrawl.edges]:
+            for item in [node.entry for node in entry.pointcrawl.nodes] + [
+                edge.entry for edge in entry.pointcrawl.edges
+            ]:
                 reveal_entry(item, party)
                 count += 1
         db.session.commit()
@@ -1571,8 +2007,13 @@ def reveal(entry_id):
         else:
             flash(_('Revealed to %(party)s.', party=party.name), 'success')
         return after_reveal(entry, party.id)
-    return render_template('campaigns/reveal.html', entry=entry, reveal_parties=reveal_choices(entry),
-                           selected=request.args.get('party_id', ''), return_to=request.args.get('return_to', ''))
+    return render_template(
+        'campaigns/reveal.html',
+        entry=entry,
+        reveal_parties=reveal_choices(entry),
+        selected=request.args.get('party_id', ''),
+        return_to=request.args.get('return_to', ''),
+    )
 
 
 @campaigns.route('/materials/import-archive', methods=['GET', 'POST'])
@@ -1590,12 +2031,17 @@ def import_archive():
             except ImportError as exc:
                 abort(400, str(exc))
             # Destination: a new module in one of my campaigns, or more files for one of my modules.
-            module = chosen_module({'module_id': request.form.get('module_id')}) if request.form.get('module_id') else None
+            module = (
+                chosen_module({'module_id': request.form.get('module_id')}) if request.form.get('module_id') else None
+            )
             target = module.campaign if module is not None else campaign_for(request.form.get('target_campaign'))
             if target is None:
                 abort(400, 'Choose the campaign to add this module to.')
-            claimed = CampaignImport.query.filter_by(id=batch.id, owner_id=current_user.id, consumed=False).filter(
-                CampaignImport.created_at >= cutoff).update({'consumed': True}, synchronize_session=False)
+            claimed = (
+                CampaignImport.query.filter_by(id=batch.id, owner_id=current_user.id, consumed=False)
+                .filter(CampaignImport.created_at >= cutoff)
+                .update({'consumed': True}, synchronize_session=False)
+            )
             if not claimed:
                 abort(409, 'This preview was already imported.')
             try:
@@ -1612,11 +2058,15 @@ def import_archive():
             message = _('Choose a Markdown file or a ZIP/TAR archive.')
         elif upload.filename.lower().endswith('.md'):
             try:
-                preview = single_file_preview(upload.stream.read(MAX_FILE + 1), upload.filename, owner_id=current_user.id)
+                preview = single_file_preview(
+                    upload.stream.read(MAX_FILE + 1), upload.filename, owner_id=current_user.id
+                )
             except ImportError as exc:
                 message = str(exc)
         elif not upload.filename.lower().endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
-            message = _('Unsupported file type. Upload a .md file or put your Markdown articles in a ZIP, TAR or TAR.GZ archive.')
+            message = _(
+                'Unsupported file type. Upload a .md file or put your Markdown articles in a ZIP, TAR or TAR.GZ archive.'
+            )
         else:
             try:
                 preview = preview_archive(upload.stream.read(MAX_ARCHIVE + 1), owner_id=current_user.id)
@@ -1625,10 +2075,11 @@ def import_archive():
         if preview is not None:
             # A module without a front page is named after its file.
             from pathlib import PurePosixPath
+
             stem = PurePosixPath(upload.filename or '').name
             for suffix in ('.tar.gz', '.tgz', '.zip', '.tar', '.md'):
                 if stem.lower().endswith(suffix):
-                    stem = stem[:-len(suffix)]
+                    stem = stem[: -len(suffix)]
                     break
             preview['name'] = stem[:200] or 'Imported module'
         if preview and not preview['errors']:
@@ -1642,10 +2093,17 @@ def import_archive():
     module_id = request.values.get('module_id', '')
     module = chosen_module({'module_id': module_id}) if module_id else None
     from app.lib.modules import preview_counts
-    return render_template('campaigns/import_archive.html', preview=preview, preview_id=preview_id, message=message,
-                           campaigns_list=my_campaigns(), module=module,
-                           preview_counts=preview_counts(preview) if preview else None,
-                           selected_campaign=module.campaign_id if module else int(selected) if selected.isdigit() else None)
+
+    return render_template(
+        'campaigns/import_archive.html',
+        preview=preview,
+        preview_id=preview_id,
+        message=message,
+        campaigns_list=my_campaigns(),
+        module=module,
+        preview_counts=preview_counts(preview) if preview else None,
+        selected_campaign=module.campaign_id if module else int(selected) if selected.isdigit() else None,
+    )
 
 
 @campaigns.route('/materials/import-example.zip')
@@ -1661,8 +2119,7 @@ def import_example():
         for path in sorted(examples.rglob('*.md')):
             archive.writestr(path.relative_to(examples).as_posix(), path.read_bytes())
     stream.seek(0)
-    return send_file(stream, mimetype='application/zip', as_attachment=True,
-                     download_name='module-example.zip')
+    return send_file(stream, mimetype='application/zip', as_attachment=True, download_name='module-example.zip')
 
 
 @campaigns.route('/materials/<int:entry_id>/revoke/<int:party_id>', methods=['POST'])
@@ -1697,17 +2154,24 @@ def create_map_entry(campaign, kind, title, body, draft, module=None):
 
     The caller validates kind and commits. Reveal it to parties afterwards, like any article.
     """
-    entry = ContentEntry(owner_id=current_user.id, campaign=campaign, module=module,
-                         category=kind if kind in ('realm', 'dungeon', 'forest') else 'topography',
-                         title=text_value(title, 200, True), body=content_value(body or ''))
+    entry = ContentEntry(
+        owner_id=current_user.id,
+        campaign=campaign,
+        module=module,
+        category=kind if kind in ('realm', 'dungeon', 'forest') else 'topography',
+        title=text_value(title, 200, True),
+        body=content_value(body or ''),
+    )
     pointcrawl = PointcrawlMap(entry=entry, kind=kind)
     if kind == 'hex':
         from app.lib.hexes import default_grid
+
         pointcrawl.hex_grid = default_grid()
     db.session.add(pointcrawl)
     db.session.flush()
     if draft:
         import json
+
         try:
             data = json.loads(draft)
         except (ValueError, TypeError):
@@ -1744,8 +2208,9 @@ def new_map():
             abort(400)
         if module is None:
             abort(400, 'Choose a module.')
-        pointcrawl = create_map_entry(module.campaign, kind, request.form.get('title'), '',
-                                      request.form.get('draft'), module=module)
+        pointcrawl = create_map_entry(
+            module.campaign, kind, request.form.get('title'), '', request.form.get('draft'), module=module
+        )
         # A generated setting (#488), or Create World Map on a party's World Map page (#482).
         if request.form.get('world') == '1' and world_map(module.campaign) is None:
             set_world_map(module.campaign, pointcrawl)
@@ -1762,8 +2227,14 @@ def new_map():
         abort(400)
     # Becomes the campaign's World Map when it has none (#482, #488): a generated setting, or Create World Map.
     becomes_world = request.args.get('world') == '1' and module is not None and world_map(module.campaign) is None
-    return render_template('campaigns/new_map.html', module=module, module_groups=module_choices(), kind=kind,
-                           campaign=module.campaign if module else None, becomes_world=becomes_world)
+    return render_template(
+        'campaigns/new_map.html',
+        module=module,
+        module_groups=module_choices(),
+        kind=kind,
+        campaign=module.campaign if module else None,
+        becomes_world=becomes_world,
+    )
 
 
 @campaigns.route('/maps/<int:map_id>/edit', methods=['GET', 'POST'])
@@ -1772,6 +2243,7 @@ def map_edit(map_id):
 
     POST saves the title, the module and (when it changed) the drawing with its points and paths."""
     import json
+
     pointcrawl = owned(PointcrawlMap, map_id)
     entry = pointcrawl.entry
     if request.method == 'POST':
@@ -1807,36 +2279,76 @@ def map_edit(map_id):
         notify_parties(audiences)
         return redirect(url_for('campaigns.map_edit', map_id=pointcrawl.id))
     # The players' pins of every party shown this map (#482), read only: the Warden sees them while editing.
-    player_pins = [{'id': f'p{pin.id}', 'x': pin.x, 'y': pin.y, 'title': f'{pin.party.name}: {pin.entry.title}',
-                    'party': pin.party.name, 'note': pin.entry.title, 'html': str(render_content(pin.entry.body)),
-                    'url': url_for('campaigns.party_map_view', party_id=pin.party_id, map_id=pointcrawl.id)}
-                   for pin in sorted(pointcrawl.pins, key=lambda pin: pin.id)]
+    player_pins = [
+        {
+            'id': f'p{pin.id}',
+            'x': pin.x,
+            'y': pin.y,
+            'title': f'{pin.party.name}: {pin.entry.title}',
+            'party': pin.party.name,
+            'note': pin.entry.title,
+            'html': str(render_content(pin.entry.body)),
+            'url': url_for('campaigns.party_map_view', party_id=pin.party_id, map_id=pointcrawl.id),
+        }
+        for pin in sorted(pointcrawl.pins, key=lambda pin: pin.id)
+    ]
     # Fog is per party, on each party's own map (#514): the parties shown this map, to open there.
-    fog_parties = sorted((row.party for row in PartyPresentation.query.filter_by(entry_id=entry.id, published=True)
-                          if row.party.owner == current_user.id), key=lambda party: party.name.casefold())
+    fog_parties = sorted(
+        (
+            row.party
+            for row in PartyPresentation.query.filter_by(entry_id=entry.id, published=True)
+            if row.party.owner == current_user.id
+        ),
+        key=lambda party: party.name.casefold(),
+    )
     # The campaign's articles to pin on the map (#614), or put in a hex (#520): places, encounters, people and notes.
     hex_articles = []
     if entry.campaign_id is not None:
         from app.lib.content_types import HEX_ARTICLE_TYPES
+
         types = (POINT_TYPES - {'map_note'}) | HEX_ARTICLE_TYPES
-        hex_articles = [{'id': item.id, 'title': item.title, 'category': item.category}
-                        for item in ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=entry.campaign_id)
-                        .filter(ContentEntry.category.in_(types), ContentEntry.id != entry.id)
-                        .order_by(ContentEntry.title).all()]
-    return render_template('campaigns/map.html', entry=entry, pointcrawl=pointcrawl, campaign=entry.campaign,
-        player_pins=player_pins, pin_sizes=PIN_SIZES, fog_parties=fog_parties, hex_articles=hex_articles,
-        module=entry.module, party=None, graph=map_projection(pointcrawl), editing=True, embedded=True,
-        module_groups=module_choices(), inside=maps_showing(entry), article_url=None if map_only(entry) else
-        url_for('campaigns.edit_entry', entry_id=entry.id), reveal_parties=reveal_choices(entry),
-        nested_maps=PointcrawlMap.query.join(ContentEntry).filter(ContentEntry.owner_id == current_user.id,
-            ContentEntry.campaign_id == entry.campaign_id, PointcrawlMap.id != pointcrawl.id).all(),
+        hex_articles = [
+            {'id': item.id, 'title': item.title, 'category': item.category}
+            for item in ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=entry.campaign_id)
+            .filter(ContentEntry.category.in_(types), ContentEntry.id != entry.id)
+            .order_by(ContentEntry.title)
+            .all()
+        ]
+    return render_template(
+        'campaigns/map.html',
+        entry=entry,
+        pointcrawl=pointcrawl,
+        campaign=entry.campaign,
+        player_pins=player_pins,
+        pin_sizes=PIN_SIZES,
+        fog_parties=fog_parties,
+        hex_articles=hex_articles,
+        module=entry.module,
+        party=None,
+        graph=map_projection(pointcrawl),
+        editing=True,
+        embedded=True,
+        module_groups=module_choices(),
+        inside=maps_showing(entry),
+        article_url=None if map_only(entry) else url_for('campaigns.edit_entry', entry_id=entry.id),
+        reveal_parties=reveal_choices(entry),
+        nested_maps=PointcrawlMap.query.join(ContentEntry)
+        .filter(
+            ContentEntry.owner_id == current_user.id,
+            ContentEntry.campaign_id == entry.campaign_id,
+            PointcrawlMap.id != pointcrawl.id,
+        )
+        .all(),
         locations=ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=entry.campaign_id)
-            .filter(ContentEntry.category.in_(POINT_TYPES)).all())
+        .filter(ContentEntry.category.in_(POINT_TYPES))
+        .all(),
+    )
 
 
 @campaigns.route('/maps/<int:map_id>/geography', methods=['POST'])
 def realm_geography(map_id):
     import json
+
     pointcrawl = owned(PointcrawlMap, map_id)
     if pointcrawl.kind != 'realm':
         abort(400)
@@ -1870,6 +2382,7 @@ def map_data(map_id):
     pointcrawl = owned(PointcrawlMap, map_id)
     if request.method == 'POST':
         import json
+
         try:
             data = json.loads(request.form.get('graph', ''))
         except (ValueError, TypeError):
@@ -1904,12 +2417,18 @@ def party_map(party_id, map_id):
 
 # ----- Party map: a revealed map with the party's fog and pins -----
 
+
 def revealed_maps(party_id):
     """The maps a party was shown (published copies of map articles), by title."""
-    rows = PartyPresentation.query.join(ContentEntry).filter(
-        PartyPresentation.party_id == party_id, PartyPresentation.published.is_(True)).all()
-    return sorted(((row.entry.pointcrawl, row) for row in rows if row.entry.pointcrawl),
-                  key=lambda item: (item[1].title.casefold(), item[0].id))
+    rows = (
+        PartyPresentation.query.join(ContentEntry)
+        .filter(PartyPresentation.party_id == party_id, PartyPresentation.published.is_(True))
+        .all()
+    )
+    return sorted(
+        ((row.entry.pointcrawl, row) for row in rows if row.entry.pointcrawl),
+        key=lambda item: (item[1].title.casefold(), item[0].id),
+    )
 
 
 def map_presentation(party, pointcrawl):
@@ -1923,17 +2442,36 @@ def map_presentation(party, pointcrawl):
 def map_state(party, pointcrawl, row):
     """Fog and pins of a party map, for its page and its refreshes."""
     from app.lib.whiteboard import empty_fog
+
     pins = MapPin.query.filter_by(map_id=pointcrawl.id, party_id=party.id).order_by(MapPin.id).all()
     from app.lib import journeys
-    extra = ({'travel': row.travel or {'hex': None, 'log': []}} if pointcrawl.kind == 'hex' else
-             {'travel': row.travel or journeys.empty()} if pointcrawl.kind in journeys.KINDS else {})
-    return {**extra, 'fog': row.fog or empty_fog(), 'fog_version': row.fog_version,
-            'pins': [{'id': pin.id, 'x': pin.x, 'y': pin.y, 'title': pin.entry.title, 'note_id': pin.entry_id,
-                      'color': pin_color(pin.color),
-                      'movable': can_move_pin(party, pin),  # Its maker or the Warden drags it (#482).
-                      'html': str(render_content(pin.entry.body)),
-                      'edit_url': url_for('campaigns.edit_party_note', party_id=party.id, entry_id=pin.entry_id)}
-                     for pin in pins]}
+
+    extra = (
+        {'travel': row.travel or {'hex': None, 'log': []}}
+        if pointcrawl.kind == 'hex'
+        else {'travel': row.travel or journeys.empty()}
+        if pointcrawl.kind in journeys.KINDS
+        else {}
+    )
+    return {
+        **extra,
+        'fog': row.fog or empty_fog(),
+        'fog_version': row.fog_version,
+        'pins': [
+            {
+                'id': pin.id,
+                'x': pin.x,
+                'y': pin.y,
+                'title': pin.entry.title,
+                'note_id': pin.entry_id,
+                'color': pin_color(pin.color),
+                'movable': can_move_pin(party, pin),  # Its maker or the Warden drags it (#482).
+                'html': str(render_content(pin.entry.body)),
+                'edit_url': url_for('campaigns.edit_party_note', party_id=party.id, entry_id=pin.entry_id),
+            }
+            for pin in pins
+        ],
+    }
 
 
 @campaigns.route('/party/<int:party_id>/map/')
@@ -1953,10 +2491,16 @@ def party_maps(party_id):
     if len(top) == 1:
         return redirect(url_for('campaigns.party_map_view', party_id=party.id, map_id=top[0][0].id))
     hidden = PartyPresentation.query.filter_by(entry_id=world.entry_id, party_id=party.id).first() if world else None
-    return render_template('campaigns/party_maps.html', party=party, maps=maps, warden=warden, world=world,
-                           world_version=hidden.version if hidden else 0,
-                           choices=campaign_maps(party.campaign) if warden else [],
-                           modules=party.campaign.modules if warden and party.campaign else [])
+    return render_template(
+        'campaigns/party_maps.html',
+        party=party,
+        maps=maps,
+        warden=warden,
+        world=world,
+        world_version=hidden.version if hidden else 0,
+        choices=campaign_maps(party.campaign) if warden else [],
+        modules=party.campaign.modules if warden and party.campaign else [],
+    )
 
 
 @campaigns.route('/party/<int:party_id>/world-map', methods=['POST'])
@@ -1976,12 +2520,18 @@ def choose_world_map(campaign, back_url):
     if create in ('draw', 'hex', 'random-hex', 'realm'):
         # A new map in a module of the campaign (its first; a new one when it has none); saving it makes it the World Map.
         from app.lib.modules import default_module
-        module = db.session.get(Module, integer(request.form.get('module_id'))) if request.form.get('module_id') else None
+
+        module = (
+            db.session.get(Module, integer(request.form.get('module_id'))) if request.form.get('module_id') else None
+        )
         if module is None or module.campaign_id != campaign.id:
             module = default_module(campaign)
         db.session.commit()
-        args = {'realm': {'kind': 'realm', 'random': 1}, 'hex': {'kind': 'hex'},
-                'random-hex': {'kind': 'hex', 'random': 1}}.get(create, {'kind': 'freeform'})
+        args = {
+            'realm': {'kind': 'realm', 'random': 1},
+            'hex': {'kind': 'hex'},
+            'random-hex': {'kind': 'hex', 'random': 1},
+        }.get(create, {'kind': 'freeform'})
         return redirect(url_for('campaigns.new_map', module_id=module.id, world=1, **args))
     pointcrawl = db.get_or_404(PointcrawlMap, integer(request.form.get('map_id')))
     if pointcrawl.entry.campaign_id != campaign.id:
@@ -2010,6 +2560,7 @@ def party_map_view(party_id, map_id):
     Members add pins; the Warden also uncovers the fog."""
     from flask_wtf.csrf import generate_csrf
     from app.lib.campaign_wiki import party_context
+
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     row = map_presentation(party, pointcrawl)
@@ -2017,10 +2568,18 @@ def party_map_view(party_id, map_id):
     # Inside the party wiki (#476): its sidebar lists the maps and articles, this map marked.
     context = party_context(party, owner_view=warden, owner_id=current_user.id)
     context.update(breadcrumbs=[], current_map_id=pointcrawl.id)
-    return render_template('campaigns/party_map.html', pointcrawl=pointcrawl, row=row, csrf=generate_csrf(),
-                           graph=map_projection(pointcrawl, party.id), state=map_state(party, pointcrawl, row),
-                           warden=warden, map_only=map_only(pointcrawl.entry),
-                           points_travel=pointcrawl.kind in ('realm', 'forest', 'freeform', 'image'), **context)
+    return render_template(
+        'campaigns/party_map.html',
+        pointcrawl=pointcrawl,
+        row=row,
+        csrf=generate_csrf(),
+        graph=map_projection(pointcrawl, party.id),
+        state=map_state(party, pointcrawl, row),
+        warden=warden,
+        map_only=map_only(pointcrawl.entry),
+        points_travel=pointcrawl.kind in ('realm', 'forest', 'freeform', 'image'),
+        **context,
+    )
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/state')
@@ -2035,6 +2594,7 @@ def party_map_fog(party_id, map_id):
     """The Warden uncovers (or covers) part of the map for this party: one whiteboard fog operation."""
     import json as json_module
     from app.lib.whiteboard import empty_fog, fog_operation
+
     party = party_access(party_id, editing=True)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     row = map_presentation(party, pointcrawl)
@@ -2066,6 +2626,7 @@ def party_map_travel(party_id, map_id):
     from app.lib import journeys
     from app.lib.hexes import default_grid, set_goal, travel_clear, travel_move
     from app.lib.whiteboard import empty_fog
+
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     row = map_presentation(party, pointcrawl)
@@ -2083,8 +2644,11 @@ def party_map_travel(party_id, map_id):
             value = request.form.get(key, '')
             if not (value == '' and key == 'goal') and (not value.isdigit() or int(value) not in points):
                 abort(400, 'Choose a point of the map.')
-            row.travel = (journeys.set_goal(row.travel, int(value) if value else None) if key == 'goal'
-                          else journeys.place(row.travel, int(value), by=current_user.username))
+            row.travel = (
+                journeys.set_goal(row.travel, int(value) if value else None)
+                if key == 'goal'
+                else journeys.place(row.travel, int(value), by=current_user.username)
+            )
     elif request.form.get('clear') == '1':
         if not warden:
             abort(403)
@@ -2095,8 +2659,14 @@ def party_map_travel(party_id, map_id):
         row.travel = set_goal(pointcrawl.hex_grid or default_grid(), row.travel, request.form.get('goal'))
     else:
         fog = row.fog or empty_fog()
-        row.travel, row.fog = travel_move(pointcrawl.hex_grid or default_grid(), row.travel, fog,
-                                          request.form.get('hex'), warden=warden, by=current_user.username)
+        row.travel, row.fog = travel_move(
+            pointcrawl.hex_grid or default_grid(),
+            row.travel,
+            fog,
+            request.form.get('hex'),
+            warden=warden,
+            by=current_user.username,
+        )
         if row.fog is not fog:
             row.fog_version += 1
     db.session.commit()
@@ -2108,6 +2678,7 @@ def party_map_travel(party_id, map_id):
 def add_map_pin(party_id, map_id):
     """Any member places a pin: a party note (title and text) at a point of the map, in a colour (#533)."""
     from app.lib.campaigns import coordinate
+
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     map_presentation(party, pointcrawl)
@@ -2118,9 +2689,17 @@ def add_map_pin(party_id, map_id):
     note = ContentEntry(owner_id=party.owner, category=PARTY_NOTE, title=title, body=body)
     note.presentations.append(PartyPresentation(party=party, title=title, body=body))
     db.session.add(note)
-    db.session.add(MapPin(map_id=pointcrawl.id, party_id=party.id, entry=note, created_by=current_user.id,
-                          x=coordinate(request.form.get('x')), y=coordinate(request.form.get('y')),
-                          color=pin_color(request.form.get('color'))))
+    db.session.add(
+        MapPin(
+            map_id=pointcrawl.id,
+            party_id=party.id,
+            entry=note,
+            created_by=current_user.id,
+            x=coordinate(request.form.get('x')),
+            y=coordinate(request.form.get('y')),
+            color=pin_color(request.form.get('color')),
+        )
+    )
     db.session.commit()
     notify_parties([party.id])
     return jsonify(map_state(party, pointcrawl, map_presentation(party, pointcrawl)))
@@ -2134,6 +2713,7 @@ def can_move_pin(party, pin):
 def move_map_pin(party_id, map_id, pin_id):
     """Move a pin (#482): the member who placed it, or the Warden."""
     from app.lib.campaigns import coordinate
+
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     row = map_presentation(party, pointcrawl)
@@ -2177,6 +2757,7 @@ def import_result():
 def import_item_result():
     """Save a Tools relic or spellbook (#476) as an item of one of my modules, ready to send to a party."""
     from app.lib.module_items import ItemError, add_items, parse_item_text
+
     error, text, module_id = None, '', request.values.get('module_id', '')
     if request.method == 'POST':
         module = db.get_or_404(Module, integer(module_id))
@@ -2185,25 +2766,34 @@ def import_item_result():
         try:
             name, item = parse_item_text(text)
             if name in (module.items or {}):
-                raise ItemError(_('%(module)s already has an item named %(item)s. Rename this one, or choose '
-                                  'another module.', module=module.title, item=name))
+                raise ItemError(
+                    _(
+                        '%(module)s already has an item named %(item)s. Rename this one, or choose another module.',
+                        module=module.title,
+                        item=name,
+                    )
+                )
             add_items(module, {name: item})
         except ItemError as exc:
             error = str(exc)
         else:
             module.version += 1
             db.session.commit()
-            flash(_('%(item)s is an item of %(module)s. Send it to a party from there.', item=name,
-                    module=module.title), 'success')
+            flash(
+                _('%(item)s is an item of %(module)s. Send it to a party from there.', item=name, module=module.title),
+                'success',
+            )
             return redirect(module_page(module) + '#items')
-    return render_template('campaigns/import_item.html', module_groups=module_choices(), text=text,
-                           module_id=str(module_id), error=error)
+    return render_template(
+        'campaigns/import_item.html', module_groups=module_choices(), text=text, module_id=str(module_id), error=error
+    )
 
 
 @campaigns.route('/articles/tables')
 @campaigns.route('/maps/tables')
 def map_tables():
     from app.lib.generator_tables import generator_tables
+
     return jsonify(generator_tables(maps_only=request.path == '/maps/tables'))
 
 
@@ -2213,16 +2803,26 @@ def material_image(owner_id, filename):
     if not LOCAL_IMAGE.fullmatch(url):
         abort(404)
     # Its owner sees it in a text or as an article's own image (#476), e.g. as a campaign cover.
-    originals = ContentEntry.query.filter_by(owner_id=owner_id).filter(
-        db.or_(ContentEntry.body.contains(url), ContentEntry.image == url)).all()
-    versions = PartyPresentation.query.join(ContentEntry).filter(
-        ContentEntry.owner_id == owner_id, PartyPresentation.body.contains(url)).all()
+    originals = (
+        ContentEntry.query.filter_by(owner_id=owner_id)
+        .filter(db.or_(ContentEntry.body.contains(url), ContentEntry.image == url))
+        .all()
+    )
+    versions = (
+        PartyPresentation.query.join(ContentEntry)
+        .filter(ContentEntry.owner_id == owner_id, PartyPresentation.body.contains(url))
+        .all()
+    )
     allowed = current_user.id == owner_id and bool(originals or versions)
     if not allowed:
         from app.socket_events import party_recipient_ids
+
         for row in versions:
-            if (row.published and current_user.id in party_recipient_ids(row.party)
-                    and url in image_references(known_entries(row.party_id).get(row.entry_id, {}).get('body', ''))):
+            if (
+                row.published
+                and current_user.id in party_recipient_ids(row.party)
+                and url in image_references(known_entries(row.party_id).get(row.entry_id, {}).get('body', ''))
+            ):
                 allowed = True
                 break
     if not allowed:
@@ -2237,6 +2837,7 @@ def migrate_images():
     """Move existing embedded description images to instance storage."""
     import click
     from sqlalchemy.orm.attributes import flag_modified
+
     count = 0
     try:
         for model in (ContentEntry, PartyPresentation):

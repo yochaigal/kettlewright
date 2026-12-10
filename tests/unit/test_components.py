@@ -1,4 +1,5 @@
 """Shared components (components.scss): every tab bar is .kw-tabs, every view or kind switch is .kw-switch."""
+
 import re
 from pathlib import Path
 
@@ -21,7 +22,9 @@ def test_view_and_kind_switches_use_the_shared_switch():
 
 def test_the_components_are_bundled_and_defined_once():
     assert "'src/scss/components.scss'" in Path('app/assets.py').read_text()
-    styles = '\n'.join(p.read_text() for p in [*Path('app/static/src/scss').glob('*.scss'), *Path('app/static/src/css').glob('*.css')])
+    styles = '\n'.join(
+        p.read_text() for p in [*Path('app/static/src/scss').glob('*.scss'), *Path('app/static/src/css').glob('*.css')]
+    )
     # The old per-page tab looks are gone: only the shared components draw tabs and switches.
     assert 'border-bottom: 3px solid transparent' not in styles
     assert '.campaigns-view-switch a[aria-current' not in styles and '.map-kind-choice input:checked' not in styles
@@ -30,7 +33,13 @@ def test_the_components_are_bundled_and_defined_once():
 def test_buttons_chips_and_labels_come_from_the_shared_tokens():
     """_tokens.scss defines the action button, the chip and the section label; the stylesheets build on it."""
     tokens = Path('app/static/src/scss/_tokens.scss').read_text()
-    for mixin in ('@mixin kw-label', '@mixin kw-button(', '@mixin kw-button-primary', '@mixin kw-button-danger', '@mixin kw-chip'):
+    for mixin in (
+        '@mixin kw-label',
+        '@mixin kw-button(',
+        '@mixin kw-button-primary',
+        '@mixin kw-button-danger',
+        '@mixin kw-chip',
+    ):
         assert mixin in tokens
     for sheet in ('components', 'sheet-clean', 'cards', 'main'):
         assert "@import 'tokens'" in Path(f'app/static/src/scss/{sheet}.scss').read_text(), sheet
@@ -43,6 +52,7 @@ def test_buttons_chips_and_labels_come_from_the_shared_tokens():
 
 def test_the_shared_stylesheets_compile():
     import sass
+
     for name in ('components', 'sheet-clean', 'cards', 'main', 'tools', 'board-modals'):
         css = sass.compile(filename=f'app/static/src/scss/{name}.scss', include_paths=['app/static/src/scss'])
         assert css, name

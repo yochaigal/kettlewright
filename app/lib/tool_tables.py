@@ -4,6 +4,7 @@ Mirrors generateResult() in static/src/js/content_generators.js for the simple
 tables, so a roll has the same {title, category, fields} shape in both places.
 Realm, Dungeon, Forest and the other worldbuilding generators stay in the browser.
 """
+
 import json
 import os
 import random
@@ -15,6 +16,7 @@ def load_tables(translated=True):
     data = system().content.load('events', {})  # The system's Warden tables (kettlewright).
     if translated:
         from app.main import translate_events_data
+
         data = translate_events_data(data)
     return data
 
@@ -22,6 +24,7 @@ def load_tables(translated=True):
 def _event(name):
     def roll(data, rng, params):
         return {'title': name, 'category': 'note', 'fields': rng.choice(data[name])}
+
     return roll
 
 
@@ -32,14 +35,20 @@ def _weather(data, rng, params):
     if match is None:
         raise ValueError(f"Unknown season '{season}'. Use one of: {', '.join(seasons)}.")
     kind = rng.choice(data['Weather']['Types'][match])
-    return {'title': 'Weather', 'category': 'weather',
-            'fields': {'Season': match, 'Type': kind, **data['Weather']['Difficulty'][kind]}}
+    return {
+        'title': 'Weather',
+        'category': 'weather',
+        'fields': {'Season': match, 'Type': kind, **data['Weather']['Difficulty'][kind]},
+    }
 
 
 def _reaction(data, rng, params):
     # 2d6 on an 11-row table (2–12), as in the Tools page.
-    return {'title': 'Reaction Roll', 'category': 'note',
-            'fields': {'Reaction': data['Reaction Roll'][rng.randint(0, 5) + rng.randint(0, 5)]}}
+    return {
+        'title': 'Reaction Roll',
+        'category': 'note',
+        'fields': {'Reaction': data['Reaction Roll'][rng.randint(0, 5) + rng.randint(0, 5)]},
+    }
 
 
 def _random_monster(data, rng, params):
@@ -49,22 +58,27 @@ def _random_monster(data, rng, params):
 
 def _custom_monster(data, rng, params):
     m = data['Custom Monster']
-    return {'title': 'Custom Monster', 'category': 'bestiary', 'fields': {
-        'Physique': rng.choice(m['MonsterAppearance']['Physique']),
-        'Feature': rng.choice(m['MonsterAppearance']['Feature']),
-        'Quirks': rng.choice(m['MonsterTraits']['Quirks']),
-        'Weakness': rng.choice(m['MonsterTraits']['Weakness']),
-        'Attack': rng.choice(m['MonsterAttacks']['Type']),
-        'Critical Damage': rng.choice(m['MonsterAttacks']['CriticalDamage']),
-        'Ability': rng.choice(m['MonsterAbilities']['Ability']),
-        'Target': rng.choice(m['MonsterAbilities']['Target']),
-    }}
+    return {
+        'title': 'Custom Monster',
+        'category': 'bestiary',
+        'fields': {
+            'Physique': rng.choice(m['MonsterAppearance']['Physique']),
+            'Feature': rng.choice(m['MonsterAppearance']['Feature']),
+            'Quirks': rng.choice(m['MonsterTraits']['Quirks']),
+            'Weakness': rng.choice(m['MonsterTraits']['Weakness']),
+            'Attack': rng.choice(m['MonsterAttacks']['Type']),
+            'Critical Damage': rng.choice(m['MonsterAttacks']['CriticalDamage']),
+            'Ability': rng.choice(m['MonsterAbilities']['Ability']),
+            'Target': rng.choice(m['MonsterAbilities']['Target']),
+        },
+    }
 
 
 def _item(source, category):
     def roll(data, rng, params):
         item = rng.choice(data[source])
         return {'title': item['name'], 'category': category, 'fields': dict(item)}
+
     return roll
 
 

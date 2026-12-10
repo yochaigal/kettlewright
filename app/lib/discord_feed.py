@@ -5,6 +5,7 @@ party page, a new day. Private rolls never post. Rolls made with /pc or /warden 
 don't post twice. Posting happens after the commit, in the background: Discord being slow or down never fails or
 slows a save.
 """
+
 import threading
 
 import requests
@@ -17,12 +18,14 @@ API = 'https://discord.com/api/v10'
 
 def message(name, result):
     from app.lib.discord_commands import safe_name
+
     return f'**{safe_name(name)}**: {safe_name(result)}'[:2000]
 
 
 def feed_channels(party_ids):
     """{party id: [channel ids]} of the channels bound to these parties with the feed on."""
     from app.models import DiscordChannel, Party, db
+
     channels = {}
     for binding in DiscordChannel.query.filter(DiscordChannel.party_id.in_(party_ids), DiscordChannel.feed.is_(True)):
         party = db.session.get(Party, binding.party_id)
@@ -33,9 +36,12 @@ def feed_channels(party_ids):
 
 def post(token, channel_id, content, logger):
     try:
-        response = requests.post(f'{API}/channels/{channel_id}/messages', timeout=5,
-                                 json={'content': content, 'allowed_mentions': {'parse': []}},
-                                 headers={'Authorization': 'Bot ' + token})
+        response = requests.post(
+            f'{API}/channels/{channel_id}/messages',
+            timeout=5,
+            json={'content': content, 'allowed_mentions': {'parse': []}},
+            headers={'Authorization': 'Bot ' + token},
+        )
         response.raise_for_status()
     except requests.RequestException:
         logger.warning('Unable to post a roll to a Discord channel')  # No content, channel or token in logs.
@@ -44,11 +50,15 @@ def post(token, channel_id, content, logger):
 @event.listens_for(Session, 'after_flush')
 def collect_rolls(session, flush_context):
     from app.models import PartyRoll
+
     if session.info.get('discord_interaction'):
         return
     pending = session.info.setdefault('discord_feed_pending', [])
-    pending += [(roll.party_id, roll.character_name, roll.result) for roll in session.new
-                if isinstance(roll, PartyRoll) and roll.private_user_id is None]
+    pending += [
+        (roll.party_id, roll.character_name, roll.result)
+        for roll in session.new
+        if isinstance(roll, PartyRoll) and roll.private_user_id is None
+    ]
 
 
 @event.listens_for(Session, 'after_flush_postexec')
@@ -66,8 +76,11 @@ def resolve_rolls(session, flush_context):
         current_app.logger.exception('Unable to find the Discord channels of new rolls')
         return
     posts = session.info.setdefault('discord_feed_posts', [])
-    posts += [(channel_id, message(name, result)) for party_id, name, result in pending
-              for channel_id in channels.get(party_id, [])]
+    posts += [
+        (channel_id, message(name, result))
+        for party_id, name, result in pending
+        for channel_id in channels.get(party_id, [])
+    ]
 
 
 @event.listens_for(Session, 'after_rollback')

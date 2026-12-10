@@ -1,4 +1,5 @@
 """Cairn stat blocks and party-owned monster instances."""
+
 from kettlewright import system
 import json
 import re
@@ -25,10 +26,16 @@ def _monster_body(markdown):
     # A leading separator before a monster is not YAML front matter.
     front_matter = re.match(r'\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|$)', body, re.S)
     if front_matter:
-        first = next((line.strip() for line in front_matter[1].splitlines()
-                      if line.strip() and not line.lstrip().startswith('#')), '')
+        first = next(
+            (
+                line.strip()
+                for line in front_matter[1].splitlines()
+                if line.strip() and not line.lstrip().startswith('#')
+            ),
+            '',
+        )
         if re.match(r'[\w-]+[ \t]*:', first):
-            return body[front_matter.end():].strip()
+            return body[front_matter.end() :].strip()
     return body
 
 
@@ -43,7 +50,7 @@ def parse_monsters(markdown):
             token = marker[1]
             if fence is None:
                 fence = token
-            elif token[0] == fence[0] and len(token) >= len(fence) and not line[marker.end():].strip():
+            elif token[0] == fence[0] and len(token) >= len(fence) and not line[marker.end() :].strip():
                 fence = None
         if fence is None and re.fullmatch(r'[ \t]*---[ \t]*', line):
             if '\n'.join(lines).strip():
@@ -83,16 +90,22 @@ def parse_monster(markdown):
     stats_line = next((i for i in range(heading + 1, len(lines)) if re.search(r'\b\d+\s+HP\b', lines[i], re.I)), None)
     rules = system()
     if stats_line is None or not name or len(name) > 100:
-        example = ', '.join([f'8 {rules.hit_points.abbr}'] + [f'{monster_default(stat) + 1} {stat.abbr}'
-                                                                 for stat in rules.attributes if stat.save][:3])
+        example = ', '.join(
+            [f'8 {rules.hit_points.abbr}']
+            + [f'{monster_default(stat) + 1} {stat.abbr}' for stat in rules.attributes if stat.save][:3]
+        )
         raise ValueError(f'Include a monster name and a stat line such as {example}, vines (d4).')
     stats = lines[stats_line]
     # The stat line's labels are the game system's (kettlewright): HP, Armor, STR, DEX and WIL in Cairn; its armor's
     # name too (AC). A number may be signed (a modifier: -1 SPD). An attribute that isn't given
     # is its default (monster_default: 10 in Cairn, 0 for a modifier).
     result = dict(name=name, armor=0, **{stat.key: monster_default(stat) for stat in rules.attributes})
-    fields = {rules.hit_points.abbr: rules.hit_points.key, 'Armor': 'armor', rules.armor_name: 'armor',
-              **{stat.abbr: stat.key for stat in rules.attributes}}
+    fields = {
+        rules.hit_points.abbr: rules.hit_points.key,
+        'Armor': 'armor',
+        rules.armor_name: 'armor',
+        **{stat.abbr: stat.key for stat in rules.attributes},
+    }
     seen = set()
     for label, field in fields.items():
         matches = re.findall(r'(?<![\w+-])([+-]?\d+)\s+' + re.escape(label) + r'\b', stats, re.I)
@@ -105,10 +118,11 @@ def parse_monster(markdown):
         lowest = stat.minimum if stat is not None else 0
         if not lowest <= result.get(field, 0) <= ((rules.armor_max or 100000) if field == 'armor' else 100000):
             raise ValueError('Monster stats are outside the allowed range.')
-    attack = re.sub(r'(?<![\w+-])[+-]?\d+\s+(?:' + '|'.join(map(re.escape, fields)) + r')\b\s*,?\s*', '', stats,
-                    flags=re.I).strip(' ,')
+    attack = re.sub(
+        r'(?<![\w+-])[+-]?\d+\s+(?:' + '|'.join(map(re.escape, fields)) + r')\b\s*,?\s*', '', stats, flags=re.I
+    ).strip(' ,')
     result['attack'] = attack
-    result['notes'] = '\n'.join(lines[stats_line + 1:]).strip()
+    result['notes'] = '\n'.join(lines[stats_line + 1 :]).strip()
     if len(attack) > 200 or len(result['notes']) > 10000:
         raise ValueError('Monster attack or notes are too long.')
     return result
@@ -126,10 +140,14 @@ def localized_monster_catalog(art='kettlewright'):
     """The bestiary in the reader's language, for pages and new monsters. Portraits and
     keys stay tied to the English names, so they are set before translating."""
     from flask_babel import gettext
+
     templates = monster_catalog(art)
     rules = system()
-    labels = {rules.hit_points.key: gettext(rules.hit_points.abbr), 'armor': gettext('Armor'),
-              **{stat.key: gettext(stat.abbr) for stat in rules.attributes}}
+    labels = {
+        rules.hit_points.key: gettext(rules.hit_points.abbr),
+        'armor': gettext('Armor'),
+        **{stat.key: gettext(stat.abbr) for stat in rules.attributes},
+    }
     for template in templates.values():
         template['labels'] = labels
         for field in ('name', 'attack', 'notes'):
@@ -152,6 +170,7 @@ def monster_portrait(name, art='kettlewright'):
     """A bestiary monster's portrait in the given art. A name outside the bestiary has no Oozejar
     token, so it gets Kettlewright's."""
     from slugify import slugify
+
     slug = slugify(name or '')
     if art == 'oozejar' and slug in monster_portraits():
         return f'oozejar/{slug}.webp'
@@ -160,8 +179,15 @@ def monster_portrait(name, art='kettlewright'):
 
 def new_monster(party, template):
     from app.lib.companions import STATS, import_pet
-    data = dict(template, role=template['name'], gold=0, items=[], containers=[dict(id=0, name='Main', slots=10)],
-                image_url=template.get('image_url') or monster_portrait(template['name'], party.monster_art))
+
+    data = dict(
+        template,
+        role=template['name'],
+        gold=0,
+        items=[],
+        containers=[dict(id=0, name='Main', slots=10)],
+        image_url=template.get('image_url') or monster_portrait(template['name'], party.monster_art),
+    )
     data.pop('labels', None)
     data.pop('art', None)
     data.pop('origin', None)  # A module monster's module and article (#567).
@@ -182,6 +208,7 @@ def number_monsters(party, instances):
     HP can be told apart (#375). Numbering continues after the party's monsters already numbered."""
     import re
     from collections import Counter
+
     counts = Counter(c.name for c in instances)
     taken = {}
     for c in party.monsters:
@@ -199,25 +226,42 @@ def number_monsters(party, instances):
 
 
 def give_monster(c, character):
-    if c.kind != 'monster' or c.party is None or character.party_id != c.party_id or character.id not in json.loads(c.party.members or '[]'):
+    if (
+        c.kind != 'monster'
+        or c.party is None
+        or character.party_id != c.party_id
+        or character.id not in json.loads(c.party.members or '[]')
+    ):
         raise ValueError('Choose a current character in this monster’s party.')
     # Avoid delete-orphan cascades when moving between parent collections.
-    moved = db.session.execute(db.update(Companion).where(Companion.id == c.id, Companion.kind == 'monster')
-                       .values(kind='pet', party_id=None, character_id=character.id, shared=True,
-                               image_url=c.image_url or monster_portrait(c.role or c.name, c.party.monster_art)))
+    moved = db.session.execute(
+        db.update(Companion)
+        .where(Companion.id == c.id, Companion.kind == 'monster')
+        .values(
+            kind='pet',
+            party_id=None,
+            character_id=character.id,
+            shared=True,
+            image_url=c.image_url or monster_portrait(c.role or c.name, c.party.monster_art),
+        )
+    )
     if moved.rowcount != 1:
         raise ValueError('This monster has already been transferred.')
     db.session.expire_all()
 
 
 def monster_members(party):
-    return Character.query.filter(Character.party_id == party.id,
-                                  Character.id.in_(json.loads(party.members or '[]'))).order_by(Character.name).all()
+    return (
+        Character.query.filter(Character.party_id == party.id, Character.id.in_(json.loads(party.members or '[]')))
+        .order_by(Character.name)
+        .all()
+    )
 
 
 def attack_dice(attack):
     """Extract distinct supported damage expressions without inventing attacks."""
     from app.lib.character_rolls import parse_dice
+
     expressions = []
     for match in re.finditer(r'(?<![\w+])(?:\d*)d\d+(?:\s*\+\s*(?:\d*)d\d+)*(?!\w)', attack or '', re.I):
         try:

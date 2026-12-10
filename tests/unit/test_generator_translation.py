@@ -48,9 +48,19 @@ def test_russian_generators_keep_terms_in_their_source_context(app_with_babel, g
             translated['Names']['Adjectives'][7],
             translated['NPCGenerator']['NPCBackgrounds'][13],
         ) == (
-            'Сердце', 'Телепортация', 'Телепортирует', 'Шрауд',
-            'Регион', 'Царство', 'Осторожность', 'Осторожный',
-            'Осторожные', 'Надежный', 'Конюшня', 'Горький', 'Мистик',
+            'Сердце',
+            'Телепортация',
+            'Телепортирует',
+            'Шрауд',
+            'Регион',
+            'Царство',
+            'Осторожность',
+            'Осторожный',
+            'Осторожные',
+            'Надежный',
+            'Конюшня',
+            'Горький',
+            'Мистик',
         )
 
 
@@ -177,9 +187,15 @@ def test_purchased_trap_uses_equipment_name_in_inventory(app_with_babel):
 
 def test_decorated_inventory_uses_equipment_name_and_keeps_stored_key(app_with_babel):
     # #given: the character sheet receives an English-keyed Marketplace item.
-    character = Character(name='Rider', items=json.dumps([
-        {'id': 'trap', 'name': 'Trap', 'tags': ['d6 STR'], 'location': 0},
-    ]), containers='[{"id":0,"name":"Main","slots":10}]')
+    character = Character(
+        name='Rider',
+        items=json.dumps(
+            [
+                {'id': 'trap', 'name': 'Trap', 'tags': ['d6 STR'], 'location': 0},
+            ]
+        ),
+        containers='[{"id":0,"name":"Main","slots":10}]',
+    )
     with app_with_babel.app_context(), force_locale('ru'):
         inventory = Inventory(character)
         # #when
@@ -192,6 +208,7 @@ def test_decorated_inventory_uses_equipment_name_and_keeps_stored_key(app_with_b
 def test_russian_book_equipment_and_trait_contexts(app_with_babel):
     from app.lib.translations import translate_term
     from app.lib.generator_labels import generator_labels
+
     with app_with_babel.app_context(), force_locale('ru'):
         labels = generator_labels()
         # Player pp. 10-11 and 17: the same word has different table forms.
@@ -216,6 +233,7 @@ def test_russian_book_spell_and_relic_names(app_with_babel, generator_data):
 def test_campaign_tables_use_request_language_without_translating_identity_keys(app_with_babel):
     from app.models import User, db
     from flask_babel import Babel
+
     Babel(app_with_babel, locale_selector=lambda: 'ru')
     app_with_babel.config['FEATURE_TEST_USER_IDS'] = {1}
     with app_with_babel.app_context():

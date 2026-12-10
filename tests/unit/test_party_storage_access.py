@@ -1,4 +1,5 @@
 """Who may read and change a party's shared storage."""
+
 import json
 
 import pytest
@@ -16,12 +17,33 @@ def storage(app_with_babel):
     app = app_with_babel
     with app.app_context():
         db.session.add_all([User(id=i, username=f'user{i}') for i in range(1, 5)])
-        db.session.add(Party(id=1, owner=WARDEN, owner_username='user1', name='Expedition', party_url='expedition',
-                             members='[1, 2]', subowners=f'[{CO_OWNER}]', items=json.dumps([ITEM]), containers=CONTAINERS))
+        db.session.add(
+            Party(
+                id=1,
+                owner=WARDEN,
+                owner_username='user1',
+                name='Expedition',
+                party_url='expedition',
+                members='[1, 2]',
+                subowners=f'[{CO_OWNER}]',
+                items=json.dumps([ITEM]),
+                containers=CONTAINERS,
+            )
+        )
         for character_id, owner in ((1, CO_OWNER), (2, MEMBER)):
-            db.session.add(Character(id=character_id, name=f'Hero{character_id}', owner=owner, owner_username=f'user{owner}',
-                                     url_name=f'hero{character_id}', background='Prowler', party_id=1,
-                                     items='[]', containers=CONTAINERS))
+            db.session.add(
+                Character(
+                    id=character_id,
+                    name=f'Hero{character_id}',
+                    owner=owner,
+                    owner_username=f'user{owner}',
+                    url_name=f'hero{character_id}',
+                    background='Prowler',
+                    party_id=1,
+                    items='[]',
+                    containers=CONTAINERS,
+                )
+            )
         db.session.commit()
     return app, clients_for(app, range(1, 5))
 
@@ -34,14 +56,27 @@ CHANGES = [
     ('get', '/party/inventory/1/item-edit/gear/amount?action=minus&property=uses', None),
     ('get', '/party/inventory/1/0/item-delete/gear', None),
     ('get', '/party/inventory/1/container-edit/0', None),
-    ('post', '/party/inventory/1/container-edit/None/save',
-     dict(mode='create', name='Cart', slots='5', carried_by='', load='')),
+    (
+        'post',
+        '/party/inventory/1/container-edit/None/save',
+        dict(mode='create', name='Cart', slots='5', carried_by='', load=''),
+    ),
     ('post', '/party/inventory/1/container-edit/0/delete', {'delete-items': 'true'}),
     ('get', '/party/inventory/1/item-transfer/0/gear', None),
     ('post', '/party/inventory/1/item-transfer/0/gear/transfer', dict(member='')),
-    ('post', '/party/inventory/1/item-edit/gear/save',
-     dict(edit_item_name='Rope', edit_item_tags='', edit_item_uses='', edit_item_charges='',
-          edit_item_max_charges='', edit_item_container='0', edit_item_description='')),
+    (
+        'post',
+        '/party/inventory/1/item-edit/gear/save',
+        dict(
+            edit_item_name='Rope',
+            edit_item_tags='',
+            edit_item_uses='',
+            edit_item_charges='',
+            edit_item_max_charges='',
+            edit_item_container='0',
+            edit_item_description='',
+        ),
+    ),
 ]
 
 
@@ -94,8 +129,12 @@ def test_edit_party_is_limited_to_the_warden(storage, user_id):
     # Every player who joins becomes a co-owner, so co-owners are players, not Wardens (#443).
     app, clients = storage
     assert clients[user_id].get('/party/edit/user1/expedition').status_code == 403
-    assert clients[user_id].post('/party/edit/user1/expedition/save',
-                                 data=dict(name='Renamed', description='')).status_code == 403
+    assert (
+        clients[user_id]
+        .post('/party/edit/user1/expedition/save', data=dict(name='Renamed', description=''))
+        .status_code
+        == 403
+    )
     with app.app_context():
         assert db.session.get(Party, 1).name == 'Expedition'
 
@@ -103,8 +142,10 @@ def test_edit_party_is_limited_to_the_warden(storage, user_id):
 def test_the_warden_can_edit_the_party(storage):
     app, clients = storage
     assert clients[WARDEN].get('/party/edit/user1/expedition').status_code == 200
-    assert clients[WARDEN].post('/party/edit/user1/expedition/save',
-                                data=dict(name='Renamed', description='')).status_code == 200
+    assert (
+        clients[WARDEN].post('/party/edit/user1/expedition/save', data=dict(name='Renamed', description='')).status_code
+        == 200
+    )
     with app.app_context():
         assert db.session.get(Party, 1).name == 'Renamed'
 
@@ -130,7 +171,9 @@ def test_only_the_warden_sees_container_controls(storage):
 
 def test_only_the_warden_sees_the_edit_party_button(storage):
     _, clients = storage
-    assert 'hx-get="/party/edit/user1/expedition"' in clients[WARDEN].get('/users/user1/parties/expedition/').get_data(as_text=True)
+    assert 'hx-get="/party/edit/user1/expedition"' in clients[WARDEN].get('/users/user1/parties/expedition/').get_data(
+        as_text=True
+    )
     page = clients[CO_OWNER].get('/users/user1/parties/expedition/').get_data(as_text=True)
     assert 'hx-get="/party/edit/user1/expedition"' not in page
 
@@ -150,7 +193,8 @@ def test_over_capacity_is_called_out(storage):
     app, clients = storage
     with app.app_context():
         db.session.get(Party, 1).items = json.dumps(
-            [dict(id=f'r{i}', name='Rations', tags=['uses'], uses=3, location=0) for i in range(12)])
+            [dict(id=f'r{i}', name='Rations', tags=['uses'], uses=3, location=0) for i in range(12)]
+        )
         db.session.commit()
     page = clients[MEMBER].get('/party/inventory-select-container/1/0').get_data(as_text=True)
     assert 'Over capacity: 12 of 10 slots used.' in page

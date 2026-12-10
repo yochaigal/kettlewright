@@ -1,4 +1,5 @@
 """Persist the reviewed Tools character snapshot without rerolling its contents."""
+
 from kettlewright import system
 import re
 
@@ -13,7 +14,9 @@ def snapshot_signer():
 
 
 def sign_snapshot(data):
-    return snapshot_signer().dumps({'owner_id':current_user.id if current_user.is_authenticated else None, 'data':data})
+    return snapshot_signer().dumps(
+        {'owner_id': current_user.id if current_user.is_authenticated else None, 'data': data}
+    )
 
 
 def read_snapshot(token):
@@ -24,9 +27,19 @@ def read_snapshot(token):
 
 
 def character_markdown(data):
-    sections = [f"**{_('Background')}:** {data['background']}",
-        ' · '.join(f"{data[stat.key]} {stat.abbr}" for stat in system().stats) + f" · {data['armor']} {_('Armor')} · {data['gold']} {_('Gold')}"]
-    for key, label in [('description',_('Description')),('traits',_('Traits')),('bonds',_('Bonds')),('omens',_('Omens')),('scars',_('Scars')),('notes',_('Notes'))]:
+    sections = [
+        f"**{_('Background')}:** {data['background']}",
+        ' · '.join(f"{data[stat.key]} {stat.abbr}" for stat in system().stats)
+        + f" · {data['armor']} {_('Armor')} · {data['gold']} {_('Gold')}",
+    ]
+    for key, label in [
+        ('description', _('Description')),
+        ('traits', _('Traits')),
+        ('bonds', _('Bonds')),
+        ('omens', _('Omens')),
+        ('scars', _('Scars')),
+        ('notes', _('Notes')),
+    ]:
         if data.get(key):
             sections.append(f"## {label}\n\n{data[key]}")
     for index in (1, 2):
@@ -54,22 +67,34 @@ def character_markdown(data):
 
 
 def character_pet_markdown(pet):
-    stats = ' · '.join(f"{pet[field]} {label}" for field, label in ((stat.key, stat.abbr) for stat in system().stats)
-                       if pet.get(field) is not None)
+    stats = ' · '.join(
+        f"{pet[field]} {label}"
+        for field, label in ((stat.key, stat.abbr) for stat in system().stats)
+        if pet.get(field) is not None
+    )
     equipment = '\n'.join(f"- {item['name']}" for item in pet.get('items', []))
     return '\n\n'.join(part for part in [stats, pet.get('attack'), pet.get('notes'), equipment] if part)
 
 
 def as_party_companion(party, data, kind):
     from app.lib.companions import import_pet
+
     attacks = []
     for item in data['items']:
         damage = [tag for tag in item.get('tags', []) if re.fullmatch(r'd\d+(?:\+d\d+)*', tag)]
         if damage:
             attacks.append(f"{item['name']} ({', '.join(damage)})")
     # Armor on equipment is already counted by Companion.armorValue().
-    companion = import_pet(dict(data, role=data['background'], armor=0,
-        attack='; '.join(attacks)[:200], notes=character_markdown(data), custom_image=False))
+    companion = import_pet(
+        dict(
+            data,
+            role=data['background'],
+            armor=0,
+            attack='; '.join(attacks)[:200],
+            notes=character_markdown(data),
+            custom_image=False,
+        )
+    )
     companion.kind, companion.party, companion.shared = kind, party, kind == 'hireling'
     companion.pets.extend(import_pet(pet) for pet in data.get('pets', []))
     return companion

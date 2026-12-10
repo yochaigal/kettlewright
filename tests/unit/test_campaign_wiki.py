@@ -1,4 +1,5 @@
 """Reading a campaign as a wiki (#421) and the campaign page header (#420)."""
+
 import json
 import re
 from pathlib import Path
@@ -16,8 +17,12 @@ def wiki(client, entry_id=None, campaign_id=1):
 
 
 def build(app, client):
-    guild = create_entry(client, category='faction', title='Ash Guild',
-                         body='Bellmakers.\n\n## History\n\nOld.\n\n## Members\n\nLed by [[Mira]].')
+    guild = create_entry(
+        client,
+        category='faction',
+        title='Ash Guild',
+        body='Bellmakers.\n\n## History\n\nOld.\n\n## Members\n\nLed by [[Mira]].',
+    )
     mira = create_entry(client, category='npc', title='Mira', body='The guildmaster.', parent_id=guild)
     town = create_entry(client, category='settlement', title='Thornwick', is_heart='on', body='A market town.')
     relic = create_entry(client, category='lore', title='Bell of Ash', body='It rings at dusk.')
@@ -46,14 +51,22 @@ def test_home_opens_with_the_campaign_front_page(setup):
     guild = build(app, client)[0]
     with app.app_context():
         # Imported adventures carry an overview article named after the campaign.
-        db.session.add(ContentEntry(id=900, owner_id=1, campaign_id=1, category='overview',
-                                    title='Secret campaign', body='Welcome. Start with the [[Ash Guild]].'))
+        db.session.add(
+            ContentEntry(
+                id=900,
+                owner_id=1,
+                campaign_id=1,
+                category='overview',
+                title='Secret campaign',
+                body='Welcome. Start with the [[Ash Guild]].',
+            )
+        )
         db.session.commit()
     page = wiki(client).get_data(as_text=True)
-    intro = page[page.index('wiki-intro'):]
+    intro = page[page.index('wiki-intro') :]
     assert 'Welcome.' in intro
     assert 'Welcome.' not in client.get('/campaigns/1/').get_data(as_text=True)  # Not in the lobby.
-    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/"[^>]*>Ash Guild</a>', intro[:intro.index('</div>')])
+    assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/"[^>]*>Ash Guild</a>', intro[: intro.index('</div>')])
     assert 'href="/campaigns/1/wiki/900/"' in intro
     assert '<h2>Notes' not in page  # The front page is not listed again as a card.
 
@@ -64,7 +77,7 @@ def test_article_page_links_breadcrumbs_and_backlinks(setup):
     page = wiki(client, guild).get_data(as_text=True)
     assert '<h1>Ash Guild<' in page
     # The [[Mira]] link opens Mira's wiki page, not her editor.
-    text = page[page.index('class="rich-content"'):page.index('In this article')]
+    text = page[page.index('class="rich-content"') : page.index('In this article')]
     # In the text itself, not only the sidebar (#591: the cleaner dropped wiki hrefs).
     assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{mira}/"[^>]*>Mira</a>', text)
     assert f'href="/materials/{mira}/edit"' not in text  # Her card below has Edit; the link in the text reads.
@@ -77,7 +90,7 @@ def test_article_page_links_breadcrumbs_and_backlinks(setup):
     assert 'aria-current="page">Ash Guild</a>' in page
 
     mira_page = wiki(client, mira).get_data(as_text=True)
-    crumbs = mira_page[mira_page.index('class="wiki-crumbs"'):mira_page.index('class="wiki-header"')]
+    crumbs = mira_page[mira_page.index('class="wiki-crumbs"') : mira_page.index('class="wiki-header"')]
     assert 'Secret campaign' in crumbs and f'href="/campaigns/1/wiki/{guild}/"' in crumbs
     assert 'Linked from' in mira_page  # The guild links to Mira.
 
@@ -100,14 +113,16 @@ def test_map_page_shows_its_map_read_only_apart_from_articles(setup):
     assert 'x-data="pointcrawl"' in page and 'data-editing="false"' in page
     assert 'data-save-url' not in page
     assert 'Reveal map' in page and f'href="/maps/{map_id}/edit"' in page and 'SECRET ROOM 0' in page
-    sidebar = page[page.index('id="wiki-sidebar"'):page.index('</aside>')]
+    sidebar = page[page.index('id="wiki-sidebar"') : page.index('</aside>')]
     # Maps have their own section in the sidebar, first; the article tree holds the points (articles), not the map.
-    maps = sidebar[sidebar.index('class="wiki-maps"'):sidebar.index('class="wiki-articles-title"')]
+    maps = sidebar[sidebar.index('class="wiki-maps"') : sidebar.index('class="wiki-articles-title"')]
     assert 'SECRET MAP' in maps
-    assert 'SECRET MAP' not in sidebar[sidebar.index('class="wiki-tree"'):]
+    assert 'SECRET MAP' not in sidebar[sidebar.index('class="wiki-tree"') :]
     home = wiki(client).get_data(as_text=True)
-    main = home[home.index('class="wiki-main"'):]
-    assert 'id="wiki-home-maps"' in main and main.index('SECRET ROOM 0') < main.index('id="wiki-home-maps"')  # Maps below.
+    main = home[home.index('class="wiki-main"') :]
+    assert 'id="wiki-home-maps"' in main and main.index('SECRET ROOM 0') < main.index(
+        'id="wiki-home-maps"'
+    )  # Maps below.
 
 
 def test_wiki_is_private_to_the_owner(setup):
@@ -132,10 +147,18 @@ def test_article_must_belong_to_the_campaign(setup):
 def test_campaign_lobby_renames_with_the_pencil_and_has_no_edit_view(setup):
     app, client = setup
     home = client.get('/campaigns/1/').get_data(as_text=True)
-    header = home[home.index('class="wiki-header lobby-header"'):home.index('</header>', home.index('class="wiki-header lobby-header"'))]
+    header = home[
+        home.index('class="wiki-header lobby-header"') : home.index(
+            '</header>', home.index('class="wiki-header lobby-header"')
+        )
+    ]
     assert 'campaign-rename' in header and '>Edit<' not in header and 'Export' not in header and '/tools/' not in header
     assert 'wiki-badge' not in header  # Just the name, centred.
-    dialog = home[home.index('id="campaign-settings-dialog"'):home.index('</dialog>', home.index('id="campaign-settings-dialog"'))]
+    dialog = home[
+        home.index('id="campaign-settings-dialog"') : home.index(
+            '</dialog>', home.index('id="campaign-settings-dialog"')
+        )
+    ]
     assert 'action="/campaigns/1/"' in dialog and 'name="name"' in dialog and 'action="/campaigns/1/delete"' in dialog
     assert 'name="image"' in dialog  # A name and, optionally, its picture (#476).
     assert client.post('/campaigns/1/', data={'name': 'Renamed', 'version': 1}).location.endswith('/campaigns/1/')
@@ -158,7 +181,7 @@ PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 
 def card(page, campaign_id=1):
     start = page.index(f'class="campaign-card-title" href="/campaigns/{campaign_id}/"')
-    return page[page.rfind('<li class="campaign-card"', 0, start):page.index('</li>', start)]
+    return page[page.rfind('<li class="campaign-card"', 0, start) : page.index('</li>', start)]
 
 
 def test_campaign_cards_open_to_read_and_offer_edit(setup):
@@ -187,8 +210,16 @@ def test_cover_prefers_the_front_page(setup):
     create_entry(client, title='Map room', body='![first](https://example.org/room.png)')
     with app.app_context():
         # Saving stores the inline upload as a material image file.
-        db.session.add(ContentEntry(id=900, owner_id=1, campaign_id=1, category='overview',
-                                    title='Secret campaign', body=f'Intro.\n\n![cover]({PNG})'))
+        db.session.add(
+            ContentEntry(
+                id=900,
+                owner_id=1,
+                campaign_id=1,
+                category='overview',
+                title='Secret campaign',
+                body=f'Intro.\n\n![cover]({PNG})',
+            )
+        )
         db.session.commit()
     page = client.get('/campaigns/').get_data(as_text=True)
     assert 'src="/campaigns/1/cover"' in card(page)
@@ -216,8 +247,15 @@ def test_cover_links_to_remote_images(setup):
     assert response.status_code == 302 and response.location == 'https://example.org/a.png'
 
 
-@pytest.mark.parametrize('body', ['![x](javascript:alert(1))', '![x](data:text/html;base64,PHNjcmlwdD4=)',
-                                  '<img src="//example.org/a.png">', 'No images.'])
+@pytest.mark.parametrize(
+    'body',
+    [
+        '![x](javascript:alert(1))',
+        '![x](data:text/html;base64,PHNjcmlwdD4=)',
+        '<img src="//example.org/a.png">',
+        'No images.',
+    ],
+)
 def test_unsafe_or_missing_images_give_no_cover(setup, body):
     app, client = setup
     entry = create_entry(client, title='Pictures', body='x')
@@ -235,13 +273,20 @@ def test_cover_is_private_to_the_owner(setup):
 
 # ----- "Create new" dialog: random generation options -----
 
+
 def test_new_module_dialog_offers_random_generation_with_defaults(setup):
     app, client = setup
-    assert 'Randomly generate setting' not in client.get('/campaigns/').get_data(as_text=True)  # Campaigns only have a name.
+    assert 'Randomly generate setting' not in client.get('/campaigns/').get_data(
+        as_text=True
+    )  # Campaigns only have a name.
     page = client.get('/campaigns/1/').get_data(as_text=True)
     start = page.index('id="new-module-dialog"')
-    dialog = page[start:page.index('</dialog>', start)]
-    assert 'x-data="newCampaign"' in dialog and 'Randomly generate setting' in dialog and 'action="/campaigns/1/modules"' in dialog
+    dialog = page[start : page.index('</dialog>', start)]
+    assert (
+        'x-data="newCampaign"' in dialog
+        and 'Randomly generate setting' in dialog
+        and 'action="/campaigns/1/modules"' in dialog
+    )
     assert '<select name="kind" x-model="kind">' in dialog
     # #484: the section is the Adventure Library; its main action creates a new adventure.
     assert 'Adventure Library' in page and page.count('New adventure') == 2  # The button and the dialog's title.
@@ -264,9 +309,19 @@ def test_dialog_creates_an_empty_campaign_and_opens_it(setup):
 def test_dialog_saves_a_generated_dungeon_as_a_module(setup):
     app, client = setup
     draft = {'nodes': [{'id': 'new-1', 'title': 'Gate', 'category': 'room', 'number': 1, 'x': 0, 'y': 0}], 'edges': []}
-    response = client.post('/campaigns/1/modules', data={'name': 'Deep vault', 'start': 'random',
-        'kind': 'dungeon', 'title': 'The Sunken Vault', 'body': 'Damp stone.', 'draft': json.dumps(draft)})
+    response = client.post(
+        '/campaigns/1/modules',
+        data={
+            'name': 'Deep vault',
+            'start': 'random',
+            'kind': 'dungeon',
+            'title': 'The Sunken Vault',
+            'body': 'Damp stone.',
+            'draft': json.dumps(draft),
+        },
+    )
     from app.models import Module
+
     with app.app_context():
         module = Module.query.filter_by(title='Deep vault').one()
         dungeon = ContentEntry.query.filter_by(campaign_id=1, title='The Sunken Vault').one()
@@ -277,10 +332,20 @@ def test_dialog_saves_a_generated_dungeon_as_a_module(setup):
 
 def test_dialog_falls_back_to_the_generator_with_its_options(setup):
     app, client = setup
-    response = client.post('/campaigns/1/modules', data={'name': 'Wild lands', 'start': 'random',
-        'kind': 'forest', 'poi_count': '8', 'generate_children': '1', 'dungeon_chance': '40'})
+    response = client.post(
+        '/campaigns/1/modules',
+        data={
+            'name': 'Wild lands',
+            'start': 'random',
+            'kind': 'forest',
+            'poi_count': '8',
+            'generate_children': '1',
+            'dungeon_chance': '40',
+        },
+    )
     location = response.location
     from app.models import Module
+
     with app.app_context():
         module = Module.query.filter_by(title='Wild lands').one()
     assert '/materials/generate?' in location and 'kind=forest' in location and f'module_id={module.id}' in location
@@ -291,13 +356,14 @@ def test_dialog_falls_back_to_the_generator_with_its_options(setup):
 
 def test_wiki_undoes_global_aside_and_article_styles():
     css = (ROOT / 'app/static/src/css/campaigns.css').read_text(encoding='utf-8')
-    rule = css[css.index('aside:where(.campaign-wiki *)'):]
-    rule = rule[:rule.index('}')]
+    rule = css[css.index('aside:where(.campaign-wiki *)') :]
+    rule = rule[: rule.index('}')]
     for declaration in ('float:none', 'width:auto', 'max-width:none', 'margin:0', 'border-left:0'):
         assert declaration in rule
 
 
 # ----- Unfiled articles read the same way -----
+
 
 def unfiled(client, **values):
     result = client.post('/materials/new', data={'category': 'note', 'title': 'Loose', 'body': 'x', **values})
@@ -341,17 +407,23 @@ def test_old_unfiled_links_open_campaigns(setup):
 
 # ----- Reveal from read mode -----
 
+
 def test_owner_reveals_from_the_article_page(setup):
     app, client = setup
     entry = create_entry(client)
     page = wiki(client, entry).get_data(as_text=True)
-    assert f'id="reveal-dialog-{entry}"' in page and f'action="/materials/{entry}/reveal"' in page and 'Reveal to party' in page
+    assert (
+        f'id="reveal-dialog-{entry}"' in page
+        and f'action="/materials/{entry}/reveal"' in page
+        and 'Reveal to party' in page
+    )
     assert 'Revealed · ' not in page
     assert reveal(client, entry).status_code == 302
     assert 'Revealed · 1' in wiki(client, entry).get_data(as_text=True)
 
 
 # ----- Players read revealed articles as wiki pages -----
+
 
 def test_players_read_only_revealed_articles(setup):
     app, client = setup
@@ -363,7 +435,11 @@ def test_players_read_only_revealed_articles(setup):
     assert 'class="wiki-layout"' in page and 'id="party-content-results"' in page
     assert '<h1>Ash Guild<' in page and 'Bellmakers.' in page and 'On this page' in page
     # Never unrevealed articles: Mira is named in the text, but not linked; Thornwick is not there at all.
-    assert f'/party/1/materials/{mira}' not in page and f'/party/1/materials/{town}' not in page and 'Thornwick' not in page
+    assert (
+        f'/party/1/materials/{mira}' not in page
+        and f'/party/1/materials/{town}' not in page
+        and 'Thornwick' not in page
+    )
     # The bell's related link points here.
     assert 'Linked from' in page and f'href="/party/1/materials/{relic}"' in page
     assert f'/materials/{guild}/edit' not in page and '/reveal' not in page  # No Warden tools for players.
@@ -405,7 +481,7 @@ def test_party_wiki_gives_the_warden_hide_and_note_edit_and_delete(setup):
     with app.app_context():
         note_id = ContentEntry.query.filter_by(category='party_note').one().id
     editor = client.get(f'/party/1/notes/{note_id}/edit').text
-    footer = editor[editor.index('campaign-footer-actions'):]
+    footer = editor[editor.index('campaign-footer-actions') :]
     assert f'action="/party/1/notes/{note_id}/delete"' in footer and 'data-confirm="Delete this party note?' in footer
     plain = client.get(f'/party/1/materials/{shown}').text
     assert ' Hide</button>' in plain and '/version' not in plain and 'Edit party version' not in plain
@@ -446,9 +522,9 @@ def test_party_opens_maps_on_the_party_map_page(setup):
     login(client, 2)
     assert client.get(f'/party/1/materials/{entry}').location == f'/party/1/map/{map_id}/'
     home = client.get('/party/1/wiki/').get_data(as_text=True)
-    sidebar = home[home.index('id="wiki-sidebar"'):home.index('</aside>')]
-    assert f'href="/party/1/map/{map_id}/"' in sidebar[:sidebar.index('class="wiki-articles-title"')]
-    assert f'href="/party/1/map/{map_id}/"' in home[home.index('id="wiki-home-maps"'):]
+    sidebar = home[home.index('id="wiki-sidebar"') : home.index('</aside>')]
+    assert f'href="/party/1/map/{map_id}/"' in sidebar[: sidebar.index('class="wiki-articles-title"')]
+    assert f'href="/party/1/map/{map_id}/"' in home[home.index('id="wiki-home-maps"') :]
 
 
 def test_party_wiki_home_has_a_cover_from_what_the_party_was_shown(setup):
@@ -465,7 +541,9 @@ def test_party_wiki_home_has_a_cover_from_what_the_party_was_shown(setup):
     login(client, 2)  # Members see it too.
     assert f'/party/1/materials/{pictured}/image" alt="" data-cover' in client.get('/party/1/wiki/').text
 
+
 # ----- Campaign lobby and module wiki -----
+
 
 def test_campaign_opens_on_its_lobby_without_wiki_parts(setup):
     app, client = setup
@@ -480,7 +558,11 @@ def test_campaign_opens_on_its_lobby_without_wiki_parts(setup):
     for part in ('wiki-sidebar', 'wiki-tree', '<h2>Factions', 'Bellmakers'):
         assert part not in lobby
     wiki_home = client.get('/campaigns/1/wiki/').get_data(as_text=True)
-    assert 'wiki-sidebar' in wiki_home and 'campaign-parties' not in wiki_home and 'campaign-settings-dialog' not in wiki_home
+    assert (
+        'wiki-sidebar' in wiki_home
+        and 'campaign-parties' not in wiki_home
+        and 'campaign-settings-dialog' not in wiki_home
+    )
     assert '← Secret campaign' in wiki_home and 'href="/campaigns/1/"' in wiki_home  # Back to the lobby.
     login(client, 2)
     assert client.get('/campaigns/1/').status_code == 403
@@ -490,9 +572,12 @@ def test_module_cards_open_the_module_as_a_wiki(setup):
     app, client = setup
     guild, mira, town, relic = build(app, client)
     from app.models import Module
+
     with app.app_context():
         db.session.add(Module(id=5, campaign_id=1, title='Second module'))
-        db.session.add(ContentEntry(owner_id=1, campaign_id=1, module_id=5, category='lore', title='Other lore', body='Elsewhere.'))
+        db.session.add(
+            ContentEntry(owner_id=1, campaign_id=1, module_id=5, category='lore', title='Other lore', body='Elsewhere.')
+        )
         db.session.commit()
         first = db.session.get(ContentEntry, guild).module_id
     lobby = client.get('/campaigns/1/').get_data(as_text=True)
@@ -502,7 +587,7 @@ def test_module_cards_open_the_module_as_a_wiki(setup):
     assert f'href="/campaigns/1/modules/{first}/"' in page and '← Secret campaign' in page
     article = client.get(f'/campaigns/1/modules/{first}/wiki/{guild}/').get_data(as_text=True)
     assert '<h1>Ash Guild<' in article
-    text = article[article.index('class="rich-content"'):article.index('In this article')]
+    text = article[article.index('class="rich-content"') : article.index('In this article')]
     assert re.search(rf'<a [^>]*href="/campaigns/1/modules/{first}/wiki/{mira}/"[^>]*>Mira</a>', text)
     assert client.get(f'/campaigns/1/modules/5/wiki/{guild}/').status_code == 404  # Not in that module.
     everything = client.get('/campaigns/1/wiki/').get_data(as_text=True)
@@ -513,22 +598,32 @@ def test_reveal_module_reveals_all_its_articles_to_one_party(setup):
     app, client = setup
     guild, mira, town, relic = build(app, client)
     from app.models import Module, PartyPresentation, Party
+
     with app.app_context():
         module_id = db.session.get(ContentEntry, guild).module_id
         db.session.add(Module(id=5, campaign_id=1, title='Other module'))
-        db.session.add(ContentEntry(owner_id=1, campaign_id=1, module_id=5, category='lore', title='Elsewhere', body='x'))
+        db.session.add(
+            ContentEntry(owner_id=1, campaign_id=1, module_id=5, category='lore', title='Elsewhere', body='x')
+        )
         db.session.commit()
     home = client.get(f'/campaigns/1/modules/{module_id}/wiki/').get_data(as_text=True)
     assert 'id="reveal-module-dialog"' in home and f'action="/campaigns/1/modules/{module_id}/reveal"' in home
-    assert '<option value="1">Party 1</option>' in home and 'value="2"' not in home.split('reveal-module-dialog')[1].split('</dialog>')[0]
+    assert (
+        '<option value="1">Party 1</option>' in home
+        and 'value="2"' not in home.split('reveal-module-dialog')[1].split('</dialog>')[0]
+    )
     assert reveal(client, relic).status_code == 302  # Already revealed: stays revealed.
     response = client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 1})
     assert response.location.endswith(f'/campaigns/1/modules/{module_id}/wiki/')
     with app.app_context():
         shown = {row.entry.title for row in PartyPresentation.query.filter_by(party_id=1)}
         assert shown == {'Ash Guild', 'Mira', 'Thornwick', 'Bell of Ash'}  # Not the other module's article.
-    assert client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 2}).status_code == 403  # Not this campaign's.
-    assert client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 3}).status_code == 403  # Not my party.
+    assert (
+        client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 2}).status_code == 403
+    )  # Not this campaign's.
+    assert (
+        client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 3}).status_code == 403
+    )  # Not my party.
     login(client, 2)
     assert client.post(f'/campaigns/1/modules/{module_id}/reveal', data={'party_id': 1}).status_code == 403
 
@@ -538,7 +633,7 @@ def test_heading_links_in_the_text_open_the_wiki_page_at_the_heading(setup):
     guild = build(app, client)[0]
     note = create_entry(client, category='note', title='Notes', body='See [[Ash Guild#History]] and [[Nowhere]].')
     page = wiki(client, note).get_data(as_text=True)
-    text = page[page.index('class="rich-content"'):]
-    text = text[:text.index('</div>')]
+    text = page[page.index('class="rich-content"') :]
+    text = text[: text.index('</div>')]
     assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/#kw-h-history"', text)
     assert 'Nowhere' in text and 'href="/campaigns/1/wiki/"' not in text  # Unresolved stays plain text.

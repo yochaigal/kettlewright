@@ -17,7 +17,9 @@ def summon(clients):
 
 
 def test_cairn_markdown_and_catalog():
-    data = parse_monster('---\nlayout: default\n---\n# Vine\n\n8 HP, vines (d4, _blast_)\n\n- **Critical Damage**: Asphyxiation.')
+    data = parse_monster(
+        '---\nlayout: default\n---\n# Vine\n\n8 HP, vines (d4, _blast_)\n\n- **Critical Damage**: Asphyxiation.'
+    )
     assert data['hp'] == 8 and data['strength'] == data['dexterity'] == data['willpower'] == 10
     assert data['attack'] == 'vines (d4, _blast_)'
     assert '**Critical Damage**' in data['notes']
@@ -47,9 +49,14 @@ def test_multiple_markdown_blocks_and_front_matter():
 
 def test_batch_summon_creates_independent_instances(shared):
     app, clients, _ = shared
-    response = clients[1].post('/parties/1/monsters', data={
-        'template': ['creeping-vines', 'wolf'], 'quantity_creeping-vines': '2', 'quantity_wolf': '3',
-    })
+    response = clients[1].post(
+        '/parties/1/monsters',
+        data={
+            'template': ['creeping-vines', 'wolf'],
+            'quantity_creeping-vines': '2',
+            'quantity_wolf': '3',
+        },
+    )
     assert response.status_code == 302 and response.location.endswith('/users/map1/parties/party/#monsters')
     with app.app_context():
         monsters = db.session.get(Party, 1).monsters
@@ -65,11 +72,16 @@ def test_batch_summon_creates_independent_instances(shared):
     assert not any(t.get('kind') == 'monster' for t in clients[2].get('/party/1/shared-map/tokens').json['tokens'])
 
 
-@pytest.mark.parametrize('data', [
-    {}, {'template': ['wolf', 'unknown']}, {'template': ['wolf', 'wolf']},
-    *({'template': 'wolf', 'quantity_wolf': quantity} for quantity in ('0', '-1', '1.5', 'abc', '', '101', '1000')),
-    {'template': ['wolf', 'creeping-vines'], 'quantity_wolf': '100', 'quantity_creeping-vines': '1'},
-])
+@pytest.mark.parametrize(
+    'data',
+    [
+        {},
+        {'template': ['wolf', 'unknown']},
+        {'template': ['wolf', 'wolf']},
+        *({'template': 'wolf', 'quantity_wolf': quantity} for quantity in ('0', '-1', '1.5', 'abc', '', '101', '1000')),
+        {'template': ['wolf', 'creeping-vines'], 'quantity_wolf': '100', 'quantity_creeping-vines': '1'},
+    ],
+)
 def test_invalid_batch_never_creates_partial_roster(shared, data):
     app, clients, _ = shared
     assert clients[1].post('/parties/1/monsters', data=data).status_code == 400
@@ -81,8 +93,12 @@ def test_invalid_batch_never_creates_partial_roster(shared, data):
 def test_batch_markdown_import_is_atomic_and_preserves_input(shared, upload):
     app, clients, _ = shared
     source = '# Wolf\n4 HP, bite (d6)\n- Secret\n---\n# Bat\n3 HP, 14 DEX'
+
     def payload(markdown):
-        return {'monster_file': (BytesIO(markdown.encode()), 'monsters.md')} if upload else {'monster_markdown': markdown}
+        return (
+            {'monster_file': (BytesIO(markdown.encode()), 'monsters.md')} if upload else {'monster_markdown': markdown}
+        )
+
     invalid = source + '\n---\n# Broken\nno stats'
     response = clients[1].post('/parties/1/monsters', data=payload(invalid))
     assert response.status_code == 400 and 'Monster 3:' in response.text
@@ -101,8 +117,15 @@ def test_batch_markdown_import_is_atomic_and_preserves_input(shared, upload):
 def test_batch_limits_and_access(shared):
     app, clients, _ = shared
     for user in (2, 3, 4):
-        assert clients[user].post('/parties/1/monsters', data={'template': ['wolf', 'creeping-vines']}).status_code == 403
-        assert clients[user].post('/parties/1/monsters', data={'monster_markdown': '# Wolf\n4 HP\n---\n# Bat\n3 HP'}).status_code == 403
+        assert (
+            clients[user].post('/parties/1/monsters', data={'template': ['wolf', 'creeping-vines']}).status_code == 403
+        )
+        assert (
+            clients[user]
+            .post('/parties/1/monsters', data={'monster_markdown': '# Wolf\n4 HP\n---\n# Bat\n3 HP'})
+            .status_code
+            == 403
+        )
     response = clients[1].post('/parties/1/monsters', data={'template': 'wolf', 'quantity_wolf': '100'})
     assert response.status_code == 302
     with app.app_context():
@@ -114,17 +137,24 @@ def test_batch_limits_and_access(shared):
 def test_categorized_portraits_work_for_creation_and_companions(shared):
     from app.lib.data import load_images
     from app.lib.portraits import validate_portrait_reference
+
     app, clients, _ = shared
     with app.app_context():
         assert all('/' not in path for path in load_images())
-        assert len(load_images(include_categories=True)) == len(load_images()) + 298 + 145  # 145 Illustrated Bestiary tokens.
+        assert (
+            len(load_images(include_categories=True)) == len(load_images()) + 298 + 145
+        )  # 145 Illustrated Bestiary tokens.
         validate_portrait_reference('beast/beast1.png', False)
         with pytest.raises(ValueError):
             validate_portrait_reference('../beast1.png', False)
-    response = clients[1].post('/charcreo/portrait/save', data={'custom-url': '', 'selected-portrait': 'beast/beast1.png'})
+    response = clients[1].post(
+        '/charcreo/portrait/save', data={'custom-url': '', 'selected-portrait': 'beast/beast1.png'}
+    )
     assert response.status_code == 200 and 'beast/beast1.png' in response.text and '%2F' not in response.text
     cid = summon(clients)
-    response = clients[1].post(f'/companions/{cid}/portrait', data={'custom-url': '', 'selected-portrait': 'beast/beast1.png'})
+    response = clients[1].post(
+        f'/companions/{cid}/portrait', data={'custom-url': '', 'selected-portrait': 'beast/beast1.png'}
+    )
     assert response.status_code == 200 and '/static/images/portraits/beast/beast1.png' in response.text
     picker = clients[1].get(f'/companions/{cid}/portrait')
     assert 'Portrait categories' in picker.text and 'Animals' in picker.text
@@ -134,6 +164,7 @@ def test_portrait_picker_groups(shared):
     """#502: four groups, Humanoids first, then the Illustrated Bestiary; every portrait in exactly one (copies of
     another in none, #538); the files keep their folders."""
     from app.lib.data import DUPLICATE_PORTRAITS, load_images, portrait_groups
+
     app, clients, _ = shared
     with app.app_context():
         images = load_images(include_categories=True)
@@ -143,8 +174,12 @@ def test_portrait_picker_groups(shared):
     assert all('/' not in image for image in groups['humanoids'][:5])  # The old Characters come first.
     assert {'fairy/fairy1.png', 'brute/brute1.png', 'large/large1.png'} <= set(groups['humanoids'])
     assert {'aqua/aqua1.png', 'coldblooded/coldblooded1.png', 'insect/insect1.png'} <= set(groups['animals'])
-    assert {'undead/undead1.png', 'green/green1.png', 'demonic/demonic1.png', 'large/large15.png'} <= set(groups['monsters'])
-    assert {'statues/statue1.png', 'other/other1.png', 'monster/monster2.png', 'monster/monster18.png'} <= set(groups['objects'])
+    assert {'undead/undead1.png', 'green/green1.png', 'demonic/demonic1.png', 'large/large15.png'} <= set(
+        groups['monsters']
+    )
+    assert {'statues/statue1.png', 'other/other1.png', 'monster/monster2.png', 'monster/monster18.png'} <= set(
+        groups['objects']
+    )
     picker = clients[1].get('/charcreo/portrait?src=default-portrait.webp&custom_image=false').text
     assert picker.count('data-portrait-category=') == 5 and 'Large creatures' not in picker
     assert '<div class="portrait-category-grid" data-portrait-category="humanoids" >' in picker
@@ -153,6 +188,7 @@ def test_portrait_picker_groups(shared):
 def test_illustrated_bestiary_has_a_token_for_every_monster_and_a_credit(shared):
     from app.lib.data import load_images, portrait_groups
     from app.lib.monsters import catalog_path
+
     CATALOG = catalog_path()
     app, clients, _ = shared
     with app.app_context():
@@ -160,11 +196,13 @@ def test_illustrated_bestiary_has_a_token_for_every_monster_and_a_credit(shared)
     assert sorted(groups['bestiary']) == sorted(f'oozejar/{key}.webp' for key in monster_catalog())
     assert Path('app/static/images/portraits/oozejar/LICENSE.md').is_file()
     picker = clients[1].get('/charcreo/portrait?src=default-portrait.webp&custom_image=false').text
-    bestiary = picker[picker.index('data-portrait-category="bestiary"'):]
+    bestiary = picker[picker.index('data-portrait-category="bestiary"') :]
     assert 'Illustrated Bestiary' in bestiary and 'https://oozejar.com' in bestiary and 'CC-BY-SA 4.0' in bestiary
     assert 'aria-label="Black Bear"' in bestiary and "clickImage('oozejar/black-bear.webp')" in bestiary
     cid = summon(clients)
-    response = clients[1].post(f'/companions/{cid}/portrait', data={'custom-url': '', 'selected-portrait': 'oozejar/wolf.webp'})
+    response = clients[1].post(
+        f'/companions/{cid}/portrait', data={'custom-url': '', 'selected-portrait': 'oozejar/wolf.webp'}
+    )
     assert response.status_code == 200 and '/static/images/portraits/oozejar/wolf.webp' in response.text
     about = clients[1].get('/about').text
     assert 'https://oozejar.com' in about and 'https://github.com/ByteMirror/atlas-vtt-cairn' in about
@@ -172,6 +210,7 @@ def test_illustrated_bestiary_has_a_token_for_every_monster_and_a_credit(shared)
 
 def test_monster_art_choice_is_remembered_by_the_party(shared):
     from app.lib.monsters import monster_portrait
+
     app, clients, _ = shared
     assert monster_portrait('Wolf', 'oozejar') == 'oozejar/wolf.webp'
     assert monster_portrait('Unknown imported creature', 'oozejar') == 'monster/monster11.png'
@@ -181,8 +220,10 @@ def test_monster_art_choice_is_remembered_by_the_party(shared):
     assert 'name="monster_art" value="kettlewright" x-model="art" checked' in page
     assert 'data-art-oozejar="/static/images/portraits/oozejar/wolf.webp"' in page
     # Summoning with Oozejar's art gives the monsters its tokens, and the party keeps the choice.
-    response = clients[1].post('/parties/1/monsters', data={'template': ['wolf', 'goblin'], 'quantity_wolf': '1',
-                                                            'quantity_goblin': '1', 'monster_art': 'oozejar'})
+    response = clients[1].post(
+        '/parties/1/monsters',
+        data={'template': ['wolf', 'goblin'], 'quantity_wolf': '1', 'quantity_goblin': '1', 'monster_art': 'oozejar'},
+    )
     assert response.status_code == 302
     with app.app_context():
         party = db.session.get(Party, 1)
@@ -192,21 +233,35 @@ def test_monster_art_choice_is_remembered_by_the_party(shared):
     assert 'name="monster_art" value="oozejar" x-model="art" checked' in page
     assert '"image_url": "oozejar/wolf.webp"' in page
     # Markdown imports of bestiary monsters follow the party's art; others keep the default token.
-    assert clients[1].post('/parties/1/monsters', data={'monster_markdown': '# Wolf\n4 HP\n---\n# Bat\n3 HP'}).status_code == 302
+    assert (
+        clients[1].post('/parties/1/monsters', data={'monster_markdown': '# Wolf\n4 HP\n---\n# Bat\n3 HP'}).status_code
+        == 302
+    )
     with app.app_context():
         imported = db.session.get(Party, 1).monsters[-2:]
         assert [m.image_url for m in imported] == ['oozejar/wolf.webp', 'monster/monster11.png']
     # Back to Kettlewright's tokens; an unknown art is refused and changes nothing.
-    assert clients[1].post('/parties/1/monsters', data={'template': 'wolf', 'quantity_wolf': '1',
-                                                        'monster_art': 'kettlewright'}).status_code == 302
-    assert clients[1].post('/parties/1/monsters', data={'template': 'wolf', 'quantity_wolf': '1',
-                                                        'monster_art': '../evil'}).status_code == 400
+    assert (
+        clients[1]
+        .post('/parties/1/monsters', data={'template': 'wolf', 'quantity_wolf': '1', 'monster_art': 'kettlewright'})
+        .status_code
+        == 302
+    )
+    assert (
+        clients[1]
+        .post('/parties/1/monsters', data={'template': 'wolf', 'quantity_wolf': '1', 'monster_art': '../evil'})
+        .status_code
+        == 400
+    )
     with app.app_context():
         party = db.session.get(Party, 1)
         assert party.monster_art == 'kettlewright' and party.monsters[-1].image_url == 'beast/beast1.png'
         assert len(party.monsters) == 5
     for user in (2, 3, 4):
-        assert clients[user].post('/parties/1/monsters', data={'template': 'wolf', 'monster_art': 'oozejar'}).status_code == 403
+        assert (
+            clients[user].post('/parties/1/monsters', data={'template': 'wolf', 'monster_art': 'oozejar'}).status_code
+            == 403
+        )
 
 
 def test_summon_private_sheet_and_board_visibility(shared):
@@ -286,7 +341,9 @@ def test_visibility_is_warden_owned_and_cannot_be_changed_from_sheet(shared):
 
 def test_import_atomic_and_private_rolls(shared):
     app, clients, sockets = shared
-    response = clients[1].post('/parties/1/monsters', data={'monster_file': (BytesIO(b'# Wolf\n4 HP, 12 STR, bite (d6)\n- Secret'), 'wolf.md')})
+    response = clients[1].post(
+        '/parties/1/monsters', data={'monster_file': (BytesIO(b'# Wolf\n4 HP, 12 STR, bite (d6)\n- Secret'), 'wolf.md')}
+    )
     assert response.status_code == 302
     cid = int(response.location.rsplit('/', 1)[1])
     for s in sockets.values():
@@ -324,6 +381,7 @@ def test_locked_map_and_unlocked_tokens(shared):
 
 def test_monster_portraits_cover_catalog_and_preserve_custom_choice(shared):
     from app.lib.monsters import catalog_path, monster_portrait, monster_portraits
+
     CATALOG = catalog_path()
     app, clients, _ = shared
     catalog = monster_catalog()
@@ -420,9 +478,13 @@ def test_board_stats_include_companions_and_omit_missing_stats(shared):
     app, clients, _ = shared
     with app.app_context():
         hireling = Companion(kind='hireling', party_id=1, name='Ada', hp=3, hp_max=4, shared=False)
-        db.session.add_all([hireling,
-            Companion(kind='pet', character_id=1, name='Moss', strength=7, strength_max=8),
-            Companion(kind='pet', character_id=1, name='No stats')])
+        db.session.add_all(
+            [
+                hireling,
+                Companion(kind='pet', character_id=1, name='Moss', strength=7, strength_max=8),
+                Companion(kind='pet', character_id=1, name='No stats'),
+            ]
+        )
         db.session.flush()
         db.session.add(Companion(kind='pet', hireling_id=hireling.id, name='Pip', hp=1, hp_max=2))
         db.session.commit()
@@ -446,14 +508,20 @@ def test_board_party_and_shared_dice_modal_for_both_roles(shared):
         assert ('id="warden-public-roll"' in html) is (user == 1)
 
 
-@pytest.mark.parametrize('attack,expected', [
-    ('claws (d6+d6), bite (d8)', ['d6+d6', 'd8']),
-    ('claws (2d6), bite (d6 + d6)', ['d6+d6']),
-    ('touch (d4, blast)', ['d4']),
-    ('no attack', []), ('blast (3d6)', []), ('bite (d60)', []),
-])
+@pytest.mark.parametrize(
+    'attack,expected',
+    [
+        ('claws (d6+d6), bite (d8)', ['d6+d6', 'd8']),
+        ('claws (2d6), bite (d6 + d6)', ['d6+d6']),
+        ('touch (d4, blast)', ['d4']),
+        ('no attack', []),
+        ('blast (3d6)', []),
+        ('bite (d60)', []),
+    ],
+)
 def test_attack_damage_expressions(attack, expected):
     from app.lib.monsters import attack_dice
+
     assert attack_dice(attack) == expected
 
 
@@ -512,15 +580,27 @@ def test_board_live_portraits_follow_sheets_without_exposing_unplaced_monsters(s
         db.session.flush()
         pet_id = pet.id
         # Legacy linked tokens may be locked and share the same old image.
-        db.session.add(PartyMap(party_id=1, drawing={'elements': [
-            {'id': 'actor-1-copy', 'type': 'image', 'fileId': 'old', 'locked': True},
-            {'id': f'actor-companion-{cid}-copy', 'type': 'image', 'fileId': 'old'},
-            {'id': f'actor-companion-{pet_id}-copy', 'type': 'image', 'fileId': 'old'},
-            {'id': 'map-image', 'type': 'image', 'fileId': 'old'}], 'files': {}}))
+        db.session.add(
+            PartyMap(
+                party_id=1,
+                drawing={
+                    'elements': [
+                        {'id': 'actor-1-copy', 'type': 'image', 'fileId': 'old', 'locked': True},
+                        {'id': f'actor-companion-{cid}-copy', 'type': 'image', 'fileId': 'old'},
+                        {'id': f'actor-companion-{pet_id}-copy', 'type': 'image', 'fileId': 'old'},
+                        {'id': 'map-image', 'type': 'image', 'fileId': 'old'},
+                    ],
+                    'files': {},
+                },
+            )
+        )
         db.session.commit()
     path = '/party/1/shared-map/portraits'
     before = clients[1].get(URL).json
-    assert clients[1].post(f'/companions/{cid}/portrait', data={'selected-portrait': 'beast/beast3.png'}).status_code == 200
+    assert (
+        clients[1].post(f'/companions/{cid}/portrait', data={'selected-portrait': 'beast/beast3.png'}).status_code
+        == 200
+    )
     with app.app_context():
         db.session.get(Character, 1).image_url = 'beast/beast4.png'
         db.session.commit()
@@ -625,6 +705,7 @@ def test_combined_actor_state_keeps_viewer_permissions_and_private_fields(shared
 def test_localized_bestiary_translates_text_and_keeps_portraits(shared):
     from flask_babel import force_locale
     from app.lib.monsters import localized_monster_catalog, new_monster
+
     app, _, _ = shared
     english = monster_catalog()
     with app.test_request_context('/'), force_locale('es'):
@@ -644,7 +725,12 @@ def test_several_of_one_monster_are_numbered_after_the_party_s_own(shared):
     """#375: Goblin 1, Goblin 2… so tokens, rolls and HP can be told apart."""
     app, clients, _ = shared
     names = lambda: [c.name for c in Companion.query.filter_by(party_id=1, kind='monster').order_by(Companion.id)]
-    form = {'template': ['wolf', 'creeping-vines'], 'quantity_wolf': '2', 'quantity_creeping-vines': '1', 'number_monsters': 'on'}
+    form = {
+        'template': ['wolf', 'creeping-vines'],
+        'quantity_wolf': '2',
+        'quantity_creeping-vines': '1',
+        'number_monsters': 'on',
+    }
     assert clients[1].post('/parties/1/monsters', data=form).status_code == 302
     with app.app_context():
         assert names() == ['Wolf 1', 'Wolf 2', 'Creeping Vines']
@@ -684,12 +770,18 @@ def test_the_board_s_token_panel_saves_hp_and_conditions_live(shared):
         db.session.commit()
     character = clients[2].get(path).json['actors'][0]
     warden = next(a for a in clients[1].get(path).json['actors'] if a['kind'] == 'character')
-    assert warden['statUrl'] == character['statUrl'] and set(warden['attributes']) == {'strength', 'dexterity', 'willpower'}
+    assert warden['statUrl'] == character['statUrl'] and set(warden['attributes']) == {
+        'strength',
+        'dexterity',
+        'willpower',
+    }
     strength = warden['attributes']['strength']
     assert strength == [8, 10] and character['attributes']['strength'] == strength
     for stat, value in (('hp', 0), ('strength', strength[1] - 1), ('panicked', 1), ('deprived', 0)):
         assert clients[1].post(warden['statUrl'], data={'stat': stat, 'value': str(value)}).status_code == 204
-    assert clients[1].post(warden['statUrl'], data={'stat': 'strength', 'value': str(strength[1] + 1)}).status_code == 400
+    assert (
+        clients[1].post(warden['statUrl'], data={'stat': 'strength', 'value': str(strength[1] + 1)}).status_code == 400
+    )
     player = clients[2].get(path).json['actors'][0]
     assert player['hp'][0] == 0 and player['attributes']['strength'] == [strength[1] - 1, strength[1]]
     assert player['conditions'] == {'deprived': False, 'panicked': True}
@@ -702,18 +794,22 @@ def test_the_portrait_picker_offers_each_picture_once():
     path still has a valid portrait."""
     from PIL import Image, ImageChops
     from app.lib.data import DUPLICATE_PORTRAITS, load_images, portrait_groups
+
     folder = Path('app/static/images/portraits')
     images = load_images(include_categories=True)
     offered = [image for _, group in portrait_groups(images) for image in group]
     assert not DUPLICATE_PORTRAITS & set(offered) and len(offered) == len(set(offered))
     assert DUPLICATE_PORTRAITS <= set(images)  # Still valid portraits for characters that have them.
     assert sorted(path.name for path in (folder / 'humanoid').iterdir()) == sorted(
-        f'humanoid{n}.png' for n in range(70))  # The list covers the whole folder, and no more.
+        f'humanoid{n}.png' for n in range(70)
+    )  # The list covers the whole folder, and no more.
+
     def flat(name):  # As the picker shows it: over white, small.
         image = Image.open(folder / name).convert('RGBA').resize((32, 32))
         background = Image.new('RGBA', image.size, 'white')
         background.alpha_composite(image)
         return background.convert('L')
+
     same = lambda a, b: ImageChops.difference(flat(a), flat(b)).getextrema()[1] < 128
     assert all(same(f'portrait{n}.webp', f'humanoid/humanoid{n}.png') for n in range(1, 70))
     assert same('default-portrait.webp', 'humanoid/humanoid0.png')
@@ -723,6 +819,7 @@ def test_the_portrait_picker_offers_each_picture_once():
 def test_illustrated_bestiary_tokens_fill_their_circle():
     """#535: no token has black padding between its drawing and its round edge."""
     from PIL import Image
+
     folder = Path('app/static/images/portraits/oozejar')
     padded = []
     for path in sorted(folder.glob('*.webp')):
@@ -748,8 +845,13 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     import json
     from app.blueprints.party import character_weapons
     from app.models import Character
-    items = [{'name': 'Sword', 'tags': ['d8'], 'location': 0}, {'name': 'Greataxe', 'tags': ['bulky', 'd10 + d10'], 'location': 0},
-             {'name': 'Spare dagger', 'tags': ['d6'], 'location': 1}, {'name': 'Rope', 'tags': [], 'location': 0}]
+
+    items = [
+        {'name': 'Sword', 'tags': ['d8'], 'location': 0},
+        {'name': 'Greataxe', 'tags': ['bulky', 'd10 + d10'], 'location': 0},
+        {'name': 'Spare dagger', 'tags': ['d6'], 'location': 1},
+        {'name': 'Rope', 'tags': [], 'location': 0},
+    ]
     with app.app_context():
         ada = Character(name='Ada', items=json.dumps(items), panicked=False, deprived=False, dead=False)
         assert character_weapons(ada) == [{'name': 'Sword', 'dice': 'd8'}, {'name': 'Greataxe', 'dice': 'd10+d10'}]

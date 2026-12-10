@@ -11,6 +11,7 @@ A pet that can carry is one whose catalog entry has slots (Horse, Mule, the Outr
 make it carry; an Outrider's background mount, which also gives the character a container of its name, is linked to
 that container when the character is saved (link_mounts).
 """
+
 import json
 
 from app.models import db
@@ -85,8 +86,18 @@ def link_mounts(owner):
     for pet in owner.pets:
         if pet.id in linked or json.loads(pet.items or '[]') or own_slots(pet) <= 0:
             continue
-        match = next((c for c in _containers(owner) if c.get('name') == pet.name and c.get('mount') is None
-                      and c.get('id') != 0 and not c.get('carried_by') and not c.get('on_the_ground')), None)
+        match = next(
+            (
+                c
+                for c in _containers(owner)
+                if c.get('name') == pet.name
+                and c.get('mount') is None
+                and c.get('id') != 0
+                and not c.get('carried_by')
+                and not c.get('on_the_ground')
+            ),
+            None,
+        )
         if match is not None:
             carry(pet, owner, match)
 
@@ -124,10 +135,10 @@ def pet_removed(pet):
     if container is None:
         return
     from app.lib.inventory import Inventory
+
     Inventory(owner_of(pet)).delete_container(container['id'], 0)
 
 
 def can_carry(template):
     """Whether a catalog pet can carry for its owner (it has slots)."""
     return bool((template or {}).get('slots'))
-

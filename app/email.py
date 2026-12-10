@@ -12,8 +12,7 @@ def send_async_email(app, msg):
 
 def send_email(to, subject, template, synchronous=False, **kwargs):
     app = current_app._get_current_object()
-    msg = Message(subject,
-                  sender=current_app.config['MAIL_USERNAME'], recipients=[to])
+    msg = Message(subject, sender=current_app.config['MAIL_USERNAME'], recipients=[to])
     msg.body = render_template(template + '.txt', **kwargs)
     msg.html = render_template(template + '.html', **kwargs)
     if synchronous:

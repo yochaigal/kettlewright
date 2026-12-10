@@ -13,14 +13,13 @@ from app.lib.socket_rate_limit import SocketRateLimiter
 def party_recipient_ids(party):
     """Resolve current membership for every broadcast, including already-open tabs."""
     members = json.loads(party.members or '[]')
-    owners = db.session.query(Character.owner).filter(
-        Character.id.in_(members), Character.party_id == party.id
-    ).all()
+    owners = db.session.query(Character.owner).filter(Character.id.in_(members), Character.party_id == party.id).all()
     return {party.owner, *(owner for (owner,) in owners)}
 
 
 def notify_roll_history_changed(party):
     from app import socketio
+
     for user_id in party_recipient_ids(party):
         socketio.emit('roll_history_changed', {'party_id': party.id}, room=f'user_{user_id}')
 
@@ -63,6 +62,7 @@ def publish_party_changes(session):
     if session.in_nested_transaction():
         return
     from app import socketio
+
     for party_id, recipients in session.info.pop('party_update_recipients', {}).items():
         for user_id in recipients:
             try:
@@ -89,12 +89,14 @@ def discard_party_changes(session):
 
 def register_socket_events(socketio):
     from app import redis_url
+
     limiter = SocketRateLimiter(redis_url)
 
     def allow_event(event):
         try:
             allowed = limiter.allow(
-                current_user.id, event,
+                current_user.id,
+                event,
                 current_app.config.get('SOCKET_EVENT_LIMIT', 20),
                 current_app.config.get('SOCKET_EVENT_WINDOW', 10),
             )
@@ -108,6 +110,7 @@ def register_socket_events(socketio):
     def mark_present(user_id):
         """Record a heartbeat (#424). Nothing is pushed: the Warden's party page checks again on its own."""
         from app.lib.presence import presence
+
         try:
             presence().touch(user_id)
         except Exception:
@@ -130,6 +133,7 @@ def register_socket_events(socketio):
         from flask_login import login_user
         from app.lib.activity import read
         from app.models import User
+
         claims = read(auth.get('activity'), 'session') if isinstance(auth, dict) else None
         user = db.session.get(User, claims['u']) if claims else None
         if user is None:
@@ -140,6 +144,7 @@ def register_socket_events(socketio):
 
     def activity_party():
         from flask import session
+
         return session.get('activity_party')
 
     @socketio.on('presence')
@@ -166,6 +171,7 @@ def register_socket_events(socketio):
         from flask_wtf.csrf import validate_csrf
         from wtforms.validators import ValidationError
         from app.models import PartyMap
+
         if not current_user.is_authenticated or not isinstance(data, dict):
             return
         party_id, generation = data.get('party_id'), data.get('generation')
@@ -181,9 +187,17 @@ def register_socket_events(socketio):
         pointer, button = data.get('pointer'), data.get('button')
         if button not in ('up', 'down'):
             return
-        if pointer is not None and (not isinstance(pointer, dict) or pointer.get('tool') != 'laser'
-            or button not in ('up', 'down') or any(type(pointer.get(key)) not in (int, float)
-                or not math.isfinite(pointer[key]) or abs(pointer[key]) > 1000000 for key in ('x', 'y'))):
+        if pointer is not None and (
+            not isinstance(pointer, dict)
+            or pointer.get('tool') != 'laser'
+            or button not in ('up', 'down')
+            or any(
+                type(pointer.get(key)) not in (int, float)
+                or not math.isfinite(pointer[key])
+                or abs(pointer[key]) > 1000000
+                for key in ('x', 'y')
+            )
+        ):
             return
         try:
             if not limiter.allow(current_user.id, 'whiteboard_laser', 40, 1):
@@ -200,9 +214,14 @@ def register_socket_events(socketio):
         board = db.session.get(PartyMap, party_id)
         if generation != (board.generation if board else 1):
             return
-        payload = {'party_id': party_id, 'generation': generation, 'sender': request.sid,
-                   'pointer': {key: pointer[key] for key in ('x', 'y', 'tool')} if pointer else None,
-                   'button': button, 'username': current_user.username}
+        payload = {
+            'party_id': party_id,
+            'generation': generation,
+            'sender': request.sid,
+            'pointer': {key: pointer[key] for key in ('x', 'y', 'tool')} if pointer else None,
+            'button': button,
+            'username': current_user.username,
+        }
         for user_id in recipients:
             socketio.emit('whiteboard_laser', payload, room=f'user_{user_id}', skip_sid=request.sid)
 
@@ -225,14 +244,16 @@ def register_socket_events(socketio):
         except (TypeError, ValueError):
             return
         from app.lib.character_rolls import roll_character, roll_companion, publish_roll
+
         actor = db.session.get(Companion if is_companion else Character, actor_id)
         try:
             if is_companion:
                 result, party = roll_companion(actor, data.get('dice'), expected_party=party_id)
             else:
                 save = data.get('save') if isinstance(data.get('save'), str) else None
-                result, party = roll_character(current_user.id, actor, data.get('dice'),
-                                               expected_party=party_id, save=save)
+                result, party = roll_character(
+                    current_user.id, actor, data.get('dice'), expected_party=party_id, save=save
+                )
         except (ValueError, PermissionError) as error:
             return {'error': str(error)}
         db.session.commit()

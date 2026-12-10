@@ -8,10 +8,32 @@ from tests.helpers import login
 def party_setup(app_with_babel):
     with app_with_babel.app_context():
         db.session.add_all([User(id=1, username='warden'), User(id=2, username='other')])
-        db.session.add(Party(id=1, owner=1, name='Party', party_url='party', members='[1]',
-                             items='[]', containers='[{"id":0,"name":"Main","slots":10}]', join_code='join-secret'))
-        db.session.add(Character(id=1, owner=2, owner_username='other', url_name='member', name='Member', background='Test', party_id=1,
-                                 items='[]', image_url='default-portrait.webp', containers='[]'))
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                name='Party',
+                party_url='party',
+                members='[1]',
+                items='[]',
+                containers='[{"id":0,"name":"Main","slots":10}]',
+                join_code='join-secret',
+            )
+        )
+        db.session.add(
+            Character(
+                id=1,
+                owner=2,
+                owner_username='other',
+                url_name='member',
+                name='Member',
+                background='Test',
+                party_id=1,
+                items='[]',
+                image_url='default-portrait.webp',
+                containers='[]',
+            )
+        )
         db.session.commit()
     # Return outside the app context: requests made inside one share Flask-Login's cached user.
     return app_with_babel, app_with_babel.test_client()
@@ -57,7 +79,7 @@ def test_original_join_code_button_and_warden_label(party_setup):
     assert 'Warden' in page
     assert page.index('id="inventory-container"') < page.index('id="party-roll-history"')
     # The party's actions say what they do on every screen: no label hidden on phones, no bare icons.
-    actions = page[page.index('class="party-header-actions"'):page.index('id="party-tabs"')]
+    actions = page[page.index('class="party-header-actions"') : page.index('id="party-tabs"')]
     assert 'mobile-hidden' not in actions
     for label in ('Join Code', 'Edit', 'Roll'):
         assert f'>{label}</span>' in actions, label

@@ -1,4 +1,5 @@
 """Exercise background changes with the form actually rendered by Roll All."""
+
 from html.parser import HTMLParser
 import json
 
@@ -33,24 +34,25 @@ class FormValues(HTMLParser):
 
 
 @pytest.mark.parametrize('endpoint', ['roll-background', 'select-background'])
-@pytest.mark.parametrize('background,legacy', [
-    ('Aurifex', False),
-    ('Aurifex', True),
-    ('Fieldwarden', False),
-])
+@pytest.mark.parametrize(
+    'background,legacy',
+    [
+        ('Aurifex', False),
+        ('Aurifex', True),
+        ('Fieldwarden', False),
+    ],
+)
 def test_background_change_after_roll_all(app_with_babel, monkeypatch, endpoint, background, legacy):
     with app_with_babel.test_request_context('/'):
         backgrounds = load_backgrounds()
-    monkeypatch.setattr('system.cairn.web.charcreo.random_background',
-                        lambda: (background, backgrounds[background]))
+    monkeypatch.setattr('system.cairn.web.charcreo.random_background', lambda: (background, backgrounds[background]))
     client = app_with_babel.test_client()
     rolled = client.get('/charcreo/roll-all')
     assert rolled.status_code == 200
     original = FormValues(rolled.get_data(as_text=True)).values
     posted = original.copy()
     target = 'Outrider' if background == 'Aurifex' else background
-    monkeypatch.setattr('system.cairn.web.charcreo.random_background',
-                        lambda: (target, backgrounds[target]))
+    monkeypatch.setattr('system.cairn.web.charcreo.random_background', lambda: (target, backgrounds[target]))
     if endpoint == 'select-background':
         posted['background'] = target
     if legacy:

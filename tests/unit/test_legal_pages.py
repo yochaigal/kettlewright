@@ -1,4 +1,5 @@
 """Terms of Service and Privacy Policy (#455), and the account deletion the policy describes."""
+
 import json
 from pathlib import Path
 
@@ -26,6 +27,7 @@ def test_legal_pages_say_they_are_in_english(app):
     # The site's own language selector (?lang=), not the test fixture's fixed English.
     from flask_babel import Babel
     from app import get_locale
+
     Babel(app, locale_selector=get_locale)
     html = app.test_client().get('/privacy?lang=de').get_data(as_text=True)
     assert 'Diese Seite ist nur auf Englisch verfügbar.' in html
@@ -37,6 +39,7 @@ def test_privacy_policy_matches_what_the_app_keeps(app_with_babel):
     """The policy names these periods; keep them in step with the code."""
     from app.lib.mfa import LIFETIME
     from app.lib.presence import TTL
+
     html = app.test_client().get('/privacy').get_data(as_text=True)
     assert LIFETIME == 600 and 'up to\n        10 minutes' in html
     assert TTL <= 90 and 'about a minute' in html
@@ -59,21 +62,55 @@ def test_deleting_an_account_removes_its_uploaded_images(app_with_babel, tmp_pat
         user = User(id=1, username='leaving', email='leaving@example.invalid')
         user.password = 'correct horse'
         db.session.add_all([user, User(id=2, username='staying', email='staying@example.invalid')])
-        db.session.add_all([
-            Character(id=1, owner=1, name='Mine', background='x', custom_image=True, image_url=f'/portraits/{names["a"]}'),
-            # Another user's character uses the same uploaded portrait: it must stay.
-            Character(id=2, owner=2, name='Theirs', background='x', custom_image=True, image_url=f'/portraits/{names["b"]}'),
-            Character(id=3, owner=1, name='Mine too', background='x', custom_image=True, image_url=f'/portraits/{names["b"]}'),
-            Party(id=1, owner=1, name='Mine', members='[]'),
-            DiscordAccount(user_id=1, discord_id='111', display_name='Leaving'),
-        ])
+        db.session.add_all(
+            [
+                Character(
+                    id=1, owner=1, name='Mine', background='x', custom_image=True, image_url=f'/portraits/{names["a"]}'
+                ),
+                # Another user's character uses the same uploaded portrait: it must stay.
+                Character(
+                    id=2,
+                    owner=2,
+                    name='Theirs',
+                    background='x',
+                    custom_image=True,
+                    image_url=f'/portraits/{names["b"]}',
+                ),
+                Character(
+                    id=3,
+                    owner=1,
+                    name='Mine too',
+                    background='x',
+                    custom_image=True,
+                    image_url=f'/portraits/{names["b"]}',
+                ),
+                Party(id=1, owner=1, name='Mine', members='[]'),
+                DiscordAccount(user_id=1, discord_id='111', display_name='Leaving'),
+            ]
+        )
         db.session.flush()
-        db.session.add_all([
-            Companion(id=1, kind='hireling', party_id=1, name='Hireling', custom_image=True, image_url=f'/portraits/{names["c"]}'),
-            Companion(id=2, kind='pet', hireling_id=1, name='Pet', custom_image=True, image_url=f'/portraits/{names["d"]}'),
-            Campaign(id=1, owner_id=1, name='Mine'),
-            ContentEntry(owner_id=2, title='Theirs', category='location', body=f'<img src="/material-images/1/{shown_elsewhere}">'),
-        ])
+        db.session.add_all(
+            [
+                Companion(
+                    id=1,
+                    kind='hireling',
+                    party_id=1,
+                    name='Hireling',
+                    custom_image=True,
+                    image_url=f'/portraits/{names["c"]}',
+                ),
+                Companion(
+                    id=2, kind='pet', hireling_id=1, name='Pet', custom_image=True, image_url=f'/portraits/{names["d"]}'
+                ),
+                Campaign(id=1, owner_id=1, name='Mine'),
+                ContentEntry(
+                    owner_id=2,
+                    title='Theirs',
+                    category='location',
+                    body=f'<img src="/material-images/1/{shown_elsewhere}">',
+                ),
+            ]
+        )
         db.session.commit()
     client = app.test_client()
     with client.session_transaction() as session:
@@ -95,7 +132,16 @@ def test_wrong_password_deletes_nothing(app_with_babel, tmp_path):
         user = User(id=1, username='staying', email='staying@example.invalid')
         user.password = 'correct horse'
         db.session.add(user)
-        db.session.add(Character(id=1, owner=1, name='Mine', background='x', custom_image=True, image_url='/portraits/' + 'e' * 64 + '.webp'))
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                name='Mine',
+                background='x',
+                custom_image=True,
+                image_url='/portraits/' + 'e' * 64 + '.webp',
+            )
+        )
         db.session.commit()
     client = app.test_client()
     with client.session_transaction() as session:

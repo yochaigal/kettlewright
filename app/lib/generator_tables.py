@@ -1,17 +1,31 @@
 """The generator tables, translated: everything for articles, or the subset maps need."""
+
 import json
 from pathlib import Path
 
 from kettlewright import system
 
 FOLDER = system().content.folder / 'generators'  # The system's generators (kettlewright).
-TABLE_FILES = ('dungeons', 'forests', 'realm', 'factions', 'npcs', 'names', 'bestiary',
-               'custom-monster', 'reliquary', 'spellbooks', 'dungeon-events', 'wilderness-events')
+TABLE_FILES = (
+    'dungeons',
+    'forests',
+    'realm',
+    'factions',
+    'npcs',
+    'names',
+    'bestiary',
+    'custom-monster',
+    'reliquary',
+    'spellbooks',
+    'dungeon-events',
+    'wilderness-events',
+)
 MAP_TABLES = ('Dungeon', 'Forest', 'Realm', 'NPCGenerator', 'Names')
 
 
 def generator_tables(maps_only=False):
     from app.main import translate_events_data
+
     data = {}
     for name in TABLE_FILES:
         data.update(json.loads((FOLDER / f'{name}.json').read_text()))

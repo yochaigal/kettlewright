@@ -1,4 +1,5 @@
 """Column types that read old values safely."""
+
 import re
 
 from sqlalchemy.types import Integer, TypeDecorator
@@ -24,6 +25,7 @@ class LenientInteger(TypeDecorator):
     values like '' or '50gp' behind, and counting with them failed. They now read as numbers, and are written as
     numbers from here on.
     """
+
     impl = Integer
     cache_ok = True
 

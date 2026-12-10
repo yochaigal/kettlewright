@@ -1,4 +1,5 @@
 """Basic smoke tests to verify the test setup works."""
+
 import pytest
 
 
@@ -11,6 +12,7 @@ def test_app_creation(app):
 def test_app_context(app_context):
     """Test that app context is working."""
     from flask import current_app
+
     assert current_app is not None
 
 

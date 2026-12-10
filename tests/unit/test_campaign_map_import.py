@@ -14,14 +14,25 @@ from test_campaign_import import archive, md, upload
 
 
 def bundle():
-    article = md('World', 'Realm', 'Campaign').replace('layout: default\n',
-        'layout: default\nid: world\nmap: maps/world.json\n')
+    article = md('World', 'Realm', 'Campaign').replace(
+        'layout: default\n', 'layout: default\nid: world\nmap: maps/world.json\n'
+    )
     room = md('Village', 'Settlement', 'World').replace('layout: default\n', 'layout: default\nid: village\n')
     path = md('Road', 'Path', 'World').replace('layout: default\n', 'layout: default\nid: road\n')
-    graph = {'article_id': 'world', 'kind': 'realm', 'drawing': drawing(),
-        'nodes': [{'id': 'one', 'article_id': 'village', 'number': 1, 'x': 10, 'y': 20}], 'edges': []}
-    return {'campaign.md': md('Campaign', 'Campaign'), 'world.md': article,
-        'village.md': room, 'road.md': path, 'maps/world.json': json.dumps(graph)}
+    graph = {
+        'article_id': 'world',
+        'kind': 'realm',
+        'drawing': drawing(),
+        'nodes': [{'id': 'one', 'article_id': 'village', 'number': 1, 'x': 10, 'y': 20}],
+        'edges': [],
+    }
+    return {
+        'campaign.md': md('Campaign', 'Campaign'),
+        'world.md': article,
+        'village.md': room,
+        'road.md': path,
+        'maps/world.json': json.dumps(graph),
+    }
 
 
 def test_excalidraw_scene_preview_confirmation_and_images(setup):
@@ -33,10 +44,13 @@ def test_excalidraw_scene_preview_confirmation_and_images(setup):
     Image.new('RGB', (2, 2), 'red').save(png, format='PNG')
     scene = drawing('Hand-drawn world')
     scene['elements'][0].update(link='obsidian://open?vault=test', customData={'secret': 'vault'})
-    scene['elements'].append({'id': 'picture', 'type': 'image', 'x': 1, 'y': 2,
-        'width': 20, 'height': 20, 'fileId': 'picture'})
-    scene['files']['picture'] = {'mimeType': 'image/png',
-        'dataURL': 'data:image/png;base64,' + base64.b64encode(png.getvalue()).decode()}
+    scene['elements'].append(
+        {'id': 'picture', 'type': 'image', 'x': 1, 'y': 2, 'width': 20, 'height': 20, 'fileId': 'picture'}
+    )
+    scene['files']['picture'] = {
+        'mimeType': 'image/png',
+        'dataURL': 'data:image/png;base64,' + base64.b64encode(png.getvalue()).decode(),
+    }
     scene.update(type='excalidraw', version=2, appState={'viewBackgroundColor': '#123456'})
     files['maps/world.excalidraw'] = json.dumps(scene)
     # Common ZIP tools add a containing folder. References remain relative to
@@ -71,48 +85,81 @@ def test_excalidraw_scene_preview_confirmation_and_images(setup):
     assert client.post('/materials/import-archive', data={'preview_id': token, 'target_campaign': 1}).status_code == 409
 
 
-@pytest.mark.parametrize('case, expected', [
-    ('missing', 'Missing map file'), ('kind', 'map kind'), ('invalid_json', 'invalid JSON'),
-    ('nan', 'invalid JSON'), ('bad_drawing', 'Unsupported drawing element'),
-    ('unknown_article', 'Unknown article ID'), ('duplicate_point', 'unique nonempty'),
-    ('duplicate_number', 'positive unique'), ('duplicate_article', 'unique point article'),
-    ('coordinate', 'coordinate'), ('bad_geometry', 'geography shape'),
-    ('bad_edge', 'distinct points'), ('self_nested', 'another imported map'),
-    ('cross_campaign', 'same campaign'), ('unsafe', 'Unsafe map reference'),
-    ('obsidian_md', 'export Obsidian'), ('wrong_article_type', 'does not support a map'),
-    ('too_many_points', '200 points'), ('too_many_elements', '2000 elements'),
-    ('missing_image', 'Missing drawing image'), ('frame', 'Unsupported drawing element'),
-])
+@pytest.mark.parametrize(
+    'case, expected',
+    [
+        ('missing', 'Missing map file'),
+        ('kind', 'map kind'),
+        ('invalid_json', 'invalid JSON'),
+        ('nan', 'invalid JSON'),
+        ('bad_drawing', 'Unsupported drawing element'),
+        ('unknown_article', 'Unknown article ID'),
+        ('duplicate_point', 'unique nonempty'),
+        ('duplicate_number', 'positive unique'),
+        ('duplicate_article', 'unique point article'),
+        ('coordinate', 'coordinate'),
+        ('bad_geometry', 'geography shape'),
+        ('bad_edge', 'distinct points'),
+        ('self_nested', 'another imported map'),
+        ('cross_campaign', 'same campaign'),
+        ('unsafe', 'Unsafe map reference'),
+        ('obsidian_md', 'export Obsidian'),
+        ('wrong_article_type', 'does not support a map'),
+        ('too_many_points', '200 points'),
+        ('too_many_elements', '2000 elements'),
+        ('missing_image', 'Missing drawing image'),
+        ('frame', 'Unsupported drawing element'),
+    ],
+)
 def test_invalid_maps_block_whole_preview(setup, case, expected):
     app, client = setup
     files = bundle()
     graph = json.loads(files['maps/world.json'])
     node = graph['nodes'][0]
-    if case == 'missing': del files['maps/world.json']
-    elif case == 'kind': graph['kind'] = 'dungeon'
-    elif case == 'invalid_json': files['maps/world.json'] = '{broken'
-    elif case == 'nan': node['x'] = float('nan')
-    elif case == 'bad_drawing': graph['drawing']['elements'][0]['type'] = 'iframe'
-    elif case == 'unknown_article': node['article_id'] = 'old-database-id'
-    elif case == 'duplicate_point': graph['nodes'].append(deepcopy(node))
-    elif case == 'duplicate_number': graph['nodes'].append({**node, 'id': 'two'})
-    elif case == 'duplicate_article': graph['nodes'].append({**node, 'id': 'two', 'number': 2})
-    elif case == 'coordinate': node['x'] = 100001
-    elif case == 'bad_geometry': node['geometry'] = {'type': 'ellipse'}
-    elif case == 'bad_edge': graph['edges'] = [{'article_id': 'road', 'source': 'one', 'target': 'one'}]
-    elif case == 'self_nested': node['nested_map'] = 'world'
+    if case == 'missing':
+        del files['maps/world.json']
+    elif case == 'kind':
+        graph['kind'] = 'dungeon'
+    elif case == 'invalid_json':
+        files['maps/world.json'] = '{broken'
+    elif case == 'nan':
+        node['x'] = float('nan')
+    elif case == 'bad_drawing':
+        graph['drawing']['elements'][0]['type'] = 'iframe'
+    elif case == 'unknown_article':
+        node['article_id'] = 'old-database-id'
+    elif case == 'duplicate_point':
+        graph['nodes'].append(deepcopy(node))
+    elif case == 'duplicate_number':
+        graph['nodes'].append({**node, 'id': 'two'})
+    elif case == 'duplicate_article':
+        graph['nodes'].append({**node, 'id': 'two', 'number': 2})
+    elif case == 'coordinate':
+        node['x'] = 100001
+    elif case == 'bad_geometry':
+        node['geometry'] = {'type': 'ellipse'}
+    elif case == 'bad_edge':
+        graph['edges'] = [{'article_id': 'road', 'source': 'one', 'target': 'one'}]
+    elif case == 'self_nested':
+        node['nested_map'] = 'world'
     elif case == 'cross_campaign':
         files['other.md'] = md('Other campaign', 'Campaign')
         files['village.md'] = files['village.md'].replace('parent: World', 'parent: Other campaign')
-    elif case == 'unsafe': files['world.md'] = files['world.md'].replace('maps/world.json', '../outside.json')
+    elif case == 'unsafe':
+        files['world.md'] = files['world.md'].replace('maps/world.json', '../outside.json')
     elif case == 'obsidian_md':
         files['world.md'] = files['world.md'].replace('maps/world.json', 'maps/world.excalidraw.md')
         files['maps/world.excalidraw.md'] = '```compressed-json\nnot a normal scene\n```'
-    elif case == 'wrong_article_type': files['world.md'] = files['world.md'].replace('type: Realm', 'type: Note')
-    elif case == 'too_many_points': graph['nodes'] = [deepcopy(node) for _ in range(201)]
-    elif case == 'too_many_elements': graph['drawing']['elements'] = [drawing()['elements'][0]] * 2001
-    elif case == 'missing_image': graph['drawing']['elements'][0].update(type='image', fileId='missing')
-    elif case == 'frame': graph['drawing']['elements'][0]['type'] = 'frame'
+    elif case == 'wrong_article_type':
+        files['world.md'] = files['world.md'].replace('type: Realm', 'type: Note')
+    elif case == 'too_many_points':
+        graph['nodes'] = [deepcopy(node) for _ in range(201)]
+    elif case == 'too_many_elements':
+        graph['drawing']['elements'] = [drawing()['elements'][0]] * 2001
+    elif case == 'missing_image':
+        graph['drawing']['elements'][0].update(type='image', fileId='missing')
+    elif case == 'frame':
+        graph['drawing']['elements'][0]['type'] = 'frame'
     if case not in ('missing', 'invalid_json'):
         files['maps/world.json'] = json.dumps(graph)
     response = upload(client, archive(files))
@@ -125,8 +172,9 @@ def test_invalid_maps_block_whole_preview(setup, case, expected):
 def test_map_files_can_exceed_markdown_limit(setup):
     files = bundle()
     graph = json.loads(files['maps/world.json'])
-    graph['drawing']['elements'] = [{**drawing()['elements'][0], 'id': f'text-{i}',
-        'text': 'x' * 40000} for i in range(15)]
+    graph['drawing']['elements'] = [
+        {**drawing()['elements'][0], 'id': f'text-{i}', 'text': 'x' * 40000} for i in range(15)
+    ]
     files['maps/world.json'] = json.dumps(graph)
     assert len(files['maps/world.json']) > 512 * 1024
     preview = preview_archive(archive(files))
@@ -138,8 +186,14 @@ def test_manifest_version_and_links_are_validated(setup):
     files = bundle()
     for manifest, expected in [
         ({'format': 'kettlewright-campaign', 'version': 2}, 'Unsupported'),
-        ({'format': 'kettlewright-campaign', 'version': 1, 'links': [{'source': 'world', 'target': 'missing'}]}, 'Unknown article'),
-        ({'format': 'kettlewright-campaign', 'version': 1, 'links': [{'source': 'world', 'target': 'world'}]}, 'distinct and unique'),
+        (
+            {'format': 'kettlewright-campaign', 'version': 1, 'links': [{'source': 'world', 'target': 'missing'}]},
+            'Unknown article',
+        ),
+        (
+            {'format': 'kettlewright-campaign', 'version': 1, 'links': [{'source': 'world', 'target': 'world'}]},
+            'distinct and unique',
+        ),
     ]:
         files['manifest.json'] = json.dumps(manifest)
         assert any(expected in error for error in preview_archive(archive(files))['errors'])
@@ -153,16 +207,25 @@ def test_geometry_nested_maps_and_manifest_only_old_export(setup):
     files['dungeon.md'] = md('Crypt', 'Dungeon', 'World').replace('layout: default\n', 'layout: default\nid: dungeon\n')
     graph = json.loads(files['maps/world.json'])
     geometry = {'type': 'rectangle', 'x': 50, 'y': 70, 'width': 100, 'height': 200, 'angle': 0}
-    graph['nodes'].extend([
-        {'id': 'two', 'article_id': 'terrain', 'number': 2, 'x': 50, 'y': 70, 'geometry': geometry},
-        {'id': 'three', 'article_id': 'dungeon', 'number': 3, 'x': 100, 'y': 200, 'nested_map': 'dungeon'},
-    ])
+    graph['nodes'].extend(
+        [
+            {'id': 'two', 'article_id': 'terrain', 'number': 2, 'x': 50, 'y': 70, 'geometry': geometry},
+            {'id': 'three', 'article_id': 'dungeon', 'number': 3, 'x': 100, 'y': 200, 'nested_map': 'dungeon'},
+        ]
+    )
     graph['edges'] = [{'article_id': 'road', 'source': 'one', 'target': 'three'}]
     files['maps/world.json'] = json.dumps(graph)
-    files['maps/dungeon.json'] = json.dumps({'article_id': 'dungeon', 'kind': 'dungeon',
-        'drawing': drawing('Nested crypt'), 'nodes': [], 'edges': []})
-    files['manifest.json'] = json.dumps({'format': 'kettlewright-campaign', 'version': 1,
-        'maps': ['maps/world.json', 'maps/dungeon.json'], 'links': [{'source': 'village', 'target': 'dungeon'}]})
+    files['maps/dungeon.json'] = json.dumps(
+        {'article_id': 'dungeon', 'kind': 'dungeon', 'drawing': drawing('Nested crypt'), 'nodes': [], 'edges': []}
+    )
+    files['manifest.json'] = json.dumps(
+        {
+            'format': 'kettlewright-campaign',
+            'version': 1,
+            'maps': ['maps/world.json', 'maps/dungeon.json'],
+            'links': [{'source': 'village', 'target': 'dungeon'}],
+        }
+    )
     files = {'campaign-bundle/' + name: text for name, text in files.items()}
     preview = preview_archive(archive(files, 'tar'))
     assert preview['errors'] == []
@@ -185,6 +248,7 @@ def test_oversized_map_file_rejected():
 
 def test_hand_drawn_example_imports(setup):
     from pathlib import Path
+
     app, _ = setup
     folder = Path(__file__).resolve().parents[2] / 'docs/examples/hand-drawn-module'
     files = {str(path.relative_to(folder)): path.read_text() for path in folder.rglob('*') if path.is_file()}

@@ -9,27 +9,61 @@ from nacl.signing import SigningKey
 
 from app import socketio
 from app.lib.character_rolls import parse_dice
-from app.models import (Character, DiscordAccount, DiscordChannel, DiscordInteraction,
-                        DiscordSelection, Party, PartyRoll, User, db)
+from app.models import (
+    Character,
+    DiscordAccount,
+    DiscordChannel,
+    DiscordInteraction,
+    DiscordSelection,
+    Party,
+    PartyRoll,
+    User,
+    db,
+)
 
 
 @pytest.fixture
 def game(app_with_babel):
     app = app_with_babel
     signing_key = SigningKey.generate()
-    app.config.update(DISCORD_APPLICATION_ID='900', DISCORD_PUBLIC_KEY=signing_key.verify_key.encode().hex(),
-                      DISCORD_CLIENT_SECRET='test-client-secret', DISCORD_BASE_URL='https://kw.example')
+    app.config.update(
+        DISCORD_APPLICATION_ID='900',
+        DISCORD_PUBLIC_KEY=signing_key.verify_key.encode().hex(),
+        DISCORD_CLIENT_SECRET='test-client-secret',
+        DISCORD_BASE_URL='https://kw.example',
+    )
     with app.app_context():
         db.session.add_all([User(id=1, username='player'), User(id=2, username='other'), User(id=3, username='warden')])
         db.session.add_all([DiscordAccount(user_id=i, discord_id=str(i + 100), display_name=str(i)) for i in (1, 2, 3)])
-        db.session.add_all([Party(id=1, owner=3, name='Party', party_url='party', members='[1, 2, 3]'),
-                            Party(id=2, owner=2, name='Other party', members='[4]')])
-        db.session.add_all([Character(id=i, owner=1 if i < 3 else 2, name=name, background='Test',
-                            url_name=name.lower(), party_id=1 if i < 4 else 2, hp=5, hp_max=6,
-                            strength=12, strength_max=14, dexterity=9, dexterity_max=9,
-                            willpower=8, willpower_max=8, items='[]',
-                            containers='[{"id": 0, "name": "Main", "slots": 10}]')
-                            for i, name in enumerate(['Bran', 'Ada', 'Other', 'Far away'], 1)])
+        db.session.add_all(
+            [
+                Party(id=1, owner=3, name='Party', party_url='party', members='[1, 2, 3]'),
+                Party(id=2, owner=2, name='Other party', members='[4]'),
+            ]
+        )
+        db.session.add_all(
+            [
+                Character(
+                    id=i,
+                    owner=1 if i < 3 else 2,
+                    name=name,
+                    background='Test',
+                    url_name=name.lower(),
+                    party_id=1 if i < 4 else 2,
+                    hp=5,
+                    hp_max=6,
+                    strength=12,
+                    strength_max=14,
+                    dexterity=9,
+                    dexterity_max=9,
+                    willpower=8,
+                    willpower_max=8,
+                    items='[]',
+                    containers='[{"id": 0, "name": "Main", "slots": 10}]',
+                )
+                for i, name in enumerate(['Bran', 'Ada', 'Other', 'Far away'], 1)
+            ]
+        )
         db.session.add(DiscordChannel(guild_id='10', channel_id='20', party_id=1, linked_by=3))
         db.session.commit()
     return app, signing_key
@@ -38,16 +72,41 @@ def game(app_with_babel):
 ids = itertools.count(1000)
 
 
-def command(game, subcommand, user=101, channel='20', guild='10', interaction_type=2, permissions='0', interaction_id=None, focused=None, **options):
+def command(
+    game,
+    subcommand,
+    user=101,
+    channel='20',
+    guild='10',
+    interaction_type=2,
+    permissions='0',
+    interaction_id=None,
+    focused=None,
+    **options,
+):
     """/kw select and party, /warden bind as 'warden bind', /pc for the rest: the selected character's."""
     app, key = game
     name = 'kw' if subcommand in ('select', 'party', 'jobs') else 'pc'
     if subcommand.startswith('warden '):
         name, subcommand = subcommand.split()
-    payload = dict(id=str(interaction_id or next(ids)), application_id='900', type=interaction_type, guild_id=guild,
-                   channel_id=channel, member=dict(user=dict(id=str(user)), permissions=permissions),
-                   data=dict(name=name, options=[dict(name=subcommand, type=1, options=[
-                       dict(name=k, value=v, type=3, focused=k == focused) for k, v in options.items()])]))
+    payload = dict(
+        id=str(interaction_id or next(ids)),
+        application_id='900',
+        type=interaction_type,
+        guild_id=guild,
+        channel_id=channel,
+        member=dict(user=dict(id=str(user)), permissions=permissions),
+        data=dict(
+            name=name,
+            options=[
+                dict(
+                    name=subcommand,
+                    type=1,
+                    options=[dict(name=k, value=v, type=3, focused=k == focused) for k, v in options.items()],
+                )
+            ],
+        ),
+    )
     return signed(app, key, payload)
 
 
@@ -55,8 +114,12 @@ def signed(app, key, payload, timestamp=None, **headers):
     body = json.dumps(payload).encode()
     timestamp = str(timestamp if timestamp is not None else int(time.time()))
     signature = key.sign(timestamp.encode() + body).signature.hex()
-    return app.test_client().post('/discord/interactions', data=body, content_type='application/json', headers={
-        'X-Signature-Timestamp': timestamp, 'X-Signature-Ed25519': signature, **headers})
+    return app.test_client().post(
+        '/discord/interactions',
+        data=body,
+        content_type='application/json',
+        headers={'X-Signature-Timestamp': timestamp, 'X-Signature-Ed25519': signature, **headers},
+    )
 
 
 def content(response):
@@ -116,8 +179,12 @@ def test_only_owner_can_select_even_warden(game, user, character):
 def test_selection_is_personal_and_scoped_to_channel_and_guild(game):
     app, _ = game
     with app.app_context():
-        db.session.add_all([DiscordChannel(guild_id='10', channel_id='21', party_id=1, linked_by=3),
-                            DiscordChannel(guild_id='11', channel_id='20', party_id=1, linked_by=3)])
+        db.session.add_all(
+            [
+                DiscordChannel(guild_id='10', channel_id='21', party_id=1, linked_by=3),
+                DiscordChannel(guild_id='11', channel_id='20', party_id=1, linked_by=3),
+            ]
+        )
         db.session.commit()
     command(game, 'select', character='1')
     assert '/kw select' in content(command(game, 'sheet', user=102))
@@ -169,10 +236,14 @@ def test_duplicate_interaction_reuses_result_and_does_not_broadcast_twice(game):
 
 
 @pytest.mark.parametrize('public', [False, True])
-@pytest.mark.parametrize('kind,options,result', [
-    ('dice', {'dice': 'd6+d8'}, '6, 8 (d6+d8)'),
-    ('reaction', {}, '12 — Helpful'), ('fate', {}, '6 (d6)'),
-])
+@pytest.mark.parametrize(
+    'kind,options,result',
+    [
+        ('dice', {'dice': 'd6+d8'}, '6, 8 (d6+d8)'),
+        ('reaction', {}, '12 — Helpful'),
+        ('fate', {}, '6 (d6)'),
+    ],
+)
 def test_warden_rolls_without_selection_and_respects_privacy(game, monkeypatch, public, kind, options, result):
     app, _ = game
     monkeypatch.setattr('app.lib.warden_rolls.secrets.randbelow', lambda sides: sides - 1)
@@ -180,16 +251,22 @@ def test_warden_rolls_without_selection_and_respects_privacy(game, monkeypatch, 
     player = socketio.test_client(app, flask_test_client=logged_in(app, 1))
     # Omit public entirely to verify the default, not just public:false.
     options = {**options, **({'public': True} if public else {})}
-    first = command(game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
+    first = command(
+        game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options}
+    )
     assert '**Warden** rolled' in content(first)
     assert result in content(first)
     assert first.json['data'].get('flags') == (None if public else 64)
     assert first.json['data']['allowed_mentions'] == {'parse': []}
     assert [event['name'] for event in warden.get_received()] == (
-        ['dice_rolled', 'roll_history_changed'] if public else ['roll_history_changed'])
+        ['dice_rolled', 'roll_history_changed'] if public else ['roll_history_changed']
+    )
     assert [event['name'] for event in player.get_received()] == (
-        ['dice_rolled', 'roll_history_changed'] if public else [])
-    repeated = command(game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options})
+        ['dice_rolled', 'roll_history_changed'] if public else []
+    )
+    repeated = command(
+        game, 'warden roll', user=103, interaction_type=2, interaction_id='123457', **{'kind': kind, **options}
+    )
     assert repeated.json == first.json
     assert warden.get_received() == player.get_received() == []
     with app.app_context():
@@ -204,9 +281,19 @@ def test_warden_rolls_without_selection_and_respects_privacy(game, monkeypatch, 
 
 def warden_button(game, custom_id, user=103, interaction_id=None):
     app, key = game
-    return signed(app, key, dict(id=str(interaction_id or next(ids)), application_id='900', type=3,
-        guild_id='10', channel_id='20', member=dict(user=dict(id=str(user)), permissions='0'),
-        data=dict(component_type=2, custom_id=custom_id)))
+    return signed(
+        app,
+        key,
+        dict(
+            id=str(interaction_id or next(ids)),
+            application_id='900',
+            type=3,
+            guild_id='10',
+            channel_id='20',
+            member=dict(user=dict(id=str(user)), permissions='0'),
+            data=dict(component_type=2, custom_id=custom_id),
+        ),
+    )
 
 
 @pytest.mark.parametrize('public', [False, True])
@@ -257,11 +344,18 @@ def test_warden_buttons_recheck_ownership_and_binding(game, change):
         assert PartyRoll.query.count() == 0
 
 
-@pytest.mark.parametrize('options', [
-    {'dice': '3d6'}, {'dice': None}, {'dice': 'd7'}, {'kind': 'unknown'},
-    {'kind': 'reaction', 'dice': 'd20'}, {'dice': 'd20', 'public': 'true'},
-    {'dice': 'd20', 'public': 1},
-])
+@pytest.mark.parametrize(
+    'options',
+    [
+        {'dice': '3d6'},
+        {'dice': None},
+        {'dice': 'd7'},
+        {'kind': 'unknown'},
+        {'kind': 'reaction', 'dice': 'd20'},
+        {'dice': 'd20', 'public': 'true'},
+        {'dice': 'd20', 'public': 1},
+    ],
+)
 def test_invalid_warden_rolls_do_not_write_history(game, options):
     response = command(game, 'warden roll', user=103, **options)
     assert response.json['data']['flags'] == 64
@@ -278,7 +372,9 @@ def test_autocomplete_returns_only_own_party_characters(game):
 
 def test_bind_needs_both_kw_ownership_and_discord_permission(game):
     assert 'Manage Channels' in content(command(game, 'warden bind', user=103, party='1', channel='21'))
-    assert 'matching entry' in content(command(game, 'warden bind', user=101, party='1', channel='21', permissions='16'))
+    assert 'matching entry' in content(
+        command(game, 'warden bind', user=101, party='1', channel='21', permissions='16')
+    )
     assert 'Bound to' in content(command(game, 'warden bind', user=103, party='1', channel='21', permissions='16'))
     assert 'current party' in content(command(game, 'warden bind', user=102, party='2', channel='21', permissions='8'))
     command(game, 'select', character='1', channel='21')
@@ -378,7 +474,15 @@ def test_public_discord_guide_and_account_actions_require_login(app_with_babel):
     assert 'id="discord-toggle"' in html
     assert 'https://discord.gg/T5Ykgw74DF' in html
     assert 'https://discord.com/oauth2/authorize?client_id=1553017013016723556' in html
-    for command in ('/warden bind', '/warden unbind', '/warden roll', '/kw select', '/kw party', '/pc sheet', '/pc roll'):
+    for command in (
+        '/warden bind',
+        '/warden unbind',
+        '/warden roll',
+        '/kw select',
+        '/kw party',
+        '/pc sheet',
+        '/pc roll',
+    ):
         assert command in html
     assert '/kw login' not in html and 'drop-container' not in html
     assert 'name="action" value="connect"' not in html
@@ -434,17 +538,35 @@ def test_rate_limit_does_not_roll_or_break_autocomplete(game, monkeypatch):
 
 def button(game, custom_id, user=101, interaction_id=None, channel='20'):
     app, key = game
-    return signed(app, key, dict(id=str(interaction_id or next(ids)), application_id='900', type=3,
-        guild_id='10', channel_id=channel, member=dict(user=dict(id=str(user))),
-        data=dict(component_type=2, custom_id=custom_id)))
+    return signed(
+        app,
+        key,
+        dict(
+            id=str(interaction_id or next(ids)),
+            application_id='900',
+            type=3,
+            guild_id='10',
+            channel_id=channel,
+            member=dict(user=dict(id=str(user))),
+            data=dict(component_type=2, custom_id=custom_id),
+        ),
+    )
 
 
 def stored_character(game, character_id=1):
     with game[0].app_context():
         c = db.session.get(Character, character_id)
-        return dict(hp=c.hp, strength=c.strength, dexterity=c.dexterity, willpower=c.willpower,
-                    deprived=c.deprived, panicked=c.panicked, notes=c.notes,
-                    items=json.loads(c.items), containers=json.loads(c.containers))
+        return dict(
+            hp=c.hp,
+            strength=c.strength,
+            dexterity=c.dexterity,
+            willpower=c.willpower,
+            deprived=c.deprived,
+            panicked=c.panicked,
+            notes=c.notes,
+            items=json.loads(c.items),
+            containers=json.loads(c.containers),
+        )
 
 
 def test_mobile_dice_panel_uses_same_roll_history_and_deduplicates(game):
@@ -501,14 +623,19 @@ def test_player_stats_conditions_and_private_notes(game):
     assert stored_character(game)['notes'] == notes
 
 
-@pytest.mark.parametrize('name,values', [
-    ('stat', dict(stat='hp', value=True)), ('stat', dict(stat='owner', value=2)),
-    ('stat', dict(stat='hp', value=99, mode='set')),
-    ('condition', dict(condition='dead', active=True)),
-    ('condition', dict(condition='deprived', active='false')),
-    ('fatigue', dict(amount=0)), ('fatigue', dict(amount=1.5)),
-    ('add', dict(name='Invalid', tags='petty,bulky')),
-])
+@pytest.mark.parametrize(
+    'name,values',
+    [
+        ('stat', dict(stat='hp', value=True)),
+        ('stat', dict(stat='owner', value=2)),
+        ('stat', dict(stat='hp', value=99, mode='set')),
+        ('condition', dict(condition='dead', active=True)),
+        ('condition', dict(condition='deprived', active='false')),
+        ('fatigue', dict(amount=0)),
+        ('fatigue', dict(amount=1.5)),
+        ('add', dict(name='Invalid', tags='petty,bulky')),
+    ],
+)
 def test_invalid_player_input_leaves_sheet_unchanged(game, name, values):
     command(game, 'select', character='1')
     before = stored_character(game)
@@ -594,13 +721,24 @@ def test_transfer_is_atomic_and_only_to_current_party_member(game):
     assert 'matching entry' in content(command(game, 'remove', item=original['id']))
 
 
-@pytest.mark.parametrize('name,values', [
-    ('stat', dict(stat='hp', value=-1)), ('condition', dict(condition='deprived', active=True)),
-    ('fatigue', {}), ('add', dict(name='Torch')), ('note', dict(text='private')),
-    ('remove', dict(item='x')), ('use', dict(item='x')), ('drop', dict(item='x')),
-    ('transfer', dict(item='x', character='3')), ('move', dict(item='x', container='0')),
-    ('pickup', dict(item='x')), ('ground', {}), ('drop', dict(item='container:1', place='Bridge')),
-])
+@pytest.mark.parametrize(
+    'name,values',
+    [
+        ('stat', dict(stat='hp', value=-1)),
+        ('condition', dict(condition='deprived', active=True)),
+        ('fatigue', {}),
+        ('add', dict(name='Torch')),
+        ('note', dict(text='private')),
+        ('remove', dict(item='x')),
+        ('use', dict(item='x')),
+        ('drop', dict(item='x')),
+        ('transfer', dict(item='x', character='3')),
+        ('move', dict(item='x', container='0')),
+        ('pickup', dict(item='x')),
+        ('ground', {}),
+        ('drop', dict(item='container:1', place='Bridge')),
+    ],
+)
 def test_every_player_action_rechecks_ownership(game, name, values):
     command(game, 'select', character='1')
     with game[0].app_context():
@@ -615,10 +753,12 @@ def test_player_mutation_publishes_only_after_outer_commit(game, monkeypatch):
     app, _ = game
     command(game, 'select', character='1')
     emitted = []
+
     def capture(event, *args, **kwargs):
         if event == 'party_members_changed':
             assert not db.session().in_nested_transaction()
             emitted.append(event)
+
     monkeypatch.setattr(socketio, 'emit', capture)
     command(game, 'stat', stat='hp', value=-1, interaction_id='88006')
     assert len(emitted) == 3
@@ -684,9 +824,12 @@ def test_discord_drop_container_and_pickup_restore_contents(game):
 def test_legacy_item_ids_and_carrying_markers(game):
     command(game, 'select', character='1')
     with game[0].app_context():
-        db.session.get(Character, 1).items = json.dumps([
-            dict(id=123, name='Old torch', tags=['uses'], uses=1, location=0),
-            dict(id='carry', name='Carrying bag', tags=[], carrying=1, location=0)])
+        db.session.get(Character, 1).items = json.dumps(
+            [
+                dict(id=123, name='Old torch', tags=['uses'], uses=1, location=0),
+                dict(id='carry', name='Carrying bag', tags=[], carrying=1, location=0),
+            ]
+        )
         db.session.commit()
     assert 'carrying markers' in content(command(game, 'remove', item='carry'))
     command(game, 'use', item='123', **{'remove-empty': True})

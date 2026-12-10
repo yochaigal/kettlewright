@@ -42,6 +42,7 @@ def test_export_roundtrip_duplicate_titles_and_private_scope(setup):
     assert client.post('/materials/import-archive', data={'preview_id': token, 'target_campaign': 2}).status_code == 302
     with app.app_context():
         from app.models import Module
+
         imported = Module.query.filter_by(campaign_id=2).one()
         assert imported.title == 'Secret campaign' and Campaign.query.count() == 2
         assert len(imported.entries) == 2
@@ -51,7 +52,9 @@ def test_export_roundtrip_duplicate_titles_and_private_scope(setup):
         assert child.parent_id == parent.id and child.is_heart and child.path_type == 'hidden'
         assert parent.body == child.body == 'SECRET BODY'
         assert all(not entry.presentations for entry in imported.entries)
-    assert f'href="{export_url}"' in client.get('/campaigns/1/').get_data(as_text=True)  # On its module card, in the lobby.
+    assert f'href="{export_url}"' in client.get('/campaigns/1/').get_data(
+        as_text=True
+    )  # On its module card, in the lobby.
     assert '/export' not in client.get('/campaigns/').get_data(as_text=True)
     login(client, 2)
     assert client.get(export_url).status_code == 403
@@ -68,8 +71,7 @@ def test_export_is_markdown_with_one_folder_per_part_and_roundtrips(setup):
     assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).status_code == 200
     with app.app_context():
         pointcrawl = db.session.get(PointcrawlMap, map_id)
-        db.session.add(ContentLink(source_id=pointcrawl.nodes[0].entry_id,
-                                   target_id=pointcrawl.nodes[1].entry_id))
+        db.session.add(ContentLink(source_id=pointcrawl.nodes[0].entry_id, target_id=pointcrawl.nodes[1].entry_id))
         db.session.commit()
     response = client.get(module_url(app, 1, 'export'))
     with zipfile.ZipFile(io.BytesIO(response.data)) as exported:
@@ -83,7 +85,11 @@ def test_export_is_markdown_with_one_folder_per_part_and_roundtrips(setup):
         sidecar = json.loads(map_file.split('```kettlewright-map\n')[1].split('\n```')[0])
         assert sidecar['drawing']['elements'][0]['text'] == 'SECRET DRAWING'
         assert len(sidecar['nodes']) == 2 and len(sidecar['edges']) == len(graph['edges'])
-        rooms = [exported.read(name).decode() for name in names if name.startswith('articles/') and 'SECRET ROOM' in exported.read(name).decode()]
+        rooms = [
+            exported.read(name).decode()
+            for name in names
+            if name.startswith('articles/') and 'SECRET ROOM' in exported.read(name).decode()
+        ]
         assert len(rooms) == 2 and sum('links:' in room for room in rooms) == 1  # The link travels in front matter.
     preview = preview_archive(response.data)
     assert preview['errors'] == []
@@ -98,11 +104,17 @@ def test_export_is_markdown_with_one_folder_per_part_and_roundtrips(setup):
         assert imported.entry.title == 'SECRET MAP' and imported.entry.body == ''
         assert sorted((n.number, n.x, n.y, n.entry.title) for n in imported.nodes) == expected_nodes
         assert len(imported.edges) == expected_edges
-        assert ContentLink.query.join(ContentEntry, ContentEntry.id == ContentLink.source_id).filter(ContentEntry.owner_id == 2).count() == 1
+        assert (
+            ContentLink.query.join(ContentEntry, ContentEntry.id == ContentLink.source_id)
+            .filter(ContentEntry.owner_id == 2)
+            .count()
+            == 1
+        )
 
 
 def test_an_article_with_its_own_map_exports_both_and_reattaches(setup):
     from test_campaigns import nested_draft
+
     app, client = setup
     map_id, graph = create_map(client)
     graph['nodes'][0]['nested_draft'] = nested_draft()
@@ -124,13 +136,16 @@ def test_an_article_with_its_own_map_exports_both_and_reattaches(setup):
         assert next(n for n in region.nodes if n.entry_id == entrance.entry_id).nested_map_id == entrance.id
 
 
-@pytest.mark.parametrize('header, message', [
-    ('id: duplicate\n', 'duplicate id'),
-    ('parent_id: missing\n', 'parent_id'),
-    ('id: self\nparent_id: self\n', 'cycle'),
-    ('heart: yes\n', 'heart must'),
-    ('path_type: nope\n', 'path_type'),
-])
+@pytest.mark.parametrize(
+    'header, message',
+    [
+        ('id: duplicate\n', 'duplicate id'),
+        ('parent_id: missing\n', 'parent_id'),
+        ('id: self\nparent_id: self\n', 'cycle'),
+        ('heart: yes\n', 'heart must'),
+        ('path_type: nope\n', 'path_type'),
+    ],
+)
 def test_portable_metadata_validation(header, message):
     files = {'a.md': md('A').replace('layout: default\n', 'layout: default\n' + header)}
     if message == 'duplicate id':
@@ -146,13 +161,20 @@ def test_example_module_is_importable(setup):
     preview = preview_archive(archive(files))
     assert preview['errors'] == [] and preview['warnings'] == []
     assert sorted(row['title'] for row in preview['rows']) == [
-        'Alderbridge', 'Mara the Ferryman', 'The Ashen Marches', 'The Ashen Marches', 'The Old Pilgrim Road', 'The Sunken Abbey']
+        'Alderbridge',
+        'Mara the Ferryman',
+        'The Ashen Marches',
+        'The Ashen Marches',
+        'The Old Pilgrim Road',
+        'The Sunken Abbey',
+    ]
     assert list(preview['backgrounds']) == ['Tidewatcher']
     assert list(preview['items']) == ['The Stolen Bell', "Pilgrim's Token"]
     with app.app_context():
         import_preview(preview, 1)
         db.session.commit()
         from app.models import Module
+
         module = Module.query.filter_by(title='The Ashen Marches').one()
         entries = {entry.title: entry for entry in module.entries}
         realm = next(entry for entry in module.entries if entry.pointcrawl and entry.category == 'realm')
@@ -170,6 +192,7 @@ def test_example_module_is_importable(setup):
 def test_empty_module_export(setup):
     app, client = setup
     from app.models import Module
+
     with app.app_context():
         db.session.add(Module(id=9, campaign_id=1, title='Empty'))
         db.session.commit()
@@ -182,12 +205,15 @@ def test_empty_module_export(setup):
 
 def test_an_image_map_exports_with_its_picture_and_imports_as_an_image_map(setup):
     from test_campaigns import create_image_map
+
     app, client = setup
     map_id, _ = create_image_map(client)
     response = client.get(module_url(app, 1, 'export'))
     with zipfile.ZipFile(io.BytesIO(response.data)) as exported:
         map_file = exported.read('maps/coast-of-vald.md').decode()
-        assert 'map_type: image' in map_file and 'data:image/webp;base64,' in map_file  # The picture travels in the map.
+        assert (
+            'map_type: image' in map_file and 'data:image/webp;base64,' in map_file
+        )  # The picture travels in the map.
     preview = preview_archive(response.data)
     assert preview['errors'] == []
     with app.app_context():

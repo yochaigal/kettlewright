@@ -11,20 +11,39 @@ EDIT_URL = '/charedit/inplace-inventory/player/test/item-edit/item'
 def editor(app_with_babel):
     app = app_with_babel
     with app.app_context():
-        db.session.add_all([User(id=1, username='player'), User(id=2, username='warden'), User(id=3, username='outsider')])
+        db.session.add_all(
+            [User(id=1, username='player'), User(id=2, username='warden'), User(id=3, username='outsider')]
+        )
         containers = '[{"id":0,"name":"Main","slots":10},{"id":3,"name":"Bag","slots":2}]'
-        db.session.add(Party(id=1, owner=2, name='Party', party_url='party', members='[1]', items='[]', containers=containers))
-        db.session.add(Character(id=1, owner=1, name='Test', url_name='test', background='Test', party_id=1,
-                                 containers=containers, items=json.dumps([
-                                     dict(id='item', name='Shield', location=3, tags=['1 Armor'], armor_active=False)])))
+        db.session.add(
+            Party(id=1, owner=2, name='Party', party_url='party', members='[1]', items='[]', containers=containers)
+        )
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                name='Test',
+                url_name='test',
+                background='Test',
+                party_id=1,
+                containers=containers,
+                items=json.dumps([dict(id='item', name='Shield', location=3, tags=['1 Armor'], armor_active=False)]),
+            )
+        )
         db.session.commit()
     client = app.test_client()
     with client.session_transaction() as session:
         session['_user_id'] = '1'
-    data = dict(edit_item_name='Updated shield', edit_item_tags='2 Armor,uses',
-                edit_item_uses='2', edit_item_charges='', edit_item_max_charges='',
-                edit_item_description='Edited before moving', edit_item_armor_active='on',
-                edit_item_container='party:3')
+    data = dict(
+        edit_item_name='Updated shield',
+        edit_item_tags='2 Armor,uses',
+        edit_item_uses='2',
+        edit_item_charges='',
+        edit_item_max_charges='',
+        edit_item_description='Edited before moving',
+        edit_item_armor_active='on',
+        edit_item_container='party:3',
+    )
     return app, client, data
 
 
@@ -130,7 +149,11 @@ def test_owner_inventory_fragments_keep_marketplace_and_dice(editor, suffix):
         items[0]['tags'] = ['d6']
         character.items = json.dumps(items)
         db.session.commit()
-    base = '/charedit/inplace-inventory/player/test' if suffix.endswith('close') else '/charedit/inventory-select-container/player/test'
+    base = (
+        '/charedit/inplace-inventory/player/test'
+        if suffix.endswith('close')
+        else '/charedit/inventory-select-container/player/test'
+    )
     html = client.get(base + suffix).get_data(as_text=True)
     assert '/marketplace/player/test/3' in html
     assert 'KW_rollDiceCallback' in html
@@ -168,7 +191,9 @@ def test_full_character_editor_stays_in_edit_mode_through_inventory_actions(edit
 
 def test_container_changes_refresh_derived_character_stats(editor):
     _, client, _ = editor
-    response = client.post('/charedit/inplace-inventory/player/test/container-edit/3/save',
-                           data=dict(mode='edit', name='Bag', slots='3', carried_by='0', load='1'))
+    response = client.post(
+        '/charedit/inplace-inventory/player/test/container-edit/3/save',
+        data=dict(mode='edit', name='Bag', slots='3', carried_by='0', load='1'),
+    )
     assert response.status_code == 200
     assert response.headers['HX-Trigger'] == 'refresh-stats'

@@ -1,4 +1,5 @@
 """Cairn 2e Supply and Make Camp inventory changes (no implicit commits)."""
+
 import json
 
 from kettlewright import NO_RECOVERY, system
@@ -27,6 +28,7 @@ def consume_ration(items):
     for item in items:
         # Names remain canonical in the normal inventory. Accept translated legacy imports too.
         from flask_babel import _
+
         if item.get('name') not in ('Rations', _('Rations')):
             continue
         uses = item.get('uses', 0)
@@ -48,8 +50,14 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
         raise ValueError(N_('Select at least one participant.'))
     storage = json.loads(party.items or '[]')
     inventories = []
-    report = dict(rested=[c.name for c in participants], mounts=[m.name for m in mounts],
-                  from_packs=0, from_storage=0, fatigue_removed=[], still_deprived=[])
+    report = dict(
+        rested=[c.name for c in participants],
+        mounts=[m.name for m in mounts],
+        from_packs=0,
+        from_storage=0,
+        fatigue_removed=[],
+        still_deprived=[],
+    )
     for member in [*participants, *mounts]:
         items = json.loads(member.items or '[]')
         if consume_ration(items):
@@ -96,6 +104,7 @@ def travel(path):
 def table_event(filename, key):
     """Roll d6 on an events table, in the viewer's language (same tables as the Tools page)."""
     from app.main import translate_events_data
+
     table = json.loads((system().content.folder / 'generators' / filename).read_text())
     roll = secrets.randbelow(len(table[key]))
     event = translate_events_data({key: [table[key][roll]]})[key][0]

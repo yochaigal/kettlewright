@@ -1,10 +1,12 @@
 """Server-side dice and ownership rules shared by the sheet and Discord."""
+
 from kettlewright import system
 import json
 import re
 import secrets
 
 from app.models import Party, PartyRoll, db
+
 
 def parse_dice(expression):
     if not isinstance(expression, str) or len(expression) > 30:
@@ -45,6 +47,7 @@ def describe_save(result, save, score, roll, target=None):
     """'7 (d20)' becomes '7 (d20) · STR 12 · Success'; with a difficulty '14 (d20) · STR +2 · DR 12 · Success', or
     '14 (d20) · STR 15 (+2) · DR 12 · Success' when the score has a modifier."""
     from flask_babel import gettext
+
     rules = system()
     outcome = gettext('Success') if save_outcome(roll, score, target, save) else gettext('Failure')
     if target is None:
@@ -80,6 +83,7 @@ def roll_attack(character, item_id, party):
     """An attack with an item (kettlewright: the system's Attack): its die plus the stat's modifier the weapon's tags
     pick, into the party's roll history, '15 (d20) + 2 = 17 · STR · Attack: Sword'."""
     from flask_babel import gettext
+
     rules = system()
     if rules.attack is None:
         raise ValueError('This game system has no attack rolls.')
@@ -94,12 +98,17 @@ def roll_attack(character, item_id, party):
     result = f"{roll} (d{rules.attack.die}) {'+' if bonus >= 0 else '−'} {abs(bonus)} = {roll + bonus} · {rules.abbr(stat)} · {gettext('Attack')}: {name}"
     if party:
         db.session.add(PartyRoll(party_id=party.id, character_name=character.name, result=result))
-    return {'result': result, 'values': [roll], 'sides': [rules.attack.die],
-            'attack': {'stat': stat, 'label': rules.abbr(stat), 'bonus': bonus, 'total': roll + bonus, 'item': name}}
+    return {
+        'result': result,
+        'values': [roll],
+        'sides': [rules.attack.die],
+        'attack': {'stat': stat, 'label': rules.abbr(stat), 'bonus': bonus, 'total': roll + bonus, 'item': name},
+    }
 
 
-def roll_character(user_id, character, expression, expected_party=None, save=None, label=None, target=None,
-                   attack=None):
+def roll_character(
+    user_id, character, expression, expected_party=None, save=None, label=None, target=None, attack=None
+):
     if character is None or character.owner != user_id:
         raise PermissionError('You can only roll for your own characters.')
     party = character_party(character)
@@ -120,6 +129,7 @@ def roll_character(user_id, character, expression, expected_party=None, save=Non
 
 def roll_companion(companion, expression, expected_party=None):
     from app.lib.companions import can_roll, companion_party
+
     if companion is not None and companion.kind == 'monster':
         raise PermissionError('Use the monster sheet roller to choose roll visibility.')
     if not can_roll(companion):
@@ -143,8 +153,12 @@ def roll_for_party(name, expression, party, save=None, label=None):
         stat, score, target = (*save, None)[:3]
         result = describe_save(result, stat, score, values[0], target)
         # For the sheet's notification: which save, against what, and whether it passed.
-        outcome = {'stat': stat, 'label': rules.abbr(stat), 'score': score,
-                   'success': save_outcome(values[0], score, target, stat)}
+        outcome = {
+            'stat': stat,
+            'label': rules.abbr(stat),
+            'score': score,
+            'success': save_outcome(values[0], score, target, stat),
+        }
         if target is not None:  # A test against a difficulty (a DR), with what the stat adds.
             outcome['target'] = target
             outcome['bonus'] = rules.stat_modifier(stat, score)
@@ -164,6 +178,7 @@ def publish_roll(party, name, result, private_user_id=None):
     from flask import current_app
     from app import socketio
     from app.socket_events import party_recipient_ids, notify_roll_history_changed
+
     try:
         if private_user_id is not None:
             # A private roll must not even announce a history change to players.

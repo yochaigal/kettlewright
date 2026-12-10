@@ -15,7 +15,7 @@ def exported(page):
 def test_every_background_renders_an_unsaved_read_only_sheet(app_with_babel):
     with app_with_babel.test_client() as client:
         for background in load_backgrounds():
-            response = client.get('/gen/character', query_string={'background':background, 'view':'sheet'})
+            response = client.get('/gen/character', query_string={'background': background, 'view': 'sheet'})
             assert response.status_code == 200, background
             page = response.text
             snapshot = exported(page)
@@ -42,12 +42,13 @@ def test_preview_inventory_and_export_share_the_exact_generated_snapshot(app_wit
     with app_with_babel.test_request_context('/'):
         generated, raw = generate_character('Outrider')
     snapshot = json.loads(raw)
-    snapshot['containers'].append({'id':9, 'name':'Preview pack', 'slots':6})
+    snapshot['containers'].append({'id': 9, 'name': 'Preview pack', 'slots': 6})
     snapshot['items'][0]['location'] = 9
     raw = json.dumps(snapshot)
     from importlib import import_module
+
     generator_module = import_module('system.cairn.web.generator')
-    monkeypatch.setattr(generator_module, 'generate_character', lambda background:(generated, raw))
+    monkeypatch.setattr(generator_module, 'generate_character', lambda background: (generated, raw))
     page = app_with_babel.test_client().get('/gen/character?view=sheet').text
     shown = exported(page)
     assert shown['image_url'].startswith('humanoid/')
@@ -70,6 +71,7 @@ def test_existing_json_and_text_generator_outputs_stay_available(app_with_babel)
 
 def test_authenticated_generator_preview_has_no_edit_actions(app_with_babel):
     from app.models import db
+
     with app_with_babel.app_context():
         db.session.add(User(id=1, username='preview-owner'))
         db.session.commit()

@@ -1,4 +1,5 @@
 """Shared party ground storage for web and Discord; callers own the transaction."""
+
 import json
 import uuid
 
@@ -22,8 +23,15 @@ def ground_items(party):
 
 
 def owned_members(party, user_id):
-    return Character.query.filter(Character.id.in_(json.loads(party.members or '[]')),
-                                  Character.party_id == party.id, Character.owner == user_id).order_by(Character.id).all()
+    return (
+        Character.query.filter(
+            Character.id.in_(json.loads(party.members or '[]')),
+            Character.party_id == party.id,
+            Character.owner == user_id,
+        )
+        .order_by(Character.id)
+        .all()
+    )
 
 
 def validate_place(place):
@@ -50,16 +58,19 @@ def preserve_ground(party, items, containers):
     ground_ids = {c['id'] for c in containers if c.get('on_the_ground')}
     if current:
         ground_ids.add(current['id'])
-    return ([i for i in items if i['location'] not in ground_ids] + ground_items(party),
-            [c for c in containers if c['id'] not in ground_ids] + ([current] if current else []))
+    return (
+        [i for i in items if i['location'] not in ground_ids] + ground_items(party),
+        [c for c in containers if c['id'] not in ground_ids] + ([current] if current else []),
+    )
 
 
 def ensure_ground(party, size):
     containers = json.loads(party.containers or '[]')
     target = next((c for c in containers if c.get('on_the_ground')), None)
     if target is None:
-        target = dict(id=max((c['id'] for c in containers), default=0) + 1,
-                      name=GROUND_NAME, slots=0, on_the_ground=True)
+        target = dict(
+            id=max((c['id'] for c in containers), default=0) + 1, name=GROUND_NAME, slots=0, on_the_ground=True
+        )
         containers.append(target)
     target['slots'] = sum(item_size(i) for i in ground_items(party)) + size
     party.containers = json.dumps(containers)
@@ -73,8 +84,12 @@ def locked_context(character_id, user_id, party_id):
     if db.session.get_bind().dialect.name == 'sqlite':
         # SQLite ignores FOR UPDATE. Acquire its write lock before re-reading
         # the source, so simultaneous web pickups cannot both use an old copy.
-        db.session.execute(update(Party).where(Party.id == party_id).values(items=Party.items)
-                           .execution_options(synchronize_session=False))
+        db.session.execute(
+            update(Party)
+            .where(Party.id == party_id)
+            .values(items=Party.items)
+            .execution_options(synchronize_session=False)
+        )
     party = Party.query.filter_by(id=party_id).with_for_update().populate_existing().first()
     character = Character.query.filter_by(id=character_id).with_for_update().populate_existing().first()
     if not character or character.owner != user_id:
@@ -130,10 +145,19 @@ def drop_container(character_id, user_id, party_id, container_id, place):
         abort(400, description='Clear Fatigue before dropping this container.')
     # Carrying markers in containers left on the character are detached with
     # the bundle. Picking it up places those markers in the new owner's main bag.
-    markers = [i for i in items if i['location'] not in included and str(i.get('carrying')) in {str(c) for c in included}]
+    markers = [
+        i for i in items if i['location'] not in included and str(i.get('carrying')) in {str(c) for c in included}
+    ]
     bundle = dict(containers=[c for c in containers if c['id'] in included], items=contents, markers=markers)
-    entry = dict(id=uuid.uuid4().hex, name=root['name'], location=ensure_ground(party, 1), tags=[],
-                 ground_place=place, dropped_by=character.name, ground_bundle=bundle)
+    entry = dict(
+        id=uuid.uuid4().hex,
+        name=root['name'],
+        location=ensure_ground(party, 1),
+        tags=[],
+        ground_place=place,
+        dropped_by=character.name,
+        ground_bundle=bundle,
+    )
     removed = {str(i['id']) for i in contents + markers}
     character.items = json.dumps([i for i in items if str(i['id']) not in removed])
     character.containers = json.dumps([c for c in containers if c['id'] not in included])

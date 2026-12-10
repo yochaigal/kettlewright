@@ -1,4 +1,5 @@
 """Large rosters: Wardens can filter the party to players who are connected (#424)."""
+
 from pathlib import Path
 
 import pytest
@@ -16,14 +17,40 @@ def table(app_with_babel):
     """Warden (1) with their own character, and three players (2, 3, 4) with one each."""
     app = app_with_babel
     with app.app_context():
-        db.session.add_all([User(id=i, username=name) for i, name in
-                            [(1, 'warden'), (2, 'ana'), (3, 'bo'), (4, 'cy'), (5, 'stranger')]])
-        db.session.add(Party(id=1, owner=1, owner_username='warden', name='Marches', party_url='marches',
-                             members='[1, 2, 3, 4]', items='[]', containers='[{"id":0,"name":"Main","slots":10}]'))
+        db.session.add_all(
+            [
+                User(id=i, username=name)
+                for i, name in [(1, 'warden'), (2, 'ana'), (3, 'bo'), (4, 'cy'), (5, 'stranger')]
+            ]
+        )
+        db.session.add(
+            Party(
+                id=1,
+                owner=1,
+                owner_username='warden',
+                name='Marches',
+                party_url='marches',
+                members='[1, 2, 3, 4]',
+                items='[]',
+                containers='[{"id":0,"name":"Main","slots":10}]',
+            )
+        )
         for i, (owner, name) in enumerate([(1, 'Ward'), (2, 'Ash'), (3, 'Birch'), (4, 'Cedar')], 1):
-            db.session.add(Character(id=i, owner=owner, owner_username=['warden', 'ana', 'bo', 'cy'][owner - 1],
-                                     url_name=name.lower(), name=name, background='Test', party_id=1, hp=4, hp_max=6,
-                                     items='[]', containers='[{"id":0,"name":"Main","slots":10}]'))
+            db.session.add(
+                Character(
+                    id=i,
+                    owner=owner,
+                    owner_username=['warden', 'ana', 'bo', 'cy'][owner - 1],
+                    url_name=name.lower(),
+                    name=name,
+                    background='Test',
+                    party_id=1,
+                    hp=4,
+                    hp_max=6,
+                    items='[]',
+                    containers='[{"id":0,"name":"Main","slots":10}]',
+                )
+            )
         db.session.commit()
     return app
 
@@ -38,10 +65,12 @@ def http_for(app, user_id):
 
 def online_marks(page):
     import re
+
     return {int(cid): flag == '1' for cid, flag in re.findall(r'data-character-id="(\d+)" data-online="([01])"', page)}
 
 
 # ----- The presence store -----
+
 
 def test_presence_expires_after_the_ttl(monkeypatch):
     clock = [1000.0]
@@ -63,6 +92,7 @@ def test_presence_failure_counts_nobody_as_connected(table, monkeypatch):
 
 
 # ----- The Warden's members list -----
+
 
 def test_warden_sees_who_is_connected(table, fresh_presence):
     fresh_presence.touch(2)
@@ -90,6 +120,7 @@ def test_party_page_offers_the_connected_filter_to_the_warden_only(table):
 
 # ----- Heartbeats over Socket.IO -----
 
+
 def test_connecting_and_heartbeats_mark_presence_without_pushing_events(table, fresh_presence):
     warden = socketio.test_client(table, flask_test_client=http_for(table, 1))
     warden.get_received()
@@ -107,11 +138,13 @@ def test_connecting_and_heartbeats_mark_presence_without_pushing_events(table, f
 
 def test_presence_needs_no_database_change():
     from app.models import Party
+
     assert not {'away', 'present', 'online'} & set(Party.__table__.columns.keys())
 
 
 def test_connected_filter_outranks_both_member_layouts():
     """The hide rule must beat '.party-compact #party-members-content .party-member { display: grid }'."""
     scss = (ROOT / 'app/static/src/scss/party.scss').read_text(encoding='utf-8')
-    assert ('#party-members.party-connected-only #party-members-content .party-member[data-online="0"] '
-            '{ display: none; }') in scss
+    assert (
+        '#party-members.party-connected-only #party-members-content .party-member[data-online="0"] { display: none; }'
+    ) in scss

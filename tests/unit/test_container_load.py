@@ -11,8 +11,11 @@ def test_container_edits_replace_load_and_preserve_contents(app_with_babel, mode
     with app_with_babel.app_context():
         db.session.add(User(id=1, username='owner'))
         db.session.flush()
-        values = dict(name='Inventory', items='[]', containers=json.dumps([
-            dict(id=0, name='Main', slots=10), dict(id=1, name='Cart', slots=20)]))
+        values = dict(
+            name='Inventory',
+            items='[]',
+            containers=json.dumps([dict(id=0, name='Main', slots=10), dict(id=1, name='Cart', slots=20)]),
+        )
         if model is Character:
             values.update(owner=1, background='Test')
         elif model is Party:
@@ -41,8 +44,7 @@ def test_container_edits_replace_load_and_preserve_contents(app_with_babel, mode
             reservations = [it for it in items if it.get('carrying') == bag_id]
             assert sum(2 if 'bulky' in it['tags'] else 1 for it in reservations) == int(load or 0)
             assert len(reservations) == (int(load or 0) + 1) // 2
-            assert all(it['location'] == int(parent) and it['name'] == 'Carrying Renamed bag'
-                       for it in reservations)
+            assert all(it['location'] == int(parent) and it['name'] == 'Carrying Renamed bag' for it in reservations)
             assert content in items and other in items
             bag = inventory.get_container(bag_id)
             if int(load or 0):

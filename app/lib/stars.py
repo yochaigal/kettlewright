@@ -4,6 +4,7 @@ Anyone in a party stars it; a Warden stars their own modules, articles, maps and
 A star is a row (user, kind, target, name). What it points at is checked again when listed, so
 a star of something deleted, or no longer reachable, is simply not shown (and removed).
 """
+
 from flask import abort, url_for
 from flask_login import current_user
 from slugify import slugify
@@ -20,6 +21,7 @@ def background_anchor(name):
 def _target(kind, target_id, name, user_id):
     """What the star points at, if this person may still open it; else None."""
     from app.socket_events import party_recipient_ids
+
     if kind == 'party':
         party = db.session.get(Party, target_id)
         return party if party is not None and user_id in party_recipient_ids(party) else None
@@ -61,6 +63,7 @@ def starred_cards(user_id):
     """The cards of the Starred island: newest star first."""
     from app.lib.campaign_parties import party_page, member_portraits
     from app.lib.campaigns import map_only
+
     cards, stale = [], []
     for star in Star.query.filter_by(user_id=user_id).order_by(Star.created_at.desc(), Star.id.desc()):
         target = _target(star.kind, star.target_id, star.name, user_id)
@@ -69,21 +72,34 @@ def starred_cards(user_id):
             continue
         card = {'kind': star.kind, 'target_id': star.target_id, 'name': star.name, 'members': [], 'picture': None}
         if star.kind == 'party':
-            card.update(title=target.name, url=party_page(target), subtitle=target.owner_username,
-                        members=member_portraits(target),
-                        picture=url_for('campaigns.party_image', party_id=target.id) if target.image else None)
+            card.update(
+                title=target.name,
+                url=party_page(target),
+                subtitle=target.owner_username,
+                members=member_portraits(target),
+                picture=url_for('campaigns.party_image', party_id=target.id) if target.image else None,
+            )
         elif star.kind == 'module':
-            card.update(title=target.title, subtitle=target.campaign.name,
-                        url=url_for('campaigns.module_wiki', campaign_id=target.campaign_id, module_id=target.id))
+            card.update(
+                title=target.title,
+                subtitle=target.campaign.name,
+                url=url_for('campaigns.module_wiki', campaign_id=target.campaign_id, module_id=target.id),
+            )
         elif star.kind == 'background':
-            card.update(title=star.name, subtitle=target.title,
-                        url=url_for('campaigns.module_wiki', campaign_id=target.campaign_id, module_id=target.id)
-                        + '#' + background_anchor(star.name))
+            card.update(
+                title=star.name,
+                subtitle=target.title,
+                url=url_for('campaigns.module_wiki', campaign_id=target.campaign_id, module_id=target.id)
+                + '#'
+                + background_anchor(star.name),
+            )
         else:
-            card.update(title=target.title or '?', subtitle=(target.module.title if target.module else target.campaign.name),
-                        url=url_for('campaigns.wiki', campaign_id=target.campaign_id, entry_id=target.id),
-                        picture=url_for('campaigns.entry_image', entry_id=target.id)
-                        if target.image else None)
+            card.update(
+                title=target.title or '?',
+                subtitle=(target.module.title if target.module else target.campaign.name),
+                url=url_for('campaigns.wiki', campaign_id=target.campaign_id, entry_id=target.id),
+                picture=url_for('campaigns.entry_image', entry_id=target.id) if target.image else None,
+            )
             card['kind'] = 'map' if map_only(target) else 'article'
         cards.append(card)
     if stale:  # Deleted, or out of reach: the star goes too.

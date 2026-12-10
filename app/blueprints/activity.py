@@ -1,9 +1,20 @@
 """The party whiteboard as a Discord Activity (#423). See app/lib/activity.py and docs/discord.md."""
+
 import os
 
 import requests
-from flask import (Blueprint, abort, current_app, g, jsonify, make_response, render_template,
-                   request, send_from_directory, url_for)
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    g,
+    jsonify,
+    make_response,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
 from flask_babel import _
 from flask_login import login_required
 from werkzeug.routing import PathConverter
@@ -18,6 +29,7 @@ API = 'https://discord.com/api/v10'
 class EsmPath(PathConverter):
     """Only esm.sh module paths ("name@1.2.3/…", "name@^1.2", "@scope/name@1.2.3/…", Node polyfills "node/process.mjs").
     No site URL looks like this: usernames cannot contain "@", and nothing else lives under /node/."""
+
     regex = r'(?:(?:@[A-Za-z0-9][\w.-]*/)?[A-Za-z0-9][\w.-]*@[^/]+(?:/.*)?|node/[\w.-]+\.mjs)'
 
 
@@ -38,10 +50,12 @@ def _refuse(reason, message, status=403, link=None):
 def launch():
     """The page that signs in. Discord opens the Activity at "/", where main.index shows this too."""
     from app.blueprints.discord import enabled
+
     if not enabled():
         abort(404)
-    return _no_store(make_response(render_template('activity/launch.html',
-        client_id=current_app.config['DISCORD_APPLICATION_ID'])))
+    return _no_store(
+        make_response(render_template('activity/launch.html', client_id=current_app.config['DISCORD_APPLICATION_ID']))
+    )
 
 
 @activity.post('/activity/token')
@@ -53,6 +67,7 @@ def token():
     from app.blueprints.discord import enabled, snowflake
     from app.lib.discord_commands import linked_party, site_url
     from app.socket_events import party_recipient_ids
+
     if not enabled():
         abort(404)
     data = request.get_json(silent=True) or {}
@@ -60,10 +75,16 @@ def token():
     if not isinstance(code, str) or not 0 < len(code) <= 200 or not snowflake(channel_id) or not snowflake(guild_id):
         return _refuse('invalid', _('Open the whiteboard from a Discord server channel.'), 400)
     try:
-        response = requests.post(API + '/oauth2/token', data=dict(
-            client_id=current_app.config['DISCORD_APPLICATION_ID'],
-            client_secret=current_app.config['DISCORD_CLIENT_SECRET'],
-            grant_type='authorization_code', code=code), timeout=5)
+        response = requests.post(
+            API + '/oauth2/token',
+            data=dict(
+                client_id=current_app.config['DISCORD_APPLICATION_ID'],
+                client_secret=current_app.config['DISCORD_CLIENT_SECRET'],
+                grant_type='authorization_code',
+                code=code,
+            ),
+            timeout=5,
+        )
         response.raise_for_status()
         access = response.json()['access_token']
         response = requests.get(API + '/users/@me', headers={'Authorization': 'Bearer ' + access}, timeout=5)
@@ -71,11 +92,16 @@ def token():
         discord_id = response.json()['id']
     except (requests.RequestException, ValueError, KeyError, TypeError):
         # Never log Discord's responses: they hold codes and tokens.
-        return _refuse('discord', _('Discord did not confirm who you are. Close the whiteboard and open it again.'), 502)
+        return _refuse(
+            'discord', _('Discord did not confirm who you are. Close the whiteboard and open it again.'), 502
+        )
     account = DiscordAccount.query.filter_by(discord_id=str(discord_id)).first()
     if account is None:
-        return _refuse('not_linked', _('Connect your Discord account to Kettlewright first, then open the whiteboard again.'),
-                       link=site_url(url_for('discord.settings')))
+        return _refuse(
+            'not_linked',
+            _('Connect your Discord account to Kettlewright first, then open the whiteboard again.'),
+            link=site_url(url_for('discord.settings')),
+        )
     try:
         party = linked_party(guild_id, channel_id)[1]
     except ValueError:
@@ -91,6 +117,7 @@ def token():
 def board(party_id):
     """The whiteboard page inside Discord, opened with a ticket (app.lib.activity.load_request_user)."""
     from app.blueprints.party import shared_map_page
+
     claims = g.get('activity')
     if not claims or claims['p'] != party_id:
         abort(403)
@@ -105,7 +132,9 @@ def static(filename):
     """Static files for the Activity. Whiteboard modules have their bare imports rewritten."""
     if filename.startswith('src/js/') and filename.endswith('.js'):
         path = os.path.join(current_app.static_folder, filename)
-        if not os.path.realpath(path).startswith(os.path.realpath(current_app.static_folder) + os.sep) or not os.path.isfile(path):
+        if not os.path.realpath(path).startswith(
+            os.path.realpath(current_app.static_folder) + os.sep
+        ) or not os.path.isfile(path):
             abort(404)
         with open(path, encoding='utf-8') as file:
             response = make_response(tokens.rewrite_imports(file.read()))

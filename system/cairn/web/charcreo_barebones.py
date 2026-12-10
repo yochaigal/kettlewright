@@ -12,9 +12,22 @@ import bleach
 from flask import Blueprint, render_template, request, make_response, url_for, abort
 from flask_login import current_user, login_required
 
-from system.cairn.web.barebones import (GEAR_BACKGROUND, armor_items, background_items, background_name, barebones_data,
-                               build_inventory, gear_items, gear_packages, package_items, roll_index, roll_name,
-                               slots_used, starting_items, weapon_items)
+from system.cairn.web.barebones import (
+    GEAR_BACKGROUND,
+    armor_items,
+    background_items,
+    background_name,
+    barebones_data,
+    build_inventory,
+    gear_items,
+    gear_packages,
+    package_items,
+    roll_index,
+    roll_name,
+    slots_used,
+    starting_items,
+    weapon_items,
+)
 from system.cairn.web.char_utils import DummyCharacter, TraitValue, traits_text
 from app.lib.data import load_images, load_traits
 from app.lib.inventory import Inventory
@@ -30,17 +43,21 @@ charcreo_barebones = Blueprint('charcreo_barebones', __name__)
 def party_background_table():
     """Creating a character for a party (its join code in the form): roll on the party's background table."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_barebones
+
     use_party_barebones(party_for_code(request.values.get('party_code')))
+
 
 TRAIT_NAMES = ("Physique", "Skin", "Hair", "Face", "Speech", "Clothing", "Virtue", "Vice")
 # Form field -> (stat, faces, count): the system's creation dice (kettlewright), e.g. 'str': ('strength', 6, 3).
 ATTRIBUTES = {stat.abbr.lower(): (stat.key, stat.roll[1], stat.roll[0]) for stat in system().sheet_stats}
 # Hidden JSON item groups, in inventory order.
 GROUPS = ('start_items', 'bkg_items', 'armor_items', 'weapon_items', 'gear_items', 'package_items')
-TABLES = {'background': ('backgrounds', 'bkg_items', background_items),
-          'armor': ('armor', 'armor_items', armor_items),
-          'weapon': ('weapons', 'weapon_items', weapon_items),
-          'gear': ('gear', 'gear_items', gear_items)}
+TABLES = {
+    'background': ('backgrounds', 'bkg_items', background_items),
+    'armor': ('armor', 'armor_items', armor_items),
+    'weapon': ('weapons', 'weapon_items', weapon_items),
+    'gear': ('gear', 'gear_items', gear_items),
+}
 DEFAULT_PORTRAIT = 'default-portrait.webp'
 
 
@@ -60,7 +77,10 @@ def _items(value):
 
 
 def read_state(data):
-    state = {key: (data.get(key) or '').strip() for key in ('name', 'gear_source', 'portrait_src', 'custom_image', 'party_code')}
+    state = {
+        key: (data.get(key) or '').strip()
+        for key in ('name', 'gear_source', 'portrait_src', 'custom_image', 'party_code')
+    }
     for key in ('age', 'strength', 'dexterity', 'willpower', 'hp', 'gold', 'background', 'armor', 'weapon', 'gear'):
         state[key] = _int(data.get(key))
     for name in TRAIT_NAMES:
@@ -88,11 +108,13 @@ def set_package(state, source):
 
 def roll_field(state, field, animate=False):
     """Roll one field; with animate, the dice also roll in 3D (single rolls only, not Roll All)."""
+
     def dice(faces, count):
         values, total = roll_multi_dice(faces, count)
         if animate:
             queue_dice(values, faces)
         return total
+
     if field in TABLES:
         set_table(state, field, roll_index(TABLES[field][0]))
     elif field in ATTRIBUTES:
@@ -159,12 +181,24 @@ def render_form(state):
     inventory.select(0)
     inventory.decorate()
     armor = min(3, sum(value for item in items for value in (1, 2, 3) if f'{value} Armor' in item['tags']))
-    custom_fields = {'inventory': inventory, 'portrait_src': state['portrait_src'],
-                     'custom_image': state['custom_image']}
-    return render_template('partial/barebones/form.html', state=state, data=barebones_data(),
-                           traits=load_traits(), trait_names=TRAIT_NAMES, packages=gear_packages(),
-                           groups=GROUPS, armor=armor, slots=slots_used(items), traits_text=traits_sentence(state),
-                           custom_fields=custom_fields)
+    custom_fields = {
+        'inventory': inventory,
+        'portrait_src': state['portrait_src'],
+        'custom_image': state['custom_image'],
+    }
+    return render_template(
+        'partial/barebones/form.html',
+        state=state,
+        data=barebones_data(),
+        traits=load_traits(),
+        trait_names=TRAIT_NAMES,
+        packages=gear_packages(),
+        groups=GROUPS,
+        armor=armor,
+        slots=slots_used(items),
+        traits_text=traits_sentence(state),
+        custom_fields=custom_fields,
+    )
 
 
 def new_state():
@@ -177,13 +211,18 @@ def creation_page():
     """The Barebones creator. With ?party=<join code> the character rolls on that party's background table
     (the official d100 and/or its campaign's module backgrounds) and joins the party when saved."""
     from app.lib.campaign_backgrounds import party_for_code, use_party_barebones
+
     code = (request.args.get('party') or '').strip()
     party = party_for_code(code)
     use_party_barebones(party)
     state = new_state()
     state['party_code'] = party.join_code if party else ''
-    return render_template('main/character_create_barebones.html', form_html=render_form(state), party=party,
-                           party_code_error=bool(code) and party is None)
+    return render_template(
+        'main/character_create_barebones.html',
+        form_html=render_form(state),
+        party=party,
+        party_code_error=bool(code) and party is None,
+    )
 
 
 @charcreo_barebones.post('/charcreo/barebones/change/<field>')
@@ -232,35 +271,61 @@ def validation_errors(state):
 @login_required
 def save():
     from app.main import create_unique_url_name
+
     state = read_state(request.form)
     state['name'] = bleach.clean(state['name'])[:64]
     errors = validation_errors(state)
     if errors:
         # The Second Edition error popup, shown in #dialog-anchor.
-        return render_template('partial/modal/save_char_error.html',
-                               error='<ul>' + ''.join(f'<li>{error}</li>' for error in errors) + '</ul>')
+        return render_template(
+            'partial/modal/save_char_error.html',
+            error='<ul>' + ''.join(f'<li>{error}</li>' for error in errors) + '</ul>',
+        )
     items, containers = build_inventory(selected_groups(state))
     image_url = state['portrait_src']
     if state['custom_image'] == 'false' and image_url not in load_images(include_categories=True):
         image_url = DEFAULT_PORTRAIT
     url_name = create_unique_url_name(state['name'])
     character = Character(
-        name=state['name'], background=background_label(state), custom_name='', custom_background='',
-        owner=current_user.id, owner_username=current_user.username, url_name=url_name,
-        edition=EDITION_BAREBONES, items=json.dumps(items), containers=json.dumps(containers),
-        strength=state['strength'], strength_max=state['strength'],
-        dexterity=state['dexterity'], dexterity_max=state['dexterity'],
-        willpower=state['willpower'], willpower_max=state['willpower'],
-        hp=state['hp'], hp_max=state['hp'], gold=state['gold'] or 0, deprived=False,
-        description='', traits=traits_sentence(state), notes='', bonds='', omens='', scars='',
-        background_table1_question='', background_table1_answer='',
-        background_table2_question='', background_table2_answer='',
-        custom_image=state['custom_image'] == 'true', image_url=image_url)
+        name=state['name'],
+        background=background_label(state),
+        custom_name='',
+        custom_background='',
+        owner=current_user.id,
+        owner_username=current_user.username,
+        url_name=url_name,
+        edition=EDITION_BAREBONES,
+        items=json.dumps(items),
+        containers=json.dumps(containers),
+        strength=state['strength'],
+        strength_max=state['strength'],
+        dexterity=state['dexterity'],
+        dexterity_max=state['dexterity'],
+        willpower=state['willpower'],
+        willpower_max=state['willpower'],
+        hp=state['hp'],
+        hp_max=state['hp'],
+        gold=state['gold'] or 0,
+        deprived=False,
+        description='',
+        traits=traits_sentence(state),
+        notes='',
+        bonds='',
+        omens='',
+        scars='',
+        background_table1_question='',
+        background_table1_answer='',
+        background_table2_question='',
+        background_table2_answer='',
+        custom_image=state['custom_image'] == 'true',
+        image_url=image_url,
+    )
     character.armor = str(character.armorValue())
     db.session.add(character)
     # Created for a party (Join a party): the character joins it.
     from app.lib.campaign_backgrounds import party_for_code
     from app.lib import add_character_to_party
+
     party = party_for_code(state['party_code'])
     if party is not None:
         db.session.flush()

@@ -12,6 +12,8 @@ from kettlewright import system
 from types import SimpleNamespace
 
 STATS = system().stat_keys  # HP and the attributes (kettlewright)
+
+
 def catalog(kind):
     return system().content.load('hirelings' if kind == 'hireling' else 'pets', [] if kind == 'hireling' else {})
 
@@ -19,9 +21,17 @@ def catalog(kind):
 def party_member(party):
     if not current_user.is_authenticated:
         return False
-    return party.owner == current_user.id or db.session.query(Character.id).filter(
-        Character.party_id == party.id, Character.owner == current_user.id,
-        Character.id.in_(json.loads(party.members or '[]'))).first() is not None
+    return (
+        party.owner == current_user.id
+        or db.session.query(Character.id)
+        .filter(
+            Character.party_id == party.id,
+            Character.owner == current_user.id,
+            Character.id.in_(json.loads(party.members or '[]')),
+        )
+        .first()
+        is not None
+    )
 
 
 def can_manage_pets(character):
@@ -56,6 +66,7 @@ def companion_party(companion):
         return companion.party
     if companion.character:
         from app.lib.character_rolls import character_party
+
         return character_party(companion.character)
     return None
 
@@ -69,10 +80,18 @@ def pet_data(template, parent):
         animal = choice(template['roll'])
         notes = '\n\n'.join(filter(None, [notes, _(animal['notes']) if animal.get('notes') else '']))
         template = dict(template, **{key: value for key, value in animal.items() if key not in ('name', 'notes')})
-    result = dict(name=template['name'], role=template['name'], notes=notes,
-                  armor=template.get('armor', 0), attack=template.get('attack', ''), gold=0,
-                  items=[], containers=[dict(id=0, name='Main', slots=template.get('slots', 0))],
-                  image_url=template.get('image_url', ''), custom_image=False)  # Its portrait (#582).
+    result = dict(
+        name=template['name'],
+        role=template['name'],
+        notes=notes,
+        armor=template.get('armor', 0),
+        attack=template.get('attack', ''),
+        gold=0,
+        items=[],
+        containers=[dict(id=0, name='Main', slots=template.get('slots', 0))],
+        image_url=template.get('image_url', ''),
+        custom_image=False,
+    )  # Its portrait (#582).
     # The game system's stats (kettlewright, #487). A generator's preview parent is no record: plain attributes.
     rules = system()
     read = parent.get_stat if hasattr(parent, 'get_stat') else lambda field: getattr(parent, field, None)
@@ -80,7 +99,11 @@ def pet_data(template, parent):
         result[stat] = read(stat) if template.get('mirror') else template.get(stat)
         result[stat + '_max'] = read(stat + '_max') if template.get('mirror') else template.get(stat)
     # A mount with no stats of its own (Horse, Mule, Donkey) rolls them with the system's dice, and kicks (#537).
-    if template.get('slots') and not template.get('mirror') and all(template.get(stat) is None for stat in rules.stat_keys):
+    if (
+        template.get('slots')
+        and not template.get('mirror')
+        and all(template.get(stat) is None for stat in rules.stat_keys)
+    ):
         dice = SimpleNamespace(randint=randint)
         for stat in rules.stat_keys:
             result[stat] = result[stat + '_max'] = rules.roll_stat(stat, dice)
@@ -100,7 +123,7 @@ def import_pet(data):
     if not isinstance(data, dict):
         raise ValueError('Invalid pet')
     result = {}
-    for field, limit in (('name',100), ('role',100), ('attack',200), ('notes',10000)):
+    for field, limit in (('name', 100), ('role', 100), ('attack', 200), ('notes', 10000)):
         value = data.get(field, '')
         if not isinstance(value, str) or len(value) > limit:
             raise ValueError('Invalid pet text')
@@ -108,18 +131,23 @@ def import_pet(data):
     if not result['name'].strip():
         raise ValueError('Missing pet name')
     for field in (*STATS, *(s + '_max' for s in STATS), 'armor', 'gold'):
-        value = data.get(field, 0 if field in ('armor','gold') else None)
+        value = data.get(field, 0 if field in ('armor', 'gold') else None)
         if value is None and field in ('armor', 'gold'):
             raise ValueError('Invalid pet stat')
         if value is not None and (type(value) is not int or not 0 <= value <= (3 if field == 'armor' else 100000)):
             raise ValueError('Invalid pet stat')
         result[field] = value
     for stat in STATS:
-        if (result[stat] is None) != (result[stat+'_max'] is None) or (result[stat] is not None and result[stat] > result[stat+'_max']):
+        if (result[stat] is None) != (result[stat + '_max'] is None) or (
+            result[stat] is not None and result[stat] > result[stat + '_max']
+        ):
             raise ValueError('Invalid pet maximum')
     items, containers = normalize_inventory(json.dumps(data.get('items', [])), json.dumps(data.get('containers', [])))
-    result.update(items=sanitize_json_content(json.dumps(items)), containers=sanitize_json_content(json.dumps(containers)))
+    result.update(
+        items=sanitize_json_content(json.dumps(items)), containers=sanitize_json_content(json.dumps(containers))
+    )
     from app.lib.portraits import validate_portrait_reference
+
     image_url, custom_image = data.get('image_url') or '', data.get('custom_image', False)
     validate_portrait_reference(image_url, custom_image)
     result.update(image_url=image_url, custom_image=custom_image)
@@ -131,6 +159,7 @@ def new_hireling(party, role):
     a random name, traits and portrait."""
     from app.lib.data import load_images, load_traits
     from kettlewright.web import plugin
+
     # A name from the system's tables (kettlewright); a system without names of its own names its hirelings by role.
     by_role = role if role != 'Custom' else _('Hireling')
     random_name = lambda background: plugin().random_name(background) or by_role
@@ -142,9 +171,16 @@ def new_hireling(party, role):
         items.append(dict(item, id=uuid.uuid4().hex, location=0))
     traits = '\n'.join(_(name) + ': ' + _(choice(values)) for name, values in load_traits().items())
     portraits = [image for image in load_images() if image != 'default-portrait.webp']
-    companion = Companion(kind='hireling', party=party, name=random_name(None), role=role,
-                          daily_cost=template['daily_cost'] if template else 0, items=json.dumps(items), notes=traits,
-                          image_url=choice(portraits) if portraits else None)
+    companion = Companion(
+        kind='hireling',
+        party=party,
+        name=random_name(None),
+        role=role,
+        daily_cost=template['daily_cost'] if template else 0,
+        items=json.dumps(items),
+        notes=traits,
+        image_url=choice(portraits) if portraits else None,
+    )
     # The game system (kettlewright, #487): its stats, rolled with its creation dice (Cairn: 1d6 HP, 3d6 the rest).
     dice = SimpleNamespace(randint=randint)  # This module's randint: rolls (and tests) go through it.
     for stat in system().stat_keys:
@@ -183,11 +219,15 @@ def companion_destinations(source):
     recipients = list(source.pets) if isinstance(source, Character) else []
     party = source_party(source)
     if party and party_member(party):
-        members = Character.query.filter(Character.party_id == party.id,
-                                         Character.id.in_(json.loads(party.members or '[]'))).all()
-        recipients = [pet for member in members
-                      if member.owner == current_user.id or party.owner == current_user.id
-                      for pet in member.pets]
+        members = Character.query.filter(
+            Character.party_id == party.id, Character.id.in_(json.loads(party.members or '[]'))
+        ).all()
+        recipients = [
+            pet
+            for member in members
+            if member.owner == current_user.id or party.owner == current_user.id
+            for pet in member.pets
+        ]
         for hireling in party.hirelings:
             recipients.append(hireling)
     destinations = []
@@ -195,19 +235,25 @@ def companion_destinations(source):
         for container in json.loads(recipient.containers or '[]'):
             if int(container['slots']) <= 0:
                 continue
-            destinations.append(dict(value=f'companion:{recipient.id}:{container["id"]}',
-                                     companion=recipient, container=container))
+            destinations.append(
+                dict(value=f'companion:{recipient.id}:{container["id"]}', companion=recipient, container=container)
+            )
     return destinations
 
 
 def transfer_record_key(source):
-    return ('party' if isinstance(source, Party) else 'companion' if isinstance(source, Companion) else 'character') + ':' + str(source.id)
+    return (
+        ('party' if isinstance(source, Party) else 'companion' if isinstance(source, Companion) else 'character')
+        + ':'
+        + str(source.id)
+    )
 
 
 def save_item_to_companion(inventory, item_id, destination):
     """Use the existing item editor; save edits and the move in one transaction."""
     from flask import abort, request
     from flask_wtf import FlaskForm
+
     if not can_transfer_from(inventory.character):
         abort(403)
     if not FlaskForm().validate_on_submit():
@@ -220,10 +266,18 @@ def save_item_to_companion(inventory, item_id, destination):
         abort(404)
     original_location = item['location']
     data = request.form
-    inventory.update_item(item_id, data['edit_item_name'], data['edit_item_tags'],
-                          data['edit_item_uses'], data['edit_item_charges'], data['edit_item_max_charges'],
-                          original_location, data['edit_item_description'],
-                          armor_active=data.get('edit_item_armor_active') == 'on', commit=False)
+    inventory.update_item(
+        item_id,
+        data['edit_item_name'],
+        data['edit_item_tags'],
+        data['edit_item_uses'],
+        data['edit_item_charges'],
+        data['edit_item_max_charges'],
+        original_location,
+        data['edit_item_description'],
+        armor_active=data.get('edit_item_armor_active') == 'on',
+        commit=False,
+    )
     inventory.transfer_item(item_id, target['companion'], target['container']['id'])
     record_transfer(inventory.character, target['companion'], item_id)
     inventory.select(original_location)
@@ -231,15 +285,16 @@ def save_item_to_companion(inventory, item_id, destination):
 
 def record_transfer(source, target, item_id):
     from flask import session
+
     records = session.get('companion_item_transfers', {})
     records.setdefault(transfer_record_key(source), []).append([transfer_record_key(target), str(item_id)])
     session['companion_item_transfers'] = records
 
 
-
 def finish_companion_transfers(source, restored_items=None):
     """Cancel an edit without duplicating items already handed to companions."""
     from flask import session
+
     records = session.get('companion_item_transfers', {})
     transfers = records.pop(transfer_record_key(source), [])
     session['companion_item_transfers'] = records
@@ -254,7 +309,9 @@ def finish_companion_transfers(source, restored_items=None):
             companion = db.session.get(Companion, companion_id)
         else:
             kind, target_id = companion_id.split(':', 1)
-            companion = db.session.get({'companion':Companion, 'character':Character, 'party':Party}[kind], int(target_id))
+            companion = db.session.get(
+                {'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)
+            )
         target_items = json.loads(companion.items) if companion else []
         if any(str(it['id']) == item_id for it in target_items):
             companion.items = json.dumps([it for it in target_items if str(it['id']) != item_id])
@@ -267,26 +324,38 @@ def finish_companion_transfers(source, restored_items=None):
 def conversion_owners(party):
     """The keeper and owners of current party characters can receive a PC."""
     from app.models import User
+
     owner_ids = {party.owner}
-    owner_ids.update(owner for (owner,) in db.session.query(Character.owner).filter(
-        Character.party_id == party.id, Character.id.in_(json.loads(party.members or '[]'))))
+    owner_ids.update(
+        owner
+        for (owner,) in db.session.query(Character.owner).filter(
+            Character.party_id == party.id, Character.id.in_(json.loads(party.members or '[]'))
+        )
+    )
     return User.query.filter(User.id.in_(owner_ids)).order_by(User.username).all()
 
 
 def convert_hireling(c, owner):
     """Move a hireling and their pets into a PC in the same transaction."""
     from slugify import slugify
+
     if any(getattr(c, field) is None for stat in STATS for field in (stat, stat + '_max')):
         raise ValueError(N_('Fill in all current and maximum stats before converting this hireling.'))
     background = c.role or 'Hireling'
     if len(c.name) > 64 or len(background) > 64:
-        raise ValueError(N_('Character names and backgrounds must be 64 characters or fewer. Edit this hireling first.'))
+        raise ValueError(
+            N_('Character names and backgrounds must be 64 characters or fewer. Edit this hireling first.')
+        )
     notes = c.notes or ''
     if c.attack:
         notes += ('\n\n' if notes else '') + _('Attack') + ': ' + c.attack
     notes += ('\n\n' if notes else '') + _('Daily cost') + ': ' + str(c.daily_cost) + ' ' + _('gp/day')
     if len(notes) > 2000:
-        raise ValueError(N_('Character notes must be 2000 characters or fewer, including attack and daily cost. Export this hireling and shorten their notes first.'))
+        raise ValueError(
+            N_(
+                'Character notes must be 2000 characters or fewer, including attack and daily cost. Export this hireling and shorten their notes first.'
+            )
+        )
     base = slugify(c.name) or 'character'
     slug, suffix = base, 1
     while Character.query.filter_by(owner=owner.id, url_name=slug).first():
@@ -298,15 +367,39 @@ def convert_hireling(c, owner):
         # tagged with the system's armor tag for its value ('2 Armor').
         rules = system()
         armor_tag = dict((value, tag) for tag, value in rules.armor.tags).get(c.armor, f'{c.armor} Armor')
-        items.append(dict(id=uuid.uuid4().hex, name=_('Natural armor'),
-                          tags=[*rules.inventory.free_tags[:1], armor_tag], location=0, armor_active=True))
-    character = Character(name=c.name, custom_name=c.name, background=background,
-                          custom_background=background, url_name=slug, owner=owner.id,
-                          owner_username=owner.username, party_id=c.party_id,
-                          items=json.dumps(items), containers=c.containers, gold=c.gold,
-                          notes=notes, description='', traits='', bonds='', omens='', scars='',
-                          deprived=False, panicked=False, dead=False,
-                          image_url=c.image_url or 'default-portrait.webp', custom_image=c.custom_image)
+        items.append(
+            dict(
+                id=uuid.uuid4().hex,
+                name=_('Natural armor'),
+                tags=[*rules.inventory.free_tags[:1], armor_tag],
+                location=0,
+                armor_active=True,
+            )
+        )
+    character = Character(
+        name=c.name,
+        custom_name=c.name,
+        background=background,
+        custom_background=background,
+        url_name=slug,
+        owner=owner.id,
+        owner_username=owner.username,
+        party_id=c.party_id,
+        items=json.dumps(items),
+        containers=c.containers,
+        gold=c.gold,
+        notes=notes,
+        description='',
+        traits='',
+        bonds='',
+        omens='',
+        scars='',
+        deprived=False,
+        panicked=False,
+        dead=False,
+        image_url=c.image_url or 'default-portrait.webp',
+        custom_image=c.custom_image,
+    )
     for stat in STATS:
         setattr(character, stat, getattr(c, stat))
         setattr(character, stat + '_max', getattr(c, stat + '_max'))
@@ -318,8 +411,9 @@ def convert_hireling(c, owner):
     c.party.members = json.dumps(members)
     # Both parent relationships use delete-orphan. Reparent in one UPDATE
     # rather than orphaning a pet through the relationship collection.
-    db.session.execute(db.update(Companion).where(Companion.hireling_id == c.id)
-                       .values(hireling_id=None, character_id=character.id))
+    db.session.execute(
+        db.update(Companion).where(Companion.hireling_id == c.id).values(hireling_id=None, character_id=character.id)
+    )
     db.session.expire(c, ['pets'])
     db.session.flush()
     finish_companion_transfers(c)
@@ -357,12 +451,15 @@ def import_destinations(kind):
     # semantics as can_manage, including the shared flag.
     member_ids = db.session.query(Character.party_id).filter_by(owner=current_user.id).distinct()
     hirelings = Companion.query.join(Party, Companion.party_id == Party.id).filter(
-        Companion.kind == 'hireling', db.or_(Party.owner == current_user.id, Party.id.in_(member_ids)))
-    return ([('character:' + str(c.id), c) for c in characters] +
-            [('hireling:' + str(h.id), h) for h in hirelings.order_by(Companion.name) if can_manage(h)])
+        Companion.kind == 'hireling', db.or_(Party.owner == current_user.id, Party.id.in_(member_ids))
+    )
+    return [('character:' + str(c.id), c) for c in characters] + [
+        ('hireling:' + str(h.id), h) for h in hirelings.order_by(Companion.name) if can_manage(h)
+    ]
 
 
 def render_import_page(form=None, error=None, selected='', kind=None):
     """The Characters page with its Import dialog open: where an import starts, and where it comes back to on error."""
     from app.main import render_characters_page
+
     return render_characters_page(import_open=True, form=form, error=error, selected=selected, kind=kind)

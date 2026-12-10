@@ -4,6 +4,7 @@ A job belongs to one of the campaign's modules, as its articles do (a module may
 quest-giver and destination are articles of the campaign; taking the job shows them to the party. Its status runs
 draft (the Warden's alone) → posted (on every party's board) → taken (by one party) → done or failed.
 """
+
 from .globals import db
 
 STATUSES = ('draft', 'posted', 'taken', 'done', 'failed')

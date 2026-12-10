@@ -31,26 +31,39 @@ def issue_challenge(user, purpose):
         return None
     nonce = secrets.token_urlsafe(32)
     code = f'{secrets.randbelow(1000000):06d}'
-    values = dict(nonce=nonce, code_hash=digest(nonce + ':' + code), binding=binding(user),
-                  purpose=purpose, expires=now + LIFETIME, sent_at=now, attempts=0)
+    values = dict(
+        nonce=nonce,
+        code_hash=digest(nonce + ':' + code),
+        binding=binding(user),
+        purpose=purpose,
+        expires=now + LIFETIME,
+        sent_at=now,
+        attempts=0,
+    )
     if old:
-        changed = MFAChallenge.query.filter_by(user_id=user.id).filter(
-            MFAChallenge.sent_at <= now - COOLDOWN).update(values, synchronize_session=False)
+        changed = (
+            MFAChallenge.query.filter_by(user_id=user.id)
+            .filter(MFAChallenge.sent_at <= now - COOLDOWN)
+            .update(values, synchronize_session=False)
+        )
         if not changed:
             db.session.rollback()
             return None
     else:
         db.session.add(MFAChallenge(user_id=user.id, **values))
     from sqlalchemy.exc import IntegrityError
+
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         return None
     from app.email import send_email
+
     try:
-        send_email(user.email, _('Kettlewright verification code'), 'auth/email/mfa',
-                   code=code, user=user, synchronous=True)
+        send_email(
+            user.email, _('Kettlewright verification code'), 'auth/email/mfa', code=code, user=user, synchronous=True
+        )
     except Exception:
         MFAChallenge.query.filter_by(user_id=user.id, nonce=nonce).delete()
         db.session.commit()
@@ -65,16 +78,30 @@ def issue_app_challenge(user):
     now = int(time.time())
     MFAChallenge.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     nonce = secrets.token_urlsafe(32)
-    db.session.add(MFAChallenge(user_id=user.id, nonce=nonce, code_hash='', binding=binding(user), purpose='app',
-                                expires=now + LIFETIME, sent_at=0, attempts=0))
+    db.session.add(
+        MFAChallenge(
+            user_id=user.id,
+            nonce=nonce,
+            code_hash='',
+            binding=binding(user),
+            purpose='app',
+            expires=now + LIFETIME,
+            sent_at=0,
+            attempts=0,
+        )
+    )
     db.session.commit()
     return nonce
 
 
 def pending_challenge(nonce):
     challenge = MFAChallenge.query.filter_by(nonce=nonce).first() if nonce else None
-    if (not challenge or challenge.expires <= int(time.time()) or
-            challenge.attempts >= MAX_ATTEMPTS or challenge.binding != binding(challenge.user)):
+    if (
+        not challenge
+        or challenge.expires <= int(time.time())
+        or challenge.attempts >= MAX_ATTEMPTS
+        or challenge.binding != binding(challenge.user)
+    ):
         return None
     return challenge
 
@@ -84,9 +111,11 @@ def consume_challenge(nonce, code):
     if challenge is None:
         return None
     # The counter and one-time consumption live in the database, not a replayable cookie.
-    changed = MFAChallenge.query.filter_by(nonce=nonce).filter(
-        MFAChallenge.attempts < MAX_ATTEMPTS, MFAChallenge.expires > int(time.time())
-    ).update({MFAChallenge.attempts: MFAChallenge.attempts + 1}, synchronize_session=False)
+    changed = (
+        MFAChallenge.query.filter_by(nonce=nonce)
+        .filter(MFAChallenge.attempts < MAX_ATTEMPTS, MFAChallenge.expires > int(time.time()))
+        .update({MFAChallenge.attempts: MFAChallenge.attempts + 1}, synchronize_session=False)
+    )
     if not changed:
         db.session.rollback()
         return None
@@ -113,11 +142,12 @@ def consume_challenge(nonce, code):
 # ----- An authenticator app (#583): time-based codes (RFC 6238), as Bitwarden or Google Authenticator make -----
 
 STEP = 30
-DRIFT = 1   # A code from the step before or after is accepted too: the phone's clock may be a little off.
+DRIFT = 1  # A code from the step before or after is accepted too: the phone's clock may be a little off.
 
 
 def _box():
     from nacl.secret import SecretBox
+
     return SecretBox(hashlib.sha256(b'kettlewright-totp:' + current_app.config['SECRET_KEY'].encode()).digest())
 
 
@@ -134,6 +164,7 @@ def seal_key(key):
 def open_key(sealed):
     """The stored key, or None if it can't be read (the site's secret changed): the user signs in by email."""
     from nacl.exceptions import CryptoError
+
     try:
         return _box().decrypt(base64.urlsafe_b64decode(sealed.encode())).decode()
     except (CryptoError, ValueError, TypeError):
@@ -144,7 +175,7 @@ def app_code(key, step):
     """The six-digit code for a time step."""
     digest_ = hmac.new(base64.b32decode(key), struct.pack('>Q', step), hashlib.sha1).digest()
     offset = digest_[-1] & 0x0F
-    return f'{(struct.unpack(">I", digest_[offset:offset + 4])[0] & 0x7FFFFFFF) % 1000000:06d}'
+    return f'{(struct.unpack(">I", digest_[offset : offset + 4])[0] & 0x7FFFFFFF) % 1000000:06d}'
 
 
 def code_step(key, code, after=None):
@@ -169,22 +200,28 @@ def check_app_code(user, code):
 
 def app_link(user, key):
     """The otpauth:// link an authenticator app reads (from the QR code, or tapped on the phone)."""
-    return (f'otpauth://totp/Kettlewright:{quote(user.email or user.username or "")}'
-            f'?secret={key}&issuer=Kettlewright&digits=6&period={STEP}')
+    return (
+        f'otpauth://totp/Kettlewright:{quote(user.email or user.username or "")}'
+        f'?secret={key}&issuer=Kettlewright&digits=6&period={STEP}'
+    )
 
 
 def qr_svg(text):
     """The text as a QR code, an inline SVG (black squares on white, with the quiet zone around it)."""
     from reportlab.graphics.barcode import qrencoder
+
     qr = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.M)
     qr.addData(text)
     qr.make()
     size, border = qr.getModuleCount(), 4
-    path = ''.join(f'M{c + border} {r + border}h1v1h-1z' for r, row in enumerate(qr.modules)
-                   for c, dark in enumerate(row) if dark)
+    path = ''.join(
+        f'M{c + border} {r + border}h1v1h-1z' for r, row in enumerate(qr.modules) for c, dark in enumerate(row) if dark
+    )
     full = size + 2 * border
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {full} {full}" shape-rendering="crispEdges" '
-            f'role="img"><rect width="{full}" height="{full}" fill="#fff"/><path d="{path}" fill="#000"/></svg>')
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {full} {full}" shape-rendering="crispEdges" '
+        f'role="img"><rect width="{full}" height="{full}" fill="#fff"/><path d="{path}" fill="#000"/></svg>'
+    )
 
 
 # ----- Trusted computers (#583): a browser where the user chose to skip the code -----
@@ -201,12 +238,21 @@ def trust_device(user, response):
     now, token = int(time.time()), secrets.token_urlsafe(32)
     lifetime = TRUST_DAYS * 86400
     TrustedDevice.query.filter(TrustedDevice.user_id == user.id, TrustedDevice.expires <= now).delete(
-        synchronize_session=False)
-    db.session.add(TrustedDevice(user_id=user.id, token_hash=digest('trusted:' + token), binding=binding(user),
-                                 created=now, expires=now + lifetime))
+        synchronize_session=False
+    )
+    db.session.add(
+        TrustedDevice(
+            user_id=user.id,
+            token_hash=digest('trusted:' + token),
+            binding=binding(user),
+            created=now,
+            expires=now + lifetime,
+        )
+    )
     db.session.commit()
-    response.set_cookie(trust_cookie(user), token, max_age=lifetime, httponly=True, samesite='Lax',
-                        secure=request.is_secure, path='/')
+    response.set_cookie(
+        trust_cookie(user), token, max_age=lifetime, httponly=True, samesite='Lax', secure=request.is_secure, path='/'
+    )
     return response
 
 

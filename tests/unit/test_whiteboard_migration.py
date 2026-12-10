@@ -15,7 +15,11 @@ def test_migration_preserves_existing_drawing_and_downgrades_cleanly():
     engine = create_engine('sqlite:///:memory:')
     drawing = '{"elements":[{"id":"original"}],"files":{}}'
     with engine.begin() as connection:
-        connection.execute(text('CREATE TABLE party_maps (party_id INTEGER PRIMARY KEY, drawing JSON NOT NULL, version INTEGER NOT NULL)'))
+        connection.execute(
+            text(
+                'CREATE TABLE party_maps (party_id INTEGER PRIMARY KEY, drawing JSON NOT NULL, version INTEGER NOT NULL)'
+            )
+        )
         connection.execute(text('INSERT INTO party_maps VALUES (1, :drawing, 7)'), {'drawing': drawing})
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()

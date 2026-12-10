@@ -12,8 +12,17 @@ def portrait_client(app_with_babel, tmp_path):
     app_with_babel.config['PORTRAIT_UPLOAD_FOLDER'] = str(tmp_path)
     with app_with_babel.app_context():
         db.session.add_all([User(id=1, username='owner'), User(id=2, username='other')])
-        db.session.add(Character(id=1, name='Hero', url_name='hero', owner=1,
-                                 background='Test', image_url='original.webp', custom_image=False))
+        db.session.add(
+            Character(
+                id=1,
+                name='Hero',
+                url_name='hero',
+                owner=1,
+                background='Test',
+                image_url='original.webp',
+                custom_image=False,
+            )
+        )
         db.session.commit()
         client = app_with_babel.test_client()
         with client.session_transaction() as session:
@@ -68,8 +77,11 @@ def test_saved_portrait_can_be_served_without_loading_pillow(portrait_client, mo
     assert response.mimetype == 'image/webp'
 
 
-@pytest.mark.parametrize('raw', [b'<svg onload="alert(1)"></svg>', b'broken', b'x' * (2 * 1024 * 1024 + 1), b'x' * (3 * 1024 * 1024 + 1)],
-                         ids=['svg', 'corrupt', 'file-too-large', 'request-too-large'])
+@pytest.mark.parametrize(
+    'raw',
+    [b'<svg onload="alert(1)"></svg>', b'broken', b'x' * (2 * 1024 * 1024 + 1), b'x' * (3 * 1024 * 1024 + 1)],
+    ids=['svg', 'corrupt', 'file-too-large', 'request-too-large'],
+)
 def test_invalid_file_does_not_replace_portrait(portrait_client, raw):
     client, folder = portrait_client
     response = client.post(PATH, data={'portrait-file': (BytesIO(raw), 'portrait.png')})
@@ -117,14 +129,17 @@ def test_builtin_replacement_keeps_shared_image_until_last_reference(portrait_cl
     client.post(PATH, data={'portrait-file': (png(), 'first.png')})
     previous_url = db.session.get(Character, 1).image_url
     previous_file = folder / previous_url.rsplit('/', 1)[-1]
-    second = Character(name='Second', url_name='second', owner=1, background='Test',
-                       image_url=previous_url, custom_image=True)
+    second = Character(
+        name='Second', url_name='second', owner=1, background='Test', image_url=previous_url, custom_image=True
+    )
     db.session.add(second)
     db.session.commit()
     client.post(PATH, data={'selected-portrait': 'default-portrait.webp', 'custom-url': ''})
     assert previous_file.exists()
-    client.post('/charedit/inplace-portrait/owner/second/save',
-                data={'selected-portrait': 'default-portrait.webp', 'custom-url': ''})
+    client.post(
+        '/charedit/inplace-portrait/owner/second/save',
+        data={'selected-portrait': 'default-portrait.webp', 'custom-url': ''},
+    )
     assert not previous_file.exists()
 
 

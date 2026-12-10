@@ -37,9 +37,17 @@ def test_overloaded_items_remain_visible():
 def inventory_sheet(app_with_babel):
     with app_with_babel.app_context():
         db.session.add_all([User(id=1, username='owner'), User(id=2, username='other')])
-        db.session.add(Character(id=1, owner=1, name='Hero', url_name='hero', background='Test',
-            items=json.dumps([item('axe', ['bulky']), item('torch', ['uses'], uses=3), item('coin', ['petty'])]),
-            containers=json.dumps([dict(id=0, name='Main', slots=10)])))
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                name='Hero',
+                url_name='hero',
+                background='Test',
+                items=json.dumps([item('axe', ['bulky']), item('torch', ['uses'], uses=3), item('coin', ['petty'])]),
+                containers=json.dumps([dict(id=0, name='Main', slots=10)]),
+            )
+        )
         db.session.commit()
     client = app_with_babel.test_client()
     with client.session_transaction() as session:
@@ -75,7 +83,9 @@ def test_move_persists_and_preserves_items(inventory_sheet):
         assert layout['positions']['axe'] not in (5, 6)
 
 
-@pytest.mark.parametrize('id,slot,code', [('axe', -1, 400), ('axe', 9, 400), ('axe', 'bad', 400), ('coin', 1, 400), ('missing', 1, 404)])
+@pytest.mark.parametrize(
+    'id,slot,code', [('axe', -1, 400), ('axe', 9, 400), ('axe', 'bad', 400), ('coin', 1, 400), ('missing', 1, 404)]
+)
 def test_rejected_move_leaves_inventory_intact(inventory_sheet, id, slot, code):
     app, client = inventory_sheet
     with app.app_context():
@@ -101,10 +111,21 @@ def test_move_requires_permission_and_csrf(inventory_sheet):
 
 def test_creation_uses_selected_slot_and_render_stays_inline(inventory_sheet):
     app, client = inventory_sheet
-    response = client.post('/charedit/inplace-inventory/owner/hero/item-edit/None/save?mode=create', data={
-        'edit_item_container': '0', 'edit_item_name': 'Rope', 'edit_item_tags': '',
-        'edit_item_uses': '', 'edit_item_charges': '', 'edit_item_max_charges': '',
-        'edit_item_description': '', 'edit_item_slot': '8', 'slot_container': '0', 'inventory_context': 'sheet'})
+    response = client.post(
+        '/charedit/inplace-inventory/owner/hero/item-edit/None/save?mode=create',
+        data={
+            'edit_item_container': '0',
+            'edit_item_name': 'Rope',
+            'edit_item_tags': '',
+            'edit_item_uses': '',
+            'edit_item_charges': '',
+            'edit_item_max_charges': '',
+            'edit_item_description': '',
+            'edit_item_slot': '8',
+            'slot_container': '0',
+            'inventory_context': 'sheet',
+        },
+    )
     assert response.status_code == 200
     assert b'slot-inventory' in response.data
     with app.app_context():
@@ -138,10 +159,21 @@ def test_new_item_does_not_reorder_existing_legacy_items(inventory_sheet):
     app, client = inventory_sheet
     with app.app_context():
         before = Inventory(db.session.get(Character, 1)).slot_layout()['positions']
-    response = client.post('/charedit/inplace-inventory/owner/hero/item-edit/None/save?mode=create', data={
-        'edit_item_container': '0', 'edit_item_name': 'AAA first alphabetically', 'edit_item_tags': '',
-        'edit_item_uses': '', 'edit_item_charges': '', 'edit_item_max_charges': '',
-        'edit_item_description': '', 'edit_item_slot': '8', 'slot_container': '0', 'inventory_context': 'sheet'})
+    response = client.post(
+        '/charedit/inplace-inventory/owner/hero/item-edit/None/save?mode=create',
+        data={
+            'edit_item_container': '0',
+            'edit_item_name': 'AAA first alphabetically',
+            'edit_item_tags': '',
+            'edit_item_uses': '',
+            'edit_item_charges': '',
+            'edit_item_max_charges': '',
+            'edit_item_description': '',
+            'edit_item_slot': '8',
+            'slot_container': '0',
+            'inventory_context': 'sheet',
+        },
+    )
     assert response.status_code == 200
     with app.app_context():
         after = Inventory(db.session.get(Character, 1)).slot_layout()['positions']
@@ -187,6 +219,7 @@ def test_bulky_aligns_to_a_full_grid_row():
 
 # Coins (#507): under 100gp they are petty; from 100gp they take one slot in the main inventory.
 
+
 def set_gold(app, gold, slots=10):
     with app.app_context():
         character = db.session.get(Character, 1)
@@ -226,9 +259,11 @@ def test_coins_fill_the_last_slot_and_overburden(inventory_sheet):
 def test_coins_slot_shows_the_amount_and_cannot_be_changed(inventory_sheet):
     app, client = inventory_sheet
     set_gold(app, 250)
-    html = client.get('/charedit/inventory-select-container/owner/hero/0?inventory_context=sheet').get_data(as_text=True)
-    tile = html[html.index('data-item-id="coins"'):]
-    tile = tile[:tile.index('role="listitem"') if 'role="listitem"' in tile else len(tile)]
+    html = client.get('/charedit/inventory-select-container/owner/hero/0?inventory_context=sheet').get_data(
+        as_text=True
+    )
+    tile = html[html.index('data-item-id="coins"') :]
+    tile = tile[: tile.index('role="listitem"') if 'role="listitem"' in tile else len(tile)]
     assert 'Coins' in tile and '250 gp' in tile
     assert 'data-move-item="coins"' not in html and 'item-delete/coins' not in html
     assert 'item-edit/coins' not in html
@@ -242,13 +277,19 @@ def test_coins_slot_shows_the_amount_and_cannot_be_changed(inventory_sheet):
 
 def test_coins_only_count_in_the_main_inventory_of_characters_and_companions(app_with_babel):
     from app.models import Companion, Party
+
     with app_with_babel.app_context():
         party = Party(name='P', items='[]', containers=json.dumps([dict(id=0, name='Storage', slots=10)]))
         party.gold = 500  # Party storage is not carried by anyone.
         storage = Inventory(party)
         assert storage.container_slots(storage.get_container(0)) == 0
-        hireling = Companion(kind='hireling', name='Hob', gold=120, items='[]',
-                             containers=json.dumps([dict(id=0, name='Main', slots=10), dict(id=1, name='Sack', slots=6)]))
+        hireling = Companion(
+            kind='hireling',
+            name='Hob',
+            gold=120,
+            items='[]',
+            containers=json.dumps([dict(id=0, name='Main', slots=10), dict(id=1, name='Sack', slots=6)]),
+        )
         inventory = Inventory(hireling)
         assert inventory.container_slots(inventory.get_container(0)) == 1
         assert inventory.container_slots(inventory.get_container(1)) == 0

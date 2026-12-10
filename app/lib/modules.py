@@ -7,6 +7,7 @@ creates a module in a campaign (blank or randomly generated), adds one from the
 Modules Marketplace (bundled in app/modules/<slug>/), or uploads one; any module
 can be edited and exported in the same all-Markdown format (docs/campaigns.md).
 """
+
 import io
 import zipfile
 from functools import lru_cache
@@ -22,34 +23,101 @@ BUNDLES = Path(__file__).resolve().parent.parent / 'modules'
 # The parts a module packs, in the order pages show them. To add a part (missions...):
 # give it a folder and a Markdown type here, a section on the module page, and its import/export.
 MODULE_PARTS = (
-    {'key': 'maps', 'label': _l('Maps'), 'one': _l('map'), 'many': _l('maps'), 'icon': 'fa-map', 'folder': 'maps', 'type': 'Map'},
-    {'key': 'backgrounds', 'label': _l('Backgrounds'), 'one': _l('background'), 'many': _l('backgrounds'),
-     'icon': 'fa-user-gear', 'folder': 'backgrounds', 'type': 'Background'},
-    {'key': 'items', 'label': _l('Items'), 'one': _l('item'), 'many': _l('items'), 'icon': 'fa-gem',
-     'folder': 'items', 'type': 'Items'},
-    {'key': 'monsters', 'label': _l('Monsters'), 'one': _l('monster'), 'many': _l('monsters'), 'icon': 'fa-dragon',
-     'folder': 'monsters', 'type': 'Monsters'},
-    {'key': 'jobs', 'label': _l('Jobs'), 'one': _l('job'), 'many': _l('jobs'), 'icon': 'fa-scroll',
-     'folder': 'jobs', 'type': 'Jobs'},
-    {'key': 'articles', 'label': _l('Articles'), 'one': _l('article'), 'many': _l('articles'), 'icon': 'fa-file-lines',
-     'folder': 'articles', 'type': None},
+    {
+        'key': 'maps',
+        'label': _l('Maps'),
+        'one': _l('map'),
+        'many': _l('maps'),
+        'icon': 'fa-map',
+        'folder': 'maps',
+        'type': 'Map',
+    },
+    {
+        'key': 'backgrounds',
+        'label': _l('Backgrounds'),
+        'one': _l('background'),
+        'many': _l('backgrounds'),
+        'icon': 'fa-user-gear',
+        'folder': 'backgrounds',
+        'type': 'Background',
+    },
+    {
+        'key': 'items',
+        'label': _l('Items'),
+        'one': _l('item'),
+        'many': _l('items'),
+        'icon': 'fa-gem',
+        'folder': 'items',
+        'type': 'Items',
+    },
+    {
+        'key': 'monsters',
+        'label': _l('Monsters'),
+        'one': _l('monster'),
+        'many': _l('monsters'),
+        'icon': 'fa-dragon',
+        'folder': 'monsters',
+        'type': 'Monsters',
+    },
+    {
+        'key': 'jobs',
+        'label': _l('Jobs'),
+        'one': _l('job'),
+        'many': _l('jobs'),
+        'icon': 'fa-scroll',
+        'folder': 'jobs',
+        'type': 'Jobs',
+    },
+    {
+        'key': 'articles',
+        'label': _l('Articles'),
+        'one': _l('article'),
+        'many': _l('articles'),
+        'icon': 'fa-file-lines',
+        'folder': 'articles',
+        'type': None,
+    },
 )
 SOURCE = 'https://cairnrpg.com/adventures/first-party/{}/'
 
 # The Modules Marketplace. Each title must equal the `title:` in the bundle's campaign.md (a test checks this).
 MODULES = {
-    'cas-1': {'title': 'CAS-1: Trouble in Twin Lakes', 'author': 'Yochai Gal · Cairn Press', 'license': 'CC-BY-SA 4.0',
-              'description': _l('Two central mysteries for the party to solve, with NPCs, antagonists and '
-                                'locations to explore. Suits new and veteran players.')},
-    'cas-2': {'title': 'CAS-2: Rise of the Blood Olms', 'author': 'Yochai Gal · Cairn Press', 'license': 'CC-BY-SA 4.0',
-              'description': _l('A deadly starting adventure for new and experienced Wardens. Critical thinking '
-                                'and careful exploration keep characters alive.')},
-    'cas-3': {'title': 'CAS-3: The Feast of Tegny Wood', 'author': 'Yochai Gal · Cairn Press', 'license': 'CC-BY-SA 4.0',
-              'description': _l('Disease, duty and decay in a haunted corner of Vald, where an alchemist\'s '
-                                'failed experiment is festering in Tegny Wood.')},
-    'cas-4': {'title': 'CAS-4: The Forgetting of Lockwood Manor', 'author': 'Yochai Gal · Cairn Press', 'license': 'CC-BY-SA 4.0',
-              'description': _l('A wealthy family\'s estate fell silent decades ago, and a waterborne illness '
-                                'now fills victims\' lungs with moss.')},
+    'cas-1': {
+        'title': 'CAS-1: Trouble in Twin Lakes',
+        'author': 'Yochai Gal · Cairn Press',
+        'license': 'CC-BY-SA 4.0',
+        'description': _l(
+            'Two central mysteries for the party to solve, with NPCs, antagonists and '
+            'locations to explore. Suits new and veteran players.'
+        ),
+    },
+    'cas-2': {
+        'title': 'CAS-2: Rise of the Blood Olms',
+        'author': 'Yochai Gal · Cairn Press',
+        'license': 'CC-BY-SA 4.0',
+        'description': _l(
+            'A deadly starting adventure for new and experienced Wardens. Critical thinking '
+            'and careful exploration keep characters alive.'
+        ),
+    },
+    'cas-3': {
+        'title': 'CAS-3: The Feast of Tegny Wood',
+        'author': 'Yochai Gal · Cairn Press',
+        'license': 'CC-BY-SA 4.0',
+        'description': _l(
+            'Disease, duty and decay in a haunted corner of Vald, where an alchemist\'s '
+            'failed experiment is festering in Tegny Wood.'
+        ),
+    },
+    'cas-4': {
+        'title': 'CAS-4: The Forgetting of Lockwood Manor',
+        'author': 'Yochai Gal · Cairn Press',
+        'license': 'CC-BY-SA 4.0',
+        'description': _l(
+            'A wealthy family\'s estate fell silent decades ago, and a waterborne illness '
+            'now fills victims\' lungs with moss.'
+        ),
+    },
 }
 
 
@@ -65,10 +133,14 @@ def bundle_archive(path):
 def preview_counts(payload):
     """What a staged module holds, part by part (a map that is only a map is not an article)."""
     rows = [row for row in payload['rows'] if row['category'] != 'campaign']
-    return {'maps': sum(1 for row in rows if row.get('map') or row['category'] == 'map'),
-            'articles': sum(1 for row in rows if row['category'] not in ('map', 'map_note')),
-            'backgrounds': len(payload.get('backgrounds') or {}), 'items': len(payload.get('items') or {}),
-            'monsters': len(payload.get('monsters') or {}), 'jobs': len(payload.get('jobs') or {})}
+    return {
+        'maps': sum(1 for row in rows if row.get('map') or row['category'] == 'map'),
+        'articles': sum(1 for row in rows if row['category'] not in ('map', 'map_note')),
+        'backgrounds': len(payload.get('backgrounds') or {}),
+        'items': len(payload.get('items') or {}),
+        'monsters': len(payload.get('monsters') or {}),
+        'jobs': len(payload.get('jobs') or {}),
+    }
 
 
 @lru_cache(maxsize=None)
@@ -81,19 +153,30 @@ def bundle_contents(slug):
 def bundle_cover(slug):
     """The module's cover: the first image in its bundled campaign.md (read once)."""
     from app.lib.campaign_wiki import first_image
+
     return first_image((BUNDLES / slug / 'campaign.md').read_text(encoding='utf-8'))
 
 
 def campaign_copy(campaign, slug):
     """The campaign's copy of a bundled module (older ones: a module named after it), or None."""
-    return next((module for module in campaign.modules
-                 if module.slug == slug or module.title == MODULES[slug]['title']), None)
+    return next(
+        (module for module in campaign.modules if module.slug == slug or module.title == MODULES[slug]['title']), None
+    )
 
 
 def marketplace(campaign):
     """One card per bundled module, with the campaign's copy when it already has it."""
-    return [{'slug': slug, 'url': SOURCE.format(slug), 'cover': bundle_cover(slug), 'contents': bundle_contents(slug),
-             'module': campaign_copy(campaign, slug), **info} for slug, info in MODULES.items()]
+    return [
+        {
+            'slug': slug,
+            'url': SOURCE.format(slug),
+            'cover': bundle_cover(slug),
+            'contents': bundle_contents(slug),
+            'module': campaign_copy(campaign, slug),
+            **info,
+        }
+        for slug, info in MODULES.items()
+    ]
 
 
 def create_module(campaign, title):
@@ -124,9 +207,16 @@ def add_module(campaign, slug):
     module = next(module for module in campaign.modules if module.slug == slug)
     # Its map is the campaign's World Map when it has none yet (#573), as a generated setting's is (#488).
     from app.lib.campaigns import set_world_map, world_map
+
     if world_map(campaign) is None:
-        first = next((entry.pointcrawl for entry in sorted(module.entries, key=lambda entry: entry.id)
-                      if entry.pointcrawl is not None and entry.parent_id is None), None)
+        first = next(
+            (
+                entry.pointcrawl
+                for entry in sorted(module.entries, key=lambda entry: entry.id)
+                if entry.pointcrawl is not None and entry.parent_id is None
+            ),
+            None,
+        )
         if first is not None:
             set_world_map(campaign, first)
     return module
@@ -135,14 +225,22 @@ def add_module(campaign, slug):
 def module_counts(module):
     """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items."""
     from app.lib.campaigns import map_only
+
     entries = list(module.entries)
-    return {'maps': sum(1 for entry in entries if entry.pointcrawl),
-            'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
-            'backgrounds': len(module.backgrounds or {}), 'items': len(module.items or {}),
-            'monsters': len(module.monsters or {}), 'jobs': len(module.jobs)}
+    return {
+        'maps': sum(1 for entry in entries if entry.pointcrawl),
+        'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
+        'backgrounds': len(module.backgrounds or {}),
+        'items': len(module.items or {}),
+        'monsters': len(module.monsters or {}),
+        'jobs': len(module.jobs),
+    }
 
 
 def part_badges(counts):
     """["3 maps", "12 articles"]: the parts a module holds, in MODULE_PARTS order, skipping empty ones."""
-    return [f"{counts[part['key']]} {part['one'] if counts[part['key']] == 1 else part['many']}"
-            for part in MODULE_PARTS if counts.get(part['key'])]
+    return [
+        f"{counts[part['key']]} {part['one'] if counts[part['key']] == 1 else part['many']}"
+        for part in MODULE_PARTS
+        if counts.get(part['key'])
+    ]

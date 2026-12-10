@@ -8,6 +8,7 @@ are done the party reaches the point. Hex maps use the hexcrawl rules instead (a
 
 A party's place on such a map is its presentation's travel: {'node': id, 'goal': id, 'journey': {...}, 'log': [...]}.
 """
+
 from datetime import datetime, timezone
 
 from app.lib.hexes import LOG_LIMIT
@@ -39,8 +40,11 @@ def place(travel, node, *, by):
     if node == travel['node']:
         return travel
     at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    travel = {**{k: v for k, v in travel.items() if k != 'journey'}, 'node': node,
-              'log': ([{'node': node, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT]}
+    travel = {
+        **{k: v for k, v in travel.items() if k != 'journey'},
+        'node': node,
+        'log': ([{'node': node, 'at': at, 'by': by or ''}] + list(travel['log']))[:LOG_LIMIT],
+    }
     if travel.get('goal') == node:
         travel.pop('goal')
     return travel
@@ -63,6 +67,7 @@ def travel_watch(travel, *, path, distance, terrain, vast=0, by='', rng=None):
     choices; later ones keep it. Returns travel and what happened:
     {'path', 'roll' (None on a road), 'lost', 'done', 'watches', 'arrived', 'goal'}."""
     import secrets
+
     rng = rng or secrets.SystemRandom()
     travel = {**empty(), **(travel or {})}
     if travel['node'] is None:
@@ -71,10 +76,22 @@ def travel_watch(travel, *, path, distance, terrain, vast=0, by='', rng=None):
         raise ValueError(N_('Choose where the party is headed.'))
     journey = travel.get('journey')
     if not journey:
-        journey = {'path': path, 'distance': distance, 'terrain': terrain, 'vast': vast,
-                   'watches': watches(path, distance, terrain, vast), 'done': 0}
-    report = {'path': journey['path'], 'roll': None, 'lost': False, 'watches': journey['watches'], 'arrived': False,
-              'goal': travel['goal']}
+        journey = {
+            'path': path,
+            'distance': distance,
+            'terrain': terrain,
+            'vast': vast,
+            'watches': watches(path, distance, terrain, vast),
+            'done': 0,
+        }
+    report = {
+        'path': journey['path'],
+        'roll': None,
+        'lost': False,
+        'watches': journey['watches'],
+        'arrived': False,
+        'goal': travel['goal'],
+    }
     if LOST_ON[journey['path']]:
         report['roll'] = rng.randint(1, 6)
         report['lost'] = report['roll'] <= LOST_ON[journey['path']]

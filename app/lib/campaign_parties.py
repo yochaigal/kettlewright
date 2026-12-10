@@ -5,6 +5,7 @@ with New party. The Warden can delete a party or move it to another of their cam
 (it keeps what it was shown). These helpers create campaigns and parties, list parties,
 and find the parties a player's characters are in (those are someone else's campaigns).
 """
+
 from kettlewright import system
 import json
 import os
@@ -16,8 +17,13 @@ from app.models import db, Character, Party, PartyRoll, PartyMap
 
 # A party's storage starts as its Stash (#540): not 'Main', which is every character's main inventory.
 PARTY_STORAGE = 'Stash'
-DEFAULT_CONTAINERS = json.dumps([dict(container, name=PARTY_STORAGE) if container['id'] == 0 else container
-                                 for container in system().inventory.default_containers()], separators=(',', ':'))
+DEFAULT_CONTAINERS = json.dumps(
+    [
+        dict(container, name=PARTY_STORAGE) if container['id'] == 0 else container
+        for container in system().inventory.default_containers()
+    ],
+    separators=(',', ':'),
+)
 
 
 def generate_unique_join_code():
@@ -40,6 +46,7 @@ def generate_unique_party_url(name, owner_id):
 def create_campaign(owner_id, name, with_party=True):
     """A new campaign, with an (empty) party named after it unless with_party is False (#501). The caller commits."""
     from app.models import Campaign
+
     campaign = Campaign(owner_id=owner_id, name=name)
     db.session.add(campaign)
     if with_party:
@@ -51,11 +58,20 @@ def create_party(campaign, name, description='', owner_id=None):
     """A party of the campaign, run by the campaign's owner; with no campaign, one of owner_id's own (Parties view).
     The caller commits."""
     from app.models import User
+
     db.session.flush()  # A campaign created in this request needs its id.
     owner = db.session.get(User, campaign.owner_id if campaign is not None else owner_id)
-    party = Party(name=name, description=description, owner=owner.id, owner_username=owner.username,
-                  campaign=campaign, join_code=generate_unique_join_code(),
-                  party_url=generate_unique_party_url(name, owner.id), items='[]', containers=DEFAULT_CONTAINERS)
+    party = Party(
+        name=name,
+        description=description,
+        owner=owner.id,
+        owner_username=owner.username,
+        campaign=campaign,
+        join_code=generate_unique_join_code(),
+        party_url=generate_unique_party_url(name, owner.id),
+        items='[]',
+        containers=DEFAULT_CONTAINERS,
+    )
     db.session.add(party)
     return party
 
@@ -63,6 +79,7 @@ def create_party(campaign, name, description='', owner_id=None):
 def delete_party(party):
     """Delete a party: its characters are kept and leave it. The caller commits."""
     from app.lib.campaigns import delete_party_notes
+
     for character in Character.query.filter_by(party_id=party.id).all():
         character.party_id = None
         character.party_code = None
@@ -88,8 +105,14 @@ def member_portraits(party):
         character = characters.get(member_id)
         if character is None:
             continue
-        portraits.append({'name': character.name, 'src': character.image_url if character.custom_image else
-                          url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp'))})
+        portraits.append(
+            {
+                'name': character.name,
+                'src': character.image_url
+                if character.custom_image
+                else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')),
+            }
+        )
     return portraits
 
 
@@ -99,36 +122,62 @@ def party_roster(party):
         member_ids = json.loads(party.members) if party.members and party.members.strip() else []
     except ValueError:
         member_ids = []
-    characters = {c.id: c for c in Character.query.filter(Character.id.in_(member_ids), Character.party_id == party.id)} \
-        if member_ids else {}
+    characters = (
+        {c.id: c for c in Character.query.filter(Character.id.in_(member_ids), Character.party_id == party.id)}
+        if member_ids
+        else {}
+    )
     roster = []
     for member_id in member_ids:
         character = characters.get(member_id)
         if character is None:
             continue
         hp, hp_max = character.hpValue()
-        roster.append({
-            'name': character.name, 'url': url_for('main.character', username=character.owner_username, url_name=character.url_name)
-                   if character.owner_username and character.url_name else None,
-            'src': character.image_url if character.custom_image else
-                   url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')),
-            'hp': hp, 'hp_max': hp_max,
-            'stats': [(stat, character.get_stat(stat), character.get_stat(stat + '_max')) for stat in system().attribute_keys],
-            'armor': character.armorValue(), 'free': character.freeMainSlots(),
-            # Each of its system's conditions, on or off (kettlewright): deprived, panicked and dead in Cairn.
-            **{key: key in character.active_conditions() for key in system().condition_keys}})
+        roster.append(
+            {
+                'name': character.name,
+                'url': url_for('main.character', username=character.owner_username, url_name=character.url_name)
+                if character.owner_username and character.url_name
+                else None,
+                'src': character.image_url
+                if character.custom_image
+                else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')),
+                'hp': hp,
+                'hp_max': hp_max,
+                'stats': [
+                    (stat, character.get_stat(stat), character.get_stat(stat + '_max'))
+                    for stat in system().attribute_keys
+                ],
+                'armor': character.armorValue(),
+                'free': character.freeMainSlots(),
+                # Each of its system's conditions, on or off (kettlewright): deprived, panicked and dead in Cairn.
+                **{key: key in character.active_conditions() for key in system().condition_keys},
+            }
+        )
     return roster
 
 
 def parties_view(user_id):
     """Every party at once (Discord feedback): the ones you run, in any campaign or none, then the ones you play in."""
     from app.models import Campaign
+
     running = Party.query.filter_by(owner=user_id).order_by(Party.name).all()
-    campaigns = {campaign.id: campaign for campaign in Campaign.query.filter(
-        Campaign.id.in_({party.campaign_id for party in running if party.campaign_id}))}
-    card = lambda party: {'party': party, 'url': party_page(party), 'roster': party_roster(party),
-                          'campaign': campaigns.get(party.campaign_id)}
-    return {'running': [card(party) for party in running], 'playing': [card(party) for party in played_parties(user_id)]}
+    campaigns = {
+        campaign.id: campaign
+        for campaign in Campaign.query.filter(
+            Campaign.id.in_({party.campaign_id for party in running if party.campaign_id})
+        )
+    }
+    card = lambda party: {
+        'party': party,
+        'url': party_page(party),
+        'roster': party_roster(party),
+        'campaign': campaigns.get(party.campaign_id),
+    }
+    return {
+        'running': [card(party) for party in running],
+        'playing': [card(party) for party in played_parties(user_id)],
+    }
 
 
 def party_cards(parties):
@@ -138,10 +187,13 @@ def party_cards(parties):
 
 def played_parties(user_id):
     """Parties of other Wardens that one of the user's characters is in, newest first."""
-    party_ids = {party_id for (party_id,) in db.session.query(Character.party_id).filter(
-        Character.owner == user_id, Character.party_id.isnot(None))}
+    party_ids = {
+        party_id
+        for (party_id,) in db.session.query(Character.party_id).filter(
+            Character.owner == user_id, Character.party_id.isnot(None)
+        )
+    }
     if not party_ids:
         return []
     parties = Party.query.filter(Party.id.in_(party_ids), Party.owner != user_id).all()
     return sorted(parties, key=lambda party: party.id, reverse=True)
-

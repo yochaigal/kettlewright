@@ -9,15 +9,21 @@ from app.models import Character, Party, PartyRoll, User, db
 @pytest.fixture
 def socket_party(app):
     with app.app_context():
-        db.session.add_all([
-            User(id=2, username='outsider'), User(id=12, username='player'),
-            User(id=20, username='warden'), User(id=30, username='departing'),
-        ])
+        db.session.add_all(
+            [
+                User(id=2, username='outsider'),
+                User(id=12, username='player'),
+                User(id=20, username='warden'),
+                User(id=30, username='departing'),
+            ]
+        )
         db.session.add(Party(id=1, owner=20, name='Party', members='[1, 2]', subowners='[12, 30]'))
-        db.session.add_all([
-            Character(id=1, owner=12, name='Player', background='Test', party_id=1),
-            Character(id=2, owner=30, name='Departing', background='Test', party_id=1),
-        ])
+        db.session.add_all(
+            [
+                Character(id=1, owner=12, name='Player', background='Test', party_id=1),
+                Character(id=2, owner=30, name='Departing', background='Test', party_id=1),
+            ]
+        )
         db.session.commit()
     clients = {}
     for user_id in (2, 12, 20, 30):
@@ -54,7 +60,9 @@ def test_departed_member_stops_receiving_without_reconnecting(app, socket_party)
     roll(socket_party[12])
     assert socket_party[30].get_received() == []
     assert [event['name'] for event in socket_party[20].get_received()] == [
-        'party_members_changed', 'dice_rolled', 'roll_history_changed',
+        'party_members_changed',
+        'dice_rolled',
+        'roll_history_changed',
     ]
 
 
@@ -68,7 +76,9 @@ def test_anonymous_connection_rejected(app):
     assert not socketio.test_client(app).is_connected()
 
 
-@pytest.mark.parametrize('data', [None, [], {}, {'character_id': 'bad'}, {'character_id': 1, 'party_id': 1, 'roll': {'html': 'bad'}}])
+@pytest.mark.parametrize(
+    'data', [None, [], {}, {'character_id': 'bad'}, {'character_id': 1, 'party_id': 1, 'roll': {'html': 'bad'}}]
+)
 def test_malformed_roll_ignored(socket_party, data):
     socket_party[12].emit('roll_dice', data)
     assert all(client.get_received() == [] for client in socket_party.values())
@@ -184,31 +194,57 @@ def test_rejected_rolls_are_not_saved(app, socket_party):
 
 def test_socket_roll_uses_server_values_and_acknowledges(app, socket_party, monkeypatch):
     monkeypatch.setattr('app.lib.character_rolls.secrets.randbelow', lambda sides: sides - 1)
-    result = socket_party[12].emit('roll_dice', {
-        'character_id': 1, 'party_id': 1, 'dice': 'd6+d8', 'roll': '999',
-    }, callback=True)
+    result = socket_party[12].emit(
+        'roll_dice',
+        {
+            'character_id': 1,
+            'party_id': 1,
+            'dice': 'd6+d8',
+            'roll': '999',
+        },
+        callback=True,
+    )
     assert result == {'result': '6, 8 (d6+d8)', 'values': [6, 8], 'sides': [6, 8]}
     with app.app_context():
         assert PartyRoll.query.one().result == '6, 8 (d6+d8)'
 
 
-@pytest.mark.parametrize('rolled,score,outcome', [
-    (10, 12, 'Success'), (12, 12, 'Success'), (13, 12, 'Failure'),
-    (1, 0, 'Failure'), (20, 25, 'Success'),  # Only the die against the current value counts.
-])
-def test_character_save_rolls_d20_against_current_attribute(app_with_babel, socket_party, monkeypatch, rolled, score, outcome):
+@pytest.mark.parametrize(
+    'rolled,score,outcome',
+    [
+        (10, 12, 'Success'),
+        (12, 12, 'Success'),
+        (13, 12, 'Failure'),
+        (1, 0, 'Failure'),
+        (20, 25, 'Success'),  # Only the die against the current value counts.
+    ],
+)
+def test_character_save_rolls_d20_against_current_attribute(
+    app_with_babel, socket_party, monkeypatch, rolled, score, outcome
+):
     app = app_with_babel
     with app.app_context():
         db.session.get(Character, 1).dexterity = score
         db.session.commit()
     monkeypatch.setattr('app.lib.character_rolls.secrets.randbelow', lambda sides: rolled - 1)
     # The dice sent by the client are ignored: a save is always one d20.
-    result = socket_party[12].emit('roll_dice', {
-        'character_id': 1, 'party_id': 1, 'dice': 'd6+d8', 'save': 'dexterity',
-    }, callback=True)
+    result = socket_party[12].emit(
+        'roll_dice',
+        {
+            'character_id': 1,
+            'party_id': 1,
+            'dice': 'd6+d8',
+            'save': 'dexterity',
+        },
+        callback=True,
+    )
     expected = f'{rolled} (d20) · DEX {score} · {outcome}'
-    assert result == {'result': expected, 'values': [rolled], 'sides': [20],
-                      'save': {'stat': 'dexterity', 'label': 'DEX', 'score': score, 'success': outcome == 'Success'}}
+    assert result == {
+        'result': expected,
+        'values': [rolled],
+        'sides': [20],
+        'save': {'stat': 'dexterity', 'label': 'DEX', 'score': score, 'success': outcome == 'Success'},
+    }
     with app.app_context():
         assert PartyRoll.query.one().result == expected
     announced = [event['args'] for event in socket_party[20].get_received() if event['name'] == 'dice_rolled']
@@ -217,9 +253,16 @@ def test_character_save_rolls_d20_against_current_attribute(app_with_babel, sock
 
 @pytest.mark.parametrize('save', ['hp', 'gold', ['strength']])
 def test_character_save_rejects_other_fields(app, socket_party, save):
-    result = socket_party[12].emit('roll_dice', {
-        'character_id': 1, 'party_id': 1, 'dice': 'd20', 'save': save,
-    }, callback=True)
+    result = socket_party[12].emit(
+        'roll_dice',
+        {
+            'character_id': 1,
+            'party_id': 1,
+            'dice': 'd20',
+            'save': save,
+        },
+        callback=True,
+    )
     with app.app_context():
         rolls = PartyRoll.query.count()
     # A list is not a save name, so it is ignored and the plain d20 rolls.
@@ -227,9 +270,15 @@ def test_character_save_rejects_other_fields(app, socket_party, save):
 
 
 def test_precomputed_legacy_results_are_rejected(app, socket_party):
-    result = socket_party[12].emit('roll_dice', {
-        'character_id': 1, 'party_id': 1, 'roll': '20 (d20)',
-    }, callback=True)
+    result = socket_party[12].emit(
+        'roll_dice',
+        {
+            'character_id': 1,
+            'party_id': 1,
+            'roll': '20 (d20)',
+        },
+        callback=True,
+    )
     assert 'error' in result
     with app.app_context():
         assert PartyRoll.query.count() == 0
@@ -239,20 +288,31 @@ def test_standalone_character_can_roll_without_party_history(app, socket_party):
     with app.app_context():
         db.session.get(Character, 1).party_id = None
         db.session.commit()
-    result = socket_party[12].emit('roll_dice', {
-        'character_id': 1, 'party_id': 'None', 'dice': 'd20',
-    }, callback=True)
+    result = socket_party[12].emit(
+        'roll_dice',
+        {
+            'character_id': 1,
+            'party_id': 'None',
+            'dice': 'd20',
+        },
+        callback=True,
+    )
     assert 1 <= result['values'][0] <= 20
     with app.app_context():
         assert PartyRoll.query.count() == 0
 
 
-@pytest.mark.parametrize('kind,dice,expected', [
-    ('dice', 'd20', '20 (d20)'),
-    ('reaction', '', '6, 6 (2d6) = 12 — Helpful'),
-    ('fate', '', '6 (d6)'),
-])
-def test_warden_rolls_are_private_in_http_and_socket(app, app_with_babel, socket_party, monkeypatch, kind, dice, expected):
+@pytest.mark.parametrize(
+    'kind,dice,expected',
+    [
+        ('dice', 'd20', '20 (d20)'),
+        ('reaction', '', '6, 6 (2d6) = 12 — Helpful'),
+        ('fate', '', '6 (d6)'),
+    ],
+)
+def test_warden_rolls_are_private_in_http_and_socket(
+    app, app_with_babel, socket_party, monkeypatch, kind, dice, expected
+):
     monkeypatch.setattr('app.lib.warden_rolls.secrets.randbelow', lambda sides: sides - 1)
     warden = history_client(app, 20)
     response = warden.post('/warden/roll', data={'party_id': 1, 'kind': kind, 'dice': dice})
@@ -280,22 +340,37 @@ def test_warden_rolls_are_private_in_http_and_socket(app, app_with_babel, socket
 
 @pytest.mark.parametrize('user_id', [2, 12, 30])
 def test_player_or_subowner_cannot_create_warden_roll(app, app_with_babel, socket_party, user_id):
-    assert history_client(app, user_id).post('/warden/roll', data={
-        'party_id': 1, 'kind': 'reaction',
-    }).status_code == 403
+    assert (
+        history_client(app, user_id)
+        .post(
+            '/warden/roll',
+            data={
+                'party_id': 1,
+                'kind': 'reaction',
+            },
+        )
+        .status_code
+        == 403
+    )
     with app.app_context():
         assert PartyRoll.query.count() == 0
     assert all(client.get_received() == [] for client in socket_party.values())
 
 
 @pytest.mark.parametrize('private_user_id,icon', [(None, 'fa-eye'), (20, 'fa-eye-slash')])
-def test_existing_warden_history_uses_role_and_preserves_player_names(app, app_with_babel, socket_party, private_user_id, icon):
+def test_existing_warden_history_uses_role_and_preserves_player_names(
+    app, app_with_babel, socket_party, private_user_id, icon
+):
     with app.app_context():
         db.session.get(Party, 1).owner_username = 'warden'
-        db.session.add_all([
-            PartyRoll(party_id=1, character_name='warden', result='old-warden-roll', private_user_id=private_user_id),
-            PartyRoll(party_id=1, character_name='Player', result='player-roll'),
-        ])
+        db.session.add_all(
+            [
+                PartyRoll(
+                    party_id=1, character_name='warden', result='old-warden-roll', private_user_id=private_user_id
+                ),
+                PartyRoll(party_id=1, character_name='Player', result='player-roll'),
+            ]
+        )
         db.session.commit()
     html = history_client(app, 20).get('/party/1/roll-history').get_data(as_text=True)
     assert '<strong>Warden</strong> — old-warden-roll' in html
@@ -308,8 +383,9 @@ def test_existing_warden_history_uses_role_and_preserves_player_names(app, app_w
 def test_private_rows_do_not_displace_player_history(app, app_with_babel, socket_party):
     with app.app_context():
         db.session.add(PartyRoll(party_id=1, character_name='Player', result='public-result'))
-        db.session.add_all(PartyRoll(party_id=1, character_name='warden', result='secret', private_user_id=20)
-                           for _ in range(25))
+        db.session.add_all(
+            PartyRoll(party_id=1, character_name='warden', result='secret', private_user_id=20) for _ in range(25)
+        )
         db.session.commit()
     html = history_client(app, 12).get('/party/1/roll-history').get_data(as_text=True)
     assert 'public-result' in html and 'secret' not in html
@@ -325,11 +401,14 @@ def test_private_rolls_stay_with_original_warden_after_owner_change(app, app_wit
     assert 'secret' not in history_client(app, 12).get('/party/1/roll-history').get_data(as_text=True)
 
 
-@pytest.mark.parametrize('data', [
-    {'party_id': 'bad', 'kind': 'dice', 'dice': 'd6'},
-    {'party_id': 1, 'kind': 'invalid'},
-    {'party_id': 1, 'kind': 'dice', 'dice': '100d6'},
-])
+@pytest.mark.parametrize(
+    'data',
+    [
+        {'party_id': 'bad', 'kind': 'dice', 'dice': 'd6'},
+        {'party_id': 1, 'kind': 'invalid'},
+        {'party_id': 1, 'kind': 'dice', 'dice': '100d6'},
+    ],
+)
 def test_invalid_warden_rolls_are_not_saved(app, app_with_babel, socket_party, data):
     assert history_client(app, 20).post('/warden/roll', data=data).status_code == 400
     with app.app_context():
@@ -361,9 +440,15 @@ def test_explicit_public_warden_roll_reaches_only_current_members(app, app_with_
         db.session.commit()
     for client in socket_party.values():
         client.get_received()
-    response = history_client(app, 20).post('/warden/roll', data={
-        'party_id': 1, 'kind': kind, 'dice': dice, 'public_roll': 'on',
-    })
+    response = history_client(app, 20).post(
+        '/warden/roll',
+        data={
+            'party_id': 1,
+            'kind': kind,
+            'dice': dice,
+            'public_roll': 'on',
+        },
+    )
     assert response.status_code == 200
     with app.app_context():
         assert PartyRoll.query.one().private_user_id is None
@@ -381,9 +466,14 @@ def test_explicit_public_warden_roll_reaches_only_current_members(app, app_with_
 
 @pytest.mark.parametrize('public_value', ['', 'false', 'off', '1'])
 def test_warden_visibility_does_not_treat_arbitrary_values_as_public(app, app_with_babel, socket_party, public_value):
-    response = history_client(app, 20).post('/warden/roll', data={
-        'party_id': 1, 'kind': 'fate', 'public_roll': public_value,
-    })
+    response = history_client(app, 20).post(
+        '/warden/roll',
+        data={
+            'party_id': 1,
+            'kind': 'fate',
+            'public_roll': public_value,
+        },
+    )
     assert response.status_code == 200
     with app.app_context():
         assert PartyRoll.query.one().private_user_id == 20
@@ -393,9 +483,14 @@ def test_warden_visibility_does_not_treat_arbitrary_values_as_public(app, app_wi
 
 @pytest.mark.parametrize('user_id', [2, 12, 30])
 def test_public_mode_does_not_allow_players_to_roll_as_warden(app, app_with_babel, socket_party, user_id):
-    response = history_client(app, user_id).post('/warden/roll', data={
-        'party_id': 1, 'kind': 'fate', 'public_roll': 'on',
-    })
+    response = history_client(app, user_id).post(
+        '/warden/roll',
+        data={
+            'party_id': 1,
+            'kind': 'fate',
+            'public_roll': 'on',
+        },
+    )
     assert response.status_code == 403
     with app.app_context():
         assert PartyRoll.query.count() == 0
@@ -420,4 +515,7 @@ def test_public_roll_does_not_reveal_previous_private_rolls(app, app_with_babel,
         assert public.json['result'] in html
         assert private.json['result'] not in html
         assert html.count('data-roll-id=') == 1
-        assert [event['name'] for event in socket_party[user_id].get_received()] == ['dice_rolled', 'roll_history_changed']
+        assert [event['name'] for event in socket_party[user_id].get_received()] == [
+            'dice_rolled',
+            'roll_history_changed',
+        ]

@@ -1,4 +1,5 @@
 """Stable, backwards-compatible slot positions inside the existing item JSON."""
+
 from copy import deepcopy
 
 from kettlewright import system
@@ -29,8 +30,12 @@ def arrange_slots(items, capacity, first_id=None):
         if not size:
             continue
         slot = item.get('slot')
-        if (type(slot) is int and 0 <= slot <= limit - size and (size == 1 or slot % 2 == 0)
-                and all(index not in occupied for index in range(slot, slot + size))):
+        if (
+            type(slot) is int
+            and 0 <= slot <= limit - size
+            and (size == 1 or slot % 2 == 0)
+            and all(index not in occupied for index in range(slot, slot + size))
+        ):
             positions[str(item['id'])] = slot
             occupied.update({index: item for index in range(slot, slot + size)})
         else:
@@ -49,6 +54,11 @@ def arrange_slots(items, capacity, first_id=None):
         span = item_size(item) if item else 1
         rows.append(dict(slot=slot, span=span, item=item, overflow=slot + span > capacity))
         slot += span
-    return dict(rows=rows, petty=[item for item in items if not item_size(item)], positions=positions,
-                used=sum(item_size(item) for item in items), capacity=capacity,
-                overflow=any(row['overflow'] for row in rows))
+    return dict(
+        rows=rows,
+        petty=[item for item in items if not item_size(item)],
+        positions=positions,
+        used=sum(item_size(item) for item in items),
+        capacity=capacity,
+        overflow=any(row['overflow'] for row in rows),
+    )

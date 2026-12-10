@@ -3,18 +3,19 @@ from app.models import db, Character
 from app.lib import load_market
 from app.lib.translations import translate_term
 
+
 class Market:
     def __init__(self):
         self.market = load_market()
         self.filter = ""
-        self.categories = [] #empty means all
-        
+        self.categories = []  # empty means all
+
     def set_categories(self, cats):
         self.categories = cats
-        
+
     def set_filter(self, filter):
-        self.filter = filter          
-        
+        self.filter = filter
+
     def get_market_items(self):
         items = []
         for it in self.market:
@@ -24,13 +25,13 @@ class Market:
                 continue
             items.append(it)
         return items
-    
+
     def find_item_by_name(self, name):
         for it in self.market:
             if it["name"] == name:
                 return it
         return None
-    
+
     def find_item_by_label(self, label):
         """Find the item whose English or translated name the item editor submitted."""
         for it in self.market:
@@ -44,7 +45,15 @@ class Market:
             it = self.find_item_by_name(name)
             if it == None:
                 continue
-            item = {"name":name, "tags":[], "uses":0, "max_uses":0, "charges":0, "max_charges":0, "description":""}
+            item = {
+                "name": name,
+                "tags": [],
+                "uses": 0,
+                "max_uses": 0,
+                "charges": 0,
+                "max_charges": 0,
+                "description": "",
+            }
             if "tags" in it:
                 item["tags"] = it["tags"]
             if "uses" in it["tags"]:
@@ -56,6 +65,3 @@ class Market:
                 item["description"] = it["description"]
             result.append(item)
         return result
-    
-    
-        

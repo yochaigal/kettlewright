@@ -9,12 +9,31 @@ from app.models import Character, Party, User, db
 def sheet(app_with_babel):
     with app_with_babel.app_context():
         db.session.add_all([User(id=1, username='owner'), User(id=2, username='other')])
-        db.session.add(Character(
-            id=1, owner=1, owner_username='owner', name='Hero', url_name='hero', background='Test',
-            strength=10, strength_max=12, dexterity=8, dexterity_max=8,
-            willpower=9, willpower_max=9, hp=3, hp_max=5, gold=11,
-            items='[]', containers='[{"id": 0, "name": "Main", "slots": 10}]', notes='Original notes', traits='Quiet',
-            image_url='adventurer.webp', custom_image=False))
+        db.session.add(
+            Character(
+                id=1,
+                owner=1,
+                owner_username='owner',
+                name='Hero',
+                url_name='hero',
+                background='Test',
+                strength=10,
+                strength_max=12,
+                dexterity=8,
+                dexterity_max=8,
+                willpower=9,
+                willpower_max=9,
+                hp=3,
+                hp_max=5,
+                gold=11,
+                items='[]',
+                containers='[{"id": 0, "name": "Main", "slots": 10}]',
+                notes='Original notes',
+                traits='Quiet',
+                image_url='adventurer.webp',
+                custom_image=False,
+            )
+        )
         db.session.commit()
     client = app_with_babel.test_client()
     with client.session_transaction() as session:
@@ -26,8 +45,9 @@ def section_path(section):
     return '/charedit/owner/hero/section/' + section
 
 
-@pytest.mark.parametrize('section', ['name', 'traits', 'description', 'bonds', 'omens', 'scars',
-                                      'notes', 'background', 'party'])
+@pytest.mark.parametrize(
+    'section', ['name', 'traits', 'description', 'bonds', 'omens', 'scars', 'notes', 'background', 'party']
+)
 def test_open_and_cancel_sections(sheet, section):
     app, client = sheet
     response = client.get(section_path(section))
@@ -68,8 +88,9 @@ def test_invalid_name_retains_editor_and_does_not_write(sheet, data):
         assert db.session.get(Character, 1).name == 'Hero'
 
 
-@pytest.mark.parametrize('field,value', [('gold', 0), ('hp_max', 7), ('strength_max', 8),
-                                         ('deprived', 1), ('panicked', 1), ('dead', 1)])
+@pytest.mark.parametrize(
+    'field,value', [('gold', 0), ('hp_max', 7), ('strength_max', 8), ('deprived', 1), ('panicked', 1), ('dead', 1)]
+)
 def test_individual_sheet_stat_save(sheet, field, value):
     app, client = sheet
     response = client.post('/charedit/owner/hero/stat', data={'stat': field, 'value': value})
@@ -88,8 +109,10 @@ def test_individual_sheet_stat_save(sheet, field, value):
             assert not getattr(db.session.get(Character, 1), field)
 
 
-@pytest.mark.parametrize('field,value', [('hp', 6), ('gold', -1), ('gold', 10000), ('hp_max', 'bad'),
-                                         ('strength_max', 100), ('dead', 2), ('owner', 2)])
+@pytest.mark.parametrize(
+    'field,value',
+    [('hp', 6), ('gold', -1), ('gold', 10000), ('hp_max', 'bad'), ('strength_max', 100), ('dead', 2), ('owner', 2)],
+)
 def test_invalid_individual_stats_do_not_write(sheet, field, value):
     app, client = sheet
     response = client.post('/charedit/owner/hero/stat', data={'stat': field, 'value': value})
@@ -115,7 +138,9 @@ def test_sheet_resource_controls_require_owner_and_csrf(sheet, field):
 def test_party_join_invalid_code_and_leave(sheet):
     app, client = sheet
     with app.app_context():
-        db.session.add(Party(id=1, owner=2, name='Party', party_url='party', join_code='JOIN', members='[]', subowners='[]'))
+        db.session.add(
+            Party(id=1, owner=2, name='Party', party_url='party', join_code='JOIN', members='[]', subowners='[]')
+        )
         db.session.commit()
     response = client.post(section_path('party'), data={'party_code': 'wrong'})
     assert b'Invalid party code' in response.data
@@ -133,7 +158,9 @@ def test_party_join_invalid_code_and_leave(sheet):
 def test_party_button_beside_the_dice_opens_a_dialog_to_join_go_or_leave(sheet):
     app, client = sheet
     with app.app_context():
-        db.session.add(Party(id=1, owner=2, name='Ash Party', party_url='party', join_code='JOIN', members='[]', subowners='[]'))
+        db.session.add(
+            Party(id=1, owner=2, name='Ash Party', party_url='party', join_code='JOIN', members='[]', subowners='[]')
+        )
         db.session.commit()
     page = client.get('/users/owner/characters/hero/').data
     assert b'title="Join a party"' in page and b'id="character-party-dialog"' in page and b'name="party_code"' in page
@@ -191,8 +218,11 @@ def test_sheet_has_inline_controls_without_global_edit_button(sheet):
 
 def test_owner_rolls_saves_from_stat_headings(sheet):
     _, client = sheet
-    for html in (client.get('/users/owner/characters/hero/').data, client.get('/charedit/owner/hero/stats').data,
-                 client.post('/charedit/rest/owner/hero').data):
+    for html in (
+        client.get('/users/owner/characters/hero/').data,
+        client.get('/charedit/owner/hero/stats').data,
+        client.post('/charedit/rest/owner/hero').data,
+    ):
         for field in (b'strength', b'dexterity', b'willpower'):
             assert b'data-save-roll="' + field + b'"' in html
         assert b'data-save-roll="hp"' not in html
@@ -233,8 +263,9 @@ def test_inline_portrait_cancel_and_save_stay_on_sheet(sheet):
     response = client.get(path + 'cancel?sheet_context=inline')
     assert 'HX-Redirect' not in response.headers
     assert b'character-portrait-edit' in response.data
-    response = client.post(path + 'save', data={
-        'sheet_context': 'inline', 'custom-url': '', 'selected-portrait': 'another.webp'})
+    response = client.post(
+        path + 'save', data={'sheet_context': 'inline', 'custom-url': '', 'selected-portrait': 'another.webp'}
+    )
     assert 'HX-Redirect' not in response.headers
     assert b'another.webp' in response.data
     with app.app_context():
@@ -246,8 +277,9 @@ def warden_sheet(sheet):
     app, client = sheet
     with app.app_context():
         db.session.add(User(id=3, username='warden'))
-        db.session.add(Party(id=1, owner=3, name='Party', party_url='party',
-                             join_code='JOIN', members='[1]', subowners='[]'))
+        db.session.add(
+            Party(id=1, owner=3, name='Party', party_url='party', join_code='JOIN', members='[1]', subowners='[]')
+        )
         db.session.get(Character, 1).party_id = 1
         db.session.commit()
     with client.session_transaction() as session:
@@ -255,12 +287,19 @@ def warden_sheet(sheet):
     return app, client
 
 
-@pytest.mark.parametrize('section,data', [
-    ('name', {'name': 'Renamed'}), ('traits', {'traits': 'Brave'}),
-    ('description', {'description': 'A wanderer'}), ('bonds', {'bonds': 'Find the lost child'}),
-    ('omens', {'omens': 'A falling star'}), ('scars', {'scars': 'Marked'}),
-    ('notes', {'notes': 'Journal'}), ('background', {'background_table1_answer': 'A secret'}),
-])
+@pytest.mark.parametrize(
+    'section,data',
+    [
+        ('name', {'name': 'Renamed'}),
+        ('traits', {'traits': 'Brave'}),
+        ('description', {'description': 'A wanderer'}),
+        ('bonds', {'bonds': 'Find the lost child'}),
+        ('omens', {'omens': 'A falling star'}),
+        ('scars', {'scars': 'Marked'}),
+        ('notes', {'notes': 'Journal'}),
+        ('background', {'background_table1_answer': 'A secret'}),
+    ],
+)
 def test_warden_edits_sheet_sections(warden_sheet, section, data):
     app, client = warden_sheet
     assert client.get(section_path(section)).status_code == 200
@@ -277,11 +316,23 @@ def test_warden_edits_sheet_sections(warden_sheet, section, data):
         assert character.url_name == 'hero'
 
 
-@pytest.mark.parametrize('field,value', [
-    ('hp', 4), ('hp_max', 8), ('strength', 7), ('strength_max', 15),
-    ('dexterity', 6), ('dexterity_max', 12), ('willpower', 5), ('willpower_max', 11),
-    ('gold', 25), ('deprived', 1), ('panicked', 1), ('dead', 1),
-])
+@pytest.mark.parametrize(
+    'field,value',
+    [
+        ('hp', 4),
+        ('hp_max', 8),
+        ('strength', 7),
+        ('strength_max', 15),
+        ('dexterity', 6),
+        ('dexterity_max', 12),
+        ('willpower', 5),
+        ('willpower_max', 11),
+        ('gold', 25),
+        ('deprived', 1),
+        ('panicked', 1),
+        ('dead', 1),
+    ],
+)
 def test_warden_edits_all_sheet_stats_and_conditions(warden_sheet, field, value):
     app, client = warden_sheet
     assert client.post('/charedit/owner/hero/stat', data={'stat': field, 'value': value}).status_code == 204
@@ -306,10 +357,14 @@ def test_warden_sheet_controls_and_portrait_survive_fragment_refreshes(warden_sh
     for fragment in ('/charedit/owner/hero/stats', '/charedit/rest/owner/hero'):
         assert b'data-save-roll' not in client.get(fragment).data  # Only the owner rolls for the character.
     assert client.get('/charedit/inplace-portrait/owner/hero').status_code == 200
-    assert b'character-portrait-edit' in client.get(
-        '/charedit/inplace-portrait/owner/hero/cancel?sheet_context=inline').data
-    response = client.post('/charedit/inplace-portrait/owner/hero/save', data={
-        'sheet_context': 'inline', 'custom-url': '', 'selected-portrait': 'another.webp'})
+    assert (
+        b'character-portrait-edit'
+        in client.get('/charedit/inplace-portrait/owner/hero/cancel?sheet_context=inline').data
+    )
+    response = client.post(
+        '/charedit/inplace-portrait/owner/hero/save',
+        data={'sheet_context': 'inline', 'custom-url': '', 'selected-portrait': 'another.webp'},
+    )
     assert response.status_code == 200
     assert b'character-portrait-edit' in response.data
     assert client.post('/charedit/rest/owner/hero').data.count(b'class="sheet-stat-form"') == 12
@@ -376,16 +431,43 @@ def test_the_full_edit_page_saves_without_a_join_code_and_keeps_the_party(sheet)
     500 ('NoneType' has no strip); it now saves the stats and leaves the party as it was."""
     app, client = sheet
     with app.app_context():
-        db.session.add(Party(id=1, owner=2, owner_username='other', name='Crew', party_url='crew', join_code='crew-code',
-                             members='[1]', items='[]', containers='[]'))
+        db.session.add(
+            Party(
+                id=1,
+                owner=2,
+                owner_username='other',
+                name='Crew',
+                party_url='crew',
+                join_code='crew-code',
+                members='[1]',
+                items='[]',
+                containers='[]',
+            )
+        )
         character = db.session.get(Character, 1)
         # In the party without a stored join code (the Warden added it): the page sends none, the form has None.
         character.party_id, character.party_code = 1, None
         db.session.commit()
-    form = {'strength': '7', 'strength_max': '12', 'dexterity': '8', 'dexterity_max': '8', 'willpower': '9',
-            'willpower_max': '15', 'hp': '3', 'hp_max': '5', 'gold': '11', 'name': 'Hero', 'description': '',
-            'traits': 'Quiet', 'bonds': '', 'omens': '', 'scars': '', 'notes': 'Original notes',
-            'old_items': '[]', 'old_containers': '[{"id": 0, "name": "Main", "slots": 10}]'}
+    form = {
+        'strength': '7',
+        'strength_max': '12',
+        'dexterity': '8',
+        'dexterity_max': '8',
+        'willpower': '9',
+        'willpower_max': '15',
+        'hp': '3',
+        'hp_max': '5',
+        'gold': '11',
+        'name': 'Hero',
+        'description': '',
+        'traits': 'Quiet',
+        'bonds': '',
+        'omens': '',
+        'scars': '',
+        'notes': 'Original notes',
+        'old_items': '[]',
+        'old_containers': '[{"id": 0, "name": "Main", "slots": 10}]',
+    }
     response = client.post('/charedit/owner/hero/save', data=form)
     assert response.status_code == 200, response.get_data(as_text=True)[:200]
     with app.app_context():

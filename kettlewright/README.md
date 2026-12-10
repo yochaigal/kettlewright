@@ -23,43 +23,44 @@ See [docs/game-systems.md](../docs/game-systems.md) for the design and how the a
 ```python
 from kettlewright import system, ZERO_HP
 
-rules = system()                       # the system the instance plays (GAME_SYSTEM)
-rules.stat_keys                        # ('hp', 'strength', 'dexterity', 'willpower')
-rules.abbr('dexterity')                # 'DEX'
+rules = system()  # the system the instance plays (GAME_SYSTEM)
+rules.stat_keys  # ('hp', 'strength', 'dexterity', 'willpower')
+rules.abbr('dexterity')  # 'DEX'
 rules.save_succeeds(roll=7, score=12)  # Cairn: roll under
-rules.roll_stat('hp')                  # a new character's HP
-rules.inventory.item_size(item)        # slots an item takes
+rules.roll_stat('hp')  # a new character's HP
+rules.inventory.item_size(item)  # slots an item takes
 rules.armor_value(items, base=0)
-rules.active_conditions(character)     # ('panicked',)
-rules.conditions_with(ZERO_HP)         # ('panicked',) in Cairn
+rules.active_conditions(character)  # ('panicked',)
+rules.conditions_with(ZERO_HP)  # ('panicked',) in Cairn
 rules.effective_hp(hp, occupied_slots, conditions)
 rules.can_recover(conditions)
-rules.attack_die(conditions)           # 4 while Panicked in Cairn, else None
-rules.warden_roll('reaction').outcome(7)   # 'Curious'
-rules.words('rest_blocked')            # the system's wording, or the engine's
-rules.content.load('traits')           # a table, parsed
+rules.attack_die(conditions)  # 4 while Panicked in Cairn, else None
+rules.warden_roll('reaction').outcome(7)  # 'Curious'
+rules.words('rest_blocked')  # the system's wording, or the engine's
+rules.content.load('traits')  # a table, parsed
 rules.content.load('scars', {'Scars': []})  # a table the system may not have: its default
-rules.manifest()                       # all of it as data, for the browser
+rules.manifest()  # all of it as data, for the browser
 
 # For a fork's mechanics (all data on the system, with a plain default; see docs/game-systems.md):
-rules.stat_bounds('speed')           # (-3, 3) for a modifier; (0, its maximum) for Cairn's stats
-rules.test_target('strength', overloaded=True)   # a test's DR (None: the stat is the target)
+rules.stat_bounds('speed')  # (-3, 3) for a modifier; (0, its maximum) for Cairn's stats
+rules.test_target('strength', overloaded=True)  # a test's DR (None: the stat is the target)
 rules.test_succeeds(roll, score, target)
-rules.capacity(containers, stats)      # Strength + 8, or the container's slots
-rules.armor_label(2)                   # '-d4', or '2'
-rules.conditions_reached({'hp': 0})    # ('down',): conditions a stat switches on
-rules.procedure_rolls(procedure)       # a procedure's Warden rolls
-rules.has('marketplace')               # which of Cairn's features the system has
-rules.has_section('omens')             # the sheet's text sections
-rules.stat_modifier('strength', 15)    # +2 with score_modifiers, else the score itself
-rules.inventory.coin_slots(250)        # slots coins take: 1 from 100 (Cairn), or 2 (100 free, 1 per 100)
+rules.capacity(containers, stats)  # Strength + 8, or the container's slots
+rules.armor_label(2)  # '-d4', or '2'
+rules.conditions_reached({'hp': 0})  # ('down',): conditions a stat switches on
+rules.procedure_rolls(procedure)  # a procedure's Warden rolls
+rules.has('marketplace')  # which of Cairn's features the system has
+rules.has_section('omens')  # the sheet's text sections
+rules.stat_modifier('strength', 15)  # +2 with score_modifiers, else the score itself
+rules.inventory.coin_slots(250)  # slots coins take: 1 from 100 (Cairn), or 2 (100 free, 1 per 100)
 rules.armor_value(items, stats=stats)  # an armor class reads its stat's modifier (AC 10 + DEX)
-rules.attack_bonus(item, values)       # an attack roll's modifier, by the weapon's tags (Attack)
-rules.can_level_up(values); rules.level_up(values, choices, rng)   # levels (Advancement)
+rules.attack_bonus(item, values)  # an attack roll's modifier, by the weapon's tags (Attack)
+rules.can_level_up(values)
+rules.level_up(values, choices, rng)  # levels (Advancement)
 rules.rested(values, conditions, rng)  # what a rest changes (Rest)
-rules.choices_made({'class': 'fighter'})   # the valid creation choices (Choice)
-rules.sheet_list('spells')             # a list on the sheet (SheetList)
-rules.new_character(rng)               # a new character's stats
+rules.choices_made({'class': 'fighter'})  # the valid creation choices (Choice)
+rules.sheet_list('spells')  # a list on the sheet (SheetList)
+rules.new_character(rng)  # a new character's stats
 ```
 
 ```js

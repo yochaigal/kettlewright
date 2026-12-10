@@ -1,4 +1,5 @@
 """Exercise production import order in a fresh process, outside pytest's imports."""
+
 import os
 from pathlib import Path
 import subprocess
@@ -7,7 +8,10 @@ import sys
 
 def test_preloaded_wsgi_patches_before_https_libraries():
     result = subprocess.run(
-        [sys.executable, '-c', '''
+        [
+            sys.executable,
+            '-c',
+            '''
 import warnings
 import gunicorn.app.wsgiapp
 from gevent.monkey import MonkeyPatchWarning
@@ -24,11 +28,19 @@ assert context.verify_mode == ssl.CERT_REQUIRED
 assert context.check_hostname
 assert application is not None
 print('production TLS context OK')
-'''],
+''',
+        ],
         cwd=Path(__file__).resolve().parents[2],
-        env={**os.environ, 'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
-             'USE_FLASK': 'False', 'USE_REDIS': 'False', 'FLASK_DEBUG': '0'},
-        capture_output=True, text=True, timeout=20,
+        env={
+            **os.environ,
+            'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
+            'USE_FLASK': 'False',
+            'USE_REDIS': 'False',
+            'FLASK_DEBUG': '0',
+        },
+        capture_output=True,
+        text=True,
+        timeout=20,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'production TLS context OK' in result.stdout

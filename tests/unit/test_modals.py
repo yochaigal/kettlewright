@@ -1,4 +1,5 @@
 """Every modal closes the same way: a × in its top-right corner (modal_close(), .modal-card-close)."""
+
 import re
 from pathlib import Path
 
@@ -19,11 +20,11 @@ def test_every_dialog_and_modal_card_has_the_close_button():
     for path in live_templates():
         text = path.read_text()
         for match in re.finditer(r'<dialog\b[^>]*>', text):
-            body = text[match.end():text.find('</dialog>', match.end())]
+            body = text[match.end() : text.find('</dialog>', match.end())]
             if 'modal_close(' not in body and 'modal-card-close' not in body:
                 missing.append(f'{path}: {match.group(0)[:60]}')
         for match in re.finditer(r'<header class="modal-card-head[^"]*">', text):
-            head = text[match.end():text.find('</header>', match.end())]
+            head = text[match.end() : text.find('</header>', match.end())]
             if 'modal_close(' not in head and 'modal-card-close' not in head:
                 missing.append(f'{path}: modal-card-head')
     assert missing == []
@@ -31,11 +32,14 @@ def test_every_dialog_and_modal_card_has_the_close_button():
 
 def test_the_close_button_is_labelled_and_closes(app_with_babel):
     from app.lib.modals import modal_close
+
     with app_with_babel.test_request_context():
         button = str(modal_close())
         assert 'class="modal-card-close"' in button and 'aria-label="Close"' in button and 'title="Close"' in button
         assert 'onclick="kwCloseModal(this)"' in button and button.endswith('>×</button>')
-        assert '@click="hide()"' in str(modal_close(alpine='hide()')) and 'onclick' not in str(modal_close(alpine='hide()'))
+        assert '@click="hide()"' in str(modal_close(alpine='hide()')) and 'onclick' not in str(
+            modal_close(alpine='hide()')
+        )
         scripted = str(modal_close(id='close-tokens', onclick=None))
         assert 'id="close-tokens"' in scripted and 'onclick' not in scripted
 
