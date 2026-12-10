@@ -1,4 +1,5 @@
 import json
+from typing import Any, cast
 
 from flask import current_app
 from flask_login import current_user
@@ -134,7 +135,7 @@ def register_socket_events(socketio, redis_url=None):
 
         claims = read(auth.get('activity'), 'session') if isinstance(auth, dict) else None
         user = db.session.get(User, claims['u']) if claims else None
-        if user is None:
+        if not claims or user is None:
             return False
         login_user(user)
         session['csrf_token'], session['activity_party'] = claims['c'], claims['p']
@@ -215,13 +216,13 @@ def register_socket_events(socketio, redis_url=None):
         payload = {
             'party_id': party_id,
             'generation': generation,
-            'sender': request.sid,
+            'sender': cast(Any, request).sid,
             'pointer': {key: pointer[key] for key in ('x', 'y', 'tool')} if pointer else None,
             'button': button,
             'username': current_user.username,
         }
         for user_id in recipients:
-            socketio.emit('whiteboard_laser', payload, room=f'user_{user_id}', skip_sid=request.sid)
+            socketio.emit('whiteboard_laser', payload, room=f'user_{user_id}', skip_sid=cast(Any, request).sid)
 
     @socketio.on('roll_dice')
     def handle_roll_dice(data):
@@ -236,14 +237,19 @@ def register_socket_events(socketio, redis_url=None):
         if is_companion and data.get('character_id') is not None:
             return {'error': 'Choose either a character or a companion.'}
         try:
-            actor_id = int(data.get('companion_id' if is_companion else 'character_id'))
+            raw_actor = data.get('companion_id' if is_companion else 'character_id')
+            if raw_actor is None:
+                return
+            actor_id = int(raw_actor)
             raw_party = data.get('party_id')
             party_id = int(raw_party) if raw_party not in (None, 'None', '') else None
         except (TypeError, ValueError):
             return
         from app.lib.character_rolls import roll_character, roll_companion, publish_roll
 
-        actor = db.session.get(Companion if is_companion else Character, actor_id)
+        actor: Character | Companion | None = (
+            db.session.get(Companion, actor_id) if is_companion else db.session.get(Character, actor_id)
+        )
         try:
             if is_companion:
                 result, party = roll_companion(actor, data.get('dice'), expected_party=party_id)
@@ -254,6 +260,7 @@ def register_socket_events(socketio, redis_url=None):
                 )
         except (ValueError, PermissionError) as error:
             return {'error': str(error)}
+        assert actor is not None  # The rolls refuse a missing actor.
         db.session.commit()
         publish_roll(party, actor.name, result['result'])
         return result

@@ -9,6 +9,7 @@ from app.lib.data import sanitize_json_content
 from app.lib.translations import N_
 from kettlewright import system
 from types import SimpleNamespace
+from typing import Any, cast
 
 STATS = system().stat_keys  # HP and the attributes (kettlewright)
 
@@ -121,7 +122,7 @@ def starting_pets(parent, options):
 def import_pet(data):
     if not isinstance(data, dict):
         raise ValueError('Invalid pet')
-    result = {}
+    result: dict[str, Any] = {}
     for field, limit in (('name', 100), ('role', 100), ('attack', 200), ('notes', 10000)):
         value = data.get(field, '')
         if not isinstance(value, str) or len(value) > limit:
@@ -301,6 +302,7 @@ def finish_companion_transfers(source, restored_items=None):
         return
     restored_ids = {str(it['id']) for it in restored_items}
     current_ids = {str(it['id']) for it in json.loads(source.items or '[]')}
+    companion: Companion | Character | Party | None
     for companion_id, item_id in transfers:
         if item_id not in restored_ids:
             continue
@@ -308,11 +310,12 @@ def finish_companion_transfers(source, restored_items=None):
             companion = db.session.get(Companion, companion_id)
         else:
             kind, target_id = companion_id.split(':', 1)
-            companion = db.session.get(
-                {'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)
+            companion = cast(
+                'Companion | Character | Party | None',
+                db.session.get({'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)),
             )
-        target_items = json.loads(companion.items) if companion else []
-        if any(str(it['id']) == item_id for it in target_items):
+        target_items = json.loads(companion.items or '[]') if companion else []
+        if companion is not None and any(str(it['id']) == item_id for it in target_items):
             companion.items = json.dumps([it for it in target_items if str(it['id']) != item_id])
         elif item_id not in current_ids:
             # It has since moved elsewhere or the companion was deleted.

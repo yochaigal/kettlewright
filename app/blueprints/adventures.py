@@ -10,6 +10,7 @@
 
 import os
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_babel import _, lazy_gettext as _l
@@ -102,7 +103,7 @@ def check_files():
     if not FlaskForm().validate_on_submit():
         abort(400)
     upload = request.files.get('archive')
-    check = {'name': (upload.filename if upload else '') or ''}
+    check: dict[str, Any] = {'name': (upload.filename if upload else '') or ''}
     try:
         if not upload or not upload.filename:
             raise ArchiveError(_('Choose a Markdown file or a ZIP/TAR archive.'))

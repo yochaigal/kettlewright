@@ -1,5 +1,6 @@
 """Human-readable wiki links with stable, audience-specific article bindings."""
 
+from typing import Any, cast
 from html import escape
 import posixpath
 import re
@@ -76,7 +77,12 @@ def wiki_plugin(md):
     md.before_parse_hooks.append(escape_pipes)
 
 
-ast = mistune.create_markdown(renderer='ast', plugins=['strikethrough', 'table', wiki_plugin])
+_ast = mistune.create_markdown(renderer='ast', plugins=['strikethrough', 'table', wiki_plugin])
+
+
+def ast(text: str) -> list[dict[str, Any]]:
+    """Markdown's syntax tree (the ast renderer gives a list, never the HTML string)."""
+    return cast(list[dict[str, Any]], _ast(text))
 
 
 def tokens(body):
@@ -99,7 +105,9 @@ def tokens(body):
 
 
 def headings(body):
-    result, counts, parents = [], {}, []
+    result: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    parents: list[tuple[int, str]] = []
 
     def plain(items):
         return ''.join(
@@ -304,7 +312,7 @@ def prepare_archive_references(payload):
         return i if rows[i]['category'] == 'campaign' else None
 
     by_id = {article.id: article for article in articles}
-    explicit = {}
+    explicit: dict[int, dict[str, str]] = {}
     for link in payload.get('reference_bindings', []):
         explicit.setdefault(link['source'], {})[link['token']] = str(link['target'])
     for article in articles:

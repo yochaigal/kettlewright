@@ -158,9 +158,12 @@ def signup():
             project_id = os.environ.get('CAPTCHA_PROJECT_ID')
             api_key = os.environ.get('CAPTCHA_API_KEY')
             resp = {}
-            if token:
+            # Without the keys there is nothing to ask: the check fails, as an unanswered request would.
+            if token and project_id and api_key and captcha_key:
                 try:
-                    resp = create_assessment(project_id, captcha_key, api_key, token, 'signup', request.remote_addr)
+                    resp = create_assessment(
+                        project_id, captcha_key, api_key, token, 'signup', request.remote_addr or ''
+                    )
                 except (requests.RequestException, ValueError):
                     # Do not log the request URL or payload: they contain secrets.
                     current_app.logger.warning('reCAPTCHA assessment request failed')
@@ -205,8 +208,8 @@ def confirm(token):
     # returns user id if token is valid
     confirmed_id = User.confirm_email(token)
     # confirm account in db
-    if confirmed_id:
-        user = db.session.get(User, confirmed_id)
+    user = db.session.get(User, confirmed_id) if confirmed_id else None
+    if user:  # A valid link for an account that still exists.
         user.confirmed = True
         db.session.commit()
         flash('You have confirmed your account! Please login to continue.', 'success')
@@ -392,7 +395,8 @@ def assessment_allows_signup(assessment):
     return (
         token_properties.get('valid') is True
         and token_properties.get('action') == 'signup'
-        and type(score) in (int, float)
+        and isinstance(score, (int, float))
+        and not isinstance(score, bool)
         and 0.7 <= score <= 1.0
     )
 

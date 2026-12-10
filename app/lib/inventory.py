@@ -1,3 +1,4 @@
+from typing import Any
 import json
 import re
 import uuid
@@ -202,7 +203,7 @@ class Inventory:
         if container is None:
             return
         positions = arrange_slots(container['items'], container['slots'])['positions']
-        items = json.loads(self.character.items)
+        items = json.loads(self.character.items or '[]')
         for item in items:
             if item['location'] == int(container_id) and str(item['id']) in positions:
                 item['slot'] = positions[str(item['id'])]
@@ -439,7 +440,7 @@ class Inventory:
 
     # get items for container:
     def get_items_for_container(self, container_id, decorated):
-        result = []
+        result: list[dict[str, Any]] = []
         cnt = self.get_container(container_id)
         if cnt == None:
             return result

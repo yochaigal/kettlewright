@@ -84,7 +84,7 @@ def stat_blocks(title, body):
     for line in lines:
         match = INLINE.match(line)
         stats = _stat_line(match[3]) if match else None
-        if stats:
+        if match and stats:
             found.append((_plain(match[1].rstrip(': ')), stats, ''))
     return found
 
@@ -128,7 +128,7 @@ def monsters_from_markdown(body, where='Monsters'):
         block = [line for line in lines[start + 1 : starts[n + 1] if n + 1 < len(starts) else len(lines)]]
         stat = next((i for i, line in enumerate(block) if line.strip()), None)
         stats = _stat_line(block[stat]) if stat is not None else None
-        if not name or stats is None:
+        if not name or stat is None or stats is None:
             example = monster_line(
                 {'hp': 8, 'armor': 0, 'attack': 'claws (d6)', **{stat.key: 10 for stat in system().attributes}}
             )

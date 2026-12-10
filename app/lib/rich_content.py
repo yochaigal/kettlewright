@@ -1,5 +1,6 @@
 """Sanitized Markdown throughout the app, including legacy rich descriptions."""
 
+from typing import cast
 from html import escape
 from html.parser import HTMLParser
 import base64
@@ -82,7 +83,7 @@ def optimize_image(url):
         if len(content) > 2 * 1024 * 1024:
             abort(400, 'Optimize images before saving (maximum input: 2 MB each).')
         with Image.open(io.BytesIO(content)) as source:
-            if source.format.lower() != mime.split('/')[-1] or source.width * source.height > 25000000:
+            if (source.format or '').lower() != mime.split('/')[-1] or source.width * source.height > 25000000:
                 abort(400, 'Invalid or oversized image.')
             source.load()
             if (
@@ -185,7 +186,7 @@ def normalize_content(text):
             if tag == 'img':
                 optimize_image(dict(attrs).get('src', ''))
 
-    Images().feed(markdown(text))
+    Images().feed(cast(str, markdown(text)))
     text_only = re.sub(r'data:image/[^\s)]+', '', text)
     if len(text_only) > 50000:
         abort(400, 'Description text exceeds 50000 characters.')

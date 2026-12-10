@@ -14,6 +14,7 @@ Three sources share one template:
 
 import html
 import re
+from typing import Any
 
 from flask import url_for
 from flask_babel import _
@@ -114,7 +115,7 @@ def wiki_maps(entries, url):
 def home_groups(entries):
     """Articles grouped like the article type picker, in its order (maps have their own section)."""
     group_of = {category: group for group, categories in CATEGORY_GROUPS.items() for category in categories}
-    groups = {}
+    groups: dict[str, list[Any]] = {}
     for entry in entries:
         category = entry['category'] if isinstance(entry, dict) else entry.category
         groups.setdefault(group_of.get(category, 'Notes'), []).append(entry)
@@ -253,7 +254,7 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
 def module_sections(campaign, entries):
     """[{module, url, hierarchy, count}] for a campaign wiki with articles from more than one module (#566), in the
     campaign's module order; [] otherwise. Articles of no module (from before modules) come last, as the campaign's."""
-    by_module = {}
+    by_module: dict[int | None, list[Any]] = {}
     for item in entries:
         by_module.setdefault(item.module_id, []).append(item)
     if len(by_module) < 2:

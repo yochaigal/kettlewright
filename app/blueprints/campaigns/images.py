@@ -7,6 +7,7 @@ from flask import (
     send_from_directory,
 )
 from flask_login import current_user
+from werkzeug.wrappers import Response as WerkzeugResponse
 
 
 from app.models import (
@@ -62,13 +63,13 @@ def card_image(url, own=False):
 
     if url is None:
         abort(404)
+    response: WerkzeugResponse
     if IMAGE_URL.fullmatch(url):
         kind, data = url[len('data:') :].split(';base64,', 1)
         response = current_app.response_class(base64.b64decode(data), mimetype=kind)
-    elif own and LOCAL_IMAGE.fullmatch(url):
+    elif own and (match := LOCAL_IMAGE.fullmatch(url)):
         # An article's own stored image (#476): the caller checked who may see it. It is in no text,
         # so /material-images (which checks the texts) would not serve it.
-        match = LOCAL_IMAGE.fullmatch(url)
         response = send_from_directory(image_directory() / match[1], match[2], mimetype='image/webp')
     else:
         response = redirect(url)

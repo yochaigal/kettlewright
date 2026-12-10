@@ -6,6 +6,8 @@ IntegerField for each stat and its maximum, and a BooleanField for each conditio
 The stats and conditions a form saves come from the same system (stat_fields, condition_fields).
 """
 
+from typing import Any
+
 from wtforms import BooleanField, IntegerField
 from wtforms.validators import InputRequired, NumberRange
 
@@ -26,7 +28,7 @@ def condition_fields():
     return list(system().condition_keys)
 
 
-_FORMS = {}
+_FORMS: dict[Any, Any] = {}
 
 
 def with_system_stats(form_class):

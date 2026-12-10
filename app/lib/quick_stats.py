@@ -19,7 +19,7 @@ def save_current_stat(character):
     get_stat/set_stat keep each in its column or, for a stat without one, in its system_stats."""
     if not FlaskForm().validate_on_submit():
         abort(400)
-    field = request.form.get('stat')
+    field = request.form.get('stat', '')
     if field not in system().stat_keys:
         abort(400)
     try:
@@ -39,7 +39,7 @@ def save_current_stat(character):
 def save_character_stat(character):
     """Sheet controls; the caller checks owner/Warden edit permission."""
     rules = system()
-    field = request.form.get('stat')
+    field = request.form.get('stat', '')
     if field in rules.stat_keys:
         return save_current_stat(character)
     if not FlaskForm().validate_on_submit():

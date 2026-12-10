@@ -39,12 +39,13 @@ def random_character(background=None):
     """A random character for the public API: (generated, JSON). background: a background's name, or 'barebones'
     / 'barebones:<package>' for a Barebones one. KeyError for an unknown background or package."""
     if background == 'barebones' or (background or '').startswith('barebones:'):
-        from system.cairn.web.barebones import gear_packages, generate_character
+        from system.cairn.web.barebones import gear_packages
+        from system.cairn.web.barebones import generate_character as generate_barebones
 
         package = background.partition(':')[2] or None
         if package and package not in gear_packages():
             raise KeyError(package)
-        return generate_character(package)
+        return generate_barebones(package)
     from app.lib.data import load_backgrounds
     from system.cairn.web.char_utils import generate_character
 

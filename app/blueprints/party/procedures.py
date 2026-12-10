@@ -146,8 +146,8 @@ def calendar_page(party_id):
     if selected is not None and not min(calendar.first_day(), 0) <= selected <= MAX_CALENDAR_DAY:
         selected = None
     show = 'year' if request.args.get('view') == 'year' else 'month'
-    month = request.args.get('month', '')
-    month = int(month) if month.isdigit() and len(month) < 3 else None
+    month_text = request.args.get('month', '')
+    month = int(month_text) if month_text.isdigit() and len(month_text) < 3 else None
     shown = calendar.page(
         target, year=_number('year'), month=month, number=_number('page'), selected=selected, show=show
     )

@@ -1,5 +1,6 @@
 """Whiteboard snapshots and independent, Warden-controlled fog operations."""
 
+from typing import Any
 from copy import deepcopy
 import hashlib
 import json
@@ -99,8 +100,8 @@ def integer(data, key, default=None):
 
 def source_snapshot(pointcrawl):
     """Only visual data; never copy material bodies, metadata or nested maps."""
-    drawing = deepcopy(pointcrawl.drawing or EMPTY_DRAWING)
-    elements = drawing['elements']
+    drawing: dict[str, Any] = deepcopy(pointcrawl.drawing or EMPTY_DRAWING)
+    elements: list[dict[str, Any]] = drawing['elements']
     nodes = {node.id: node for node in pointcrawl.nodes}
 
     def shape(key, kind, x, y, **values):
@@ -218,7 +219,12 @@ def fog_operation(current, operation):
     kind = operation.get('type')
     if kind in ('reveal', 'cover'):
         radius, points = operation.get('radius'), operation.get('points')
-        if type(radius) not in (int, float) or not math.isfinite(radius) or not 1 <= radius <= 2000:
+        if (
+            isinstance(radius, bool)
+            or not isinstance(radius, (int, float))
+            or not math.isfinite(radius)
+            or not 1 <= radius <= 2000
+        ):
             abort(400, 'Invalid brush radius.')
         if not isinstance(points, list) or not 1 <= len(points) <= 5000:
             abort(400, 'Invalid fog stroke.')

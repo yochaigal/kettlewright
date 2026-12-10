@@ -147,10 +147,10 @@ def oauth_callback():
         db.session.rollback()
         # Do not log OAuth responses, codes or tokens.
         flash(_('Unable to connect Discord. Please try again.'), 'error')
-    response = redirect(url_for('discord.settings'))
-    response.headers['Referrer-Policy'] = 'no-referrer'
-    response.headers['Cache-Control'] = 'no-store'
-    return response
+    page = redirect(url_for('discord.settings'))
+    page.headers['Referrer-Policy'] = 'no-referrer'
+    page.headers['Cache-Control'] = 'no-store'
+    return page
 
 
 @discord.post('/discord/interactions')
@@ -224,7 +224,7 @@ def interactions():
         db.session.flush()
     except IntegrityError:
         db.session.rollback()
-        return jsonify(json.loads(db.session.get(DiscordInteraction, payload['id']).response))
+        return jsonify(json.loads(db.session.get_one(DiscordInteraction, payload['id']).response))
     notification = None
     # Rolls made here are already in the channel: the website's feed doesn't post them again (#607).
     db.session.info['discord_interaction'] = True

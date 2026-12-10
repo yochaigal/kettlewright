@@ -74,7 +74,7 @@ def _board_write(target, row, conditions, values):
         return False
     # Expire the earlier read before publishing versions after the atomic update.
     db.session.expire_all()
-    saved = db.session.get(PartyMap, target.id)
+    saved = db.session.get_one(PartyMap, target.id)
     from flask import current_app
 
     from app import socketio
@@ -519,22 +519,24 @@ def shared_map_roll(party_id):
         abort(403)
     if not FlaskForm().validate_on_submit():
         abort(400)
-    c = None
+    c: Character | Companion | None = None  # Who rolls: a character, a monster, or the Warden (None).
     character_id = request.form.get('character_id')
     if character_id and request.form.get('companion_id'):
         abort(400)
     if character_id:
-        c = db.get_or_404(Character, request.form.get('character_id', type=int))
+        character = db.get_or_404(Character, request.form.get('character_id', type=int))
+        c = character
         # Its player, or the party's Warden rolling its quick rolls on the whiteboard (#543).
         if (
-            current_user.id not in (c.owner, target.owner)
-            or c.party_id != target.id
-            or c.id not in json.loads(target.members or '[]')
+            current_user.id not in (character.owner, target.owner)
+            or character.party_id != target.id
+            or character.id not in json.loads(target.members or '[]')
         ):
             abort(403)
     if request.form.get('companion_id'):
-        c = db.get_or_404(Companion, request.form.get('companion_id', type=int))
-        if c.kind != 'monster' or c.party_id != target.id or target.owner != current_user.id:
+        monster = db.get_or_404(Companion, request.form.get('companion_id', type=int))
+        c = monster
+        if monster.kind != 'monster' or monster.party_id != target.id or target.owner != current_user.id:
             abort(403)
     public = bool(character_id) or request.form.get('public_roll') == 'on'
     try:
@@ -550,6 +552,7 @@ def shared_map_roll(party_id):
     if save:
         from app.lib.character_rolls import describe_save
 
+        assert c is not None  # A save needs a roller (checked above).
         result = describe_save(result, save, c.get_stat(save), values[0])
     name = c.name if c else _('Warden') if current_user.id == target.owner else current_user.username
     db.session.add(

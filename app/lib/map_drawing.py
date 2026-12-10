@@ -6,11 +6,12 @@ import copy
 import io
 import json
 import math
+from typing import Any
 
 from flask import abort
 from PIL import Image
 
-EMPTY_DRAWING = {'elements': [], 'files': {}}
+EMPTY_DRAWING: dict[str, Any] = {'elements': [], 'files': {}}
 MAX_DRAWING_BYTES = 12 * 1024 * 1024
 DRAWING_TYPES = {'rectangle', 'ellipse', 'diamond', 'text', 'line', 'arrow', 'freedraw', 'image'}
 

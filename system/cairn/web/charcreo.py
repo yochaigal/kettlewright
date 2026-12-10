@@ -1,5 +1,6 @@
 # Character creation blueprint
 
+from typing import Any
 from kettlewright import system
 from flask import Blueprint, render_template, url_for, request, make_response
 from flask_login import current_user
@@ -306,10 +307,10 @@ def charedit_inplace_portrait():
     portrait_src = request.args.get('src')
     images = load_images(include_categories=True)
     custom_image = request.args.get("custom_image")
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
-    portrait_src = urllib.parse.quote_plus(portrait_src)
+    portrait_src = urllib.parse.quote_plus(portrait_src or "")
     return render_template(
         'partial/charcreo/portrait.html',
         images=images,
@@ -333,7 +334,7 @@ def charcreo_portrait_cancel():
     if custom_image is None or custom_image == "":
         custom_image = "false"
 
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
 
@@ -372,7 +373,7 @@ def charcreo_portrait_save():
         custom_image = "false"
     if custom_image == "true":
         portrait_src = urllib.parse.quote_plus(portrait_src)
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['portrait_src'] = portrait_src
     custom_fields['custom_image'] = custom_image
     return render_template(
@@ -1015,7 +1016,7 @@ def creation_page():
         use_party_backgrounds(party)
         form = CharacterForm()
         form.party_code.data = party.join_code
-    custom_fields = {}
+    custom_fields: dict[str, Any] = {}
     custom_fields['background'] = None
     custom_fields['traits'] = load_traits()
     custom_fields['bonds'] = load_bonds()

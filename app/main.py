@@ -257,7 +257,7 @@ def new_from_json():
             character.containers = json.dumps(
                 [
                     {key: value for key, value in container.items() if key != 'mount'}
-                    for container in json.loads(character.containers)
+                    for container in json.loads(character.containers or '[]')
                 ]
             )
             link_mounts(character)
@@ -337,8 +337,8 @@ def character(username, url_name):
 
     if party:
         party_name = party.name
-        owner_username = User.query.filter_by(id=party.owner).first().username
-        party_url = 'users/' + owner_username + '/parties/' + party.party_url + '/'
+        owner_username = db.session.get_one(User, party.owner).username
+        party_url = f'users/{owner_username}/parties/{party.party_url}/'
         party_description = party.description
         print('party:', party_name, party_url, party_description, file=sys.stderr)
     else:
@@ -432,9 +432,9 @@ def delete(character_id):
 
     # remove character from party if in one
     if character.party_id:
-        party = Party.query.filter_by(id=character.party_id).first()
-        party_members = [] if party.members is None else json.loads(party.members)
-        if character.id in party_members:
+        party = db.session.get(Party, character.party_id)
+        party_members = [] if party is None or party.members is None else json.loads(party.members)
+        if party is not None and character.id in party_members:
             party_members.remove(character.id)
             party.members = json.dumps(party_members)
 
@@ -457,7 +457,7 @@ def parties(username):
 @main.route('/users/<ownername>/parties/<party_url>/tools/', methods=['POST', 'GET'])
 @login_required
 def party_tools(ownername, party_url):
-    party_id = Party.query.filter_by(owner_username=ownername, party_url=party_url).first().id
+    party_id = Party.query.filter_by(owner_username=ownername, party_url=party_url).first_or_404().id
     return render_template(
         'main/party_tools.html', username=current_user.username, user_id=current_user.id, party_id=party_id
     )

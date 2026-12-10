@@ -29,8 +29,8 @@ def save_portrait(upload):
             if image.width > 4096 or image.height > 4096:
                 raise ValueError(N_('Image dimensions must not exceed 4096 × 4096 pixels.'))
             image.load()
-            image = ImageOps.exif_transpose(image).convert('RGBA')
-            portrait = ImageOps.fit(image, (256, 256), method=Image.Resampling.LANCZOS)
+            upright = ImageOps.exif_transpose(image).convert('RGBA')
+            portrait = ImageOps.fit(upright, (256, 256), method=Image.Resampling.LANCZOS)
             portrait.info.clear()
             output = BytesIO()
             # Re-encoding discards active content, metadata and animation.

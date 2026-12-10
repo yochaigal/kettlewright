@@ -258,7 +258,7 @@ def board(campaign, party=None):
     """The campaign's jobs by board column: {'draft', 'posted', 'taken', 'completed'}, each newest last. A party's
     board: posted for everyone, and its own taken jobs apart from the others'."""
     jobs = Job.query.filter_by(campaign_id=campaign.id).order_by(Job.id).all() if campaign is not None else []
-    columns = {'draft': [], 'posted': [], 'taken': [], 'mine': [], 'completed': []}
+    columns: dict[str, list[Job]] = {'draft': [], 'posted': [], 'taken': [], 'mine': [], 'completed': []}
     for job in jobs:
         if job.status in ('done', 'failed'):
             columns['completed'].append(job)

@@ -5,7 +5,10 @@ import re
 import stat
 import tarfile
 import zipfile
+from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import PurePosixPath
+from typing import IO, Any, NamedTuple
 
 import yaml
 from werkzeug.exceptions import HTTPException
@@ -58,6 +61,38 @@ def imported_image(url, owner_id):
     return url or ''
 
 
+class _Member(NamedTuple):
+    """A zip or tar member, read the same way."""
+
+    name: str
+    is_dir: bool
+    special: bool  # A link or another file that isn't a regular file.
+    size: int
+    open: Callable[[], IO[bytes] | None]
+
+
+def _zip_members(archive: zipfile.ZipFile) -> Iterator[_Member]:
+    for member in archive.infolist():
+        yield _Member(
+            member.filename,
+            member.is_dir(),
+            stat.S_ISLNK(member.external_attr >> 16),
+            member.file_size,
+            partial(archive.open, member),
+        )
+
+
+def _tar_members(archive: tarfile.TarFile) -> Iterator[_Member]:
+    for member in archive:
+        yield _Member(
+            member.name,
+            member.isdir(),
+            not member.isfile(),
+            member.size,
+            partial(archive.extractfile, member),
+        )
+
+
 def archive_files(data):
     if len(data) > MAX_ARCHIVE:
         raise ImportError('Archive exceeds 50 MB.')
@@ -68,19 +103,19 @@ def archive_files(data):
         zipped = zipfile.is_zipfile(stream)
         stream.seek(0)
         with zipfile.ZipFile(stream) if zipped else tarfile.open(fileobj=stream, mode='r:*') as archive:
-            members = archive.infolist() if zipped else archive
+            members = _zip_members(archive) if isinstance(archive, zipfile.ZipFile) else _tar_members(archive)
             for count, member in enumerate(members, 1):
                 if count > MAX_MEMBERS:
                     raise ImportError('Archive contains more than 500 entries.')
-                name = member.filename if zipped else member.name
+                name = member.name
                 path = PurePosixPath(name)
                 if path.is_absolute() or '..' in path.parts or '\\' in name or ':' in name or '\x00' in name:
                     raise ImportError(f'Unsafe archive path: {name}')
-                if member.is_dir() if zipped else member.isdir():
+                if member.is_dir:
                     continue
-                if stat.S_ISLNK(member.external_attr >> 16) if zipped else not member.isfile():
+                if member.special:
                     raise ImportError(f'Links and special files are not supported: {name}')
-                size = member.file_size if zipped else member.size
+                size = member.size
                 total += size
                 is_map = (path.suffix.lower() in ('.json', '.excalidraw') and path.name != 'manifest.json') or (
                     path.suffix.lower() == '.md' and 'maps' in path.parts[:-1]
@@ -97,7 +132,10 @@ def archive_files(data):
                 ):
                     yield name, None
                     continue
-                with archive.open(member) if zipped else archive.extractfile(member) as file:
+                opened = member.open()
+                if opened is None:  # Only a tar's non-regular members have no contents; they were refused above.
+                    raise ImportError(f'Links and special files are not supported: {name}')
+                with opened as file:
                     contents = file.read(limit + 1)
                 if len(contents) > limit:
                     raise ImportError(f'File exceeds its size limit: {name}')
@@ -122,7 +160,9 @@ def parse_markdown(name, text):
         node = yaml.compose(header, Loader=yaml.BaseLoader)
         if not isinstance(node, yaml.MappingNode):
             raise ImportError('Front Matter must be a mapping.')
-        metadata, links, references = {}, [], {}
+        metadata: dict[str, Any] = {}
+        links: list[Any] = []
+        references: dict[str, Any] = {}
         for key, value in node.value:
             if not isinstance(key, yaml.ScalarNode):
                 raise ImportError('Front Matter values must be plain strings.')
@@ -336,7 +376,10 @@ def preview_archive(data, owner_id=None):
 def preview_files(entries, owner_id=None):
     """Stage (name, text) pairs; text is None for files that are skipped."""
     rows, errors, warnings, ignored, files = [], [], [], [], {}
-    backgrounds, items, monsters, jobs = {}, {}, {}, {}
+    backgrounds: dict[str, Any] = {}
+    items: dict[str, Any] = {}
+    monsters: dict[str, Any] = {}
+    jobs: dict[str, Any] = {}
     for name, text in entries:
         files[name] = text
         if text is None:
@@ -435,7 +478,8 @@ def preview_files(entries, owner_id=None):
                 )
     if not rows and not backgrounds and not items and not monsters and not jobs and not errors:
         errors.append('No Markdown files found.')
-    titles, ids = {}, {}
+    titles: dict[str, list[int]] = {}
+    ids: dict[Any, int] = {}
     for i, row in enumerate(rows):
         titles.setdefault(row['title'], []).append(i)
         if row['id']:
@@ -490,7 +534,7 @@ def preview_files(entries, owner_id=None):
     except ImportError as exc:
         errors.append(str(exc))
     # Depth-first display puts siblings together, irrespective of archive ordering.
-    children = {i: [] for i in range(len(rows))}
+    children: dict[int, list[int]] = {i: [] for i in range(len(rows))}
     for i, row in enumerate(rows):
         if row['parent'] is not None:
             children[row['parent']].append(i)
@@ -576,7 +620,7 @@ def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
     slug names a bundled module. Returns (new campaigns, articles)."""
     from app.models import Module
 
-    objects = {}
+    objects: dict[int, ContentEntry] = {}
     payload.setdefault('backgrounds', {})
     payload.setdefault('items', {})
     payload.setdefault('monsters', {})

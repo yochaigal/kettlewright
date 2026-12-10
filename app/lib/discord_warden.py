@@ -6,6 +6,8 @@ article, and whether the website's rolls post to the channel. Each result goes t
 publicly, to the channel. Only the bound party's Warden can use it.
 """
 
+from typing import Any
+
 from flask import g, url_for
 from werkzeug.datastructures import MultiDict
 
@@ -225,7 +227,7 @@ def autocomplete(payload, account):
                 },
             }
         party = warden_party(payload, account)
-        focused = next((o for o in _leaf(payload).get('options', []) if o.get('focused')), {})
+        focused: dict[str, Any] = next((o for o in _leaf(payload).get('options', []) if o.get('focused')), {})
         query = str(focused.get('value') or '').casefold()
         if path == ('wilderness', 'travel'):
             choices = travel_places(party)
@@ -306,7 +308,7 @@ def execute(payload, account):
         from app.lib.discord_commands import execute_warden_roll
 
         return execute_warden_roll(payload, values, account.user_id, party)
-    warden = db.session.get(User, account.user_id)
+    warden = db.session.get_one(User, account.user_id)
     g.acting_name = warden.username  # Travel logs say who moved the party.
     if path == ('feed',):
         return feed(payload, party, values), None
@@ -422,7 +424,7 @@ def pin(party, warden, values):
         if pointcrawl is not None and pointcrawl.kind == 'hex'
         else None
     )
-    if row is None:
+    if pointcrawl is None or row is None:
         raise ValueError('Choose one of the party’s hex maps from the list.')
     grid = pointcrawl.hex_grid or hexes.default_grid()
     label = str(values.get('hex', ''))
@@ -527,7 +529,7 @@ def feed(payload, party, values):
         raise ValueError('Choose true or false.')
     if on and not current_app.config.get('DISCORD_BOT_TOKEN'):
         raise ValueError('This site cannot post to Discord: its administrator has not set a bot token.')
-    binding = db.session.get(DiscordChannel, (payload['guild_id'], payload['channel_id']))
+    binding = db.session.get_one(DiscordChannel, (payload['guild_id'], payload['channel_id']))
     binding.feed = on
     if on:
         return reply(

@@ -1,5 +1,7 @@
 """Pointcrawl and realm maps: editing, party views, fog, travel and pins."""
 
+from typing import Any, cast
+
 from flask import (
     abort,
     flash,
@@ -84,7 +86,7 @@ def article_map(entry_id):
 @campaigns.route('/materials/generate', methods=['GET', 'POST'])
 def new_map():
     if request.method == 'GET' and request.path == '/maps/new':
-        return redirect(url_for('campaigns.new_map', **request.args))
+        return redirect(url_for('campaigns.new_map', **cast(dict[str, Any], request.args.to_dict())))
     module = chosen_module(request.form if request.method == 'POST' else request.args)
     if request.method == 'POST':
         kind = request.form.get('kind')
@@ -398,11 +400,12 @@ def choose_world_map(campaign, back_url):
         if module is None or module.campaign_id != campaign.id:
             module = default_module(campaign)
         db.session.commit()
-        args = {
+        choices: dict[str, dict[str, Any]] = {
             'realm': {'kind': 'realm', 'random': 1},
             'hex': {'kind': 'hex'},
             'random-hex': {'kind': 'hex', 'random': 1},
-        }.get(create, {'kind': 'freeform'})
+        }
+        args = choices.get(create, {'kind': 'freeform'})
         return redirect(url_for('campaigns.new_map', module_id=module.id, world=1, **args))
     pointcrawl = db.get_or_404(PointcrawlMap, integer(request.form.get('map_id')))
     if pointcrawl.entry.campaign_id != campaign.id:

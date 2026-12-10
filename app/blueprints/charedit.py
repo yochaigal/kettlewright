@@ -59,12 +59,13 @@ def character_editor_context():
 
 @character_edit.before_request
 def protect_inventory_editor():
-    endpoint = request.endpoint.rsplit('.', 1)[-1]
+    endpoint = (request.endpoint or '').rsplit('.', 1)[-1]
     editing = endpoint.startswith('charedit_inplace_inventory') or (
         endpoint == 'charedit_inventory_select_container' and request.args.get('mode') == 'edit'
     )
     if editing:
-        _, character = get_char_data(request.view_args['username'], request.view_args['url_name'])
+        view_args = request.view_args or {}
+        _, character = get_char_data(view_args['username'], view_args['url_name'])
         if not can_transfer_from(character):
             abort(403)
         if request.method == 'POST' and not FlaskForm().validate_on_submit():
@@ -75,7 +76,7 @@ def protect_inventory_editor():
 def refresh_inventory_stats(response):
     # Container capacity and item uses can change armor or available HP too.
     if (
-        request.endpoint.rsplit('.', 1)[-1].startswith('charedit_inplace_inventory')
+        (request.endpoint or '').rsplit('.', 1)[-1].startswith('charedit_inplace_inventory')
         and request.method == 'POST'
         and response.status_code == 200
         and 'HX-Retarget' not in response.headers
@@ -88,8 +89,8 @@ def refresh_inventory_stats(response):
 def prepare_party_data(party_id):
     party = Party.query.filter_by(id=party_id).first()
     if party:
-        owner_username = User.query.filter_by(id=party.owner).first().username
-        party_url = 'users/' + owner_username + '/parties/' + party.party_url + '/'
+        owner_username = db.session.get_one(User, party.owner).username
+        party_url = f'users/{owner_username}/parties/{party.party_url}/'
     else:
         party_url = None
     return party, party_url
@@ -1262,9 +1263,8 @@ def charedit_inplace_inventory_item_edit_party(username, url_name, item_id):
     if source is None:
         abort(404)
     source_container = source['location']
-    destination = request.form.get('party_container', '0')
     try:
-        destination = int(destination)
+        destination = int(request.form.get('party_container', '0'))
     except ValueError:
         abort(400)
     from werkzeug.exceptions import HTTPException

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 from threading import Lock
+from typing import TypedDict, cast
 from urllib.parse import unquote
 from xml.sax.saxutils import escape
 
@@ -28,8 +29,32 @@ from app.lib.portraits import portrait_directory
 
 ASSETS = Path(__file__).resolve().parent / 'pdf_templates'  # Cairn's sheets (cairn-2e-*.pdf, barebones)
 # Coordinates use points measured from the top-left of each original A4 sheet.
-LAYOUTS = {
-    'landscape': dict(
+XY = tuple[float, float]
+XYW = tuple[float, float, float]  # x, top, width
+Box = tuple[float, float, float, float]
+
+
+class Layout(TypedDict):
+    page_size: XY
+    portrait: Box
+    name: XYW
+    background: XYW
+    deprived: XY
+    status: XYW
+    attributes: list[Box]  # current x, current top, maximum x, maximum top
+    armor: XY
+    gold: XY
+    inventory: Box  # x, top, line height, width
+    fatigue: XY
+    petty: list[XYW]
+    traits: list[XYW]
+    bonds: list[XYW]
+    omens: list[XYW]
+    notes: list[XYW]
+
+
+LAYOUTS: dict[str, Layout] = {
+    'landscape': Layout(
         page_size=(841.89, 595.276),
         portrait=(252.5, 185.5, 105, 105),
         name=(48, 164, 157),
@@ -47,7 +72,7 @@ LAYOUTS = {
         omens=[(362, 508 + i * 16.5, 140) for i in range(4)],
         notes=[(523, 410 + i * 16.5, 229) for i in range(10)],
     ),
-    'portrait': dict(
+    'portrait': Layout(
         page_size=(595.321191, 841.921684),
         portrait=(87, 216, 110, 110),
         name=(65, 282, 155),
@@ -111,7 +136,7 @@ def _portrait(character):
         root = portrait_directory().resolve()
         path = root / value.rsplit('/', 1)[-1]
     else:
-        root = (Path(current_app.static_folder) / 'images/portraits').resolve()
+        root = (Path(cast(str, current_app.static_folder)) / 'images/portraits').resolve()
         path = (root / (value or 'default-portrait.webp')).resolve()
     if not path.resolve().is_relative_to(root) or not path.is_file():
         return None

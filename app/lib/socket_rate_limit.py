@@ -1,12 +1,14 @@
 """Per-user event limits shared by workers when Redis is enabled."""
 
+from __future__ import annotations
+
 from threading import Lock
 from time import monotonic
 from weakref import WeakSet
 
 
 class SocketRateLimiter:
-    _instances = WeakSet()
+    _instances: WeakSet[SocketRateLimiter] = WeakSet()
 
     @classmethod
     def reset_all(cls):

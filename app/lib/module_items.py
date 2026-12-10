@@ -40,11 +40,12 @@ class ItemError(BackgroundError):
 
 def items_from_markdown(body, where='Items'):
     """Items from a Markdown body (after any front matter): {name: item}, in order. Raises ItemError."""
-    found, current = [], None
+    found: list[tuple[str, list[str]]] = []
+    current: tuple[str, list[str]] | None = None
     for line in body.splitlines():
         heading = HEADING.match(line)
         if heading:
-            current = [heading.group(1), []]
+            current = (heading.group(1), [])
             found.append(current)
         elif current is not None:
             current[1].append(line)
@@ -174,13 +175,13 @@ def destination(campaign, value):
     if len(parts) != 3 or parts[0] not in ('party', 'character') or not all(p.isdigit() for p in parts[1:]):
         return None
     kind, holder_id, container_id = parts[0], int(parts[1]), int(parts[2])
+    holder: Party | Character | None
     if kind == 'party':
-        holder = db.session.get(Party, holder_id)
-        party = holder
+        party = holder = db.session.get(Party, holder_id)
     else:
-        holder = db.session.get(Character, holder_id)
-        party = db.session.get(Party, holder.party_id) if holder and holder.party_id else None
-        if party is not None and holder.id not in json.loads(party.members or '[]'):
+        character = holder = db.session.get(Character, holder_id)
+        party = db.session.get(Party, character.party_id) if character and character.party_id else None
+        if character is not None and party is not None and character.id not in json.loads(party.members or '[]'):
             party = None
     if holder is None or party is None or party.campaign_id != campaign.id:
         return None

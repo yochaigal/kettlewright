@@ -1,6 +1,7 @@
 """The party whiteboard as a Discord Activity (#423). See app/lib/activity.py and docs/discord.md."""
 
 import os
+from typing import cast
 
 import requests
 from flask import (
@@ -15,6 +16,7 @@ from flask import (
     send_from_directory,
     url_for,
 )
+from flask.sansio.blueprints import BlueprintSetupState
 from flask_babel import _
 from flask_login import login_required
 from werkzeug.routing import PathConverter
@@ -34,7 +36,11 @@ class EsmPath(PathConverter):
 
 
 # Registered before the routes below are added.
-activity.record_once(lambda state: state.app.url_map.converters.setdefault('esm', EsmPath))
+def _register_esm(state: BlueprintSetupState) -> None:
+    state.app.url_map.converters.setdefault('esm', EsmPath)
+
+
+activity.record_once(_register_esm)
 
 
 def _no_store(response):
@@ -130,18 +136,17 @@ def board(party_id):
 @activity.get('/activity/static/<path:filename>')
 def static(filename):
     """Static files for the Activity. Whiteboard modules have their bare imports rewritten."""
+    static_folder = cast(str, current_app.static_folder)
     if filename.startswith('src/js/') and filename.endswith('.js'):
-        path = os.path.join(current_app.static_folder, filename)
-        if not os.path.realpath(path).startswith(
-            os.path.realpath(current_app.static_folder) + os.sep
-        ) or not os.path.isfile(path):
+        path = os.path.join(static_folder, filename)
+        if not os.path.realpath(path).startswith(os.path.realpath(static_folder) + os.sep) or not os.path.isfile(path):
             abort(404)
         with open(path, encoding='utf-8') as file:
             response = make_response(tokens.rewrite_imports(file.read()))
         response.headers['Content-Type'] = 'text/javascript; charset=utf-8'
         response.headers['Cache-Control'] = 'no-cache'
         return response
-    response = send_from_directory(current_app.static_folder, filename)
+    response = send_from_directory(static_folder, filename)
     if filename.endswith('.js'):
         # Browsers refuse a module without a JavaScript type, and not every server's MIME table knows .js.
         response.headers['Content-Type'] = 'text/javascript; charset=utf-8'

@@ -4,6 +4,9 @@ from kettlewright import system
 import json
 import re
 from functools import lru_cache
+from typing import cast
+
+from sqlalchemy.engine import CursorResult
 
 from app.models import Companion, Character, db
 
@@ -41,7 +44,9 @@ def parse_monsters(markdown):
     """Validate the entire import before any instances are created."""
     if not isinstance(markdown, str) or len(markdown.encode('utf-8')) > 65536:
         raise ValueError('Choose a Markdown monster file smaller than 64 KB.')
-    blocks, lines, fence = [], [], None
+    blocks: list[str] = []
+    lines: list[str] = []
+    fence = None
     for line in _monster_body(markdown).splitlines():
         marker = re.match(r'^ {0,3}(`{3,}|~{3,})', line)
         if marker:
@@ -208,7 +213,7 @@ def number_monsters(party, instances):
     from collections import Counter
 
     counts = Counter(c.name for c in instances)
-    taken = {}
+    taken: dict[str, int] = {}
     for c in party.monsters:
         if c in instances:
             continue
@@ -243,7 +248,7 @@ def give_monster(c, character):
             image_url=c.image_url or monster_portrait(c.role or c.name, c.party.monster_art),
         )
     )
-    if moved.rowcount != 1:
+    if cast(CursorResult, moved).rowcount != 1:
         raise ValueError('This monster has already been transferred.')
     db.session.expire_all()
 

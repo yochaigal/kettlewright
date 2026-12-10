@@ -1,3 +1,4 @@
+from typing import Any
 from kettlewright import system
 from app.models import Character
 from app.lib.data import load_backgrounds, load_traits, load_bonds, load_omens
@@ -156,16 +157,17 @@ class AttrsValue:
 class GeneratedCharacter:
     def __init__(self):
         self.name = ""
-        self.background = None
+        self.background: dict[str, Any] | None = None
         self.background_name = ""
-        self.bond = None
-        self.bond2 = None  # Second bond for Fieldwarden/Outrider
-        self.omen = None
-        self.items = []
-        self.table1 = None
-        self.table2 = None
-        self.attributes = None
-        self.traits = []
+        self.bond: dict[str, Any] | None = None
+        self.bond2: dict[str, Any] | None = None  # Second bond for Fieldwarden/Outrider
+        self.omen: str | None = None
+        self.items: list[dict[str, Any]] = []
+        self.table1: TableValue | None = None
+        self.table2: TableValue | None = None
+        self.attributes: AttrsValue | None = None
+        self.traits: list[Any] = []
+        self.pets: list[dict[str, Any]] = []
         self.gold = 0
         self.age = 10
         self.slots = 0
@@ -186,7 +188,9 @@ class GeneratedCharacter:
         return ", ".join(r)
 
     def toJSON(self):
-        r = {}
+        # Only a generated character is exported: it has its attributes, bond and both background tables.
+        assert self.attributes and self.bond and self.table1 and self.table2, 'generate the character first'
+        r: dict[str, Any] = {}
         r['armor'] = self.attributes.armor
         if r['armor'] == NO_ARMOR:
             r['armor'] = 0

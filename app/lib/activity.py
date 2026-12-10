@@ -83,7 +83,7 @@ _BARE = re.compile(
 
 
 def _serializer():
-    return URLSafeTimedSerializer(current_app.secret_key, salt=SALT)
+    return URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt=SALT)
 
 
 def issue(kind, user_id, party_id, discord_id, csrf=None):

@@ -3,7 +3,7 @@ from werkzeug.exceptions import HTTPException
 import json
 from kettlewright import system
 from flask import Blueprint, abort, current_app, jsonify
-from app.models import User, Character, Party
+from app.models import User, Character, Party, db
 from flask_babel import _
 
 api = Blueprint('api', __name__)
@@ -45,7 +45,7 @@ def get_character(username, url_name):
     character_data = character_to_dict(character)
 
     if party:
-        owner = User.query.filter_by(id=party.owner).first()
+        owner = db.session.get_one(User, party.owner)
         character_data['party'] = {
             'name': party.name,
             'url': f'users/{owner.username}/parties/{party.party_url}/',

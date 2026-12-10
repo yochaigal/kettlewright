@@ -2,6 +2,8 @@
 
 from kettlewright import system
 
+from typing import Any
+
 from werkzeug.exceptions import HTTPException
 
 from app.lib.data import load_market, sanitize_data
@@ -297,7 +299,9 @@ def act(name, values, character, characters, safe_name):
             item_name, tags, uses, charges, description = FATIGUE_NAME, [], 0, 0, ''
         else:
             item_name = clean_text(values.get('name'), 100)
-            catalog = next((i for i in load_market() if i['name'].casefold() == values['name'].strip().casefold()), {})
+            catalog: dict[str, Any] = next(
+                (i for i in load_market() if i['name'].casefold() == values['name'].strip().casefold()), {}
+            )
             tags = catalog.get('tags', [])
             if 'tags' in values:
                 tags = [t.strip() for t in clean_text(values['tags'], 200).split(',') if t.strip()]

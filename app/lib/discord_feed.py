@@ -26,7 +26,7 @@ def feed_channels(party_ids):
     """{party id: [channel ids]} of the channels bound to these parties with the feed on."""
     from app.models import DiscordChannel, Party, db
 
-    channels = {}
+    channels: dict[int, list[str]] = {}
     for binding in DiscordChannel.query.filter(DiscordChannel.party_id.in_(party_ids), DiscordChannel.feed.is_(True)):
         party = db.session.get(Party, binding.party_id)
         if party is not None and party.owner == binding.linked_by:  # A transferred party must be bound again.

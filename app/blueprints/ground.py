@@ -99,7 +99,7 @@ def drop(character_id, kind, object_id):
             inventory = Inventory(character)
             inventory.select(entry['location'] if kind == 'item' else 0)
             inventory.decorate()
-            owner = db.session.get(User, character.owner)
+            owner = db.session.get_one(User, character.owner)
             response = make_response(
                 render_template(
                     'partial/charedit/inventory.html',

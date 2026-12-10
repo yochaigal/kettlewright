@@ -101,7 +101,7 @@ def party_inventory_container_edit_save(party_id, container_id):
     party = container_party(party_id)
     inventory = Inventory(party)
     data = request.form
-    slots = 1
+    slots: int | str = 1
     if "slots" in data and data["slots"] != "":
         slots = data["slots"]
     if data["mode"] == "edit":

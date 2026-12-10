@@ -5,6 +5,7 @@ from .paths import app_static_path
 from app.models import User, Character
 import bleach
 import sys
+from typing import Any
 
 
 def load_scars():
@@ -71,7 +72,7 @@ PORTRAIT_GROUP_OVERRIDES = {
 
 def portrait_groups(images):
     """[(group, images)] for the portrait picker, in PORTRAIT_GROUPS order, each in the order given."""
-    groups = {group: [] for group in PORTRAIT_GROUPS}
+    groups: dict[str, list[str]] = {group: [] for group in PORTRAIT_GROUPS}
     for image in images:
         if image in DUPLICATE_PORTRAITS:
             continue
@@ -91,9 +92,8 @@ def load_omens():
 
 
 def load_market():
-    result = []
     market_data = system().content.load('marketplace', {})
-    result = []
+    result: list[dict[str, Any]] = []
     for cat in market_data:
         for name in market_data[cat]:
             item = market_data[cat][name]

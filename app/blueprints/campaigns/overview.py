@@ -285,7 +285,7 @@ def lobby(campaign_id):
         campaign.version += 1
         db.session.commit()
         return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))
-    counts = {}
+    counts: dict[int, int] = {}
     # How much each party was shown from this campaign (parties of other campaigns are listed with it).
     for (party_id,) in (
         db.session.query(PartyPresentation.party_id)
@@ -295,7 +295,7 @@ def lobby(campaign_id):
         counts[party_id] = counts.get(party_id, 0) + 1
     entries = campaign_entries(campaign)
     # Add existing party (#483): the Warden's parties without a campaign first, then those of their other campaigns.
-    others = {}
+    others: dict[Campaign | None, list[Party]] = {}
     for party in sorted(
         (party for party in my_parties() if party.campaign_id != campaign.id),
         key=lambda party: (
@@ -342,7 +342,7 @@ def delete_campaign(campaign_id):
     # Delete owned contents through the ORM so maps, geometry, links and party
     # presentations are removed together. Related materials outside this campaign
     # and the connected parties themselves remain independent.
-    audiences = set()
+    audiences: set[int] = set()
     title = campaign.name
     for entry in list(campaign.entries):
         audiences.update(presentation.party_id for presentation in entry.presentations)

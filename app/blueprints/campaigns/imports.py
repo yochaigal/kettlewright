@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from typing import cast
 from uuid import uuid4
 from flask import (
     abort,
@@ -85,16 +86,15 @@ def import_archive():
             flash(_('%(title)s was added to %(campaign)s.', title=module.title, campaign=target.name), 'success')
             return redirect(module_page(module))
         upload = request.files.get('archive')
+        filename = (upload.filename or '') if upload else ''
         if not upload:
             message = _('Choose a Markdown file or a ZIP/TAR archive.')
-        elif upload.filename.lower().endswith('.md'):
+        elif filename.lower().endswith('.md'):
             try:
-                preview = single_file_preview(
-                    upload.stream.read(MAX_FILE + 1), upload.filename, owner_id=current_user.id
-                )
+                preview = single_file_preview(upload.stream.read(MAX_FILE + 1), filename, owner_id=current_user.id)
             except ImportError as exc:
                 message = str(exc)
-        elif not upload.filename.lower().endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
+        elif not filename.lower().endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
             message = _(
                 'Unsupported file type. Upload a .md file or put your Markdown articles in a ZIP, TAR or TAR.GZ archive.'
             )
@@ -107,7 +107,7 @@ def import_archive():
             # A module without a front page is named after its file.
             from pathlib import PurePosixPath
 
-            stem = PurePosixPath(upload.filename or '').name
+            stem = PurePosixPath(filename).name
             for suffix in ('.tar.gz', '.tgz', '.zip', '.tar', '.md'):
                 if stem.lower().endswith(suffix):
                     stem = stem[: -len(suffix)]
@@ -145,7 +145,7 @@ def import_example():
 
     stream = io.BytesIO()
     # An example module in the format exports use: one folder per part, all Markdown.
-    examples = Path(current_app.static_folder) / 'examples' / 'module'
+    examples = Path(cast(str, current_app.static_folder)) / 'examples' / 'module'
     with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(examples.rglob('*.md')):
             archive.writestr(path.relative_to(examples).as_posix(), path.read_bytes())

@@ -147,7 +147,7 @@ def map_travel_summary(target, destination, form, who):
         if pointcrawl is not None and pointcrawl.kind in ('hex', *journeys.KINDS)
         else None
     )
-    if row is None:
+    if pointcrawl is None or row is None:
         abort(400)
     night = watch(target) == 'night'
     if pointcrawl.kind == 'hex':

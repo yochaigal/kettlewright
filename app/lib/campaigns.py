@@ -229,7 +229,7 @@ def material_hierarchy(entries):
         pointcrawl.id: pointcrawl.entry_id
         for pointcrawl in PointcrawlMap.query.filter(PointcrawlMap.entry_id.in_(by_id)).all()
     }
-    children = {entry_id: {} for entry_id in by_id}
+    children: dict[int, dict[int, None]] = {entry_id: {} for entry_id in by_id}  # Ordered sets of child ids.
     contained = set()
     for entry in by_id.values():
         if entry.parent_id in by_id:
@@ -373,8 +373,8 @@ def known_entries(party_id):
             edges = row.entry.map_edges
             if edges and not any(
                 edge.map.entry_id in known
-                and db.session.get(MapNode, edge.source_id).entry_id in known
-                and db.session.get(MapNode, edge.target_id).entry_id in known
+                and db.session.get_one(MapNode, edge.source_id).entry_id in known
+                and db.session.get_one(MapNode, edge.target_id).entry_id in known
                 for edge in edges
             ):
                 known.pop(row.entry_id, None)
@@ -398,7 +398,7 @@ def party_knowledge_tree(party_id):
         for entry_id, entry in known_entries(party_id).items()
         if not entry['map_only']
         and entry['category'] != 'map_note'
-        and (entry['category'] != 'path' or not db.session.get(ContentEntry, entry_id).map_edges)
+        and (entry['category'] != 'path' or not db.session.get_one(ContentEntry, entry_id).map_edges)
     }
     hierarchy = material_hierarchy(ContentEntry.query.filter(ContentEntry.id.in_(entries)).all())
 
@@ -600,9 +600,10 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
             node = MapNode(map=pointcrawl, entry=entry)
             db.session.add(node)
         else:
-            node = existing_nodes.get(integer(key))
-            if node is None:
+            found_node = existing_nodes.get(integer(key))
+            if found_node is None:
                 abort(400, 'Location does not belong to this map.')
+            node = found_node
             edit_card(node.entry, item)
         if node.entry.id in used_entries:
             abort(400, 'A location can appear only once on a map.')
@@ -688,9 +689,10 @@ def save_geometry(pointcrawl, data, *, nested_draft=False):
             edge = MapEdge(map=pointcrawl, entry=entry)
             db.session.add(edge)
         else:
-            edge = existing_edges.get(integer(key))
-            if edge is None or edge.id in used_edges:
+            found_edge = existing_edges.get(integer(key))
+            if found_edge is None or found_edge.id in used_edges:
                 abort(400, 'Invalid path.')
+            edge = found_edge
             edit_card(edge.entry, item)
         edge.source_id, edge.target_id = source.id, target.id
         used_edges.add(edge.id)
@@ -828,7 +830,8 @@ def article_parent_choices(entries, entry=None):
     for item in entries:
         if item.id in excluded:
             continue
-        titles, seen, cursor = [], set(), item
+        titles: list[str] = []
+        seen, cursor = set(), item
         while (
             cursor
             and cursor.owner_id == item.owner_id
@@ -894,7 +897,7 @@ def attach_map(entry):
     if kind == 'realm':
         populate_realm_map(canvas)
         return canvas
-    points = []
+    points: list[ContentEntry] = []
     for child in entry.children:
         if child.category == 'pois':
             points.extend(row for row in child.children if row.category in POINT_TYPES)
@@ -948,7 +951,13 @@ def populate_realm_map(canvas, beside=True):
     A map just generated passes False: its locations are scattered over the realm area (realmSpots in
     content_generators.js), and its terrains are spread over that same area, around them (#494)."""
     root = canvas.entry
-    terrains, landmarks, waters, forests, pois, paths = [], [], [], [], [], []
+    # Landmarks, waters and forests are kept with the terrain they lie in (None: none).
+    terrains: list[ContentEntry] = []
+    landmarks: list[tuple[ContentEntry, ContentEntry | None]] = []
+    waters: list[tuple[ContentEntry, ContentEntry | None]] = []
+    forests: list[tuple[ContentEntry, ContentEntry | None]] = []
+    pois: list[ContentEntry] = []
+    paths: list[ContentEntry] = []
 
     def geography(entry, terrain=None):
         if entry.category == 'terrain':
@@ -1000,7 +1009,7 @@ def populate_realm_map(canvas, beside=True):
     # A digital die drop: spaced, scattered seeds instead of a row of boxes.
     # Persist their positions once; upgrades never move existing map objects.
     rng = random.Random(root.id)
-    regions = []
+    regions: list[MapNode] = []
     for entry in terrains:
         candidates = [(offset + rng.randrange(1600), 350 + rng.randrange(1200)) for _ in range(40)]
         x, y = max(

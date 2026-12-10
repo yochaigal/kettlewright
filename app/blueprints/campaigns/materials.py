@@ -348,7 +348,7 @@ def materials_url(entries, campaign_id):
 
 @campaigns.route('/materials/bulk-delete', methods=['POST'])
 def bulk_delete():
-    signer = URLSafeTimedSerializer(current_app.secret_key, salt='material-deletion')
+    signer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='material-deletion')
     confirmation = request.form.get('deletion_token')
     if confirmation:
         try:
@@ -408,7 +408,7 @@ def bulk_delete():
 
 @campaigns.route('/materials/bulk-reveal', methods=['POST'])
 def bulk_reveal():
-    signer = URLSafeTimedSerializer(current_app.secret_key, salt='material-reveal')
+    signer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='material-reveal')
     confirmation = request.form.get('reveal_token')
     if confirmation:
         try:

@@ -98,13 +98,16 @@ def site_url(path):
 
 def linked_party(guild_id, channel_id, lock=False):
     binding = db.session.get(DiscordChannel, (guild_id, channel_id))
-    query = Party.query.filter_by(id=binding.party_id) if binding else None
-    # Serialize read-modify-write player actions within this party on databases
-    # with row locks. SQLite serializes writes when the receipt is inserted.
-    party = (query.with_for_update().populate_existing().first() if lock else query.first()) if binding else None
+    party = None
+    if binding is not None:
+        query = Party.query.filter_by(id=binding.party_id)
+        # Serialize read-modify-write player actions within this party on databases
+        # with row locks. SQLite serializes writes when the receipt is inserted.
+        party = query.with_for_update().populate_existing().first() if lock else query.first()
     # A transferred party or disconnected Warden must be explicitly bound again.
     if (
-        not party
+        binding is None
+        or not party
         or party.owner != binding.linked_by
         or not db.session.get(DiscordAccount, binding.linked_by)
         or not db.session.get(User, binding.linked_by)
@@ -245,7 +248,7 @@ def execute(payload, account):
     if payload.get('type') == 3 and (values['button_user'] != user_id or values['button_character'] != character.id):
         raise PermissionError('These buttons belong to another selection. Open /pc roll for your current character.')
     if name == 'sheet':
-        owner = db.session.get(User, user_id)
+        owner = db.session.get_one(User, user_id)
         link = site_url(url_for('main.character', username=owner.username, url_name=character.url_name or ''))
         conditions = (
             ', '.join(condition.label for condition in system().conditions if getattr(character, condition.key))
@@ -353,7 +356,7 @@ def execute_warden_roll(payload, values, user_id, party):
 
 
 def party_link(party):
-    owner = db.session.get(User, party.owner)
+    owner = db.session.get_one(User, party.owner)
     return site_url(url_for('party.party_view', ownername=owner.username, party_url=party.party_url or ''))
 
 

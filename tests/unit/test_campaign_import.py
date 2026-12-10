@@ -367,6 +367,14 @@ def test_archive_symlinks_and_member_limit():
         output.addfile(member)
     with pytest.raises(ImportError, match='Links and special'):
         preview_archive(stream.getvalue())
+    # A zip marks a symlink in the member's Unix mode.
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as output:
+        member = zipfile.ZipInfo('linked.md')
+        member.external_attr = (0o120777) << 16  # S_IFLNK
+        output.writestr(member, '/etc/passwd')
+    with pytest.raises(ImportError, match='Links and special'):
+        preview_archive(stream.getvalue())
     with pytest.raises(ImportError, match='500 entries'):
         preview_archive(archive({f'{i}.md': md(str(i)) for i in range(501)}))
 

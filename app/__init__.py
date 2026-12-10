@@ -254,14 +254,14 @@ def create_app():
 
     # URL decode
     @app.template_filter("urldec")
-    def urldec_filter(text: str) -> str:
+    def urldec_filter(text: str | None) -> str | None:
         if not text:
             return None
         return urllib.parse.unquote_plus(text)
 
     # URL decode
     @app.template_filter("urlenc")
-    def urlenc_filter(text: str) -> str:
+    def urlenc_filter(text: str | None) -> str | None:
         if not text:
             return None
         return urllib.parse.quote_plus(text)
@@ -293,8 +293,8 @@ def create_app():
 
     # Write error about party code
     @app.template_filter("party_code_error")
-    def party_code_error_filter(text: str) -> str:
-        if text == None:
+    def party_code_error_filter(text: str | None) -> str | None:
+        if text is None:
             return None
         if text.startswith('Invalid last party code:'):
             return text

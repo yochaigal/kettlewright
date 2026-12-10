@@ -187,15 +187,15 @@ def save_character(kind):
         db.session.add(result)
         db.session.commit()
         return redirect(url_for('companions.sheet', companion_id=result.id))
-    target = db.get_or_404(Campaign, target_id)
-    if target.owner_id != current_user.id:
+    campaign = db.get_or_404(Campaign, target_id)
+    if campaign.owner_id != current_user.id:
         abort(403)
     from app.lib.campaigns import content_value
 
     portrait = url_for('static', filename='images/portraits/' + snapshot['image_url'], _external=True)
     body = f"![{_('Portrait')}]({portrait})\n\n" + character_markdown(snapshot)
     result = ContentEntry(
-        owner_id=current_user.id, campaign=target, category='npc', title=snapshot['name'], body=content_value(body)
+        owner_id=current_user.id, campaign=campaign, category='npc', title=snapshot['name'], body=content_value(body)
     )
     db.session.add(result)
     db.session.commit()

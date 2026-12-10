@@ -185,7 +185,7 @@ def party_materials_data(party_id):
         entries=[
             entry
             for entry in known_entries(party_id).values()
-            if entry['category'] != 'path' or not db.session.get(ContentEntry, entry['id']).map_edges
+            if entry['category'] != 'path' or not db.session.get_one(ContentEntry, entry['id']).map_edges
         ]
     )
 
@@ -208,7 +208,7 @@ def party_entry(party_id, entry_id):
         url_for('campaigns.party_map_view', party_id=party.id, map_id=entry['map_id']) if entry['map_id'] else None
     )
     # A party note's sketch, below its text (read only here; drawn in the note's editor).
-    sketch = db.session.get(ContentEntry, entry_id).drawing if entry['category'] == PARTY_NOTE else None
+    sketch = db.session.get_one(ContentEntry, entry_id).drawing if entry['category'] == PARTY_NOTE else None
     return render_template('campaigns/wiki.html', graph=None, map_url=map_url, sketch=sketch, **context)
 
 

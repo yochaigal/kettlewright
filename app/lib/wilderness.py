@@ -1,5 +1,6 @@
 """Cairn 2e Supply and Make Camp inventory changes (no implicit commits)."""
 
+from typing import Any
 import json
 
 from kettlewright import NO_RECOVERY, system
@@ -50,7 +51,7 @@ def make_camp(party, participants, mounts=(), resolve_deprivation=False):
         raise ValueError(N_('Select at least one participant.'))
     storage = party.item_list
     inventories = []
-    report = dict(
+    report: dict[str, Any] = dict(
         rested=[c.name for c in participants],
         mounts=[m.name for m in mounts],
         from_packs=0,
@@ -124,7 +125,7 @@ def rest(participants):
     Fatigue stays; only Make Camp removes it."""
     if not participants:
         raise ValueError(N_('Select at least one participant.'))
-    report = dict(restored=[], already_full=[], deprived=[])
+    report: dict[str, list[Any]] = dict(restored=[], already_full=[], deprived=[])
     for character in participants:
         # Whether rest restores HP is the game system's rule (kettlewright): not while Deprived in Cairn.
         if not system().can_recover(system().active_conditions(character)):

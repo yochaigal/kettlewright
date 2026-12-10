@@ -12,6 +12,7 @@ switched off on an item, the portrait, and pet containers other than Main.
 
 from kettlewright import system
 import re
+from typing import Any
 
 from flask_babel import _
 
@@ -211,7 +212,7 @@ def _known_backgrounds():
 
 
 def _reverse(names, context=None):
-    result = {}
+    result: dict[str, str] = {}
     for name in names:
         result.setdefault(name.lower(), name)
         result.setdefault(translate_term(name, context).lower(), name)
@@ -264,8 +265,8 @@ class _Parser:
         result = {}
         for part in line.split('·'):
             match = re.match(r'^\s*\*{0,2}(.+?)\*{0,2}\s+(\d+)(?:\s*/\s*(\d+))?\s*$', part)
-            key = match and _find(self.stats, match.group(1))
-            if not key:
+            key = _find(self.stats, match.group(1)) if match else None
+            if not match or not key:
                 return None
             result[key] = int(match.group(2))
             if key in dict(STATS):
@@ -290,7 +291,7 @@ class _Parser:
         return item
 
     def item_details(self, text):
-        result = {'tags': []}
+        result: dict[str, Any] = {'tags': []}
         for detail in (part.strip() for part in text.split(',')):
             for field, patterns in (('uses', self.uses), ('charges', self.charges)):
                 match = next((m for m in (p.match(detail) for p in patterns) if m), None)
@@ -311,7 +312,7 @@ class _Parser:
         if len(text) > MAX_MARKDOWN:
             raise ValueError('Markdown file is too large')
         lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
-        data = {
+        data: dict[str, Any] = {
             'name': '',
             'background': '',
             'edition': '2e',
@@ -329,7 +330,7 @@ class _Parser:
         for stat, _label in STATS:
             data[stat] = data[stat + '_max'] = 0
         data['gold'] = 0
-        section, body = 'header', []
+        section, body = 'header', list[str]()
         chunks = []
         for line in lines:
             heading = re.match(r'^(#{1,2})\s+(.*?)\s*#*\s*$', line)
@@ -390,11 +391,11 @@ class _Parser:
         return unknown
 
     def past(self, data, body):
-        entries = []
+        entries: list[tuple[str, list[str]]] = []
         for line in body:
-            question = re.match(r'^\*\*(.+)\*\*\s*$', line.strip())
-            if question:
-                entries.append([question.group(1), []])
+            heading = re.match(r'^\*\*(.+)\*\*\s*$', line.strip())
+            if heading:
+                entries.append((heading.group(1), []))
             elif entries:
                 entries[-1][1].append(line)
         for index, (question, answer) in enumerate(entries[:2], start=1):
@@ -425,7 +426,7 @@ class _Parser:
                 data['items'].append(self.item(line, location or 0))
 
     def pets(self, data, body):
-        pet = None
+        pet: dict[str, Any] | None = None
         for line in body:
             heading = re.match(r'^###\s+(.*?)\s*#*\s*$', line)
             if heading:

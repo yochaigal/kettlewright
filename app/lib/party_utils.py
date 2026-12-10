@@ -20,7 +20,7 @@ def save_party_subowners(party, party_subowners):
 
 
 def get_user_characters_in_party(party_members, user_id):
-    return [member for member in party_members if db.session.get(Character, member).owner == user_id]
+    return [member for member in party_members if db.session.get_one(Character, member).owner == user_id]
 
 
 # Add character to party (assuming party_id in charater is already set)
@@ -66,6 +66,8 @@ def remove_character_from_party(character):
 
 def get_party_by_owner(ownername, party_url):
     owner = User.query.filter_by(username=ownername).first()
+    if owner is None:
+        return None
     party = Party.query.filter_by(owner=owner.id, party_url=party_url).first()
     return party
 

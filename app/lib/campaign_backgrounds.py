@@ -11,6 +11,7 @@ load_backgrounds() returns it for the rest of the request. Characters keep a cop
 of what they rolled, so later changes never alter them.
 """
 
+from typing import Any
 import re
 from kettlewright import system
 import copy
@@ -181,7 +182,7 @@ def remove_background(module, name):
 
 def custom_backgrounds(campaign):
     """The backgrounds of the campaign's modules; a later module's background replaces an earlier one of that name."""
-    custom = {}
+    custom: dict[str, Any] = {}
     for module in campaign.modules if campaign is not None else []:
         custom.update(module.backgrounds or {})
     return custom
@@ -485,8 +486,8 @@ def _md_reward(option, line, where):
 
 
 def _list_items(lines, where):
-    """Top-level '- ' entries, each with the nested '- ' lines under it."""
-    entries = []
+    """Top-level '- ' entries, each with the nested '- ' lines under it: [text, [nested lines]]."""
+    entries: list[list[Any]] = []
     for line in lines:
         if not line.strip():
             continue
@@ -506,17 +507,20 @@ def _list_items(lines, where):
 def background_from_markdown(title, body):
     """One background from a Markdown body (after its front matter). Raises BackgroundError."""
     where = f'Background "{title}"'
-    description, sections, current = [], [], None
+    description: list[str] = []
+    sections: list[tuple[str, list[str]]] = []  # (## heading, its lines)
+    current: list[str] | None = None
     for line in body.splitlines():
-        heading = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
-        if heading:
-            current = [heading.group(1).strip(), []]
-            sections.append(current)
+        heading_match = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
+        if heading_match:
+            current = []
+            sections.append((heading_match.group(1).strip(), current))
         elif current is None:
             description.append(line)
         else:
-            current[1].append(line)
-    data, tables = {'background_description': '\n'.join(description).strip()}, []
+            current.append(line)
+    data: dict[str, Any] = {'background_description': '\n'.join(description).strip()}
+    tables: list[dict[str, Any]] = []
     for heading, lines in sections:
         key = _section_key(heading)
         if key == 'names':
@@ -533,9 +537,9 @@ def background_from_markdown(title, body):
                 _md_container(text, f'{where} starting container') for text, _ in _list_items(lines, where)
             ]
         else:
-            options = []
+            options: list[dict[str, Any]] = []
             for text, rewards in _list_items(lines, f'{where} "{heading}"'):
-                option = {'description': text}
+                option: dict[str, Any] = {'description': text}
                 for reward in rewards:
                     _md_reward(option, reward, f'{where} "{heading}"')
                 options.append(option)

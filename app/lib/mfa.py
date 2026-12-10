@@ -4,6 +4,7 @@ import hmac
 import secrets
 import struct
 import time
+from typing import Any
 from urllib.parse import quote
 
 from flask import current_app, request
@@ -31,7 +32,7 @@ def issue_challenge(user, purpose):
         return None
     nonce = secrets.token_urlsafe(32)
     code = f'{secrets.randbelow(1000000):06d}'
-    values = dict(
+    values: dict[Any, Any] = dict(
         nonce=nonce,
         code_hash=digest(nonce + ':' + code),
         binding=binding(user),

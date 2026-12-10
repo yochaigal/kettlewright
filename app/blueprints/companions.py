@@ -145,7 +145,7 @@ def monster_state(companion_id):
     from app import socketio
     from app.socket_events import party_recipient_ids
 
-    party = db.session.get(Party, party_id)
+    party = db.session.get_one(Party, party_id)
     for user_id in party_recipient_ids(party):
         socketio.emit('party_actors_changed', {'party_id': party_id}, room=f'user_{user_id}')
     return redirect(
@@ -303,7 +303,7 @@ def sheet(companion_id):
         c.gold = number('gold')
         if c.kind == 'hireling':
             c.daily_cost = number('daily_cost')
-            if c.party.owner == current_user.id:
+            if c.party is not None and c.party.owner == current_user.id:
                 c.shared = request.form.get('shared') == 'on'
         finish_companion_transfers(c)
         db.session.commit()
@@ -533,7 +533,7 @@ def item_save(companion_id, item_id):
     destination = data['edit_item_container']
     moving = destination.startswith('recipient:')
     location = original['location'] if moving and original else destination
-    values = [
+    values = (
         data['edit_item_name'],
         data['edit_item_tags'],
         data['edit_item_uses'],
@@ -541,7 +541,7 @@ def item_save(companion_id, item_id):
         data['edit_item_max_charges'],
         location,
         data['edit_item_description'],
-    ]
+    )
     from werkzeug.exceptions import HTTPException
 
     try:
@@ -818,7 +818,7 @@ def convert(companion_id):
     c = db.get_or_404(Companion, companion_id)
     if c.kind != 'hireling':
         abort(400)
-    if c.party.owner != current_user.id:
+    if c.party is None or c.party.owner != current_user.id:
         abort(403)
     if request.method == 'POST':
         csrf()
@@ -826,14 +826,15 @@ def convert(companion_id):
         db.session.execute(
             db.select(Party).where(Party.id == c.party_id).with_for_update().execution_options(populate_existing=True)
         ).scalar_one()
-        c = db.session.execute(
+        locked = db.session.execute(
             db.select(Companion)
             .where(Companion.id == companion_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         ).scalar_one_or_none()
-        if c is None:
+        if locked is None:
             abort(404)
+        c = locked
     owners = conversion_owners(c.party)
     error = None
     if request.method == 'POST':

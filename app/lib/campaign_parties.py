@@ -60,7 +60,7 @@ def create_party(campaign, name, description='', owner_id=None):
     from app.models import User
 
     db.session.flush()  # A campaign created in this request needs its id.
-    owner = db.session.get(User, campaign.owner_id if campaign is not None else owner_id)
+    owner = db.session.get_one(User, campaign.owner_id if campaign is not None else owner_id)
     party = Party(
         name=name,
         description=description,
