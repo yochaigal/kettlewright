@@ -1,0 +1,69 @@
+[project]
+name = "kettlewright"
+version = "0.0.0"
+description = "Character keeper, party tracker and campaign wiki for Cairn and similar games."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+# Direct dependencies only; uv.lock pins every version. Floors are security minimums (docs/dependency-security.md).
+dependencies = [
+    "alembic>=1.20.1",
+    "bleach>=6.4.0",
+    "click>=8.1",
+    "email-validator>=2.4.0",
+    "flask>=3.1.3",
+    "flask-assets>=2.1.0",
+    "flask-babel>=4.0.0",
+    "flask-cors>=6.0.0",
+    "flask-htmx>=0.4.0",
+    "flask-login>=0.6.3",
+    "flask-mail>=0.10.0",
+    "flask-migrate>=4.1.0",
+    "flask-socketio>=5.7.2",
+    "flask-sqlalchemy>=3.1.1",
+    "flask-wtf>=1.3.0",
+    "gevent>=26.9.0",
+    "greenlet>=3.1.1",
+    "gunicorn>=23.0.0",
+    "h11>=0.16.0",
+    "idna>=3.15",
+    "itsdangerous>=2.2.0",
+    "jinja2>=3.1.6",
+    "libsass>=0.23.0",
+    "mako>=1.3.12",
+    "markupsafe>=3.0",
+    "mistune>=3.4.0",
+    "pillow>=11.0",
+    "pynacl>=1.6.2",
+    "pypdf>=7.2.0",
+    "python-dotenv>=1.2.2",
+    "python-engineio>=4.13.2",
+    "python-slugify>=8.0",
+    "python-socketio>=5.16.2",
+    "pytz",
+    "pyyaml>=6.0.4,<7",
+    "redis>=5.0",
+    "reportlab>=5.1.2",
+    "requests>=2.32",
+    "sqlalchemy>=2.0.30",
+    "tzdata",
+    "unidecode>=1.3",
+    "werkzeug>=3.1.9",
+    "wtforms>=3.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-xdist>=3.6",
+    "ruff>=0.8",
+    "types-bleach",
+    "types-pyyaml",
+    "types-requests",
+]
+
+[tool.uv]
+# An application, not a library: install its dependencies, never the project itself as a package.
+package = false

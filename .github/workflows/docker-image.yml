@@ -1,12 +1,8 @@
 name: Build and Deploy Docker Image
 
+# Pull requests: build the image only. main: build, push and deploy only after the Tests workflow passed for
+# that commit (workflow_run), so a push that breaks the tests never reaches the server.
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '.gitignore'
-      - '.env.template'
   pull_request:
     branches:
       - main
@@ -14,15 +10,24 @@ on:
       - '.gitignore'
       - '.env.template'
       - 'README.md'
-      - 'Pipfile'
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # The commit the tests passed on (workflow_run otherwise checks out main's latest).
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3

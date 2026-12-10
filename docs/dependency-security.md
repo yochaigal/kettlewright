@@ -2,9 +2,9 @@
 
 Issue #320 review (2026-10-09): the repository had 68 open Dependabot alerts,
 representing 34 advisories duplicated across `Pipfile` and `requirements.txt`.
-Both manifests now exclude the affected versions. The files serve different
-installation workflows: Docker installs `requirements.txt`, while Pipenv uses
-`Pipfile`. Keep the security floors aligned when updating either file.
+Both manifests then excluded the affected versions. Since then, `pyproject.toml`
+is the only manifest: its floors are below, and `uv.lock` pins every version
+(direct and transitive) that Docker, CI and development install.
 
 | Package | Minimum version |
 | --- | --- |
@@ -27,28 +27,25 @@ The Greenlet floor is 3.1.1 so the Pipfile can resolve compatible Gevent wheels.
 The audit found additional advisories for the previous minimum versions of
 Werkzeug, Mistune, pypdf, and PyNaCl, beyond the repository's current alert list.
 
-Dependabot checks both Python manifests weekly. Audit a freshly installed
+Dependabot checks `pyproject.toml` and `uv.lock` weekly. Audit a freshly installed
 application environment, including its transitive dependencies, with:
 
 ```sh
-python -m pip install pip-audit
-python -m pip_audit
+uv export --frozen --no-dev --no-hashes -o /tmp/kettlewright-locked.txt
+uvx pip-audit -r /tmp/kettlewright-locked.txt --no-deps --disable-pip
 ```
 
-Also check explicit pins and security floors independently of whatever newer
-versions happen to be installed. With Python 3.11 or later:
+Also check the security floors on their own, whatever the lock currently pins:
 
 ```sh
 python - <<'PY'
-import tomllib
+import re, tomllib
 from pathlib import Path
-packages = tomllib.loads(Path('Pipfile').read_text())['packages']
+deps = tomllib.loads(Path('pyproject.toml').read_text())['project']['dependencies']
 Path('/tmp/kettlewright-security-floors.txt').write_text('\n'.join(
-    name + '==' + version.removeprefix('>=').removeprefix('==')
-    for name, version in packages.items() if version != '*'
-) + '\n')
+    re.sub(r'>=([^,]+).*', r'==\1', dep) for dep in deps if '>=' in dep) + '\n')
 PY
-python -m pip_audit -r /tmp/kettlewright-security-floors.txt --no-deps --disable-pip
+uvx pip-audit -r /tmp/kettlewright-security-floors.txt --no-deps --disable-pip
 ```
 
 The floor audit does not resolve wildcard or transitive dependencies; use both

@@ -4,10 +4,10 @@
 
 ```bash
 # All Python tests (settings come from pytest.ini at the repository root)
-pipenv run python -m pytest
+uv run pytest
 
 # In parallel, one worker per CPU (pytest-xdist)
-pipenv run python -m pytest -n auto
+uv run pytest -n auto
 
 # One file, one test, or a class
 python -m pytest tests/unit/test_campaigns.py

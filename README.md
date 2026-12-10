@@ -116,23 +116,17 @@ If you plan to launch Kettlewright with multiple workers, you _must_ use a redis
 
 2. Copy `.env.template` to `.env` and insert the appropriate values.
 
-3. Create the python environment and lock it:
+3. Install [uv](https://docs.astral.sh/uv/), then the locked dependencies (into `.venv`):
 
-       pipenv shell
-       pipenv lock
+       uv sync
 
-5. Install packages:
+4. Initialize database:
 
-       pipenv sync
+       uv run flask db upgrade
 
-6. Initialize database:
+5. Run the app:
 
-       flask db upgrade
-       exit
-
-7. Run the app:
-
-       pipenv run dotenv run -- gunicorn -k gevent --preload -w 1 -b 0.0.0.0:8000 --timeout 120 'wsgi:application'
+       uv run dotenv run -- gunicorn -k gevent --preload -w 1 -b 0.0.0.0:8000 --timeout 120 'wsgi:application'
 
    The production `wsgi` entry point applies gevent's networking patches before importing the application. This order is required with `--preload` so HTTPS requests (including Discord OAuth) use compatible SSL classes. The Flask development server and migration commands continue to use `app:application`.
 
@@ -142,22 +136,17 @@ It can be helpful to run the app with flask, as you can see changes immediately 
 
 1. Add USE_FLASK=True to the .env file
 
-2. Create the python environment and lock it:
+2. Install the locked dependencies:
 
-       pipenv shell
-       pipenv lock
+       uv sync
 
-3. Install packages:
+3. Initialize database:
 
-       pipenv sync
+       uv run flask db upgrade
 
-4. Initialize database:
+4. Run the app:
 
-       flask db upgrade
-
-5. Run the app:
-
-       flask run --port=8000 --debug
+       uv run flask run --port=8000 --debug
 
 ## Frontend components
 
@@ -228,7 +217,7 @@ Uploaded material-description images use the neighboring `instance/material-imag
 
 ## Preparing data for translation
 
-Every actions should be performed in venv (after pipenv shell).
+Run these inside the project environment (`uv sync`, then prefix each with `uv run`, or activate `.venv`).
 
 ### Extracting strings
 
