@@ -169,6 +169,10 @@ Each component exports a factory returning fresh state for one instance. Keep it
 
 Keep component roots outside HTMX swap targets when their state must survive an update. Item editor drafts intentionally reset when the editor is replaced; the existing named form fields remain the contract with Flask. Socket.IO and the stat refresh modules continue to handle live updates and preserve active edits. Do not add a second owner for those same fields in Alpine.
 
+### Animations
+
+Motion lives in one place, `app/static/src/scss/_motion.scss`: its timings (`--motion-fast`, `--motion-base`, `--motion-ease`) and the entrances every modal shares. A `.modal-card`, a native `<dialog>`, a SweetAlert popup and their backdrops fade and scale in without extra code, so new dialogs need no animation of their own. Cards that open something lift on hover with the tokens in `cards.scss` (`--card-lift`, `--card-shadow-hover`). `src/js/motion.js` keeps a modal still when HTMX renders it again while it is open. Animate with `scale` and `translate`, not `transform`, where an element is centred with a transform, and give each new animation a reduced-motion version (a fade, or none).
+
 ## Campaigns and maps
 
 See [Campaigns and party knowledge](docs/campaigns.md) for private preparation,
