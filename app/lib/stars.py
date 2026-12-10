@@ -5,20 +5,23 @@ A star is a row (user, kind, target, name). What it points at is checked again w
 a star of something deleted, or no longer reachable, is simply not shown (and removed).
 """
 
+from __future__ import annotations
+
 from flask import abort, url_for
 from flask_login import current_user
 from slugify import slugify
 
 from app.models import db, ContentEntry, Module, Party, Star
+from typing import Any
 
 KINDS = ('party', 'module', 'article', 'map', 'background')
 
 
-def background_anchor(name):
+def background_anchor(name: str) -> str:
     return 'background-' + (slugify(name) or 'unnamed')
 
 
-def _target(kind, target_id, name, user_id):
+def _target(kind: str, target_id: int, name: str, user_id: int) -> Party | Module | ContentEntry | None:
     """What the star points at, if this person may still open it; else None."""
     from app.socket_events import party_recipient_ids
 
@@ -40,7 +43,7 @@ def _target(kind, target_id, name, user_id):
     return None
 
 
-def toggle_star(kind, target_id, name, on):
+def toggle_star(kind: str, target_id: int, name: str, on: bool) -> None:
     """Star (on) or unstar something; 404 unless this person may open it."""
     if kind not in KINDS or (kind != 'background' and name):
         abort(400)
@@ -54,12 +57,12 @@ def toggle_star(kind, target_id, name, on):
     db.session.commit()
 
 
-def star_keys(user_id):
+def star_keys(user_id: int) -> set[tuple[str, int, str]]:
     """{(kind, target_id, name)}: to show a filled star."""
     return {(star.kind, star.target_id, star.name) for star in Star.query.filter_by(user_id=user_id)}
 
 
-def starred_cards(user_id):
+def starred_cards(user_id: int) -> list[dict[str, Any]]:
     """The cards of the Starred island: newest star first."""
     from app.lib.campaign_parties import party_page, member_portraits
     from app.lib.campaigns import map_only
@@ -70,8 +73,14 @@ def starred_cards(user_id):
         if target is None:
             stale.append(star)
             continue
-        card = {'kind': star.kind, 'target_id': star.target_id, 'name': star.name, 'members': [], 'picture': None}
-        if star.kind == 'party':
+        card: dict[str, Any] = {
+            'kind': star.kind,
+            'target_id': star.target_id,
+            'name': star.name,
+            'members': [],
+            'picture': None,
+        }
+        if isinstance(target, Party):
             card.update(
                 title=target.name,
                 url=party_page(target),
@@ -79,13 +88,13 @@ def starred_cards(user_id):
                 members=member_portraits(target),
                 picture=url_for('campaigns.party_image', party_id=target.id) if target.image else None,
             )
-        elif star.kind == 'module':
+        elif isinstance(target, Module) and star.kind == 'module':
             card.update(
                 title=target.title,
-                subtitle=target.campaign.name,
+                subtitle=target.campaign.name if target.campaign else '',
                 url=url_for('campaigns.module_wiki', campaign_id=target.campaign_id, module_id=target.id),
             )
-        elif star.kind == 'background':
+        elif isinstance(target, Module):  # A background, starred in its module.
             card.update(
                 title=star.name,
                 subtitle=target.title,
@@ -96,7 +105,7 @@ def starred_cards(user_id):
         else:
             card.update(
                 title=target.title or '?',
-                subtitle=(target.module.title if target.module else target.campaign.name),
+                subtitle=(target.module.title if target.module else target.campaign.name if target.campaign else ''),
                 url=url_for('campaigns.wiki', campaign_id=target.campaign_id, entry_id=target.id),
                 picture=url_for('campaigns.entry_image', entry_id=target.id) if target.image else None,
             )

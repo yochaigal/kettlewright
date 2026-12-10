@@ -1,5 +1,8 @@
 """The campaigns page, stars, parties joining campaigns, the lobby, and deleting a campaign."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     flash,
@@ -41,10 +44,14 @@ from .common import (
     my_campaigns,
     my_parties,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 
 @campaigns.route('/materials/reference-catalog')
-def reference_catalog():
+def reference_catalog() -> ResponseReturnValue:
     campaign = campaign_for(request.args.get('campaign_id'))
     entries = (
         ContentEntry.query.filter_by(owner_id=current_user.id, campaign_id=campaign.id if campaign else None)
@@ -61,7 +68,7 @@ def reference_catalog():
 
 
 @campaigns.route('/materials/reference-preview', methods=['POST'])
-def reference_preview():
+def reference_preview() -> ResponseReturnValue:
     body = content_value(request.form.get('body', ''))
     campaign = campaign_for(request.form.get('campaign_id'))
     entry_id = request.form.get('entry_id')
@@ -88,7 +95,7 @@ def reference_preview():
     )
 
 
-def campaign_audience(campaign):
+def campaign_audience(campaign: Campaign | None) -> set[int]:
     """Parties that have been shown at least one of this campaign's articles (no stored connection)."""
     if campaign is None:
         return set()
@@ -101,7 +108,7 @@ def campaign_audience(campaign):
     }
 
 
-def new_campaign(name):
+def new_campaign(name: str | None) -> WerkzeugResponse:
     """A campaign is created with its (empty) party, unless Create a party was unchecked (#501): the Warden
     adds an existing party instead. It opens on its home, ready for modules."""
     from app.lib.campaign_parties import create_campaign
@@ -114,7 +121,7 @@ def new_campaign(name):
 
 
 @campaigns.route('/campaigns/', methods=['GET', 'POST'])
-def index():
+def index() -> ResponseReturnValue:
     if request.method == 'POST':
         return new_campaign(request.form.get('name'))
     from app.lib.campaign_wiki import cover_image
@@ -151,7 +158,7 @@ def index():
 
 
 @campaigns.route('/stars', methods=['POST'])
-def star():
+def star() -> ResponseReturnValue:
     """Star or unstar (#476) a party, module, article, map or background: a bookmark on the Campaigns page."""
     from app.lib.stars import toggle_star
 
@@ -169,7 +176,7 @@ def star():
 
 
 @campaigns.route('/campaigns/create', methods=['POST'])
-def create_new():
+def create_new() -> ResponseReturnValue:
     """The "New campaign" dialog: a name. Notes and articles are written inside a campaign's modules."""
     if request.form.get('kind', 'campaign') != 'campaign':
         abort(400)
@@ -180,7 +187,7 @@ def create_new():
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/parties', methods=['POST'])
-def new_party(campaign_id):
+def new_party(campaign_id: int) -> ResponseReturnValue:
     """Another party in the campaign: same world, modules and backgrounds; its own roster, storage and board."""
     from app.lib.campaign_parties import create_party, party_page
 
@@ -193,7 +200,7 @@ def new_party(campaign_id):
 
 
 @campaigns.route('/parties/new', methods=['POST'])
-def new_party_anywhere():
+def new_party_anywhere() -> ResponseReturnValue:
     """New party from the Campaigns page's Parties view (Discord feedback): in one of your campaigns, or in none."""
     from app.lib.campaign_parties import create_party, party_page
 
@@ -209,7 +216,7 @@ def new_party_anywhere():
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/parties/add', methods=['POST'])
-def add_parties(campaign_id):
+def add_parties(campaign_id: int) -> ResponseReturnValue:
     """Add existing parties (#483): ones without a campaign, or moved from another of the Warden's campaigns.
     A party plays in one campaign at a time; it keeps its characters, storage and what it was shown."""
     campaign = owned(Campaign, campaign_id)
@@ -228,7 +235,7 @@ def add_parties(campaign_id):
 
 
 @campaigns.route('/party/<int:party_id>/campaign', methods=['POST'])
-def assign_party(party_id):
+def assign_party(party_id: int) -> ResponseReturnValue:
     """From the Campaigns page (#483): add a party without a campaign to one of the Warden's campaigns."""
     party = db.get_or_404(Party, party_id)
     if party.owner != current_user.id:
@@ -241,7 +248,7 @@ def assign_party(party_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/parties/<int:party_id>/remove', methods=['POST'])
-def remove_party(campaign_id, party_id):
+def remove_party(campaign_id: int, party_id: int) -> ResponseReturnValue:
     """Remove a party from the campaign (#483): it has no campaign until it is added to one again.
     It keeps its characters, storage and what it was shown."""
     campaign = owned(Campaign, campaign_id)
@@ -262,7 +269,7 @@ def remove_party(campaign_id, party_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/', methods=['GET', 'POST'])
-def lobby(campaign_id):
+def lobby(campaign_id: int) -> ResponseReturnValue:
     """The campaign lobby, for its Warden: its name, parties and modules. POST renames it.
 
     No wiki here: a module's card opens it in wiki mode, and Read everything as wiki opens all of it."""
@@ -329,12 +336,12 @@ def lobby(campaign_id):
     )
 
 
-def lobby_url(campaign_id, anchor=''):
+def lobby_url(campaign_id: int, anchor: str = '') -> str:
     return url_for('campaigns.lobby', campaign_id=campaign_id) + anchor
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/delete', methods=['POST'])
-def delete_campaign(campaign_id):
+def delete_campaign(campaign_id: int) -> ResponseReturnValue:
     campaign = owned(Campaign, campaign_id)
     check_version(campaign, request.form.get('version'))
     if request.form.get('confirm') != 'delete':

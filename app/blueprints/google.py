@@ -10,6 +10,9 @@ comes from Google's userinfo endpoint (`sub` is the account's stable id). Off un
 GOOGLE_CLIENT_SECRET are set; the redirect URI to register with Google is GOOGLE_BASE_URL + /account/google/callback.
 """
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import base64
 import hashlib
 import hmac
@@ -25,6 +28,10 @@ from flask_wtf import FlaskForm
 from sqlalchemy.exc import IntegrityError
 
 from app.models import User, db
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 google = Blueprint('google', __name__)
 AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth'
@@ -33,15 +40,15 @@ USERINFO = 'https://openidconnect.googleapis.com/v1/userinfo'
 LIFETIME = 600
 
 
-def enabled():
+def enabled() -> bool:
     return bool(current_app.config.get('GOOGLE_CLIENT_ID') and current_app.config.get('GOOGLE_CLIENT_SECRET'))
 
 
-def callback_url():
+def callback_url() -> str:
     return current_app.config['GOOGLE_BASE_URL'].rstrip('/') + url_for('google.callback')
 
 
-def _start(purpose, **extra):
+def _start(purpose: str, **extra: int | str | None) -> WerkzeugResponse:
     """Send the browser to Google, remembering why (link or login) in the session."""
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     session['google_oauth'] = dict(
@@ -66,7 +73,7 @@ def _start(purpose, **extra):
     )
 
 
-def _identity(code, verifier):
+def _identity(code: str, verifier: str) -> dict[str, str | None]:
     """The Google account that signed in: {'sub': ..., 'email': ...}. Raises ValueError or requests errors."""
     response = requests.post(
         TOKEN,
@@ -94,7 +101,7 @@ def _identity(code, verifier):
 
 @google.post('/account/google')
 @login_required
-def link():
+def link() -> ResponseReturnValue:
     """Link (or unlink) the signed-in user's Google account. Asks for the password again if the session is old."""
     if not FlaskForm().validate_on_submit():
         abort(400)
@@ -114,7 +121,7 @@ def link():
 
 
 @google.post('/login/google')
-def login():
+def login() -> ResponseReturnValue:
     """Sign in with Google, for an account that linked it."""
     if not FlaskForm().validate_on_submit():
         abort(400)
@@ -128,7 +135,7 @@ def login():
 
 
 @google.get('/account/google/callback')
-def callback():
+def callback() -> ResponseReturnValue:
     pending = session.pop('google_oauth', None)
     if (
         not pending
@@ -177,7 +184,7 @@ def callback():
     return _no_referrer(finish_login(owner, False, pending.get('next')))
 
 
-def _no_referrer(response):
+def _no_referrer(response: WerkzeugResponse) -> WerkzeugResponse:
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['Cache-Control'] = 'no-store'
     return response

@@ -1,5 +1,8 @@
 """The party's shared whiteboard (the board): its scene, tokens, fog, sources, sheets and rolls."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import json
 import re
 
@@ -28,9 +31,15 @@ from .common import (
     board_party,
     party,
 )
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import PointcrawlMap
+    from app.models.companion import Companion
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 
-def _board_data():
+def _board_data() -> dict[str, Any]:
     from app.lib.map_drawing import MAX_DRAWING_BYTES
 
     request.max_content_length = MAX_DRAWING_BYTES + 65536
@@ -43,20 +52,20 @@ def _board_data():
     return data
 
 
-def _board_error(reason, message):
+def _board_error(reason: str, message: str) -> WerkzeugResponse:
     """A 400 the whiteboard can act on: renew its token, undo a refused change, or say what to fix (#386)."""
     response = board_json({'reason': reason, 'message': message})
     response.status_code = 400
     return response
 
 
-def _board_conflict(reason='changed'):
+def _board_conflict(reason: str = 'changed') -> WerkzeugResponse:
     response = board_json({'reason': reason})
     response.status_code = 409
     return response
 
 
-def _board_write(target, row, conditions, values):
+def _board_write(target: Party, row: PartyMap | None, conditions: dict[str, int], values: dict[Any, Any]) -> bool:
     from sqlalchemy.exc import IntegrityError
 
     from app.lib.whiteboard import board_state, board_update
@@ -97,11 +106,11 @@ def _board_write(target, row, conditions, values):
 
 @party.route('/party/<int:party_id>/shared-map')
 @login_required
-def shared_map(party_id):
+def shared_map(party_id: int) -> ResponseReturnValue:
     return shared_map_page(party_id)
 
 
-def shared_map_page(party_id, activity_token=None):
+def shared_map_page(party_id: int, activity_token: str | None = None) -> WerkzeugResponse:
     """The whiteboard page, on the site or (with a token) inside a Discord Activity (#423)."""
     from flask_wtf.csrf import generate_csrf
 
@@ -127,7 +136,7 @@ def shared_map_page(party_id, activity_token=None):
 
 @party.route('/party/<int:party_id>/shared-map/scene', methods=['GET', 'POST'])
 @login_required
-def shared_map_scene(party_id):
+def shared_map_scene(party_id: int) -> ResponseReturnValue:
     from flask_wtf.csrf import generate_csrf
     from werkzeug.exceptions import BadRequest
 
@@ -185,16 +194,16 @@ def shared_map_scene(party_id):
 
 @party.route('/party/<int:party_id>/shared-map/tokens')
 @login_required
-def shared_map_tokens(party_id):
+def shared_map_tokens(party_id: int) -> ResponseReturnValue:
     from urllib.parse import urlsplit
 
     from app.lib.companions import can_manage
 
     target = board_party(party_id)
     warden = current_user.id == target.owner
-    tokens = []
+    tokens: list[dict[str, Any]] = []
 
-    def companion_token(companion, parent):
+    def companion_token(companion: Companion, parent: str) -> dict[str, str | None]:
         return {
             'id': f'companion:{companion.id}',
             'name': companion.name,
@@ -232,12 +241,12 @@ def shared_map_tokens(party_id):
 
 @party.get('/party/<int:party_id>/shared-map/portraits')
 @login_required
-def shared_map_portraits(party_id):
+def shared_map_portraits(party_id: int) -> ResponseReturnValue:
     """Current artwork for linked tokens, without exposing private monster sheets."""
     return board_json({'portraits': _board_portraits(board_party(party_id))})
 
 
-def _board_portraits(target):
+def _board_portraits(target: Party) -> list[dict[str, str | None]]:
     import re
     from urllib.parse import urlsplit
 
@@ -251,7 +260,7 @@ def _board_portraits(target):
             placed.add(('companion:' if match[1] else '') + match[2])
     portraits = []
 
-    def add(actor, kind='character'):
+    def add(actor: Character | Companion, kind: str = 'character') -> None:
         key = str(actor.id) if kind == 'character' else f'companion:{actor.id}'
         if key not in placed:
             return
@@ -288,16 +297,16 @@ def _board_portraits(target):
 
 @party.get('/party/<int:party_id>/shared-map/stats')
 @login_required
-def shared_map_stats(party_id):
+def shared_map_stats(party_id: int) -> ResponseReturnValue:
     """Viewer-specific live stats; never put private sheets into the shared scene."""
     return board_json({'actors': _board_stats(board_party(party_id))})
 
 
-def _board_stats(target):
+def _board_stats(target: Party) -> list[dict[str, Any]]:
     warden = current_user.id == target.owner
     actors = []
 
-    def add(actor, kind='character'):
+    def add(actor: Character | Companion, kind: str = 'character') -> None:
         if kind == 'monster' and not warden and not actor.shared:
             return
         stats = {
@@ -337,7 +346,7 @@ def _board_stats(target):
 
 @party.route('/party/<int:party_id>/shared-map/monsters/<int:companion_id>/visibility', methods=['GET', 'POST'])
 @login_required
-def shared_map_monster_visibility(party_id, companion_id):
+def shared_map_monster_visibility(party_id: int, companion_id: int) -> ResponseReturnValue:
     from app.models import Companion
 
     target = board_party(party_id, owner=True)
@@ -365,7 +374,7 @@ def shared_map_monster_visibility(party_id, companion_id):
 
 @party.get('/party/<int:party_id>/shared-map/actors/<int:companion_id>')
 @login_required
-def shared_map_actor(party_id, companion_id):
+def shared_map_actor(party_id: int, companion_id: int) -> ResponseReturnValue:
     from app.models import Companion
 
     target = board_party(party_id)
@@ -388,7 +397,7 @@ def shared_map_actor(party_id, companion_id):
 
 @party.get('/party/<int:party_id>/shared-map/characters/<int:character_id>')
 @login_required
-def shared_map_character(party_id, character_id):
+def shared_map_character(party_id: int, character_id: int) -> ResponseReturnValue:
     target = board_party(party_id)
     character = next((c for c in party_characters(target) if c.id == character_id), None)
     if character is None:
@@ -398,7 +407,7 @@ def shared_map_character(party_id, character_id):
 
 @party.get('/party/<int:party_id>/shared-map/sheets')
 @login_required
-def shared_map_sheets(party_id):
+def shared_map_sheets(party_id: int) -> ResponseReturnValue:
     """Compact sheets of your own characters in this party (#423): the Activity has no full sheet."""
     from app.lib.compact_sheet import sheet
 
@@ -408,7 +417,7 @@ def shared_map_sheets(party_id):
 
 @party.post('/party/<int:party_id>/shared-map/sheets/<int:character_id>')
 @login_required
-def shared_map_sheet_action(party_id, character_id):
+def shared_map_sheet_action(party_id: int, character_id: int) -> ResponseReturnValue:
     """One change from the compact sheet, by the character's owner, as with the Discord /pc actions."""
     from app.lib.compact_sheet import apply, sheet
 
@@ -416,6 +425,8 @@ def shared_map_sheet_action(party_id, character_id):
     data = _board_data()
     # Serialize read-modify-write changes within this party, as Discord actions do.
     target = Party.query.filter_by(id=party_id).with_for_update().populate_existing().first()
+    if target is None:
+        abort(404)
     characters = party_characters(target)
     character = next((c for c in characters if c.id == character_id and c.owner == current_user.id), None)
     if character is None:
@@ -431,11 +442,11 @@ def shared_map_sheet_action(party_id, character_id):
 
 @party.get('/party/<int:party_id>/shared-map/roll-actors')
 @login_required
-def shared_map_roll_actors(party_id):
+def shared_map_roll_actors(party_id: int) -> ResponseReturnValue:
     return board_json({'actors': _board_roll_actors(board_party(party_id))})
 
 
-def character_weapons(c):
+def character_weapons(c: Character) -> list[dict[str, str]]:
     """A character's quick damage rolls on the whiteboard (#532): each item it carries in its main inventory that has
     a damage die, as [{'name': 'Sword', 'dice': 'd8'}]. Under a condition that weakens attacks (Panicked in Cairn)
     each rolls the system's weak die instead (a d4), as on its sheet."""
@@ -452,10 +463,10 @@ def character_weapons(c):
     return weapons[:6]
 
 
-def _board_roll_actors(target):
+def _board_roll_actors(target: Party) -> list[dict[str, Any]]:
     # The roller is also the selected token's panel (#375): its HP, attributes, conditions and sheet.
     # The Warden rolls for their monsters and edits every character; a player edits and rolls for their own.
-    def character(c):
+    def character(c: Character) -> dict[str, Any]:
         return dict(
             id=str(c.id),
             name=c.name,
@@ -499,7 +510,7 @@ def _board_roll_actors(target):
 
 @party.get('/party/<int:party_id>/shared-map/actors')
 @login_required
-def shared_map_actors(party_id):
+def shared_map_actors(party_id: int) -> ResponseReturnValue:
     target = board_party(party_id)
     return board_json(
         {'stats': _board_stats(target), 'portraits': _board_portraits(target), 'rollActors': _board_roll_actors(target)}
@@ -508,7 +519,7 @@ def shared_map_actors(party_id):
 
 @party.post('/party/<int:party_id>/shared-map/roll')
 @login_required
-def shared_map_roll(party_id):
+def shared_map_roll(party_id: int) -> ResponseReturnValue:
     import secrets
 
     from app.lib.character_rolls import parse_dice, publish_roll
@@ -568,7 +579,7 @@ def shared_map_roll(party_id):
 
 @party.route('/party/<int:party_id>/shared-map/sources')
 @login_required
-def shared_map_sources(party_id):
+def shared_map_sources(party_id: int) -> ResponseReturnValue:
     board_party(party_id, owner=True)
     from app.models import ContentEntry, PointcrawlMap
 
@@ -588,7 +599,7 @@ def shared_map_sources(party_id):
     )
 
 
-def _board_source(source_id):
+def _board_source(source_id: int) -> PointcrawlMap:
     from app.models import PointcrawlMap
 
     item = db.get_or_404(PointcrawlMap, source_id)
@@ -599,7 +610,7 @@ def _board_source(source_id):
 
 @party.route('/party/<int:party_id>/shared-map/sources/<int:source_id>')
 @login_required
-def shared_map_preview(party_id, source_id):
+def shared_map_preview(party_id: int, source_id: int) -> ResponseReturnValue:
     board_party(party_id, owner=True)
     from app.lib.whiteboard import source_snapshot
 
@@ -610,7 +621,7 @@ def shared_map_preview(party_id, source_id):
 
 @party.route('/party/<int:party_id>/shared-map/import', methods=['POST'])
 @login_required
-def shared_map_import(party_id):
+def shared_map_import(party_id: int) -> ResponseReturnValue:
     from app.lib.whiteboard import board_state, empty_fog, integer, source_snapshot
 
     target = board_party(party_id, owner=True)
@@ -642,7 +653,7 @@ def shared_map_import(party_id):
 
 @party.post('/party/<int:party_id>/shared-map/dungeon-drawing')
 @login_required
-def shared_map_dungeon_drawing(party_id):
+def shared_map_dungeon_drawing(party_id: int) -> ResponseReturnValue:
     """The Warden lets players draw the dungeon on the whiteboard, or not (#547). Players' open boards follow at once."""
     target = board_party(party_id, owner=True)
     allowed = _board_data().get('allowed')
@@ -662,7 +673,7 @@ def shared_map_dungeon_drawing(party_id):
 
 @party.route('/party/<int:party_id>/shared-map/fog', methods=['POST'])
 @login_required
-def shared_map_fog(party_id):
+def shared_map_fog(party_id: int) -> ResponseReturnValue:
     from app.lib.whiteboard import board_state, fog_operation, integer
 
     target = board_party(party_id, owner=True)

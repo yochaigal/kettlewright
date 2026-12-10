@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from typing import Any, Generic, TypedDict, TypeVar, overload
+from typing import Any, Generic, TypeVar, overload
 
+from sqlalchemy.engine import Dialect
 from sqlalchemy.types import Integer, TypeDecorator
 
 _LEADING_NUMBER = re.compile(r'\s*(-?\d+)')
 
 
-def lenient_int(value):
+def lenient_int(value: object) -> int | None:
     """A count as an int: 50, '50', ' 50 ', '50 gp' -> 50; '', 'none' or anything else without a number -> 0.
     None stays None."""
     if value is None or isinstance(value, int):
@@ -34,10 +35,10 @@ class LenientInteger(TypeDecorator):
     impl = Integer
     cache_ok = True
 
-    def process_bind_param(self, value, dialect):
+    def process_bind_param(self, value: object, dialect: Dialect) -> int | None:
         return lenient_int(value)
 
-    def process_result_value(self, value, dialect):
+    def process_result_value(self, value: object, dialect: Dialect) -> int | None:
         return lenient_int(value)
 
 
@@ -49,32 +50,14 @@ class LenientInteger(TypeDecorator):
 JSONObject = dict[str, Any]
 
 
-class Item(TypedDict, total=False):
-    """An inventory item: Character.items, Companion.items, Party.items."""
+# An inventory item (Character.items, Companion.items, Party.items). Usual keys: id, name, tags (a list), location
+# (its container's id; 0 is the main inventory), uses / max_uses, charges / max_charges, description, armor_active;
+# features add their own (slot, carrying, coin_slots, ground_place...), so it stays a plain dict.
+Item = JSONObject
 
-    id: int
-    name: str
-    tags: list[str]
-    location: int  # The container's id; 0 is the main inventory.
-    uses: int
-    max_uses: int
-    charges: int
-    max_charges: int
-    description: str
-    armor_active: bool
-
-
-class Container(TypedDict, total=False):
-    """A container items go in: Character.containers, Companion.containers, Party.containers."""
-
-    id: int
-    name: str
-    slots: int
-    location: int
-    mount: Any
-    carried_by: str
-    load: int
-    on_the_ground: bool
+# A container items go in (Character.containers, Companion.containers, Party.containers). Usual keys: id, name,
+# slots, carried_by, load, mount, on_the_ground.
+Container = JSONObject
 
 
 def json_list(text: str | None) -> list[JSONObject]:

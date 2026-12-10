@@ -1,5 +1,8 @@
 """What a party knows: its backgrounds, notes, materials and wiki."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     flash,
@@ -33,12 +36,17 @@ from app.lib.content_types import PARTY_NOTE
 from .common import (
     campaigns,
 )
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.party import Party
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 # ----- Character options: the backgrounds a party's characters choose from (set on the party page) -----
 
 
 @campaigns.route('/party/<int:party_id>/backgrounds', methods=['POST'])
-def party_backgrounds(party_id):
+def party_backgrounds(party_id: int) -> ResponseReturnValue:
     """The Warden offers the official backgrounds to this party, or not, for Second Edition and for Barebones
     characters (its campaign's modules' ones always)."""
     from app.lib.campaign_backgrounds import (
@@ -67,7 +75,7 @@ def party_backgrounds(party_id):
     )
 
 
-def back_to_party(party):
+def back_to_party(party: Party) -> WerkzeugResponse:
     """Party notes live in the party wiki (#440): back there after a change."""
     return redirect(url_for('campaigns.party_wiki', party_id=party.id))
 
@@ -77,7 +85,7 @@ def back_to_party(party):
 # version holding the same text. Campaigns never lists them (see article()).
 
 
-def party_note(party, entry_id):
+def party_note(party: Party, entry_id: int) -> tuple[ContentEntry, PartyPresentation]:
     """A note of this party: written by its Warden and given to it. Members may edit it; only the Warden deletes it."""
     entry = db.get_or_404(ContentEntry, entry_id)
     presentation = PartyPresentation.query.filter_by(entry_id=entry.id, party_id=party.id).first()
@@ -87,7 +95,7 @@ def party_note(party, entry_id):
 
 
 @campaigns.route('/party/<int:party_id>/notes', methods=['POST'])
-def add_party_note(party_id):
+def add_party_note(party_id: int) -> ResponseReturnValue:
     party = party_access(party_id, editing=True)
     title = text_value(request.form.get('title'), 200, True)
     body = content_value(request.form.get('body', ''))
@@ -100,7 +108,7 @@ def add_party_note(party_id):
 
 
 @campaigns.route('/party/<int:party_id>/notes/<int:entry_id>/edit', methods=['GET', 'POST'])
-def edit_party_note(party_id, entry_id):
+def edit_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
     """Party notes are the party's shared notes: every member can edit them (deleting stays with the Warden)."""
     from flask import g
     from app.lib.material_images import image_references
@@ -122,7 +130,7 @@ def edit_party_note(party_id, entry_id):
     )
 
 
-def note_drawing(text):
+def note_drawing(text: str) -> dict[str, Any] | None:
     """A party note's sketch from the editor, validated like a map's drawing. None when it is empty."""
     import json
     from app.lib.map_drawing import validate_drawing
@@ -135,14 +143,14 @@ def note_drawing(text):
 
 
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>/version', methods=['GET', 'POST'])
-def edit_party_version(party_id, entry_id):
+def edit_party_version(party_id: int, entry_id: int) -> ResponseReturnValue:
     """There are no party versions any more: a party reads the original. Its old address opens the article."""
     party_access(party_id, editing=True)
     return redirect(url_for('campaigns.party_entry', party_id=party_id, entry_id=entry_id))
 
 
 @campaigns.route('/party/<int:party_id>/notes/<int:entry_id>/delete', methods=['POST'])
-def delete_party_note(party_id, entry_id):
+def delete_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
     party = party_access(party_id, editing=True)
     entry, _presentation = party_note(party, entry_id)
     db.session.delete(entry)
@@ -153,14 +161,14 @@ def delete_party_note(party_id, entry_id):
 
 
 @campaigns.route('/party/<int:party_id>/materials/')
-def party_materials(party_id):
+def party_materials(party_id: int) -> ResponseReturnValue:
     """The party's old Wiki tab: everything it held is in the party wiki now (#440)."""
     party_access(party_id)
     return redirect(url_for('campaigns.party_wiki', party_id=party_id))
 
 
 @campaigns.route('/party/<int:party_id>/wiki/')
-def party_wiki(party_id):
+def party_wiki(party_id: int) -> ResponseReturnValue:
     """Everything the party knows, read as a wiki: party notes, then revealed articles by type.
     The Warden also adds party notes here and sees the campaigns behind it."""
     from app.lib.campaign_wiki import party_context
@@ -179,7 +187,7 @@ def party_wiki(party_id):
 
 
 @campaigns.route('/party/<int:party_id>/materials/data')
-def party_materials_data(party_id):
+def party_materials_data(party_id: int) -> ResponseReturnValue:
     party_access(party_id)
     return jsonify(
         entries=[
@@ -191,7 +199,7 @@ def party_materials_data(party_id):
 
 
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>')
-def party_entry(party_id, entry_id):
+def party_entry(party_id: int, entry_id: int) -> ResponseReturnValue:
     """A revealed article, read as a wiki page built only from what the party was shown."""
     from app.lib.campaign_wiki import party_context
 
@@ -213,7 +221,7 @@ def party_entry(party_id, entry_id):
 
 
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>/preview')
-def party_entry_preview(party_id, entry_id):
+def party_entry_preview(party_id: int, entry_id: int) -> ResponseReturnValue:
     party_access(party_id)
     entry = known_entries(party_id).get(entry_id)
     if entry is None:

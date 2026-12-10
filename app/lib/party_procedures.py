@@ -3,6 +3,8 @@
 Shared by the party page (app/blueprints/party.py) and the Warden's Discord commands (discord_warden.py).
 """
 
+from __future__ import annotations
+
 import json
 
 from flask import abort
@@ -13,25 +15,38 @@ from app.lib.dice_feedback import queue_dice
 from app.lib.party_utils import fit_roll
 from app.models import db
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import PartyPresentation
+    from app.models.campaign import PointcrawlMap
+    from app.models.character import Character
+    from app.models.companion import Companion
+    from app.models.party import Party
+    from collections.abc import Callable
+    from werkzeug.datastructures import MultiDict
 
 
-def wilderness_mounts(target_party, characters):
+def wilderness_mounts(target_party: Party, characters: list[Character]) -> list[Companion]:
+    parents: list[Character | Companion] = [*characters, *target_party.hirelings]
     return [
         pet
-        for parent in [*characters, *target_party.hirelings]
+        for parent in parents
         for pet in parent.pets
         if any(int(c.get('slots', 0)) > 0 for c in json.loads(pet.containers or '[]'))
     ]
 
 
-def name_list(names, shown=4):
+def name_list(names: list[str], shown: int = 4) -> str:
     """Readable list of names that stays short in roll history."""
     if len(names) <= shown:
         return ', '.join(names)
     return _('%(names)s and %(count)s more', names=', '.join(names[:shown]), count=len(names) - shown)
 
 
-def wilderness_summary(action, participants, form, target, characters):
+def wilderness_summary(
+    action: str, participants: list[Character], form: MultiDict[str, Any], target: Party, characters: list[Character]
+) -> str:
     """Apply one wilderness action and describe it for everyone in roll history (#305, #306)."""
     from app.lib.wilderness import make_camp, supply
 
@@ -93,7 +108,7 @@ def wilderness_summary(action, participants, form, target, characters):
         from app.lib.calendar import next_watch
 
         if form.get('destination'):
-            result = map_travel_summary(target, form.get('destination'), form, who)
+            result = map_travel_summary(target, form['destination'], form, who)
         else:
             result = path_travel_summary(form.get('path', ''), who)
         return f'{result} {next_watch(target)}'
@@ -102,7 +117,7 @@ def wilderness_summary(action, participants, form, target, characters):
     abort(400)
 
 
-def path_travel_summary(path, who):
+def path_travel_summary(path: str, who: str) -> str:
     """Travel without a map: the path's chance of getting lost (Cairn 2e)."""
     from app.lib.wilderness import travel
 
@@ -129,7 +144,7 @@ def path_travel_summary(path, who):
     )
 
 
-def map_travel_summary(target, destination, form, who):
+def map_travel_summary(target: Party, destination: str, form: MultiDict[str, Any], who: str) -> str:
     """One watch of travel on one of the party's maps (#604). destination is 'map id' (its marked destination) or
     'map id:place': a hex ('c,r') of a hex map, with the hexcrawl rules, or a point (its id) of another map, with the
     Player's Guide rules."""
@@ -198,20 +213,22 @@ def map_travel_summary(target, destination, form, who):
     return ' '.join(parts)
 
 
-def acting_name():
+def acting_name() -> str:
     """Who acted, for a travel log: the signed-in user, or the Warden acting from Discord (#607)."""
     from flask import g
 
     return g.get('acting_name') or current_user.username
 
 
-def flag_map_change():
+def flag_map_change() -> None:
     from flask import g
 
     g.notify_party_maps = True  # Its map pages move the marker once this is saved.
 
 
-def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
+def hex_travel_summary(
+    target: Party, pointcrawl: PointcrawlMap, row: PartyPresentation, goal: str, difficulty: str, night: bool, who: str
+) -> str:
     """One watch of travel on a hex map (#604), with the hexcrawl rules: the party heads for a hex."""
     from app.lib import hexes
     from app.lib.whiteboard import empty_fog
@@ -233,7 +250,7 @@ def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
     if report['roll'] is not None:
         queue_dice([d for d in (report['roll'], report['face']) if d is not None], 6)
 
-    def label(key):
+    def label(key: str) -> str:
         name = grid['cells'].get(key, {}).get('name')
         return f'{hexes.hex_label(key)} · {name}' if name else hexes.hex_label(key)
 
@@ -286,15 +303,15 @@ def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
     return ' '.join(parts)
 
 
-def wilderness_event_label(roll, event):
+def wilderness_event_label(roll: int, event: str) -> str:
     return _('Wilderness event (d6: %(roll)s): %(event)s', roll=roll, event=event)
 
 
-def dungeon_event_label(roll, event):
+def dungeon_event_label(roll: int, event: str) -> str:
     return _('Dungeon event (d6: %(roll)s): %(event)s', roll=roll, event=event)
 
 
-def event_rolls(roll_event, label, night=False):
+def event_rolls(roll_event: Callable[..., Any], label: Callable[..., Any], night: bool = False) -> str:
     """Roll once on an events table (twice at night) and say what came up, for the roll history. Also used from
     Discord (#607)."""
     results = [roll_event() for _i in range(2 if night else 1)]
@@ -303,7 +320,7 @@ def event_rolls(roll_event, label, night=False):
     return fit_roll(' '.join([_('Night watch, rolled twice:')] + rolls if night else rolls))
 
 
-def calendar_change(target, action, form):
+def calendar_change(target: Party, action: str, form: MultiDict[str, Any] | dict[str, Any]) -> str:
     """Move the party's day: the next day, a date (a day number, or year, month and day), or a note where the party
     is. Returns the line for the roll history; ValueError (its reason) for a date the calendar doesn't have; 400 for
     anything else. Also used from Discord (#607). The caller commits."""
@@ -323,16 +340,16 @@ def calendar_change(target, action, form):
             year, month, day = (int(form.get(field, '')) for field in ('year', 'month', 'day'))
         except (TypeError, ValueError):
             abort(400)
-        if year > 99999:
+        if year > 99999 or data is None:
             abort(400)
         reason = calendar.not_a_date(data, year, month, day)
         if reason:
             raise ValueError(reason)
-        day = calendar.day_number(data, year, month, day)
-        if day is None:
+        chosen = calendar.day_number(data, year, month, day)
+        if chosen is None:
             abort(400)
-        target.calendar_day = day
-        return _('The date is now %(day)s.', day=calendar.day_line(calendar.date(day, data)))
+        target.calendar_day = chosen
+        return _('The date is now %(day)s.', day=calendar.day_line(calendar.date(chosen, data)))
     if action == 'note':
         note = ' '.join(str(form.get('note') or '').split())[:200]
         if not note:
@@ -341,7 +358,9 @@ def calendar_change(target, action, form):
     abort(400)
 
 
-def dungeon_summary(action, participants, form, target, characters):
+def dungeon_summary(
+    action: str, participants: list[Character], form: MultiDict[str, Any], target: Party, characters: list[Character]
+) -> str:
     """Apply one dungeon action and describe it for everyone in roll history."""
     from app.lib.wilderness import rest
 

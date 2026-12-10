@@ -3,7 +3,7 @@ from typing import Any, cast
 
 from flask import current_app
 from flask_login import current_user
-from flask_socketio import emit, join_room
+from flask_socketio import SocketIO, emit, join_room
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
@@ -11,14 +11,14 @@ from app.models import Character, Companion, Party, db
 from app.lib.socket_rate_limit import SocketRateLimiter
 
 
-def party_recipient_ids(party):
+def party_recipient_ids(party: Party) -> set[int | None]:
     """Resolve current membership for every broadcast, including already-open tabs."""
     members = json.loads(party.members or '[]')
     owners = db.session.query(Character.owner).filter(Character.id.in_(members), Character.party_id == party.id).all()
     return {party.owner, *(owner for (owner,) in owners)}
 
 
-def notify_roll_history_changed(party):
+def notify_roll_history_changed(party: Party) -> None:
     from app import socketio
 
     for user_id in party_recipient_ids(party):
@@ -28,7 +28,7 @@ def notify_roll_history_changed(party):
 # Observe committed model changes so edits, rest and inventory changes all refresh
 # the party view. Register once at module import, not once per Flask app instance.
 @event.listens_for(Session, 'after_flush')
-def collect_party_changes(session, flush_context):
+def collect_party_changes(session: Session, flush_context: Any) -> None:
     party_ids = session.info.setdefault('changed_party_ids', set())
     actor_ids = session.info.setdefault('changed_actor_party_ids', set())
     for obj in session.new | session.dirty | session.deleted:
@@ -44,7 +44,7 @@ def collect_party_changes(session, flush_context):
 
 
 @event.listens_for(Session, 'after_flush_postexec')
-def resolve_party_changes(session, flush_context):
+def resolve_party_changes(session: Session, flush_context: Any) -> None:
     recipients = session.info.setdefault('party_update_recipients', {})
     for party_id in session.info.pop('changed_party_ids', set()):
         party = session.get(Party, party_id)
@@ -58,7 +58,7 @@ def resolve_party_changes(session, flush_context):
 
 
 @event.listens_for(Session, 'after_commit')
-def publish_party_changes(session):
+def publish_party_changes(session: Session) -> None:
     # Releasing the Discord action savepoint is not the durable outer commit.
     if session.in_nested_transaction():
         return
@@ -81,17 +81,17 @@ def publish_party_changes(session):
 
 
 @event.listens_for(Session, 'after_rollback')
-def discard_party_changes(session):
+def discard_party_changes(session: Session) -> None:
     session.info.pop('changed_party_ids', None)
     session.info.pop('party_update_recipients', None)
     session.info.pop('changed_actor_party_ids', None)
     session.info.pop('actor_update_recipients', None)
 
 
-def register_socket_events(socketio, redis_url=None):
+def register_socket_events(socketio: SocketIO, redis_url: str | None = None) -> None:
     limiter = SocketRateLimiter(redis_url)
 
-    def allow_event(event):
+    def allow_event(event: str) -> bool:
         try:
             allowed = limiter.allow(
                 current_user.id,
@@ -106,7 +106,7 @@ def register_socket_events(socketio, redis_url=None):
             emit('rate_limited', {'message': 'Too many events. Please wait a moment.'})
         return allowed
 
-    def mark_present(user_id):
+    def mark_present(user_id: int) -> None:
         """Record a heartbeat (#424). Nothing is pushed: the Warden's party page checks again on its own."""
         from app.lib.presence import presence
 
@@ -116,13 +116,14 @@ def register_socket_events(socketio, redis_url=None):
             current_app.logger.exception('Presence unavailable')
 
     @socketio.on('connect')
-    def handle_connect(auth=None):
+    def handle_connect(auth: object = None) -> bool | None:
         if not current_user.is_authenticated and not activity_login(auth):
             return False
         join_room(f'user_{current_user.id}')
         mark_present(current_user.id)
+        return None
 
-    def activity_login(auth):
+    def activity_login(auth: object) -> bool:
         """The whiteboard in a Discord Activity signs its socket in with its token (#423).
 
         This connection's own session then holds the user, the token's CSRF secret (for the
@@ -141,13 +142,13 @@ def register_socket_events(socketio, redis_url=None):
         session['csrf_token'], session['activity_party'] = claims['c'], claims['p']
         return True
 
-    def activity_party():
+    def activity_party() -> int | None:
         from flask import session
 
         return session.get('activity_party')
 
     @socketio.on('presence')
-    def handle_presence():
+    def handle_presence() -> None:
         # Heartbeats are quiet: over the limit they are simply ignored, never a warning.
         if not current_user.is_authenticated:
             return
@@ -159,12 +160,12 @@ def register_socket_events(socketio, redis_url=None):
             mark_present(current_user.id)
 
     @socketio.on('register')
-    def handle_register():
+    def handle_register() -> None:
         if current_user.is_authenticated and allow_event('register'):
             join_room(f'user_{current_user.id}')
 
     @socketio.on('whiteboard_laser')
-    def handle_whiteboard_laser(data):
+    def handle_whiteboard_laser(data: object) -> None:
         import math
         from flask import request
         from flask_wtf.csrf import validate_csrf
@@ -225,26 +226,26 @@ def register_socket_events(socketio, redis_url=None):
             socketio.emit('whiteboard_laser', payload, room=f'user_{user_id}', skip_sid=cast(Any, request).sid)
 
     @socketio.on('roll_dice')
-    def handle_roll_dice(data):
+    def handle_roll_dice(data: object) -> dict[str, Any] | None:
         if not current_user.is_authenticated or not isinstance(data, dict):
-            return
+            return None
         # The whiteboard rolls over HTTP; an Activity's socket is for the board only.
         if activity_party() is not None:
-            return
+            return None
         if not allow_event('roll_dice'):
-            return
+            return None
         is_companion = data.get('companion_id') is not None
         if is_companion and data.get('character_id') is not None:
             return {'error': 'Choose either a character or a companion.'}
         try:
             raw_actor = data.get('companion_id' if is_companion else 'character_id')
             if raw_actor is None:
-                return
+                return None
             actor_id = int(raw_actor)
             raw_party = data.get('party_id')
             party_id = int(raw_party) if raw_party not in (None, 'None', '') else None
         except (TypeError, ValueError):
-            return
+            return None
         from app.lib.character_rolls import roll_character, roll_companion, publish_roll
 
         actor: Character | Companion | None = (
@@ -252,11 +253,13 @@ def register_socket_events(socketio, redis_url=None):
         )
         try:
             if is_companion:
-                result, party = roll_companion(actor, data.get('dice'), expected_party=party_id)
+                companion = actor if isinstance(actor, Companion) else None
+                result, party = roll_companion(companion, data.get('dice'), expected_party=party_id)
             else:
                 save = data.get('save') if isinstance(data.get('save'), str) else None
+                character = actor if isinstance(actor, Character) else None
                 result, party = roll_character(
-                    current_user.id, actor, data.get('dice'), expected_party=party_id, save=save
+                    current_user.id, character, data.get('dice'), expected_party=party_id, save=save
                 )
         except (ValueError, PermissionError) as error:
             return {'error': str(error)}

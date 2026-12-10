@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from flask_wtf import FlaskForm
 from wtforms import (
     StringField,
@@ -21,6 +23,10 @@ from wtforms.validators import (
 )
 import os
 from flask_babel import lazy_gettext as _l
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    pass
 
 
 class LoginForm(FlaskForm):
@@ -68,13 +74,13 @@ class RegistrationForm(FlaskForm):
     submit = SubmitField(_l('Sign Up'))
     captcha_token = HiddenField('captcha_token')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super(RegistrationForm, self).__init__(*args, **kwargs)
         require_signup_code = os.environ.get('REQUIRE_SIGNUP_CODE', 'False').lower() == 'true'
         if not require_signup_code:
             del self.signup_code
 
-    def validate_signup_code(self, field):
+    def validate_signup_code(self, field: Any) -> None:
         if os.environ.get('REQUIRE_SIGNUP_CODE', 'False').lower() == 'true':
             correct_code = os.environ.get('SIGNUP_CODE', 'default')
             if field.data != correct_code:
@@ -144,7 +150,9 @@ class PasswordUpdateForm(FlaskForm):
     submit2 = SubmitField(_l('Change'))
 
 
-def load_background_choices(backgrounds_data):
+def load_background_choices(
+    backgrounds_data: dict[str, dict[str, Any]],
+) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]]]:
 
     names_choices = [('', _l('Name (d10)...'))]
     background_choices = [('', _l('Background (d20)...'))]
@@ -163,7 +171,7 @@ def load_background_choices(backgrounds_data):
 
 
 class CharacterForm(FlaskForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         # The backgrounds to choose from, read when the form is made (never at import: the system's table is
         # consolidated by create_app): a campaign's own when creating a character for its party, else the

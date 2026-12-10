@@ -15,6 +15,8 @@ Discord's proxy follows redirects itself, against Kettlewright, instead of handi
 client. So nothing the Activity loads may be a redirect: esm.sh modules are served from here.
 """
 
+from __future__ import annotations
+
 import hashlib
 import os
 import re
@@ -26,6 +28,10 @@ from urllib.parse import quote
 import requests
 from flask import current_app, g, request, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 SALT = 'kw-discord-activity'
 TICKET_AGE = 120
@@ -82,18 +88,18 @@ _BARE = re.compile(
 )
 
 
-def _serializer():
+def _serializer() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt=SALT)
 
 
-def issue(kind, user_id, party_id, discord_id, csrf=None):
+def issue(kind: str, user_id: int, party_id: int, discord_id: str, csrf: str | None = None) -> str:
     """A signed ticket or session token. Each carries its own CSRF secret (there is no cookie session)."""
     return _serializer().dumps(
         {'k': kind, 'u': user_id, 'p': party_id, 'd': discord_id, 'c': csrf or secrets.token_hex(20)}
     )
 
 
-def read(token, kind):
+def read(token: str | None, kind: str) -> dict[str, Any] | None:
     """The token's claims, or None if it is invalid, expired, of another kind, or its Discord link is gone."""
     from app.models import DiscordAccount, db
 
@@ -111,14 +117,14 @@ def read(token, kind):
     return claims
 
 
-def _request_party():
+def _request_party() -> int | None:
     party = (request.view_args or {}).get('party_id')
     if party is None and request.endpoint == 'party.warden_roll':
         party = request.form.get('party_id', type=int)
     return party
 
 
-def load_request_user(req):
+def load_request_user(req: Any) -> User | None:
     """Flask-Login request loader: a whiteboard request from the Activity, signed in by its token."""
     from app.models import User, db
 
@@ -140,7 +146,7 @@ def load_request_user(req):
     return user
 
 
-def rewrite_imports(source):
+def rewrite_imports(source: str) -> str:
     """Point the whiteboard's bare imports at esm.sh paths: Discord's CSP allows no inline import map."""
     from kettlewright.web import imports
 
@@ -148,11 +154,11 @@ def rewrite_imports(source):
     return _BARE.sub(lambda m: m.group(1) + m.group(2) + mapping[m.group(3)] + m.group(2), source)
 
 
-def esm_directory():
+def esm_directory() -> Path:
     return Path(current_app.config.get('ESM_CACHE_FOLDER', Path(current_app.instance_path) / 'esm'))
 
 
-def esm_module(path, query=''):
+def esm_module(path: str, query: str = '') -> tuple[bytes, str] | None:
     """The esm.sh module at this path, as (body, content type), or None if esm.sh has none.
 
     The Activity cannot be redirected to Discord's /esm mapping (see above), so Kettlewright
@@ -163,8 +169,8 @@ def esm_module(path, query=''):
     url = ESM_ORIGIN + '/' + quote(path, safe='/@.,=-_~+') + ('?' + query if query else '')
     cached = esm_directory() / hashlib.sha256(url.encode()).hexdigest()
     try:
-        content_type, _, body = cached.read_bytes().partition(b'\n')
-        return body, content_type.decode()
+        kept_type, _, kept = cached.read_bytes().partition(b'\n')
+        return kept, kept_type.decode()
     except OSError:
         pass
     try:
@@ -179,14 +185,14 @@ def esm_module(path, query=''):
                 or content_type.split(';')[0].strip().lower() not in ESM_TYPES
             ):
                 raise EsmUnavailable(f'esm.sh answered {response.status_code} {content_type!r}')
-            body = bytearray()
+            received = bytearray()
             for chunk in response.iter_content(65536):
-                body += chunk
-                if len(body) > MAX_ESM_BYTES:
+                received += chunk
+                if len(received) > MAX_ESM_BYTES:
                     raise EsmUnavailable('esm.sh module too large')
     except requests.RequestException as error:
         raise EsmUnavailable(str(error)) from error
-    body = bytes(body)
+    body = bytes(received)
     temporary = None
     try:
         cached.parent.mkdir(parents=True, exist_ok=True)

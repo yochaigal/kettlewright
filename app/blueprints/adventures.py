@@ -8,6 +8,9 @@
 /adventures/submissions         the team's list: users named in ADMIN_USERNAMES (comma-separated)
 """
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -51,22 +54,22 @@ class SubmissionForm(FlaskForm):
     notes = TextAreaField(_l('Anything else for us?'), validators=[Optional(), Length(max=2000)])
 
 
-def admin_usernames():
+def admin_usernames() -> set[str]:
     return {name.strip().lower() for name in os.environ.get('ADMIN_USERNAMES', '').split(',') if name.strip()}
 
 
-def is_admin(user):
+def is_admin(user: Any) -> bool:
     """Who reads submissions: the usernames ADMIN_USERNAMES lists."""
     return bool(getattr(user, 'is_authenticated', False)) and user.username.lower() in admin_usernames()
 
 
 @adventures.before_request
-def limits():
+def limits() -> None:
     if request.endpoint == 'adventures.check_files':
         request.max_content_length = MAX_CHECK + 1024 * 1024
 
 
-def page(form=None, check=None, status=200):
+def page(form: SubmissionForm | None = None, check: dict[str, Any] | None = None, status: int = 200) -> tuple[str, int]:
     from app.lib.modules import MODULES, SOURCE, bundle_contents, bundle_cover
 
     listed = [
@@ -88,13 +91,13 @@ def page(form=None, check=None, status=200):
 
 
 @adventures.route('/adventures/')
-def index():
+def index() -> ResponseReturnValue:
     return page()
 
 
 @adventures.post('/adventures/check')
 @login_required
-def check_files():
+def check_files() -> ResponseReturnValue:
     """Read the files as an import would and say what it finds: the parts, and any error or warning. Nothing is
     saved: a creator checks the files before offering or selling them."""
     from app.lib.campaign_import import ImportError as ArchiveError, MAX_FILE, preview_archive, single_file_preview
@@ -134,7 +137,7 @@ def check_files():
 
 @adventures.post('/adventures/submit')
 @login_required
-def submit():
+def submit() -> ResponseReturnValue:
     form = SubmissionForm()
     if not form.validate_on_submit():
         return page(form=form, status=400)
@@ -172,7 +175,7 @@ def submit():
     return redirect(url_for('adventures.index') + '#submit')
 
 
-def notify(submission):
+def notify(submission: AdventureSubmission) -> None:
     """Mail the team, when ADVENTURE_SUBMISSIONS_EMAIL names an address (and mail is set up)."""
     address = os.environ.get('ADVENTURE_SUBMISSIONS_EMAIL', '').strip()
     if not address or not current_app.config.get('MAIL_SERVER'):
@@ -193,7 +196,7 @@ def notify(submission):
 
 @adventures.route('/adventures/submissions')
 @login_required
-def submissions():
+def submissions() -> ResponseReturnValue:
     if not is_admin(current_user):
         abort(404)
     rows = AdventureSubmission.query.order_by(AdventureSubmission.status, AdventureSubmission.created_at.desc()).all()
@@ -204,7 +207,7 @@ def submissions():
 
 @adventures.post('/adventures/submissions/<int:submission_id>/status')
 @login_required
-def submission_status(submission_id):
+def submission_status(submission_id: int) -> ResponseReturnValue:
     if not is_admin(current_user):
         abort(404)
     if not FlaskForm().validate_on_submit():

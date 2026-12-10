@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from flask import current_app
 from flask_login import UserMixin
@@ -56,27 +56,27 @@ class User(UserMixin, Model):
         trusted_devices: Mapped[list[TrustedDevice]]
 
     @property
-    def password(self):
+    def password(self) -> NoReturn:
         raise AttributeError('password is not a readable attribute')
 
     @password.setter
-    def password(self, password):
+    def password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password, method='scrypt')
 
-    def verify_password(self, password):
+    def verify_password(self, password: str) -> bool:
         # A row without a hash has no password to match (werkzeug raises on None).
         return self.password_hash is not None and check_password_hash(self.password_hash, password)
 
-    def generate_confirmation_token(self):
+    def generate_confirmation_token(self) -> str:
         s = Serializer(current_app.config['SECRET_KEY'])
         return s.dumps({'confirm': self.id})
 
-    def generate_reset_token(self):
+    def generate_reset_token(self) -> str:
         s = Serializer(current_app.config['SECRET_KEY'])
         return s.dumps({'reset': self.id})
 
     @staticmethod
-    def reset_password(token, new_password):
+    def reset_password(token: str, new_password: str) -> bool:
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token.encode('utf-8'))
@@ -90,7 +90,7 @@ class User(UserMixin, Model):
         return True
 
     @staticmethod
-    def confirm_email(token):
+    def confirm_email(token: str) -> Any:
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
             data = s.loads(token, max_age=3600)
@@ -98,5 +98,5 @@ class User(UserMixin, Model):
         except Exception:
             return False
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<User {self.username}>'

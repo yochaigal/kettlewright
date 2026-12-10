@@ -1,10 +1,17 @@
+from __future__ import annotations
+
 import os
 import sys
 
 from flask_assets import Bundle, Environment
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flask import Flask
+    from flask_assets import Environment as AssetsEnvironment
 
 
-def compile_static_assets(app):
+def compile_static_assets(app: Flask) -> AssetsEnvironment:
     assets = Environment(app)
     assets.auto_build = True
     assets.debug = app.config['DEBUG']
@@ -19,7 +26,7 @@ def compile_static_assets(app):
     else:
         # webassets makes its cache folder without exist_ok; apps built side by side (test workers, a fresh
         # checkout) can race to make it. Making it here first is safe for all of them.
-        cache_dir = app.config.get('ASSETS_CACHE_DIR') or os.path.join(app.static_folder, '.webassets-cache')
+        cache_dir = app.config.get('ASSETS_CACHE_DIR') or os.path.join(app.static_folder or '', '.webassets-cache')
         os.makedirs(cache_dir, exist_ok=True)
         if app.config.get('ASSETS_CACHE_DIR'):
             assets.cache = cache_dir

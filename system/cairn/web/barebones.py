@@ -6,27 +6,33 @@ rolls, one d100 additional gear roll, 3d6 gold, rations and a torch. A gear
 package (Fighter, Thief, Magic-User, Cleric) can replace all of the rolled gear.
 """
 
+from __future__ import annotations
+
 from kettlewright import system
 import json
 import random
 import uuid
 from functools import lru_cache
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from system.cairn.web.char_utils import GeneratedCharacter
 
 
 GEAR_BACKGROUND = 'background'
 
 
 @lru_cache(maxsize=1)
-def _data():
+def _data() -> dict[str, Any]:
     return system().content.load('barebones')
 
 
 @lru_cache(maxsize=1)
-def _spellbooks():
+def _spellbooks() -> dict[str, dict[str, Any]]:
     return {spell['name']: spell for spell in system().content.load('spellbooks')['Spellbooks']}
 
 
-def _rows(table):
+def _rows(table: str) -> list[dict[str, Any]]:
     """A table's rows. The background table can be a party's (its campaign's backgrounds), set for the request."""
     if table == 'backgrounds':
         from flask import g, has_app_context
@@ -36,21 +42,21 @@ def _rows(table):
     return _data()[table]
 
 
-def barebones_data():
+def barebones_data() -> dict[str, list[dict[Any, Any]]]:
     """The tables, with the background table this request rolls on (a party's, or the official d100)."""
     return dict(_data(), backgrounds=_rows('backgrounds'))
 
 
-def gear_packages():
+def gear_packages() -> list[str]:
     return list(_data()['gear_packages'])
 
 
-def roll_index(table):
+def roll_index(table: str) -> int:
     """Roll on a 1-based table; return the 1-based result."""
     return random.randint(1, len(_rows(table)))
 
 
-def entry(table, index):
+def entry(table: str, index: int) -> dict[str, Any]:
     rows = _rows(table)
     index = int(index)
     if not 1 <= index <= len(rows):
@@ -58,16 +64,16 @@ def entry(table, index):
     return rows[index - 1]
 
 
-def roll_name():
+def roll_name() -> str:
     names = _data()['names']
     return f"{random.choice(names)['name']} {random.choice(names)['surname']}"
 
 
-def background_name(index):
+def background_name(index: int) -> str:
     return entry('backgrounds', index)['name']
 
 
-def spell_item(spell_name, kind='spellbook', petty=False):
+def spell_item(spell_name: str, kind: str = 'spellbook', petty: bool = False) -> dict[str, Any]:
     spell = _spellbooks().get(spell_name, {'name': spell_name, 'description': ''})
     description = spell.get('description', '')
     if spell.get('personality'):
@@ -76,7 +82,7 @@ def spell_item(spell_name, kind='spellbook', petty=False):
     return {'name': f'{label} ({spell["name"]})', 'tags': ['petty'] if petty else [], 'description': description}
 
 
-def resolve(item):
+def resolve(item: dict[str, Any]) -> list[dict[str, Any]]:
     """Turn a table item into concrete inventory items, rolling any 'random' parts."""
     if 'spell' in item:
         return [spell_item(item['spell'], item.get('kind', 'spellbook'), item.get('petty', False))]
@@ -91,11 +97,11 @@ def resolve(item):
     return [resolved]
 
 
-def background_items(index):
+def background_items(index: int) -> list[dict[str, Any]]:
     return [it for raw in entry('backgrounds', index)['items'] for it in resolve(raw)]
 
 
-def armor_items(index):
+def armor_items(index: int) -> list[dict[str, Any]]:
     """Armor items; rolling 'None' grants an extra additional gear roll."""
     row = entry('armor', index)
     items = [it for raw in row['items'] for it in resolve(raw)]
@@ -104,7 +110,7 @@ def armor_items(index):
     return items
 
 
-def weapon_items(index):
+def weapon_items(index: int) -> list[dict[str, Any]]:
     row = entry('weapons', index)
     item = dict(row['item'])
     item['tags'] = list(item.get('tags', []))
@@ -112,22 +118,22 @@ def weapon_items(index):
     return [item]
 
 
-def gear_items(index):
+def gear_items(index: int) -> list[dict[str, Any]]:
     return resolve(entry('gear', index))
 
 
-def package_items(name):
+def package_items(name: str) -> list[dict[str, Any]]:
     package = _data()['gear_packages'].get(name)
     if package is None:
         raise ValueError(f'Unknown gear package: {name}')
     return [it for raw in package['items'] for it in resolve(raw)]
 
 
-def starting_items():
+def starting_items() -> list[dict[str, Any]]:
     return [dict(item, tags=list(item['tags'])) for item in _data()['starting_gear']]
 
 
-def _containers_for(name):
+def _containers_for(name: str) -> dict[str, Any] | None:
     """Carts and wagons carry extra slots; look up their capacity by item name."""
     for row in _data()['gear']:
         for container in row.get('containers', []):
@@ -136,7 +142,7 @@ def _containers_for(name):
     return None
 
 
-def build_inventory(item_groups):
+def build_inventory(item_groups: list[list[dict[Any, Any]]]) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
     """Flatten item groups into stored item and container JSON for a new character.
 
     Items are written directly rather than through Inventory.create_item: a
@@ -165,11 +171,11 @@ def build_inventory(item_groups):
     return items, containers
 
 
-def slots_used(items):
+def slots_used(items: list[dict[str, Any]]) -> int:
     return sum(system().inventory.item_size(item) for item in items)
 
 
-def generate_character(package=None):
+def generate_character(package: str | None = None) -> tuple[GeneratedCharacter, str]:
     """Roll a complete Barebones PC for the Tools generator.
 
     Returns the same pair as the 2e generator: an object for the plain-text

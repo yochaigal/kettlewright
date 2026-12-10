@@ -1,10 +1,13 @@
 """The generator tables, translated: everything for articles, or the subset maps need."""
 
+from __future__ import annotations
+
 import json
 
 from kettlewright import system
+from typing import Any
 
-FOLDER = system().content.folder / 'generators'  # The system's generators (kettlewright).
+FOLDER = system().content.subfolder('generators')  # The system's generators (kettlewright).
 TABLE_FILES = (
     'dungeons',
     'forests',
@@ -22,7 +25,7 @@ TABLE_FILES = (
 MAP_TABLES = ('Dungeon', 'Forest', 'Realm', 'NPCGenerator', 'Names')
 
 
-def generator_tables(maps_only=False):
+def generator_tables(maps_only: bool = False) -> dict[str, dict[str, Any]]:
     from app.lib.translations import translate_events_data
 
     data = {}

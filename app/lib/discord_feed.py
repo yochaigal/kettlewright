@@ -6,23 +6,27 @@ don't post twice. Posting happens after the commit, in the background: Discord b
 slows a save.
 """
 
+from __future__ import annotations
+
 import threading
 
 import requests
 from flask import current_app, has_app_context
 from sqlalchemy import event
 from sqlalchemy.orm import Session
+from logging import Logger
+from typing import Any
 
 API = 'https://discord.com/api/v10'
 
 
-def message(name, result):
+def message(name: str, result: str) -> str:
     from app.lib.discord_commands import safe_name
 
     return f'**{safe_name(name)}**: {safe_name(result)}'[:2000]
 
 
-def feed_channels(party_ids):
+def feed_channels(party_ids: set[int]) -> dict[int, list[str]]:
     """{party id: [channel ids]} of the channels bound to these parties with the feed on."""
     from app.models import DiscordChannel, Party, db
 
@@ -34,7 +38,7 @@ def feed_channels(party_ids):
     return channels
 
 
-def post(token, channel_id, content, logger):
+def post(token: str, channel_id: str, content: str, logger: Logger) -> None:
     try:
         response = requests.post(
             f'{API}/channels/{channel_id}/messages',
@@ -48,7 +52,7 @@ def post(token, channel_id, content, logger):
 
 
 @event.listens_for(Session, 'after_flush')
-def collect_rolls(session, flush_context):
+def collect_rolls(session: Session, flush_context: Any) -> None:
     from app.models import PartyRoll
 
     if session.info.get('discord_interaction'):
@@ -62,7 +66,7 @@ def collect_rolls(session, flush_context):
 
 
 @event.listens_for(Session, 'after_flush_postexec')
-def resolve_rolls(session, flush_context):
+def resolve_rolls(session: Session, flush_context: Any) -> None:
     """Which channels each new roll goes to, while the session can still read (after the commit it can't)."""
     pending = session.info.pop('discord_feed_pending', [])
     if not pending or not has_app_context():
@@ -84,13 +88,13 @@ def resolve_rolls(session, flush_context):
 
 
 @event.listens_for(Session, 'after_rollback')
-def forget_rolls(session):
+def forget_rolls(session: Session) -> None:
     session.info.pop('discord_feed_pending', None)
     session.info.pop('discord_feed_posts', None)
 
 
 @event.listens_for(Session, 'after_commit')
-def publish_rolls(session):
+def publish_rolls(session: Session) -> None:
     if session.in_nested_transaction():
         return
     posts = session.info.pop('discord_feed_posts', [])

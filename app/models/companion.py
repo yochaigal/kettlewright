@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from flask import url_for
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -79,7 +79,7 @@ class Companion(SystemStats, Model):
         pets: Mapped[list[Companion]]
 
     @property
-    def portrait_src(self):
+    def portrait_src(self) -> str:
         if self.custom_image and self.image_url:
             return self.image_url
         portrait = self.image_url
@@ -92,15 +92,15 @@ class Companion(SystemStats, Model):
         return url_for('static', filename='images/portraits/' + (portrait or 'default-portrait.webp'))
 
     @property
-    def attack_dice(self):
+    def attack_dice(self) -> list[str]:
         from app.lib.monsters import attack_dice
 
         return attack_dice(self.attack)
 
-    def armorValue(self):
+    def armorValue(self) -> int:
         return system().armor_value(self.item_list, base=self.armor)
 
-    def export(self):
+    def export(self) -> dict[str, Any]:
         fields = (
             'name',
             'role',

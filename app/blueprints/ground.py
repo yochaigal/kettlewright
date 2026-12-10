@@ -1,5 +1,8 @@
 """Player-owned dropping and pickup through the shared party ground container."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from app.lib.inventory import FATIGUE_NAME
 from flask import Blueprint, abort, make_response, render_template, request
 from flask_login import current_user, login_required
@@ -10,11 +13,15 @@ from app.lib.character_rolls import character_party
 from app.lib.ground_items import drop_item, drop_container, ground_items, owned_members, pickup_item
 from app.lib.inventory import Inventory
 from app.models import Character, Party, User, db
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 ground = Blueprint('ground', __name__)
 
 
-def render_ground(party, error=None):
+def render_ground(party: Party, error: str | None = None) -> WerkzeugResponse:
     characters = owned_members(party, current_user.id)
     if not characters and party.owner != current_user.id:
         abort(403)
@@ -38,13 +45,13 @@ def render_ground(party, error=None):
 
 @ground.get('/party/<int:party_id>/ground')
 @login_required
-def view(party_id):
+def view(party_id: int) -> ResponseReturnValue:
     return render_ground(db.get_or_404(Party, party_id))
 
 
 @ground.post('/party/<int:party_id>/ground/<item_id>/pickup')
 @login_required
-def pickup(party_id, item_id):
+def pickup(party_id: int, item_id: str) -> ResponseReturnValue:
     if not FlaskForm().validate_on_submit():
         abort(400)
     party = db.get_or_404(Party, party_id)
@@ -64,7 +71,7 @@ def pickup(party_id, item_id):
 
 @ground.route('/characters/<int:character_id>/drop/<kind>/<object_id>', methods=['GET', 'POST'])
 @login_required
-def drop(character_id, kind, object_id):
+def drop(character_id: int, kind: str, object_id: str) -> ResponseReturnValue:
     character = db.get_or_404(Character, character_id)
     if character.owner != current_user.id:
         abort(403)

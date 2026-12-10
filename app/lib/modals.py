@@ -5,11 +5,13 @@
 {{ modal_close(id='close-tokens') }}   with an id, for a script that listens to it
 """
 
+from __future__ import annotations
+
 from flask_babel import gettext
 from markupsafe import Markup, escape
 
 
-def modal_close(alpine=None, id=None, onclick='kwCloseModal(this)'):
+def modal_close(alpine: str | None = None, id: str | None = None, onclick: str | None = 'kwCloseModal(this)') -> Markup:
     label = escape(gettext('Close'))
     action = f'@click="{escape(alpine)}"' if alpine else (f'onclick="{escape(onclick)}"' if onclick else '')
     ident = f' id="{escape(id)}"' if id else ''

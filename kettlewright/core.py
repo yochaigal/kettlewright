@@ -10,8 +10,10 @@ on its own. Labels are English msgids: the app translates them where it shows th
 """
 
 import random
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Protocol
 
 from kettlewright.content import Content
 
@@ -22,13 +24,24 @@ WEAK_ATTACKS = 'weak_attacks'  # Attacks roll the system's weak die instead of t
 OUT_OF_PLAY = 'out_of_play'  # The character no longer acts: no rest, no camp (Cairn: Dead).
 EFFECTS = (ZERO_HP, NO_RECOVERY, WEAK_ATTACKS, OUT_OF_PLAY)
 
+# An inventory entry (an item or a container) as the records keep it: JSON, {'name': ..., 'tags': [...], ...}.
+Item = Mapping[str, Any]
+# A record's stats by key, {'strength': 12, 'hp': 3, 'hp_max': 6}; a value may be missing or None.
+Values = Mapping[str, Any]
 
-def N_(text):
+
+class Rng(Protocol):
+    """Where dice come from: the random module, or a seeded random.Random in tests."""
+
+    def randint(self, a: int, b: int) -> int: ...
+
+
+def N_(text: str) -> str:
     """Marks an English msgid for extraction; the app translates it where it shows it."""
     return text
 
 
-def _number(value):
+def _number(value: Any) -> int | None:
     """A stored count as an int ('10' -> 10), or None when it isn't one ('', None)."""
     try:
         return int(value)
@@ -67,13 +80,13 @@ class Stat:
     abbr: str
     name: str
     save: bool = False
-    roll: tuple | None = None
+    roll: tuple[int, int] | None = None
     minimum: int = 0
     maximum: int = 99
     has_max: bool = True
 
     @property
-    def dice(self):
+    def dice(self) -> str:
         """The creation dice as written on a sheet: '3d6', or 'd6' for one die."""
         if not self.roll:
             return ''
@@ -103,7 +116,7 @@ class Threshold:
     at_most: int | None = None
     at_least: int | None = None
 
-    def reached(self, value):
+    def reached(self, value: int | None) -> bool:
         if value is None:
             return False
         return (self.at_most is not None and value <= self.at_most) or (
@@ -120,11 +133,11 @@ class Choice:
     label: str
     options: tuple = ()
 
-    def option(self, key):
+    def option(self, key: str | None) -> str | None:
         """A valid option's key, or None."""
         return key if any(option == key for option, _label in self.options) else None
 
-    def option_label(self, key):
+    def option_label(self, key: str | None) -> str | None:
         return next((label for option, label in self.options if option == key), None)
 
 
@@ -219,36 +232,37 @@ class Inventory:
     coins_free: int = 0
 
     @property
-    def free_tags(self):
+    def free_tags(self) -> tuple[str, ...]:
         """The tags of items that take no slot ('petty' in Cairn)."""
         return tuple(tag for tag, size in self.sizes if size == 0)
 
-    def item_size(self, item):
+    def item_size(self, item: Item) -> int:
         if item.get('coin_slots') is not None:  # The app's stand-in for coins: the slots they take (coin_slots).
             return item['coin_slots']
-        tags = item.get('tags') if isinstance(item.get('tags'), list) else []
+        raw = item.get('tags')
+        tags: list[str] = raw if isinstance(raw, list) else []
         for tag, size in self.sizes:
             if tag in tags:
                 return size
         return 1
 
-    def coin_slots(self, gold):
+    def coin_slots(self, gold: object) -> int:
         """The slots coins take: one from gold_slot_from (Cairn), or one per coins_per_slot after coins_free."""
-        gold = _number(gold) or 0  # A count saved as text by older code still counts (#600).
+        coins = _number(gold) or 0  # A count saved as text by older code still counts (#600).
         if self.coins_per_slot:
-            return -(-max(0, gold - self.coins_free) // self.coins_per_slot)
-        return 1 if self.gold_slot_from is not None and gold >= self.gold_slot_from else 0
+            return -(-max(0, coins - self.coins_free) // self.coins_per_slot)
+        return 1 if self.gold_slot_from is not None and coins >= self.gold_slot_from else 0
 
-    def coins_take_a_slot(self, gold):
+    def coins_take_a_slot(self, gold: object) -> bool:
         return self.coin_slots(gold) > 0
 
-    def occupied_main_slots(self, items, gold=0):
+    def occupied_main_slots(self, items: Iterable[Any], gold: object = 0) -> int:
         """Slots used in the main inventory (location 0), coins included."""
         return self.coin_slots(gold) + sum(
             self.item_size(item) for item in items if isinstance(item, dict) and _number(item.get('location')) == 0
         )
 
-    def main_capacity(self, containers, stats=None):
+    def main_capacity(self, containers: Iterable[Any], stats: Values | None = None) -> int:
         """The main inventory's size: from a stat (capacity_from, with the record's stats as {key: value}), else its
         container's slots, else the system's default."""
         if self.capacity_from and stats is not None:
@@ -260,7 +274,7 @@ class Inventory:
                 return self.main_slots if slots is None else slots
         return self.main_slots
 
-    def default_containers(self):
+    def default_containers(self) -> list[dict[str, Any]]:
         return [{'name': 'Main', 'slots': self.main_slots, 'id': 0}]
 
 
@@ -285,24 +299,24 @@ class Armor:
     sets: tuple = ()
 
     @property
-    def tag_names(self):
+    def tag_names(self) -> tuple[str, ...]:
         return tuple(tag for tag, _ in self.tags)
 
-    def is_active(self, item):
+    def is_active(self, item: Item) -> bool:
         """Whether an item's armor counts: switched on, or not one that needs activating."""
         return item.get('armor_active', item.get('name') not in self.needs_activating)
 
-    def label(self, value):
+    def label(self, value: int) -> str:
         """An armor total as the sheet shows it: '-d4' for a system that says so (shown), else the number."""
         return next((text for total, text in self.shown if total == value), str(value))
 
-    def item_armor(self, item):
+    def item_armor(self, item: Item) -> int:
         if not self.is_active(item) or item.get('location') != 0:
             return 0
         tags = item.get('tags') or []
         return sum(value for tag, value in self.tags if tag in tags)
 
-    def worn(self, items):
+    def worn(self, items: Iterable[Item]) -> tuple[int, bool] | None:
         """The best armor worn that sets the base (sets), as (value, adds the stat's modifier), or None."""
         found = [
             (value, adds)
@@ -328,7 +342,7 @@ class WardenRoll:
     notation: str = ''
     outcomes: tuple = ()
 
-    def outcome(self, total):
+    def outcome(self, total: int) -> str | None:
         return next((label for highest, label in self.outcomes if total <= highest), None)
 
 
@@ -397,86 +411,96 @@ class GameSystem:
     # Stats, in the order the sheet shows them.
 
     @property
-    def attribute_keys(self):
+    def attribute_keys(self) -> tuple[str, ...]:
         return tuple(attribute.key for attribute in self.attributes)
 
     @property
-    def stats(self):
+    def stats(self) -> tuple[Stat, ...]:
         """HP, then the attributes."""
         return (self.hit_points, *self.attributes)
 
     @property
-    def sheet_stats(self):
+    def sheet_stats(self) -> tuple[Stat, ...]:
         """The attributes, then HP: the order of the printed character sheet and its exports."""
         return (*self.attributes, self.hit_points)
 
     @property
-    def stat_keys(self):
+    def stat_keys(self) -> tuple[str, ...]:
         return tuple(stat.key for stat in self.stats)
 
     @property
-    def save_keys(self):
+    def save_keys(self) -> tuple[str, ...]:
         return tuple(attribute.key for attribute in self.attributes if attribute.save)
 
     @property
-    def condition_keys(self):
+    def condition_keys(self) -> tuple[str, ...]:
         return tuple(condition.key for condition in self.conditions)
 
-    def stat(self, key):
+    def stat(self, key: str | None) -> Stat | None:
         return next((stat for stat in self.stats if stat.key == key), None)
 
-    def abbr(self, key):
-        """'strength' -> 'STR'."""
-        return self.stat(key).abbr
+    def known_stat(self, key: str) -> Stat:
+        """The stat of this key; KeyError for one the system doesn't have."""
+        stat = self.stat(key)
+        if stat is None:
+            raise KeyError(key)
+        return stat
 
-    def condition(self, key):
+    def abbr(self, key: str) -> str:
+        """'strength' -> 'STR'."""
+        return self.known_stat(key).abbr
+
+    def condition(self, key: str) -> Condition | None:
         return next((condition for condition in self.conditions if condition.key == key), None)
 
-    def conditions_with(self, effect):
+    def conditions_with(self, effect: str) -> tuple[str, ...]:
         """The keys of the conditions that have this effect: ('panicked',) for ZERO_HP in Cairn."""
         return tuple(condition.key for condition in self.conditions if effect in condition.effects)
 
-    def active_conditions(self, record):
+    def active_conditions(self, record: object) -> tuple[str, ...]:
         """The keys of a record's conditions that are on (record.deprived...): none for a record without them."""
         return tuple(key for key in self.condition_keys if getattr(record, key, False))
 
-    def has_effect(self, conditions, effect):
+    def has_effect(self, conditions: Collection[str], effect: str) -> bool:
         """Whether any of these active conditions (keys) has this effect."""
         return any(key in conditions for key in self.conditions_with(effect))
 
     # Character creation.
 
-    def creation_dice(self, key):
+    def creation_dice(self, key: str) -> tuple[int, int] | None:
         """(count, faces) to roll this stat for a new character."""
-        return self.stat(key).roll
+        return self.known_stat(key).roll
 
-    def roll_stat(self, key, rng=random):
-        count, faces = self.creation_dice(key)
+    def roll_stat(self, key: str, rng: Rng = random) -> int:
+        dice = self.creation_dice(key)
+        if dice is None:
+            raise ValueError(f'{key} has no creation dice')
+        count, faces = dice
         return sum(rng.randint(1, faces) for _ in range(count))
 
     @property
-    def content(self):
+    def content(self) -> Content:
         """The system's tables: content.load('traits'), content.path('traits')."""
         return Content(Path(self.home) / 'content' if self.home else None, self.tables)
 
-    def content_path(self, name):
+    def content_path(self, name: str) -> Path:
         """The file of the system's table of this name."""
         return self.content.path(name)
 
     # Rules.
 
     @property
-    def armor_max(self):
+    def armor_max(self) -> int | None:
         return self.armor.maximum
 
-    def save_succeeds(self, roll, score):
+    def save_succeeds(self, roll: int, score: int) -> bool:
         """Roll under (or over, with save_under False) the stat's current value."""
         return roll <= score if self.save_under else roll >= score
 
-    def item_armor(self, item):
+    def item_armor(self, item: Item) -> int:
         return self.armor.item_armor(item)
 
-    def armor_value(self, items, base=0, stats=None):
+    def armor_value(self, items: Collection[Item], base: int | None = 0, stats: Values | None = None) -> int:
         """Armor from the items (plus a creature's own, base), up to the system's maximum. A system with an armor
         class (Armor.base): the armor worn or the base, plus the modifier of its stat (stats: {key: value}), plus the
         other armor tags."""
@@ -488,7 +512,7 @@ class GameSystem:
         modifier = self.stat_modifier(stat, (stats or {}).get(stat)) if adds and stat and stats else 0
         return value + modifier + bonus
 
-    def attack_stat(self, item, values=None):
+    def attack_stat(self, item: Item | None, values: Values | None = None) -> str | None:
         """The stat an attack with this item adds (Attack): by its tags, or the better of some, else the attack's."""
         if self.attack is None:
             return None
@@ -498,11 +522,11 @@ class GameSystem:
                 return max(stats, key=lambda key: self.stat_modifier(key, (values or {}).get(key)))
         return next((stat for tag, stat in self.attack.by_tag if tag in tags), self.attack.stat)
 
-    def attack_bonus(self, item, values):
+    def attack_bonus(self, item: Item | None, values: Values | None) -> int:
         stat = self.attack_stat(item, values)
         return self.stat_modifier(stat, (values or {}).get(stat)) if stat else 0
 
-    def can_level_up(self, values):
+    def can_level_up(self, values: Values) -> bool:
         """Whether these stats ({key: value}) are ready for a new level (Advancement)."""
         rules = self.advancement
         if rules is None:
@@ -510,7 +534,9 @@ class GameSystem:
         level, xp, needed = values.get(rules.level) or 0, values.get(rules.xp) or 0, values.get(rules.xp + '_max')
         return needed is not None and xp >= needed and (rules.max_level is None or level < rules.max_level)
 
-    def level_up(self, values, choices=None, rng=random):
+    def level_up(
+        self, values: Values, choices: Mapping[str, str] | None = None, rng: Rng = random
+    ) -> tuple[dict[str, int], dict[str, int] | None]:
         """A new level's changes, {stat: value}, and what was rolled: ({...}, {'die', 'rolled', 'gain'})."""
         rules = self.advancement
         if rules is None:
@@ -532,10 +558,10 @@ class GameSystem:
             roll = {'die': die, 'rolled': rolled, 'gain': gain}
         return changes, roll
 
-    def sheet_list(self, key):
+    def sheet_list(self, key: str) -> SheetList | None:
         return next((entry for entry in self.sheet_lists if entry.key == key), None)
 
-    def rested(self, values, conditions, rng=random):
+    def rested(self, values: Values, conditions: Collection[str], rng: Rng = random) -> dict[str, Any]:
         """What a rest changes, for a record with these stats and active conditions: {'hp': new HP, 'healed': the
         dice rolled or None, 'clears': conditions switched off}. Nothing while a condition keeps it from recovering."""
         if not self.can_recover(conditions):
@@ -553,11 +579,13 @@ class GameSystem:
             hp = max(hp, top)
         return {'hp': hp, 'healed': rolled, 'clears': tuple(key for key in self.rest.clears if key in conditions)}
 
-    def can_recover(self, conditions):
+    def can_recover(self, conditions: Collection[str]) -> bool:
         """Whether rest restores HP for a character with these active conditions."""
         return not self.has_effect(conditions, NO_RECOVERY)
 
-    def effective_hp(self, hp, occupied_main_slots, conditions, capacity=None):
+    def effective_hp(
+        self, hp: int | None, occupied_main_slots: int, conditions: Collection[str], capacity: int | None = None
+    ) -> int | None:
         """The HP that counts right now: 0 with a full inventory (if the system says so) or a ZERO_HP condition.
         capacity: the record's main inventory size, when it isn't the system's default."""
         full = occupied_main_slots >= (self.inventory.main_slots if capacity is None else capacity)
@@ -565,40 +593,40 @@ class GameSystem:
             return 0
         return 0 if self.has_effect(conditions, ZERO_HP) else hp
 
-    def attack_die(self, conditions):
+    def attack_die(self, conditions: Collection[str]) -> int | None:
         """The die an attack rolls instead of the weapon's under these conditions, or None for the weapon's."""
         return self.weak_die if self.weak_die and self.has_effect(conditions, WEAK_ATTACKS) else None
 
-    def has_section(self, field):
+    def has_section(self, field: str) -> bool:
         """Whether the sheet has this text section (sheet_sections): 'omens', 'bonds', 'scars'..."""
         return any(key == field for key, _label in self.sheet_sections)
 
-    def conditions_reached(self, values):
+    def conditions_reached(self, values: Values) -> tuple[str, ...]:
         """The conditions these stat values switch on ({key: value} -> ('down',)), in the system's order. A
         system whose rule isn't a threshold (a condition from two stats...) overrides this."""
         reached = {t.condition for t in self.thresholds if t.reached(values.get(t.stat))}
         return tuple(key for key in self.condition_keys if key in reached)
 
-    def procedure_rolls(self, procedure):
+    def procedure_rolls(self, procedure: Procedure) -> tuple[WardenRoll, ...]:
         """A procedure's Warden rolls, in its order (WardenRoll)."""
         return tuple(roll for key in procedure.rolls if (roll := self.warden_roll(key)) is not None)
 
-    def has(self, feature):
+    def has(self, feature: str) -> bool:
         """Whether the system has this feature of the app (FEATURES)."""
         return feature in self.features
 
-    def stat_bounds(self, key, maximum=None):
+    def stat_bounds(self, key: str, maximum: int | None = None) -> tuple[int, int]:
         """The values a stat may take: (lowest, highest). The current value of a stat with a maximum of its own
         stays within it (maximum: the record's)."""
-        stat = self.stat(key)
+        stat = self.known_stat(key)
         highest = stat.maximum if not stat.has_max or maximum is None else min(stat.maximum, maximum)
         return stat.minimum, highest
 
-    def capacity(self, containers, stats=None):
+    def capacity(self, containers: Iterable[Any], stats: Values | None = None) -> int:
         """The main inventory's size for a record with these containers and stats ({key: value})."""
         return self.inventory.main_capacity(containers, stats)
 
-    def test_target(self, key, overloaded=False, target=None):
+    def test_target(self, key: str, overloaded: bool = False, target: int | None = None) -> int | None:
         """What a save or test of this stat must reach: the chosen difficulty (or the system's), made harder for
         an overloaded character (Inventory.overload_penalty). None for a system whose target is the stat."""
         if self.save_target is None:
@@ -606,7 +634,7 @@ class GameSystem:
         target = self.save_target if target is None else target
         return target + (dict(self.inventory.overload_penalty).get(key, 0) if overloaded else 0)
 
-    def stat_modifier(self, key, score):
+    def stat_modifier(self, key: str | None, score: int | None) -> int:
         """What a stat adds to a roll: its modifier from score_modifiers, or the stat itself."""
         if score is None:
             return 0
@@ -616,16 +644,16 @@ class GameSystem:
             (modifier for highest, modifier in self.score_modifiers if score <= highest), self.score_modifiers[-1][1]
         )
 
-    def test_succeeds(self, roll, score, target=None):
+    def test_succeeds(self, roll: int, score: int, target: int | None = None) -> bool:
         """A save or test: against a difficulty (save_target: die + stat >= target), else save_succeeds."""
         if self.save_target is not None:
             return roll + score >= (self.save_target if target is None else target)
         return self.save_succeeds(roll, score)
 
-    def armor_label(self, value):
+    def armor_label(self, value: int) -> str:
         return self.armor.label(value)
 
-    def choices_made(self, values):
+    def choices_made(self, values: Mapping[str, Any] | None) -> dict[str, str]:
         """The valid creation choices in values ({'class': 'fighter', 'nonsense': 'x'} -> {'class': 'fighter'})."""
         made = {}
         for choice in self.creation_choices:
@@ -634,7 +662,7 @@ class GameSystem:
                 made[choice.key] = option
         return made
 
-    def choice_labels(self, made):
+    def choice_labels(self, made: Mapping[str, str] | None) -> list[str]:
         """The labels of the options chosen, in the system's order: ['Dwarf', 'Fighter']."""
         return [
             label
@@ -642,7 +670,7 @@ class GameSystem:
             if (label := choice.option_label((made or {}).get(choice.key))) is not None
         ]
 
-    def new_character(self, rng=random, choices=None):
+    def new_character(self, rng: Rng = random, choices: Mapping[str, str] | None = None) -> dict[str, int]:
         """A new character's stats, {key: value} with key + '_max' for a stat with a maximum: each stat's creation
         dice (a stat without them starts at its minimum, or 1 for HP). A system whose creation reads one stat from
         another (HP = Grit + d8), or the choices made ({'class': 'fighter'}: a hit die), overrides this."""
@@ -656,20 +684,23 @@ class GameSystem:
                 values[stat.key + '_max'] = value
         return values
 
-    def words(self, key):
+    def words(self, key: str) -> str:
         """The message ID for a rule's outcome: the system's own, or the app's (WORDING)."""
         return self.wording.get(key, WORDING[key])
 
-    def warden_roll(self, key):
+    def warden_roll(self, key: str) -> WardenRoll | None:
         return next((roll for roll in self.warden_rolls if roll.key == key), None)
 
     # The browser's copy.
 
-    def manifest(self):
+    def manifest(self) -> dict[str, Any]:
         """The system as data for the browser engine (static/kettlewright.js): everything its rules read.
 
         Labels are the English msgids; the web layer translates them (kettlewright.web)."""
-        stat = lambda s, **extra: dict(key=s.key, abbr=s.abbr, **extra)
+
+        def stat(s: Stat, **extra: Any) -> dict[str, Any]:
+            return dict(key=s.key, abbr=s.abbr, **extra)
+
         return dict(
             key=self.key,
             name=self.name,

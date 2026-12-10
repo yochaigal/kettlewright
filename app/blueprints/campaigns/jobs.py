@@ -1,5 +1,8 @@
 """A campaign's job board, and parties taking jobs."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     flash,
@@ -26,11 +29,16 @@ from .common import (
     campaigns,
     module_page,
 )
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.job import Job
+    from app.models.party import Party
 
 # ----- Jobs (#465): West Marches missions on the campaign's job board -----
 
 
-def campaign_job(campaign, job_id):
+def campaign_job(campaign: Campaign, job_id: int) -> Job:
     from app.models import Job
 
     job = db.get_or_404(Job, job_id)
@@ -39,15 +47,16 @@ def campaign_job(campaign, job_id):
     return job
 
 
-def jobs_back(campaign, party=None):
+def jobs_back(campaign: Campaign | None, party: Party | None = None) -> str:
     """Back to where the job was acted on: the party's Jobs tab, or the campaign's job board."""
     if party is not None:
         return url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) + '#jobs'
+    assert campaign is not None  # Without a party, the job was acted on from its campaign.
     return url_for('campaigns.lobby', campaign_id=campaign.id) + '#jobs'
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/job', methods=['GET', 'POST'])
-def job_editor(campaign_id):
+def job_editor(campaign_id: int) -> ResponseReturnValue:
     """Write a job (Markdown) in one of the campaign's modules, edit one (?id=), or remove one (#465)."""
     from app.lib.jobs import JobError, apply_job, job_markdown, job_template, parse_job_text
     from app.lib.modules import default_module
@@ -109,7 +118,7 @@ def job_editor(campaign_id):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/jobs/<int:job_id>/<action>', methods=['POST'])
-def job_action(campaign_id, job_id, action):
+def job_action(campaign_id: int, job_id: int, action: str) -> ResponseReturnValue:
     """The Warden moves a job on the board: post, back to draft, assign to a party, release, done, failed, reopen."""
     from app.lib.jobs import JobError, finish, release, set_status, take
     from app.socket_events import notify_roll_history_changed
@@ -148,7 +157,7 @@ def job_action(campaign_id, job_id, action):
 
 
 @campaigns.route('/party/<int:party_id>/jobs/<int:job_id>/take', methods=['POST'])
-def take_job(party_id, job_id):
+def take_job(party_id: int, job_id: int) -> ResponseReturnValue:
     """A player takes a posted job for their party (#465); the Warden may too, from the party page."""
     from app.lib.jobs import JobError, take
     from app.models import Job

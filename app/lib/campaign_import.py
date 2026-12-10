@@ -1,5 +1,7 @@
 """Bounded archive parsing. Never extract paths or resolve references outside a batch."""
 
+from __future__ import annotations
+
 import io
 import re
 import stat
@@ -8,7 +10,7 @@ import zipfile
 from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import PurePosixPath
-from typing import IO, Any, NamedTuple
+from typing import Any, IO, NamedTuple, TYPE_CHECKING
 
 import yaml
 from werkzeug.exceptions import HTTPException
@@ -23,6 +25,11 @@ from app.lib.campaign_backgrounds import BackgroundError, add_backgrounds, backg
 from app.lib.module_items import add_items, items_from_markdown
 from app.lib.module_monsters import MonsterError, add_monsters, article_monsters, monsters_from_markdown
 from app.lib.jobs import JobError, add_jobs, jobs_from_markdown
+
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
+    from app.models.campaign import Module
+    from werkzeug.datastructures import MultiDict
 
 MAX_ARCHIVE = 50 * 1024 * 1024
 MAX_TOTAL = 100 * 1024 * 1024
@@ -50,7 +57,7 @@ class ImportError(ValueError):
 MAP_BLOCK = re.compile(r'^```kettlewright-map[ \t]*\n(.*?)\n```[ \t]*$', re.M | re.S)
 
 
-def imported_image(url, owner_id):
+def imported_image(url: str, owner_id: int) -> str:
     """An article's image from its front matter (#476): an image URL, or a stored picture of this
     account (its own export). Anyone else's stored picture is left out."""
     from app.lib.material_images import image_directory
@@ -93,7 +100,7 @@ def _tar_members(archive: tarfile.TarFile) -> Iterator[_Member]:
         )
 
 
-def archive_files(data):
+def archive_files(data: bytes) -> Iterator[tuple[str, str | None]]:
     if len(data) > MAX_ARCHIVE:
         raise ImportError('Archive exceeds 50 MB.')
     stream = io.BytesIO(data)
@@ -144,7 +151,7 @@ def archive_files(data):
         raise ImportError('Use a valid ZIP or TAR archive containing UTF-8 Markdown files.') from exc
 
 
-def parse_markdown(name, text):
+def parse_markdown(name: str, text: str) -> dict[str, Any]:
     lines = text.splitlines()
     if not lines or lines[0].strip() != '---':
         raise ImportError('Missing YAML Front Matter.')
@@ -305,11 +312,11 @@ def parse_markdown(name, text):
     }
 
 
-def kind_is_map_file(metadata):
+def kind_is_map_file(metadata: dict[str, Any]) -> bool:
     return metadata['type'].casefold() == 'map'
 
 
-def infer_metadata(name, text):
+def infer_metadata(name: str, text: str) -> dict[str, Any]:
     """Infer article metadata from a Markdown file without valid frontmatter.
 
     Extracts the title from the first level-1 heading, falling back to the
@@ -358,7 +365,7 @@ def infer_metadata(name, text):
     }
 
 
-def single_file_preview(data, filename, owner_id=None):
+def single_file_preview(data: bytes, filename: str, owner_id: int | None = None) -> dict[str, Any]:
     """Preview one Markdown file using the same rules as an archive member."""
     if len(data) > MAX_FILE:
         raise ImportError('File exceeds 512 KB.')
@@ -369,13 +376,17 @@ def single_file_preview(data, filename, owner_id=None):
     return preview_files([(PurePosixPath(filename).name, text)], owner_id)
 
 
-def preview_archive(data, owner_id=None):
+def preview_archive(data: bytes, owner_id: int | None = None) -> dict[str, Any]:
     return preview_files(archive_files(data), owner_id)
 
 
-def preview_files(entries, owner_id=None):
+def preview_files(entries: Any, owner_id: int | None = None) -> dict[str, Any]:
     """Stage (name, text) pairs; text is None for files that are skipped."""
-    rows, errors, warnings, ignored, files = [], [], [], [], {}
+    rows: list[dict[str, Any]] = []
+    errors: list[str] = []
+    warnings: list[str] = []
+    ignored: list[str] = []
+    files: dict[str, str | None] = {}
     backgrounds: dict[str, Any] = {}
     items: dict[str, Any] = {}
     monsters: dict[str, Any] = {}
@@ -507,7 +518,7 @@ def preview_files(entries, owner_id=None):
     order = []
     visited, active = set(), set()
 
-    def visit(i, depth=0):
+    def visit(i: int, depth: int = 0) -> None:
         if i in active or depth > 20:
             raise ImportError('Hierarchy contains a cycle or exceeds 20 levels.')
         if i in visited:
@@ -540,7 +551,7 @@ def preview_files(entries, owner_id=None):
             children[row['parent']].append(i)
     display = []
 
-    def show(i):
+    def show(i: int) -> None:
         display.append(i)
         for child in children[i]:
             show(child)
@@ -549,7 +560,7 @@ def preview_files(entries, owner_id=None):
         for i, row in enumerate(rows):
             if row['parent'] is None:
                 show(i)
-    payload = {
+    payload: dict[str, Any] = {
         'rows': rows,
         'order': order,
         'display': display,
@@ -581,7 +592,7 @@ def preview_files(entries, owner_id=None):
 EDITABLE_CATEGORIES = frozenset(CATEGORIES) - {'map', 'overview'}
 
 
-def apply_overrides(payload, form):
+def apply_overrides(payload: dict[str, Any], form: MultiDict[str, Any]) -> dict[str, Any]:
     """Apply title/type corrections the user made to rows with inferred metadata."""
     for i, row in enumerate(payload['rows']):
         if not row.get('inferred'):
@@ -599,19 +610,26 @@ def apply_overrides(payload, form):
     return payload
 
 
-def is_backgrounds_file(name):
+def is_backgrounds_file(name: str) -> bool:
     path = PurePosixPath(name)
     return path.suffix.lower() == '.json' and (
         path.name.lower() == 'backgrounds.json' or path.parent.name.lower() == 'backgrounds'
     )
 
 
-def module_title(payload, fallback=''):
+def module_title(payload: dict[str, Any], fallback: str = '') -> str:
     """The module's name: the title of its campaign (front page) file."""
     return next((row['title'] for row in payload['rows'] if row['category'] == 'campaign'), fallback)
 
 
-def import_preview(payload, owner_id, into=None, slug='', module=None, name=''):
+def import_preview(
+    payload: dict[str, Any],
+    owner_id: int,
+    into: Campaign | None = None,
+    slug: str = '',
+    module: Module | None = None,
+    name: str = '',
+) -> tuple[int, int]:
     """Import a staged module. Caller claims the preview and commits this entire operation atomically.
 
     Everything goes into one module of a campaign: module (add files to an existing module), else a

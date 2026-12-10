@@ -1,5 +1,7 @@
 """Shared party ground storage for web and Discord; callers own the transaction."""
 
+from __future__ import annotations
+
 import json
 import uuid
 
@@ -10,20 +12,23 @@ from app.lib.inventory import FATIGUE_NAME, Inventory
 from app.lib.inventory_slots import item_size
 from app.models import Character, Party, db
 from app.models.types import json_list
+from typing import Any
 
 GROUND_NAME = 'on the ground'
 
 
-def ground_container(party):
+def ground_container(party: Party) -> dict[str, Any] | None:
     return next((c for c in party.container_list if c.get('on_the_ground')), None)
 
 
-def ground_items(party):
+def ground_items(party: Party | None) -> list[dict[str, Any]]:
+    if party is None:
+        return []
     container = ground_container(party)
     return [i for i in party.item_list if container and i['location'] == container['id']]
 
 
-def owned_members(party, user_id):
+def owned_members(party: Party, user_id: int) -> list[Character]:
     return (
         Character.query.filter(
             Character.id.in_(json.loads(party.members or '[]')),
@@ -35,17 +40,17 @@ def owned_members(party, user_id):
     )
 
 
-def validate_place(place):
+def validate_place(place: str | None) -> str:
     if not isinstance(place, str) or not 1 <= len(place.strip()) <= 200:
         abort(400, description='Describe where it was dropped (1–200 characters).')
     return place.strip()
 
 
-def ground_revision(containers):
+def ground_revision(containers: str | None) -> int:
     return next((c.get('ground_revision', 0) for c in json_list(containers) if c['id'] == 0), 0)
 
 
-def mark_ground_change(character):
+def mark_ground_change(character: Character) -> None:
     containers = character.container_list
     for container in containers:
         if container['id'] == 0:
@@ -53,7 +58,9 @@ def mark_ground_change(character):
     character.container_list = containers
 
 
-def preserve_ground(party, items, containers):
+def preserve_ground(
+    party: Party, items: list[dict[str, Any]], containers: list[dict[str, Any]]
+) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
     """An old full-party editor must not undo other players' ground actions."""
     current = ground_container(party)
     ground_ids = {c['id'] for c in containers if c.get('on_the_ground')}
@@ -65,7 +72,7 @@ def preserve_ground(party, items, containers):
     )
 
 
-def ensure_ground(party, size):
+def ensure_ground(party: Party, size: int) -> int:
     containers = party.container_list
     target = next((c for c in containers if c.get('on_the_ground')), None)
     if target is None:
@@ -79,7 +86,7 @@ def ensure_ground(party, size):
     return target['id']
 
 
-def locked_context(character_id, user_id, party_id):
+def locked_context(character_id: int, user_id: int | None, party_id: int | None) -> tuple[Character, Party]:
     # Both entry points lock in party -> character order. A second pickup must
     # reload the party inventory after the first transaction has completed.
     if db.session.get_bind().dialect.name == 'sqlite':
@@ -100,7 +107,9 @@ def locked_context(character_id, user_id, party_id):
     return character, party
 
 
-def drop_item(character_id, user_id, party_id, item_id, place):
+def drop_item(
+    character_id: int, user_id: int | None, party_id: int | None, item_id: str, place: str | None
+) -> tuple[dict[str, Any], Party]:
     place = validate_place(place)
     character, party = locked_context(character_id, user_id, party_id)
     inventory = Inventory(character)
@@ -123,7 +132,9 @@ def drop_item(character_id, user_id, party_id, item_id, place):
     return moved, party
 
 
-def drop_container(character_id, user_id, party_id, container_id, place):
+def drop_container(
+    character_id: int, user_id: int | None, party_id: int | None, container_id: int | str, place: str | None
+) -> tuple[dict[str, Any], Party]:
     place = validate_place(place)
     character, party = locked_context(character_id, user_id, party_id)
     containers = character.container_list
@@ -167,7 +178,7 @@ def drop_container(character_id, user_id, party_id, container_id, place):
     return entry, party
 
 
-def pickup_container(character, party, item):
+def pickup_container(character: Character, party: Party, item: dict[str, Any]) -> None:
     bundle = item['ground_bundle']
     containers = character.container_list
     items = character.item_list
@@ -202,7 +213,9 @@ def pickup_container(character, party, item):
     party.item_list = [i for i in party.item_list if str(i['id']) != str(item['id'])]
 
 
-def pickup_item(character_id, user_id, party_id, item_id):
+def pickup_item(
+    character_id: int, user_id: int | None, party_id: int | None, item_id: str
+) -> tuple[dict[str, Any], Party]:
     character, party = locked_context(character_id, user_id, party_id)
     item = next((i for i in ground_items(party) if str(i['id']) == str(item_id)), None)
     if item is None:

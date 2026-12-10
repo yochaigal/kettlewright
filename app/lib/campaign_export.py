@@ -1,5 +1,7 @@
 """Portable modules: an archive of Markdown files, one folder per module part (format 2)."""
 
+from __future__ import annotations
+
 import io
 import json
 import zipfile
@@ -10,14 +12,22 @@ from sqlalchemy.orm import selectinload
 from app.models import ContentEntry, PointcrawlMap
 from app.lib.article_references import bind_references
 from pathlib import PurePosixPath
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from app.models.campaign import Campaign, Module
+    from app.models.job import Job
+    from io import BytesIO
 
 
-def markdown_file(metadata, body=''):
+def markdown_file(metadata: dict[str, Any], body: str = '') -> str:
     header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False).rstrip()
     return f'---\n{header}\n---\n{body or ""}\n'
 
 
-def _entries(owner_id, **scope):
+def _entries(owner_id: int, **scope: int) -> list[ContentEntry]:
     # Query the owner as well as the campaign or module: never export another owner's data
     # even if a corrupt record or cross-campaign reference exists.
     return (
@@ -35,7 +45,7 @@ def _entries(owner_id, **scope):
 MAP_BLOCK = 'kettlewright-map'
 
 
-def _slug_paths(folder, titles):
+def _slug_paths(folder: str, titles: list[str]) -> list[str]:
     """Readable, unique file names: folder/the-title.md."""
     from slugify import slugify
 
@@ -50,11 +60,11 @@ def _slug_paths(folder, titles):
     return paths
 
 
-def export_campaign(campaign):
+def export_campaign(campaign: Campaign) -> BytesIO:
     return export_archive(campaign.name, 'Campaign', _entries(campaign.owner_id, campaign_id=campaign.id))
 
 
-def export_module(module):
+def export_module(module: Module) -> BytesIO:
     """A module as an archive of Markdown files that imports again, one folder per part (see MODULE_PARTS)."""
     return export_archive(
         module.title,
@@ -68,7 +78,7 @@ def export_module(module):
     )
 
 
-def background_files(backgrounds):
+def background_files(backgrounds: dict[str, dict[str, Any]]) -> Iterator[tuple[str, str]]:
     from app.lib.campaign_backgrounds import background_markdown
 
     names = sorted(backgrounds)
@@ -76,7 +86,7 @@ def background_files(backgrounds):
         yield path, background_markdown(name, backgrounds[name])
 
 
-def map_markdown(metadata, graph):
+def map_markdown(metadata: dict[str, str], graph: dict[str, Any]) -> str:
     """A map file: its metadata, then its drawing, points and paths in one fenced block (read back on import)."""
     block = json.dumps(graph, ensure_ascii=False, indent=2, allow_nan=False)
     return markdown_file(
@@ -85,7 +95,16 @@ def map_markdown(metadata, graph):
     )
 
 
-def export_archive(title, front_type, entries, backgrounds=None, items=None, description='', monsters=None, jobs=None):
+def export_archive(
+    title: str,
+    front_type: str,
+    entries: list[ContentEntry],
+    backgrounds: dict[str, dict[str, Any]] | None = None,
+    items: dict[str, dict[str, Any]] | None = None,
+    description: str = '',
+    monsters: dict[str, dict[str, Any]] | None = None,
+    jobs: list[Job] | None = None,
+) -> BytesIO:
     """Format 2: every file is Markdown with YAML front matter. One folder per module part:
 
     module.md (type: Module, the front page), maps/*.md (type: Map), articles/*.md (their own types) and
@@ -147,14 +166,13 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
 
             archive.writestr('jobs/jobs.md', jobs_file('Jobs', jobs))
 
-        def common(entry):
-            metadata = {'layout': 'default', 'id': ids[entry.id], 'title': entry.title}
+        def common(entry: ContentEntry) -> dict[str, Any]:
+            metadata: dict[str, Any] = {'layout': 'default', 'id': ids[entry.id], 'title': entry.title}
             if entry.parent_id in ids:
                 metadata['parent_id'] = ids[entry.parent_id]
             return metadata
 
-        def graph(entry):
-            pointcrawl = entry.pointcrawl
+        def graph(entry: ContentEntry, pointcrawl: PointcrawlMap) -> dict[str, Any]:
             nodes = {
                 node.id: f'point-{i:04d}'
                 for i, node in enumerate(sorted(pointcrawl.nodes, key=lambda node: node.id), 1)
@@ -173,7 +191,7 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
                         'x': node.x,
                         'y': node.y,
                         'geometry': node.geometry,
-                        'nested_map': canvases.get(node.nested_map_id),
+                        'nested_map': canvases.get(node.nested_map_id) if node.nested_map_id else None,
                     }
                     for node in sorted(pointcrawl.nodes, key=lambda node: node.id)
                     if node.id in nodes
@@ -186,19 +204,23 @@ def export_archive(title, front_type, entries, backgrounds=None, items=None, des
             }
 
         for entry, filename in zip(maps, _slug_paths('maps', [entry.title for entry in maps])):
-            metadata = dict(common(entry), type='Map', map_type=entry.pointcrawl.kind)
-            archive.writestr(filename, map_markdown(metadata, graph(entry)))
+            pointcrawl = entry.pointcrawl
+            assert pointcrawl is not None  # map_only: a map article has its map.
+            metadata = dict(common(entry), type='Map', map_type=pointcrawl.kind)
+            archive.writestr(filename, map_markdown(metadata, graph(entry, pointcrawl)))
         # An article with a map of its own (a dungeon point and its rooms): its map is a map file too.
-        owned = [entry for entry in articles if entry.pointcrawl]
-        for entry, filename in zip(owned, _slug_paths('maps', [f'{entry.title} map' for entry in owned])):
+        owned = [(entry, entry.pointcrawl) for entry in articles if entry.pointcrawl]
+        for (entry, pointcrawl), filename in zip(
+            owned, _slug_paths('maps', [f'{entry.title} map' for entry, _map in owned])
+        ):
             metadata = {
                 'layout': 'default',
                 'title': entry.title,
                 'type': 'Map',
-                'map_type': entry.pointcrawl.kind,
+                'map_type': pointcrawl.kind,
                 'article': ids[entry.id],
             }
-            archive.writestr(filename, map_markdown(metadata, graph(entry)))
+            archive.writestr(filename, map_markdown(metadata, graph(entry, pointcrawl)))
         used = set()
         slugs = iter(_slug_paths('articles', [entry.title for entry in articles]))
         for entry in articles:

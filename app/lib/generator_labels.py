@@ -1,5 +1,7 @@
 """Labels shared by Tools, article drafts and generated drawings."""
 
+from __future__ import annotations
+
 from flask_babel import _
 from app.lib.translations import N_, translate_term
 
@@ -193,7 +195,7 @@ TERMS = {
 }
 
 
-def generator_labels():
+def generator_labels() -> dict[str, str]:
     labels = {key: translate_term(value, context) for key, (context, value) in TERMS.items()}
     # Equipment remains keyed by its English identity in the generator data.
     from app.lib.data import load_market

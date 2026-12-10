@@ -1,5 +1,8 @@
 """HTTP interactions and OAuth account linking for the optional Discord app."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import hmac
 import json
 import secrets
@@ -20,23 +23,27 @@ from app.lib import discord_feed, discord_warden  # noqa: F401 (discord_feed lis
 from app.lib.discord_commands import autocomplete, command_definition, execute, pc_command_definition, reply, site_url
 from app.lib.socket_rate_limit import SocketRateLimiter
 from app.models import DiscordAccount, DiscordChannel, DiscordInteraction, DiscordSelection, db
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flask.sansio.blueprints import BlueprintSetupState
 
 discord = Blueprint('discord', __name__)
 API = 'https://discord.com/api/v10'
 
 
-def snowflake(value):
+def snowflake(value: str | None) -> bool:
     return isinstance(value, str) and value.isascii() and value.isdecimal() and 1 <= len(value) <= 20
 
 
-def enabled():
+def enabled() -> bool:
     return all(
         current_app.config.get('DISCORD_' + key)
         for key in ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BASE_URL')
     )
 
 
-def bot_invite_url():
+def bot_invite_url() -> str:
     app_id = current_app.config.get('DISCORD_APPLICATION_ID')
     if not app_id:
         return ''
@@ -50,7 +57,7 @@ def bot_invite_url():
 
 
 @discord.route('/account/discord', methods=['GET', 'POST'])
-def settings():
+def settings() -> ResponseReturnValue:
     form = FlaskForm()
     account = db.session.get(DiscordAccount, current_user.id) if current_user.is_authenticated else None
     if request.method == 'POST':
@@ -97,7 +104,7 @@ def settings():
 
 @discord.get('/account/discord/callback')
 @login_required
-def oauth_callback():
+def oauth_callback() -> ResponseReturnValue:
     state = session.pop('discord_oauth', None)
     if (
         not state
@@ -154,7 +161,7 @@ def oauth_callback():
 
 
 @discord.post('/discord/interactions')
-def interactions():
+def interactions() -> ResponseReturnValue:
     public_key = current_app.config.get('DISCORD_PUBLIC_KEY')
     if not public_key or not current_app.config.get('DISCORD_APPLICATION_ID'):
         abort(503)
@@ -250,7 +257,7 @@ def interactions():
 @discord.cli.command('register')
 @click.option('--guild', help='Register immediately in one test server instead of globally.')
 @click.option('--dry-run', is_flag=True, help='Print the command definitions without contacting Discord.')
-def register(guild, dry_run):
+def register(guild: None, dry_run: bool) -> None:
     """Create/update only /kw, /pc and /warden; leave other application commands intact."""
     definitions = [command_definition(), pc_command_definition(), discord_warden.command_definition()]
     if dry_run:
@@ -276,5 +283,5 @@ def register(guild, dry_run):
 
 
 @discord.record_once
-def init_limiter(state):
+def init_limiter(state: BlueprintSetupState) -> None:
     state.app.extensions['discord_limiter'] = SocketRateLimiter(state.app.config.get('REDIS_URL'))

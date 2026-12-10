@@ -1,7 +1,7 @@
 """Cairn's item vocabulary: what an item's tags mean."""
 
 
-def N_(text):
+def N_(text: str) -> str:
     """Marks a label for translation extraction (Babel's N_ keyword); the app translates it where shown."""
     return text
 

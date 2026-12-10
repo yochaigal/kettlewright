@@ -1,5 +1,7 @@
 """Validate the independent, private Excalidraw drawing (never graph cards)."""
 
+from __future__ import annotations
+
 import base64
 import binascii
 import copy
@@ -16,7 +18,7 @@ MAX_DRAWING_BYTES = 12 * 1024 * 1024
 DRAWING_TYPES = {'rectangle', 'ellipse', 'diamond', 'text', 'line', 'arrow', 'freedraw', 'image'}
 
 
-def validate_node_geometry(value, category):
+def validate_node_geometry(value: dict[str, Any] | None, category: str) -> dict[str, Any] | None:
     if value is None:
         return None
     allowed = {'terrain': {'line', 'rectangle'}, 'water': {'line', 'ellipse', 'freedraw'}}
@@ -40,7 +42,9 @@ def validate_node_geometry(value, category):
     return {key: clean[key] for key in fields if key in clean}
 
 
-def validate_drawing(value, *, allow_frames=False, trusted_files=None):
+def validate_drawing(
+    value: dict[str, Any] | None, *, allow_frames: bool = False, trusted_files: dict[str, dict[str, Any]] | None = None
+) -> dict[str, Any]:
     if value is None:
         return copy.deepcopy(EMPTY_DRAWING)
     if not isinstance(value, dict):

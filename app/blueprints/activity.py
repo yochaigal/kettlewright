@@ -1,7 +1,10 @@
 """The party whiteboard as a Discord Activity (#423). See app/lib/activity.py and docs/discord.md."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 import os
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import requests
 from flask import (
@@ -24,6 +27,9 @@ from werkzeug.routing import PathConverter
 from app.lib import activity as tokens
 from app.models import DiscordAccount
 
+if TYPE_CHECKING:
+    from werkzeug.wrappers import Response as WerkzeugResponse
+
 activity = Blueprint('activity', __name__)
 API = 'https://discord.com/api/v10'
 
@@ -43,17 +49,17 @@ def _register_esm(state: BlueprintSetupState) -> None:
 activity.record_once(_register_esm)
 
 
-def _no_store(response):
+def _no_store(response: WerkzeugResponse) -> WerkzeugResponse:
     response.headers['Cache-Control'] = 'no-store'
     return response
 
 
-def _refuse(reason, message, status=403, link=None):
+def _refuse(reason: str, message: str, status: int = 403, link: str | None = None) -> WerkzeugResponse:
     return _no_store(make_response(jsonify(reason=reason, message=message, link=link), status))
 
 
 @activity.get('/activity')
-def launch():
+def launch() -> ResponseReturnValue:
     """The page that signs in. Discord opens the Activity at "/", where main.index shows this too."""
     from app.blueprints.discord import enabled
 
@@ -65,7 +71,7 @@ def launch():
 
 
 @activity.post('/activity/token')
-def token():
+def token() -> ResponseReturnValue:
     """Exchange the SDK's authorization code for a ticket to the board of the channel's party.
 
     No CSRF token: the request carries a single-use code that only Discord can issue for this app.
@@ -120,7 +126,7 @@ def token():
 
 @activity.get('/activity/board/<int:party_id>')
 @login_required
-def board(party_id):
+def board(party_id: int) -> ResponseReturnValue:
     """The whiteboard page inside Discord, opened with a ticket (app.lib.activity.load_request_user)."""
     from app.blueprints.party.board import shared_map_page
 
@@ -134,7 +140,7 @@ def board(party_id):
 
 
 @activity.get('/activity/static/<path:filename>')
-def static(filename):
+def static(filename: str) -> ResponseReturnValue:
     """Static files for the Activity. Whiteboard modules have their bare imports rewritten."""
     static_folder = cast(str, current_app.static_folder)
     if filename.startswith('src/js/') and filename.endswith('.js'):
@@ -154,7 +160,7 @@ def static(filename):
 
 
 @activity.get('/<esm:path>')
-def esm(path):
+def esm(path: str) -> ResponseReturnValue:
     """An esm.sh module the board imports by a root-relative path, served from Kettlewright.
 
     Not a redirect to Discord's /esm mapping: Discord's proxy follows redirects itself, against

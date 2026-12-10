@@ -12,9 +12,11 @@ Three sources share one template:
   Party pages only ever see published versions (known_entries), never originals.
 """
 
+from __future__ import annotations
+
 import html
 import re
-from typing import Any
+from typing import Any, TYPE_CHECKING, overload
 
 from flask import url_for
 from flask_babel import _
@@ -26,20 +28,27 @@ from app.lib.campaigns import article_entries, map_related_ids, material_hierarc
 from app.lib.content_types import CATEGORIES, CATEGORY_GROUPS, PARTY_NOTE
 from app.models import ContentEntry
 
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
+    from app.models.campaign import Module
+    from app.models.party import Party
+    from collections.abc import Callable
+    from collections.abc import Iterable
 
-def _id(entry):
+
+def _id(entry: ContentEntry | dict[str, Any]) -> int:
     return entry['id'] if isinstance(entry, dict) else entry.id
 
 
-def _title(entry):
+def _title(entry: ContentEntry | dict[str, Any]) -> str:
     return (entry['title'] if isinstance(entry, dict) else entry.title) or ''
 
 
-def _ordered(entries):
+def _ordered(entries: Any) -> list[Any]:
     return sorted(entries, key=lambda entry: (_title(entry).casefold(), _id(entry)))
 
 
-def campaign_entries(campaign):
+def campaign_entries(campaign: Campaign) -> list[ContentEntry]:
     return (
         ContentEntry.query.filter_by(owner_id=campaign.owner_id, campaign_id=campaign.id)
         .order_by(ContentEntry.id)
@@ -47,7 +56,7 @@ def campaign_entries(campaign):
     )
 
 
-def unfiled_entries(owner_id):
+def unfiled_entries(owner_id: int) -> list[ContentEntry]:
     return (
         ContentEntry.query.filter_by(owner_id=owner_id, campaign_id=None)
         .filter(ContentEntry.category != PARTY_NOTE)
@@ -56,7 +65,9 @@ def unfiled_entries(owner_id):
     )
 
 
-def _path_to(items, entry_id, trail=()):
+def _path_to(
+    items: list[dict[str, Any]], entry_id: int, trail: tuple[ContentEntry | dict[str, Any], ...] = ()
+) -> list[ContentEntry | dict[str, Any]] | None:
     """Ancestors of the first place an article appears in the tree."""
     for item in items:
         if _id(item['entry']) == entry_id:
@@ -67,7 +78,7 @@ def _path_to(items, entry_id, trail=()):
     return None
 
 
-def _find(items, entry_id):
+def _find(items: list[dict[str, Any]], entry_id: int) -> dict[str, Any] | None:
     """The first place an article appears, depth first: where the tree expands it."""
     for item in items:
         if _id(item['entry']) == entry_id:
@@ -88,7 +99,7 @@ _MAP_KINDS = {
 }
 
 
-def wiki_maps(entries, url):
+def wiki_maps(entries: Iterable[Any] | list[ContentEntry], url: Callable[..., Any]) -> list[dict[str, Any]]:
     """The wiki's Maps section: every map (nested ones too), apart from the articles. url(map entry) opens one."""
     maps = []
     for entry in entries:
@@ -112,7 +123,7 @@ def wiki_maps(entries, url):
     ]
 
 
-def home_groups(entries):
+def home_groups(entries: list[Any]) -> list[tuple[str, list[Any]]]:
     """Articles grouped like the article type picker, in its order (maps have their own section)."""
     group_of = {category: group for group, categories in CATEGORY_GROUPS.items() for category in categories}
     groups: dict[str, list[Any]] = {}
@@ -123,7 +134,9 @@ def home_groups(entries):
     return [(group, _ordered(groups[group])) for group in sorted(groups, key=order.index)]
 
 
-def _article_parts(hierarchy, entry_id, by_id, outgoing, incoming):
+def _article_parts(
+    hierarchy: list[dict[str, Any]], entry_id: int, by_id: dict[int, Any], outgoing: set[int], incoming: set[int]
+) -> dict[str, list[Any]]:
     """Breadcrumbs, sub-articles and both directions of links for one page."""
     position = _find(hierarchy, entry_id)
     # Sub-articles come from the same tree as the sidebar, so maps list their points too.
@@ -140,7 +153,9 @@ def _article_parts(hierarchy, entry_id, by_id, outgoing, incoming):
 # ----- Owner: a campaign, or the unfiled articles -----
 
 
-def page_context(campaign, entry=None, owner_id=None, module=None):
+def page_context(
+    campaign: Campaign, entry: ContentEntry | None = None, owner_id: None = None, module: Module | None = None
+) -> dict[str, Any]:
     """Owner pages: everything in a campaign, or (module) one module of it. With campaign=None, unfiled articles."""
     if module is not None:
         entries = (
@@ -151,7 +166,7 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
         page_url = lambda entry_id=None: url_for(
             'campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id, entry_id=entry_id
         )
-        home = dict(
+        home: dict[str, str | None] = dict(
             home_title=module.title,
             home_edit_url=url_for('campaigns.module_view', campaign_id=campaign.id, module_id=module.id),
         )
@@ -165,7 +180,7 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
         home = dict(home_title=_('Unfiled articles'), home_edit_url=url_for('campaigns.library'))
     by_id = {item.id: item for item in entries}
     link = lambda target_id: page_url(target_id)
-    context = dict(
+    context: dict[str, Any] = dict(
         campaign=campaign,
         module=module,
         entry=entry,
@@ -251,7 +266,7 @@ def page_context(campaign, entry=None, owner_id=None, module=None):
     return context
 
 
-def module_sections(campaign, entries):
+def module_sections(campaign: Campaign, entries: list[ContentEntry]) -> list[dict[str, Any]]:
     """[{module, url, hierarchy, count}] for a campaign wiki with articles from more than one module (#566), in the
     campaign's module order; [] otherwise. Articles of no module (from before modules) come last, as the campaign's."""
     by_module: dict[int | None, list[Any]] = {}
@@ -264,7 +279,7 @@ def module_sections(campaign, entries):
     for module_id in sorted(
         by_module, key=lambda key: (key not in modules, list(modules).index(key) if key in modules else 0)
     ):
-        module = modules.get(module_id)
+        module = modules.get(module_id) if module_id is not None else None
         articles = article_entries(by_module[module_id])
         sections.append(
             {
@@ -285,19 +300,31 @@ def module_sections(campaign, entries):
 PARTY_LINK = re.compile(r'/party/\d+/materials/(\d+)(?:#|$)')
 
 
-def party_url(party):
+def party_url(party: Party) -> str:
     """The party page."""
     return url_for(
-        'party.party_view', ownername=party.owner_username or party.party_owner.username, party_url=party.party_url
+        'party.party_view',
+        ownername=party.owner_username or (party.party_owner.username if party.party_owner else None),
+        party_url=party.party_url,
     )
 
 
-def _warden_kinds(party, entries):
+def _warden_kinds(party: Party, entries: list[dict[str, Any]]) -> dict[int, str]:
     """{entry id: 'note' | 'original'} for what this party sees, for the Warden's buttons (Edit/Delete or Hide)."""
     return {entry['id']: 'note' if entry['category'] == PARTY_NOTE else 'original' for entry in entries}
 
 
-def party_context(party, entry_id=None, owner_view=False, owner_id=None):
+@overload
+def party_context(
+    party: Party, entry_id: None = None, owner_view: bool = False, owner_id: int | None = None
+) -> dict[str, Any]: ...
+@overload
+def party_context(
+    party: Party, entry_id: int | None, owner_view: bool = False, owner_id: int | None = None
+) -> dict[str, Any] | None: ...
+def party_context(
+    party: Party, entry_id: int | None = None, owner_view: bool = False, owner_id: int | None = None
+) -> dict[str, Any] | None:
     """A party member's page for one revealed article, or (entry_id=None) the party's wiki home.
 
     Built from published versions only. The home is the one place for everything the party knows (#440):
@@ -316,7 +343,7 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
         if target_id is not None
         else url_for('campaigns.party_wiki', party_id=party.id)
     )
-    context = dict(
+    context: dict[str, Any] = dict(
         party=party,
         campaign=None,
         hierarchy=hierarchy,
@@ -367,7 +394,7 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
             return None
         entry = by_id[entry_id] = pin
 
-    def linked_ids(item):
+    def linked_ids(item: dict[str, Any]) -> set[int]:
         # Published related articles, plus [[links]] that resolved to a revealed page.
         found = {link['id'] for link in item.get('links', [])}
         for url in (item.get('references') or {}).values():
@@ -397,7 +424,7 @@ def party_context(party, entry_id=None, owner_view=False, owner_id=None):
 IMAGE_IN_BODY = re.compile(r'!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*?\bsrc="([^"]+)"', re.I)
 
 
-def module_backgrounds(module):
+def module_backgrounds(module: Module) -> list[dict[str, str]]:
     """A module's backgrounds for its wiki (#476): name, description and their Markdown (no front matter)."""
     from app.lib.campaign_backgrounds import background_markdown
 
@@ -411,7 +438,7 @@ def module_backgrounds(module):
     ]
 
 
-def first_image(body):
+def first_image(body: str) -> str | None:
     from app.lib.material_images import LOCAL_IMAGE
     from app.lib.rich_content import IMAGE_URL, remote_image_url
 
@@ -423,7 +450,7 @@ def first_image(body):
     return None
 
 
-def cover_image(campaign, entries):
+def cover_image(campaign: Campaign, entries: list[ContentEntry]) -> str | None:
     """The campaign's picture, else the first in its modules' or its own front page, else in its other articles."""
     if campaign.image:  # Its own picture (#476).
         return campaign.image
@@ -439,7 +466,7 @@ def cover_image(campaign, entries):
     return None
 
 
-def module_cover(module, entries):
+def module_cover(module: Module, entries: list[ContentEntry]) -> str | None:
     """A module's picture: the first in its description (or an Overview named after it), else in its articles."""
     if first_image(module.description):
         return first_image(module.description)
@@ -451,7 +478,7 @@ def module_cover(module, entries):
     return None
 
 
-def module_monster_cards(module):
+def module_monster_cards(module: Module) -> list[dict[str, Any]]:
     """A module's monsters for its wiki (#567): name, its stats as badges, attack, notes (Markdown), the article it came
     from, and its key in a party's Add monsters."""
     from app.lib.module_monsters import module_monsters, monster_line, sorted_monsters
@@ -471,7 +498,7 @@ def module_monster_cards(module):
     ]
 
 
-def module_items(module):
+def module_items(module: Module) -> list[dict[str, Any]]:
     """A module's items for its wiki (#476): name, badges (its tags, as written: "bulky", "charges 3/3") and
     description (Markdown)."""
     from app.lib.module_items import item_details, sorted_items

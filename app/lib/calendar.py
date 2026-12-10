@@ -12,12 +12,21 @@ A few small things to notice, nothing to set up: a holiday's name on its day, th
 a tally of the nights camped, and a candle on the party's anniversary.
 """
 
+from __future__ import annotations
+
 import random
 from datetime import datetime, timezone
 
 from flask_babel import gettext as _, pgettext
 
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.party import Party
+    from datetime import date as Date
+    from random import Random
+    from types import ModuleType
 
 MOONS = (
     'fa-circle',
@@ -41,13 +50,21 @@ PHASES = (
 )
 
 
-def calendar():
+def calendar() -> dict[str, Any] | None:
     """The game system's calendar table, or None."""
     data = system().content.load('calendar', None)
     return data if isinstance(data, dict) and data.get('months') else None
 
 
-def name(text):
+def loaded() -> dict[str, Any]:
+    """The game system's calendar table, where the caller has checked there is one (mode 'system')."""
+    data = calendar()
+    if data is None:
+        raise LookupError('The game system has no calendar.')
+    return data
+
+
+def name(text: str | None) -> str | None:
     return pgettext('vald calendar', text) if text else text
 
 
@@ -55,7 +72,7 @@ STYLES = ('', 'days', 'off')  # The game system's calendar, a day count, none.
 MOON_DAYS = 28  # The day count's moon.
 
 
-def mode(party):
+def mode(party: Party) -> str:
     """What the party page shows: 'system' (the game system's calendar), 'days' (a day count) or 'off'."""
     style = getattr(party, 'calendar_style', '') or ''
     if style in ('days', 'off'):
@@ -63,18 +80,18 @@ def mode(party):
     return 'system' if calendar() else 'off'
 
 
-def day_count(day):
+def day_count(day: int) -> str:
     return _('Day %(num)d', num=(day or 0) + 1)
 
 
-def today(party):
+def today(party: Party) -> str:
     """The party's day in words: 'Song Day, 3 Silence 7728' or 'Day 4'."""
     if mode(party) == 'system':
         return describe(date(party.calendar_day))
     return day_count(party.calendar_day)
 
 
-def year_length(data, year):
+def year_length(data: dict[str, Any], year: int) -> int:
     leap = data.get('leap') or {}
     extra = len(leap.get('days') or []) if leap.get('every') and year % leap['every'] == 0 else 0
     return len(data['months']) * data['month_days'] + extra
@@ -83,11 +100,11 @@ def year_length(data, year):
 FIRST_YEAR = 1  # A party can go back before the calendar's first day (#596), as far as year 1.
 
 
-def is_leap(data, year):
+def is_leap(data: dict[str, Any], year: int) -> bool:
     return year_length(data, year) > len(data['months']) * data['month_days']
 
 
-def year_start(data, year):
+def year_start(data: dict[str, Any], year: int) -> int:
     """The calendar_day of the first day of a year: negative before the calendar's first year (#596)."""
     leap = data.get('leap') or {}
     every, extra = leap.get('every'), len(leap.get('days') or [])
@@ -97,19 +114,17 @@ def year_start(data, year):
     return days
 
 
-def first_day(data=None):
+def first_day(data: dict[str, Any] | None = None) -> int:
     """The earliest calendar_day a party can be on: 1st of the first month of year 1."""
     data = data or calendar()
     return year_start(data, FIRST_YEAR) if data else 0
 
 
-def date(day, data=None):
+def date(day: int, data: dict[str, Any] | None = None) -> dict[str, Any]:
     """The date of a party's calendar_day: {'year', 'month' (1-12, or 0 in the leap week), 'day', 'weekday',
-    'month_name', 'season', 'holidays', 'moon', 'leap_day'}; None without a calendar. Days before the calendar's
-    first are negative (#596)."""
-    data = data or calendar()
-    if data is None:
-        return None
+    'month_name', 'season', 'holidays', 'moon', 'leap_day'}. Days before the calendar's first are negative (#596).
+    Needs a calendar: the game system's when data is None (LookupError without one)."""
+    data = data or loaded()
     day = day or 0
     leap = data.get('leap') or {}
     average = len(data['months']) * data['month_days'] + (
@@ -151,7 +166,7 @@ def date(day, data=None):
     }
 
 
-def season(data, month, day):
+def season(data: dict[str, Any], month: int, day: int) -> str | None:
     """The season on this date: the last to begin by it (the year's first days are still the last season's)."""
     seasons = data.get('seasons') or []
     current = seasons[-1]['name'] if seasons else None
@@ -161,13 +176,13 @@ def season(data, month, day):
     return current
 
 
-def season_begins(data, month, day):
+def season_begins(data: dict[str, Any], month: int, day: int) -> str | None:
     return next(
         (entry['name'] for entry in data.get('seasons') or [] if (entry['month'], entry['day']) == (month, day)), None
     )
 
 
-def holidays(data, month, day):
+def holidays(data: dict[str, Any], month: int, day: int) -> list[dict[str, Any]]:
     """The holidays and festivals on this date (a festival may last several days)."""
     return [
         entry
@@ -176,14 +191,14 @@ def holidays(data, month, day):
     ]
 
 
-def moon(day_of_month, month_days):
+def moon(day_of_month: int, month_days: int) -> dict[str, Any]:
     """A moon for the day: new on the 1st, full in the middle of the month, 8 phases. (Vald's calendar has no moons:
     a small joy to notice.)"""
     phase = round((day_of_month - 1) / month_days * 8) % 8 if month_days else 4
     return {'phase': phase, 'full': phase == 4, 'icon': MOONS[phase], 'name': PHASES[phase]}
 
 
-def describe(when):
+def describe(when: dict[str, Any]) -> str:
     """'Song Day, 3 Silence 7728' (or 'Remember, Reclamation 7730'), in the reader's language."""
     if when['leap_day']:
         return _(
@@ -198,7 +213,7 @@ def describe(when):
     )
 
 
-def day_line(when, weather=None):
+def day_line(when: dict[str, Any], weather: str | None = None) -> str:
     """The roll history's line for a new day: the date, the season, a holiday, the weather."""
     parts = [describe(when), name(when['season'])]
     if when.get('season_begins'):
@@ -209,7 +224,7 @@ def day_line(when, weather=None):
     return ' · '.join(part for part in parts if part)
 
 
-def advance(party, camped=False, rng=random):
+def advance(party: Party, camped: bool = False, rng: ModuleType | Random = random) -> str | None:
     """The next day (Make Camp moves it on, whatever the party page shows, so turning the calendar back on finds the
     party where it is). Returns the history line: the date and the season's weather, rolled, or 'Day 38'; None when
     the calendar is off."""
@@ -222,7 +237,7 @@ def advance(party, camped=False, rng=random):
         return day_count(party.calendar_day)
     if kind != 'system':
         return None
-    data = calendar()
+    data = loaded()
     when = date(party.calendar_day, data)
     table = (data.get('weather') or {}).get(when['season']) or []
     weather = table[rng.randint(1, len(table)) - 1] if table else None
@@ -234,17 +249,17 @@ WATCHES = ('morning', 'afternoon', 'night')
 WATCH_ICONS = {'morning': 'fa-sun', 'afternoon': 'fa-cloud-sun', 'night': 'fa-moon'}
 
 
-def watch(party):
+def watch(party: Party) -> str:
     """The party's watch of the day: 'morning', 'afternoon' or 'night'."""
     index = getattr(party, 'calendar_watch', 0) or 0
     return WATCHES[index] if 0 <= index < len(WATCHES) else WATCHES[0]
 
 
-def watch_name(key):
+def watch_name(key: str) -> str:
     return {'morning': _('Morning watch'), 'afternoon': _('Afternoon watch'), 'night': _('Night watch')}[key]
 
 
-def next_watch(party, rng=random):
+def next_watch(party: Party, rng: ModuleType = random) -> str:
     """The party spends its watch (Travel, or the Warden's Next watch). After the night a new day begins (not camped:
     Make Camp is the rest). Returns the history line: the new watch, or the new day."""
     index = WATCHES.index(watch(party))
@@ -255,7 +270,7 @@ def next_watch(party, rng=random):
     return _('A new day: %(day)s.', day=day) if day else _('Now: %(watch)s.', watch=watch_name(WATCHES[0]))
 
 
-def day_number(data, year, month, day):
+def day_number(data: dict[str, Any], year: int, month: int, day: int) -> int | None:
     """The calendar_day of a date, or None if it isn't one (month 0 is the leap week)."""
     if not isinstance(year, int) or year < FIRST_YEAR or not isinstance(day, int):
         return None
@@ -270,7 +285,7 @@ def day_number(data, year, month, day):
     return total + (month - 1) * data['month_days'] + day - 1
 
 
-def not_a_date(data, year, month, day):
+def not_a_date(data: dict[str, Any], year: int, month: int, day: int) -> str | None:
     """Why a date the Warden picked isn't one, in words (#595): the leap week in a year without one, or past its last
     day; else None (any other date the form offers is one)."""
     leap = data.get('leap') or {}
@@ -291,7 +306,7 @@ def not_a_date(data, year, month, day):
     return None
 
 
-def anniversary(party, today=None):
+def anniversary(party: Party, today: Date | None = None) -> int:
     """Years since the party was created, if today is its anniversary (and it has had one), else 0."""
     created = party.created_at
     if created is None:
@@ -301,7 +316,7 @@ def anniversary(party, today=None):
     return years if years > 0 and (today.month, today.day) == (created.month, created.day) else 0
 
 
-def view(party):
+def view(party: Party) -> dict[str, Any] | None:
     """What the party page shows (partial/partyview/calendar.html), in the reader's language; None when it's off."""
     kind = mode(party)
     if kind == 'off':
@@ -329,7 +344,7 @@ def view(party):
             'nights': party.calendar_nights or 0,
             'anniversary': anniversary(party),
         }
-    data = calendar()
+    data = loaded()
     when = date(party.calendar_day, data)
     return {
         'days': False,
@@ -355,13 +370,13 @@ def view(party):
 PAGE_DAYS = MOON_DAYS  # The day count's "month": a moon of 28 days, a week of 7 to a row.
 
 
-def months_of(data, year):
+def months_of(data: dict[str, Any], year: int) -> list[int]:
     """The months of a year, in order: 1 to 12, then the leap week (0) in a leap year."""
     months = list(range(1, len(data['months']) + 1))
     return months + [0] if is_leap(data, year) else months
 
 
-def month_of(data, year, month):
+def month_of(data: dict[str, Any], year: int, month: int) -> list[int]:
     """The calendar_days of a month (or of the leap week), in order; [] if it isn't one."""
     first = day_number(data, year, month, 1)
     if first is None:
@@ -370,7 +385,7 @@ def month_of(data, year, month):
     return list(range(first, first + length))
 
 
-def neighbours(data, year, month):
+def neighbours(data: dict[str, Any], year: int, month: int) -> tuple[tuple[int, int] | None, tuple[int, int]]:
     """The months before and after this one, as (year, month); None before the calendar's first."""
     order = [(year - 1, m) for m in months_of(data, year - 1)] if year > FIRST_YEAR else []
     order += [(year, m) for m in months_of(data, year)] + [(year + 1, m) for m in months_of(data, year + 1)]
@@ -378,11 +393,11 @@ def neighbours(data, year, month):
     return (order[index - 1] if index else None), order[index + 1]
 
 
-def month_name(data, month):
-    return name(data['leap']['name'] if month == 0 else data['months'][month - 1])
+def month_name(data: dict[str, Any], month: int) -> str:
+    return name(data['leap']['name'] if month == 0 else data['months'][month - 1]) or ''
 
 
-def cell(day, data, today):
+def cell(day: int, data: dict[str, Any], today: int) -> dict[str, Any]:
     """One day in the grid: its number, the moon, holidays, a season beginning, and whether it's today or still to
     come."""
     when = date(day, data)
@@ -399,7 +414,7 @@ def cell(day, data, today):
     }
 
 
-def count_cell(day, today):
+def count_cell(day: int, today: int) -> dict[str, Any]:
     sky = moon(day % MOON_DAYS + 1, MOON_DAYS)
     return {
         'day': day,
@@ -414,7 +429,14 @@ def count_cell(day, today):
     }
 
 
-def page(party, year=None, month=None, number=None, selected=None, show='month'):
+def page(
+    party: Party,
+    year: int | None = None,
+    month: int | None = None,
+    number: int | None = None,
+    selected: int | None = None,
+    show: str = 'month',
+) -> dict[str, Any] | None:
     """What the calendar page shows (main/party_calendar.html): a month of the game system's calendar (or a year of
     them), or a moon of the day count. year/month (or number, the day count's page) pick it; else the selected day's,
     else today's. None when the calendar is off or the month isn't one."""
@@ -440,7 +462,7 @@ def page(party, year=None, month=None, number=None, selected=None, show='month')
             'cells': [count_cell(day, today) for day in days],
             'weekdays': [],
         }
-    data = calendar()
+    data = loaded()
     if year is None or (month is None and show == 'month'):
         when = date(selected if selected is not None else today, data)
         year = when['year'] if year is None else year
@@ -471,6 +493,7 @@ def page(party, year=None, month=None, number=None, selected=None, show='month')
             'next': {'year': year + 1},
             'months': months,
         }
+    assert month is not None  # Set from the selected day above when the month page has none.
     days = month_of(data, year, month)
     if not days:
         return None
@@ -491,7 +514,7 @@ def page(party, year=None, month=None, number=None, selected=None, show='month')
     }
 
 
-def heading(party, day):
+def heading(party: Party, day: int) -> str:
     """A day's heading on the calendar page: 'Song Day, 3 Silence 7728' or 'Day 4'."""
     if mode(party) == 'system':
         return describe(date(day))

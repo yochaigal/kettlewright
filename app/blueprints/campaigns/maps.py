@@ -1,6 +1,9 @@
 """Pointcrawl and realm maps: editing, party views, fog, travel and pins."""
 
-from typing import Any, cast
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
+from typing import Any, TYPE_CHECKING, cast
 
 from flask import (
     abort,
@@ -68,9 +71,13 @@ from .common import (
     reveal_choices,
 )
 
+if TYPE_CHECKING:
+    from app.models.party import Party
+    from werkzeug.wrappers import Response as WerkzeugResponse
+
 
 @campaigns.route('/materials/<int:entry_id>/map', methods=['POST'])
-def article_map(entry_id):
+def article_map(entry_id: int) -> ResponseReturnValue:
     """Make a point (or any article) a map of its own, from the map editor: its sub-articles become its points."""
     entry = article(entry_id)
     check_version(entry, request.form.get('version'))
@@ -84,7 +91,7 @@ def article_map(entry_id):
 
 @campaigns.route('/maps/new', methods=['GET', 'POST'])
 @campaigns.route('/materials/generate', methods=['GET', 'POST'])
-def new_map():
+def new_map() -> ResponseReturnValue:
     if request.method == 'GET' and request.path == '/maps/new':
         return redirect(url_for('campaigns.new_map', **cast(dict[str, Any], request.args.to_dict())))
     module = chosen_module(request.form if request.method == 'POST' else request.args)
@@ -124,7 +131,7 @@ def new_map():
 
 
 @campaigns.route('/maps/<int:map_id>/edit', methods=['GET', 'POST'])
-def map_edit(map_id):
+def map_edit(map_id: int) -> ResponseReturnValue:
     """A map's editor: its title, its drawing, its points and paths. A map has no text of its own.
 
     POST saves the title, the module and (when it changed) the drawing with its points and paths."""
@@ -232,7 +239,7 @@ def map_edit(map_id):
 
 
 @campaigns.route('/maps/<int:map_id>/geography', methods=['POST'])
-def realm_geography(map_id):
+def realm_geography(map_id: int) -> ResponseReturnValue:
     import json
 
     pointcrawl = owned(PointcrawlMap, map_id)
@@ -264,7 +271,7 @@ def realm_geography(map_id):
 
 
 @campaigns.route('/maps/<int:map_id>/data', methods=['GET', 'POST'])
-def map_data(map_id):
+def map_data(map_id: int) -> ResponseReturnValue:
     pointcrawl = owned(PointcrawlMap, map_id)
     if request.method == 'POST':
         import json
@@ -285,7 +292,7 @@ def map_data(map_id):
     return jsonify(map_projection(pointcrawl))
 
 
-def reveal_flagged_pins(entry):
+def reveal_flagged_pins(entry: ContentEntry) -> None:
     """Pins marked Reveal with the map reach the parties already shown it (#482). The caller commits."""
     db.session.flush()
     for row in list(entry.presentations):
@@ -294,7 +301,7 @@ def reveal_flagged_pins(entry):
 
 
 @campaigns.route('/party/<int:party_id>/maps/<int:map_id>/')
-def party_map(party_id, map_id):
+def party_map(party_id: int, map_id: int) -> ResponseReturnValue:
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     map_projection(pointcrawl, party.id)  # Authorize the legacy URL before redirecting.
@@ -304,7 +311,7 @@ def party_map(party_id, map_id):
 # ----- Party map: a revealed map with the party's fog and pins -----
 
 
-def map_presentation(party, pointcrawl):
+def map_presentation(party: Party, pointcrawl: PointcrawlMap) -> PartyPresentation:
     """This party's copy of the map article: holds its fog. 404 when the map was not revealed to it."""
     row = PartyPresentation.query.filter_by(entry_id=pointcrawl.entry_id, party_id=party.id, published=True).first()
     if row is None:
@@ -312,7 +319,7 @@ def map_presentation(party, pointcrawl):
     return row
 
 
-def map_state(party, pointcrawl, row):
+def map_state(party: Party, pointcrawl: PointcrawlMap, row: PartyPresentation) -> dict[str, Any]:
     """Fog and pins of a party map, for its page and its refreshes."""
     from app.lib.whiteboard import empty_fog
 
@@ -348,7 +355,7 @@ def map_state(party, pointcrawl, row):
 
 
 @campaigns.route('/party/<int:party_id>/map/')
-def party_maps(party_id):
+def party_maps(party_id: int) -> ResponseReturnValue:
     """The party page's World Map button (#482): its campaign's World Map once revealed to it.
 
     Otherwise the maps it was shown; the Warden also gets to create, choose or reveal the World Map here."""
@@ -377,7 +384,7 @@ def party_maps(party_id):
 
 
 @campaigns.route('/party/<int:party_id>/world-map', methods=['POST'])
-def party_world_map(party_id):
+def party_world_map(party_id: int) -> ResponseReturnValue:
     """The Warden makes one of the campaign's maps its World Map (#482), or starts a new one (create=draw|realm)."""
     party = party_access(party_id, editing=True)
     campaign = party.campaign
@@ -386,7 +393,7 @@ def party_world_map(party_id):
     return choose_world_map(campaign, url_for('campaigns.party_maps', party_id=party.id))
 
 
-def choose_world_map(campaign, back_url):
+def choose_world_map(campaign: Campaign, back_url: str) -> WerkzeugResponse:
     """Start a new World Map (create=draw|hex|random-hex|realm) or make one of the campaign's maps its World Map
     (#482, #608, #609)."""
     create = request.form.get('create')
@@ -417,7 +424,7 @@ def choose_world_map(campaign, back_url):
 
 
 @campaigns.route('/campaigns/<int:campaign_id>/world-map', methods=['GET', 'POST'])
-def campaign_world_map(campaign_id):
+def campaign_world_map(campaign_id: int) -> ResponseReturnValue:
     """The campaign's World Map button (#609): its World Map, or how to get one when it has none yet."""
     campaign = owned(Campaign, campaign_id)
     if request.method == 'POST':
@@ -429,7 +436,7 @@ def campaign_world_map(campaign_id):
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/')
-def party_map_view(party_id, map_id):
+def party_map_view(party_id: int, map_id: int) -> ResponseReturnValue:
     """A revealed map for the party: what it was shown, under its fog, with its pins.
     Members add pins; the Warden also uncovers the fog."""
     from flask_wtf.csrf import generate_csrf
@@ -457,14 +464,14 @@ def party_map_view(party_id, map_id):
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/state')
-def party_map_state(party_id, map_id):
+def party_map_state(party_id: int, map_id: int) -> ResponseReturnValue:
     party = party_access(party_id)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
     return jsonify(map_state(party, pointcrawl, map_presentation(party, pointcrawl)))
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/fog', methods=['POST'])
-def party_map_fog(party_id, map_id):
+def party_map_fog(party_id: int, map_id: int) -> ResponseReturnValue:
     """The Warden uncovers (or covers) part of the map for this party: one whiteboard fog operation."""
     import json as json_module
     from app.lib.whiteboard import empty_fog, fog_operation
@@ -490,7 +497,7 @@ def party_map_fog(party_id, map_id):
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/travel', methods=['POST'])
-def party_map_travel(party_id, map_id):
+def party_map_travel(party_id: int, map_id: int) -> ResponseReturnValue:
     """The party moves on a hex map (#520): the Warden to any hex, a member one hex at a time.
 
     The hex it enters is uncovered when the party's fog is on: it explored it. The Warden can also clear the log, and
@@ -549,7 +556,7 @@ def party_map_travel(party_id, map_id):
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/pins', methods=['POST'])
-def add_map_pin(party_id, map_id):
+def add_map_pin(party_id: int, map_id: int) -> ResponseReturnValue:
     """Any member places a pin: a party note (title and text) at a point of the map, in a colour (#533)."""
     from app.lib.campaigns import coordinate
 
@@ -579,12 +586,12 @@ def add_map_pin(party_id, map_id):
     return jsonify(map_state(party, pointcrawl, map_presentation(party, pointcrawl)))
 
 
-def can_move_pin(party, pin):
+def can_move_pin(party: Party, pin: MapPin) -> bool:
     return current_user.is_authenticated and current_user.id in (pin.created_by, party.owner)
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/pins/<int:pin_id>/move', methods=['POST'])
-def move_map_pin(party_id, map_id, pin_id):
+def move_map_pin(party_id: int, map_id: int, pin_id: int) -> ResponseReturnValue:
     """Move a pin (#482): the member who placed it, or the Warden."""
     from app.lib.campaigns import coordinate
 
@@ -603,7 +610,7 @@ def move_map_pin(party_id, map_id, pin_id):
 
 
 @campaigns.route('/party/<int:party_id>/map/<int:map_id>/pins/<int:pin_id>/delete', methods=['POST'])
-def delete_map_pin(party_id, map_id, pin_id):
+def delete_map_pin(party_id: int, map_id: int, pin_id: int) -> ResponseReturnValue:
     """Only the Warden removes pins (with their notes), as with every party note."""
     party = party_access(party_id, editing=True)
     pointcrawl = db.get_or_404(PointcrawlMap, map_id)
@@ -617,14 +624,14 @@ def delete_map_pin(party_id, map_id, pin_id):
 
 
 @campaigns.route('/party/<int:party_id>/maps/<int:map_id>/data')
-def party_map_data(party_id, map_id):
+def party_map_data(party_id: int, map_id: int) -> ResponseReturnValue:
     party_access(party_id)
     return jsonify(map_projection(db.get_or_404(PointcrawlMap, map_id), party_id))
 
 
 @campaigns.route('/articles/tables')
 @campaigns.route('/maps/tables')
-def map_tables():
+def map_tables() -> ResponseReturnValue:
     from app.lib.generator_tables import generator_tables
 
     return jsonify(generator_tables(maps_only=request.path == '/maps/tables'))

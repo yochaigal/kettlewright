@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 class Versioned:
     version = db.Column(db.Integer, nullable=False, default=1)
 
-    @declared_attr
-    def __mapper_args__(cls):
+    @declared_attr.directive
+    def __mapper_args__(cls) -> dict[str, Any]:
         return {'version_id_col': cls.version}
 
 
@@ -294,7 +294,7 @@ class MapEdge(Model):
 
 
 @event.listens_for(Session, 'before_flush')
-def file_new_articles(session, context, instances):
+def file_new_articles(session: Session, context: Any, instances: Any) -> None:
     """Every article belongs to a module of its campaign (party notes excepted).
 
     Code that creates articles names their module; anything else lands in its parent's
@@ -329,7 +329,7 @@ MIRRORED = ('title', 'body', 'path_type', 'references')
 
 
 @event.listens_for(Session, 'before_flush')
-def mirror_revealed_articles(session, context, instances):
+def mirror_revealed_articles(session: Session, context: Any, instances: Any) -> None:
     """A party sees the original: changing an article changes what every party it was revealed to reads.
 
     There are no party versions; a party's copy (PartyPresentation) always mirrors the original."""

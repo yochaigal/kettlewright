@@ -1,5 +1,6 @@
 """Importing campaign archives and single generated results."""
 
+from flask.typing import ResponseReturnValue
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from typing import cast
@@ -49,7 +50,7 @@ from .common import (
 
 
 @campaigns.route('/materials/import-archive', methods=['GET', 'POST'])
-def import_archive():
+def import_archive() -> ResponseReturnValue:
     preview, preview_id, message = None, None, None
     cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1)
     if request.method == 'POST':
@@ -138,7 +139,7 @@ def import_archive():
 
 
 @campaigns.route('/materials/import-example.zip')
-def import_example():
+def import_example() -> ResponseReturnValue:
     import io
     import zipfile
     from pathlib import Path
@@ -154,12 +155,12 @@ def import_example():
 
 
 @campaigns.route('/materials/import')
-def import_result():
+def import_result() -> ResponseReturnValue:
     return render_template('campaigns/import.html', campaigns=my_campaigns())
 
 
 @campaigns.route('/materials/import-item', methods=['GET', 'POST'])
-def import_item_result():
+def import_item_result() -> ResponseReturnValue:
     """Save a Tools relic or spellbook (#476) as an item of one of my modules, ready to send to a party."""
     from app.lib.module_items import ItemError, add_items, parse_item_text
 

@@ -1,5 +1,7 @@
 """Small guild-only command surface. Mutations commit with the interaction receipt."""
 
+from __future__ import annotations
+
 from kettlewright import system
 import math
 import re
@@ -11,12 +13,20 @@ from app.models import DiscordAccount, DiscordChannel, DiscordSelection, Party, 
 from app.lib.party_utils import party_characters
 from app.lib.warden_rolls import roll_warden
 from app.lib.discord_character import act, option, player_choices, player_commands
+from collections.abc import Sequence
+from typing import Any, TYPE_CHECKING, TypeVar
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.job import Job
+
+ChoiceT = TypeVar('ChoiceT', 'Character', Party)
 
 # /warden roll kinds besides dice: the system's Warden rolls (Reaction Roll, Die of Fate in Cairn).
 WARDEN_ROLLS = {roll.key: roll.label for roll in system().warden_rolls}
 
 
-def command_definition():
+def command_definition() -> dict[str, Any]:
     """/kw: the channel's party. /pc has the selected character's commands, /warden the Warden's (#607)."""
     commands = [
         (
@@ -43,7 +53,7 @@ def command_definition():
     )
 
 
-def pc_command_definition():
+def pc_command_definition() -> dict[str, Any]:
     return dict(
         name='pc',
         description='Your selected character: sheet, dice and inventory',
@@ -57,7 +67,7 @@ def pc_command_definition():
     )
 
 
-def warden_roll_options():
+def warden_roll_options() -> list[dict[str, Any]]:
     """/warden roll's options (#607); its buttons stay kw:warden-roll."""
     return [
         option(
@@ -77,26 +87,26 @@ def warden_roll_options():
 COMMANDS = {'kw': ('select', 'party', 'jobs'), 'pc': tuple(name for name, _d, _o in player_commands())}
 
 
-def not_connected():
+def not_connected() -> ValueError:
     return ValueError('Connect your Kettlewright account first: ' + site_url(url_for('discord.settings')))
 
 
-def reply(content, private=True):
+def reply(content: str, private: bool = True) -> dict[str, Any]:
     return {
         'type': 4,
         'data': {'content': content[:2000], 'allowed_mentions': {'parse': []}, **({'flags': 64} if private else {})},
     }
 
 
-def safe_name(text):
+def safe_name(text: str) -> str:
     return re.sub(r'([\\`*_{}\[\]()<>~|])', r'\\\1', str(text or '').replace('\n', ' '))
 
 
-def site_url(path):
+def site_url(path: str) -> str:
     return current_app.config['DISCORD_BASE_URL'].rstrip('/') + path
 
 
-def linked_party(guild_id, channel_id, lock=False):
+def linked_party(guild_id: str | None, channel_id: str | None, lock: bool = False) -> tuple[DiscordChannel, Party]:
     binding = db.session.get(DiscordChannel, (guild_id, channel_id))
     party = None
     if binding is not None:
@@ -116,7 +126,7 @@ def linked_party(guild_id, channel_id, lock=False):
     return binding, party
 
 
-def resolve_choice(objects, value):
+def resolve_choice(objects: Sequence[ChoiceT], value: object) -> ChoiceT:
     matches = [obj for obj in objects if str(obj.id) == str(value)]
     if not matches:
         matches = [obj for obj in objects if obj.name.casefold() == str(value).casefold()]
@@ -125,7 +135,7 @@ def resolve_choice(objects, value):
     return matches[0]
 
 
-def command_parts(payload):
+def command_parts(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     data = payload.get('data', {})
     if payload.get('type') == 3:
         if data.get('component_type') != 2:
@@ -156,7 +166,7 @@ def command_parts(payload):
     return subcommand['name'], {o['name']: o.get('value') for o in subcommand.get('options', [])}
 
 
-def named_choices(candidates, query):
+def named_choices(candidates: list[Any], query: str) -> list[dict[str, str]]:
     return [
         dict(name=f'{c.name} (#{c.id})'[:100], value=str(c.id))
         for c in candidates
@@ -164,7 +174,7 @@ def named_choices(candidates, query):
     ][:25]
 
 
-def autocomplete(payload, account):
+def autocomplete(payload: dict[str, Any], account: DiscordAccount | None) -> dict[str, Any]:
     choices = []
     try:
         name, values = command_parts(payload)
@@ -194,7 +204,9 @@ def autocomplete(payload, account):
     return {'type': 8, 'data': {'choices': choices}}
 
 
-def execute(payload, account):
+def execute(
+    payload: dict[str, Any], account: DiscordAccount | None
+) -> tuple[dict[str, Any], tuple[Party | None, str, str, int | None] | None]:
     """Return (Discord response, optional post-commit roll notification)."""
     name, values = command_parts(payload)
     if not account or not db.session.get(User, account.user_id):
@@ -232,13 +244,13 @@ def execute(payload, account):
     key = (user_id, guild_id, channel_id)
     selection = db.session.get(DiscordSelection, key)
     if name == 'select':
-        character = resolve_choice([c for c in characters if c.owner == user_id], values.get('character'))
+        chosen = resolve_choice([c for c in characters if c.owner == user_id], values.get('character'))
         if not selection:
             selection = DiscordSelection(user_id=user_id, **scope)
             db.session.add(selection)
-        selection.character_id = character.id
+        selection.character_id = chosen.id
         return reply(
-            f'Selected **{safe_name(character.name)}** in this channel. Use /pc sheet or /pc roll dice:d20.'
+            f'Selected **{safe_name(chosen.name)}** in this channel. Use /pc sheet or /pc roll dice:d20.'
         ), None
     character = next(
         (c for c in characters if selection and c.id == selection.character_id and c.owner == user_id), None
@@ -276,11 +288,12 @@ def execute(payload, account):
                 dict(type=1, components=buttons[5:]),
             ]
             return response, None
-        result, party = roll_character(user_id, character, values.get('dice'), expected_party=party.id)
+        result, rolled_in = roll_character(user_id, character, values.get('dice'), expected_party=party.id)
         return reply(f'**{safe_name(character.name)}** rolled **{result["result"]}**', private=False), (
-            party,
+            rolled_in,
             character.name,
             result['result'],
+            None,
         )
     confirmation = act(name, values, character, characters, safe_name)
     if confirmation is not None:
@@ -288,7 +301,7 @@ def execute(payload, account):
     raise ValueError('Unknown command.')
 
 
-def bind_channel(payload, user_id, name, values):
+def bind_channel(payload: dict[str, Any], user_id: int, name: str, values: dict[str, str]) -> dict[str, Any]:
     """/warden bind and unbind: the channel's party, for its Warden with Manage Channels."""
     guild_id, channel_id = payload['guild_id'], payload['channel_id']
     scope = dict(guild_id=guild_id, channel_id=channel_id)
@@ -316,7 +329,9 @@ def bind_channel(payload, user_id, name, values):
     )
 
 
-def execute_warden_roll(payload, values, user_id, party):
+def execute_warden_roll(
+    payload: dict[str, Any], values: dict[str, Any], user_id: int, party: Party
+) -> tuple[dict[str, Any], tuple[Party | None, str, str, int | None] | None]:
     if party.owner != user_id:
         raise PermissionError('Only the current party’s Warden can use /warden roll.')
     if payload.get('type') == 3 and (values['button_user'] != user_id or values['button_party'] != party.id):
@@ -355,12 +370,12 @@ def execute_warden_roll(payload, values, user_id, party):
     )
 
 
-def party_link(party):
+def party_link(party: Party) -> str:
     owner = db.session.get_one(User, party.owner)
     return site_url(url_for('party.party_view', ownername=owner.username, party_url=party.party_url or ''))
 
 
-def where_text(party):
+def where_text(party: Party) -> str:
     """Where the party is on each of its maps (#604), where it's headed, and its day and watch (#607)."""
     from app.lib.travel import travel_choices
     from app.lib import calendar
@@ -390,7 +405,7 @@ def where_text(party):
     return '\n'.join(lines)
 
 
-def jobs_text(party):
+def jobs_text(party: Party) -> str:
     """The job board the party sees on its page (#465): its own jobs, then the posted ones."""
     from app.lib.jobs import board
 
@@ -398,7 +413,7 @@ def jobs_text(party):
         return 'This party is not in a campaign, so it has no job board.'
     columns = board(party.campaign, party)
 
-    def line(job):
+    def line(job: Job) -> str:
         return f'• **{safe_name(job.title)}**' + (f' — {safe_name(job.pay)}' if job.pay else '')
 
     lines = [f'**Job board** of {safe_name(party.campaign.name)}']

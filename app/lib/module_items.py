@@ -11,6 +11,8 @@ The Warden sends a copy to a party: into one of its storage containers or a char
 inventory. The module keeps its item, private; the party's copy is its own to use or change.
 """
 
+from __future__ import annotations
+
 import json
 import re
 
@@ -22,6 +24,13 @@ from app.lib.campaign_backgrounds import (
     item_from_tokens,
     shown_words,
 )
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
+    from app.models.campaign import Module
+    from app.models.character import Character
+    from app.models.party import Party
 
 MAX_ITEMS = 200
 
@@ -38,7 +47,7 @@ class ItemError(BackgroundError):
     pass
 
 
-def items_from_markdown(body, where='Items'):
+def items_from_markdown(body: str, where: str = 'Items') -> dict[str, dict[str, Any]]:
     """Items from a Markdown body (after any front matter): {name: item}, in order. Raises ItemError."""
     found: list[tuple[str, list[str]]] = []
     current: tuple[str, list[str]] | None = None
@@ -72,7 +81,7 @@ def items_from_markdown(body, where='Items'):
     return items
 
 
-def item_template():
+def item_template() -> str:
     """What "New item" starts from, in the reader's language."""
     if not _localized():
         return ITEM_TEMPLATE
@@ -81,7 +90,7 @@ def item_template():
     return gettext(ITEM_TEMPLATE)
 
 
-def item_markdown(item, localized=False):
+def item_markdown(item: dict[str, Any], localized: bool = False) -> str:
     """One item as Markdown: its heading, then its description. Reads back as the same item.
     localized=True writes its tag words in the reader's language (the editor)."""
     head = _item_markdown({key: value for key, value in item.items() if key != 'description'}, shown_words(localized))
@@ -89,20 +98,20 @@ def item_markdown(item, localized=False):
     return f'### {head}\n' + (f'{description}\n' if description else '')
 
 
-def item_details(item, localized=False):
+def item_details(item: dict[str, Any], localized: bool = False) -> str:
     """Its tags as written in brackets: 'petty, charges 2/3' ('' for none)."""
     head = _item_markdown({key: value for key, value in item.items() if key != 'description'}, shown_words(localized))
     match = BRACKETS.match(head)
     return match.group('tags') if match else ''
 
 
-def items_file(title, items):
+def items_file(title: str, items: dict[str, dict[str, Any]]) -> str:
     """A Markdown file (type: Items) holding these items."""
     lines = ['---', 'layout: default', f'title: {json.dumps(title, ensure_ascii=False)}', 'type: Items', '---']
     return '\n'.join(lines) + '\n' + '\n'.join(item_markdown(item) for item in items.values())
 
 
-def parse_item_text(text):
+def parse_item_text(text: str) -> tuple[str, dict[str, Any]]:
     """One item, as the Warden wrote it on its page. Raises ItemError."""
     found = items_from_markdown(text.lstrip('﻿').replace('\r\n', '\n'), 'Item')
     if len(found) != 1:
@@ -110,7 +119,7 @@ def parse_item_text(text):
     return next(iter(found.items()))
 
 
-def add_items(module, items):
+def add_items(module: Module, items: dict[str, dict[str, Any]]) -> None:
     """Add or replace a module's items by name. The caller commits."""
     merged = dict(module.items or {})
     merged.update(items)
@@ -119,25 +128,25 @@ def add_items(module, items):
     module.items = merged
 
 
-def remove_item(module, name):
+def remove_item(module: Module, name: str) -> None:
     remaining = {key: value for key, value in (module.items or {}).items() if key != name}
     module.items = remaining or None
 
 
-def item_anchor(name):
+def item_anchor(name: str) -> str:
     from slugify import slugify
 
     return 'item-' + (slugify(name) or 'unnamed')
 
 
-def sorted_items(module):
+def sorted_items(module: Module) -> list[tuple[str, dict[Any, Any]]]:
     return sorted((module.items or {}).items(), key=lambda pair: pair[0].casefold())
 
 
 # ----- Send to party: a copy, into a party container or a character's inventory -----
 
 
-def destinations(campaign):
+def destinations(campaign: Campaign) -> list[tuple[Party, list[Any]]]:
     """Where the Warden can send an item: each party's storage containers and its characters' containers.
 
     [(party, [(value, label), ...])]; value is 'party:<id>:<container>' or 'character:<id>:<container>'."""
@@ -163,11 +172,11 @@ def destinations(campaign):
     return choices
 
 
-def _containers(holder):
+def _containers(holder: Party | Character) -> list[dict[str, Any]]:
     return [c for c in json.loads(holder.containers or '[]') if not c.get('on_the_ground')]
 
 
-def destination(campaign, value):
+def destination(campaign: Campaign, value: str | None) -> tuple[Party, Any, int] | None:
     """(party, holder, container id) for a destination value, or None if it is not one of the campaign's."""
     from app.models import db, Character, Party
 
@@ -190,7 +199,7 @@ def destination(campaign, value):
     return party, holder, container_id
 
 
-def send_item(item, holder, container_id):
+def send_item(item: dict[str, Any], holder: Party | Character, container_id: int) -> dict[str, Any] | None:
     """A copy of the item in the holder's container. Returns it, or None when the container is full.
     The caller commits."""
     from app.lib.inventory import Inventory

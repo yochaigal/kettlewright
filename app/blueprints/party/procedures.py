@@ -1,5 +1,8 @@
 """Party procedures on the party page: watches, wilderness and dungeon turns, events, and the calendar."""
 
+from __future__ import annotations
+
+from flask.typing import ResponseReturnValue
 from flask import (
     abort,
     flash,
@@ -33,9 +36,16 @@ from .common import (
     board_party,
     party,
 )
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from werkzeug.wrappers import Response as WerkzeugResponse
 
 
-def roll_events(party_id, category, roll_event, label, night=False):
+def roll_events(
+    party_id: int, category: str, roll_event: Callable[..., Any], label: Callable[..., Any], night: bool = False
+) -> WerkzeugResponse:
     """The Warden rolls once on an events table; the result goes to the shared roll history."""
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
@@ -52,7 +62,7 @@ def roll_events(party_id, category, roll_event, label, night=False):
 
 @party.post('/party/<int:party_id>/watch')
 @login_required
-def party_watch(party_id):
+def party_watch(party_id: int) -> ResponseReturnValue:
     """The Warden moves the party to its next watch (#604); after the night, a new day. It goes to the roll history."""
     from app.lib import calendar
 
@@ -74,7 +84,7 @@ def party_watch(party_id):
 
 @party.post('/party/<int:party_id>/calendar')
 @login_required
-def party_calendar(party_id):
+def party_calendar(party_id: int) -> ResponseReturnValue:
     """The party's day in the game system's calendar (#147), for its Warden: the next day, a date, or a note (where
     the party is). Each goes to the roll history."""
     from app.lib import calendar
@@ -87,7 +97,7 @@ def party_calendar(party_id):
     if calendar.mode(target) == 'off':
         abort(404)
     try:
-        result = calendar_change(target, request.form.get('action'), request.form)
+        result = calendar_change(target, request.form.get('action', ''), request.form)
     except ValueError as reason:  # Reclamation in a year without it (#595): say so, rather than a Bad Request.
         flash(str(reason), 'calendar')
         if request.form.get('back') == 'calendar':
@@ -101,7 +111,7 @@ def party_calendar(party_id):
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
 
 
-def _calendar_party(party_id):
+def _calendar_party(party_id: int) -> Party:
     """The calendar page's party (#581), for everyone in it; 404 when its calendar is off."""
     from app.lib import calendar
 
@@ -111,7 +121,7 @@ def _calendar_party(party_id):
     return target
 
 
-def _number(name, signed=False):
+def _number(name: str, signed: bool = False) -> int | None:
     """A whole number from the query string, or None; signed for a day before the calendar's first (#596)."""
     value = request.args.get(name, '')
     digits = value[1:] if signed and value.startswith('-') else value
@@ -121,7 +131,7 @@ def _number(name, signed=False):
 MAX_CALENDAR_DAY = 9_999_999
 
 
-def _calendar_day(value):
+def _calendar_day(value: str) -> int | None:
     """A calendar_day from a form, or None: back to the calendar's first year (#596), up to MAX_CALENDAR_DAY."""
     from app.lib import calendar
 
@@ -134,7 +144,7 @@ def _calendar_day(value):
 
 @party.get('/party/<int:party_id>/calendar')
 @login_required
-def calendar_page(party_id):
+def calendar_page(party_id: int) -> ResponseReturnValue:
     """The party's calendar (#581), a month (or a year) at a time, for its Warden and players: each day's history and
     notes, today and the days to come. ?year=&month= (or ?page= for a day count) picks the month, ?view=year a year,
     ?day= a day (a calendar_day) to read."""
@@ -169,7 +179,7 @@ def calendar_page(party_id):
         .filter(CalendarNote.party_id == target.id, CalendarNote.day.between(first, last))
         .group_by(CalendarNote.day)
     )
-    day = None
+    day: dict[str, Any] | None = None
     if selected is not None:
         day = {
             'day': selected,
@@ -210,7 +220,7 @@ def calendar_page(party_id):
 
 @party.post('/party/<int:party_id>/calendar/notes')
 @login_required
-def calendar_note_add(party_id):
+def calendar_note_add(party_id: int) -> ResponseReturnValue:
     """A note on a day of the party's calendar (#581), by anyone in the party."""
     from app.models import CalendarNote
 
@@ -227,7 +237,7 @@ def calendar_note_add(party_id):
 
 @party.post('/party/<int:party_id>/calendar/notes/<int:note_id>/delete')
 @login_required
-def calendar_note_delete(party_id, note_id):
+def calendar_note_delete(party_id: int, note_id: int) -> ResponseReturnValue:
     """Its writer or the Warden takes a note off the calendar (#581)."""
     from app.models import CalendarNote
 
@@ -245,7 +255,7 @@ def calendar_note_delete(party_id, note_id):
     return redirect(url_for('party.calendar_page', party_id=target.id, day=day) + '#calendar-day')
 
 
-def procedure_or_404(feature):
+def procedure_or_404(feature: str) -> None:
     """The party procedures are features of the game system (kettlewright): Cairn's. Without one, no such action."""
     if not system().has(feature):
         abort(404)
@@ -253,7 +263,7 @@ def procedure_or_404(feature):
 
 @party.post('/party/<int:party_id>/wilderness/event')
 @login_required
-def wilderness_event_roll(party_id):
+def wilderness_event_roll(party_id: int) -> ResponseReturnValue:
     """Cairn 2e: after everyone acts, the Warden rolls once on Wilderness Events (twice at night)."""
     procedure_or_404('wilderness')
     from app.lib.wilderness import wilderness_event
@@ -265,7 +275,7 @@ def wilderness_event_roll(party_id):
 
 @party.post('/party/<int:party_id>/dungeon/event')
 @login_required
-def dungeon_event_roll(party_id):
+def dungeon_event_roll(party_id: int) -> ResponseReturnValue:
     """Cairn 2e: rolled when the party lingers, moves fast or loudly, or enters a new area."""
     procedure_or_404('dungeon_turns')
     from app.lib.wilderness import dungeon_event
@@ -273,7 +283,9 @@ def dungeon_event_roll(party_id):
     return roll_events(party_id, 'dungeon', dungeon_event, dungeon_event_label)
 
 
-def party_action(party_id, category, actions, summarize):
+def party_action(
+    party_id: int, category: str, actions: tuple[str, ...], summarize: Callable[..., Any]
+) -> WerkzeugResponse:
     """Shared checks for wilderness and dungeon actions: Warden only, living members, one submission."""
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
@@ -325,14 +337,14 @@ def party_action(party_id, category, actions, summarize):
 
 @party.post('/party/<int:party_id>/dungeon')
 @login_required
-def dungeon_action(party_id):
+def dungeon_action(party_id: int) -> ResponseReturnValue:
     procedure_or_404('dungeon_turns')
     return party_action(party_id, 'dungeon', ('search', 'rest'), dungeon_summary)
 
 
 @party.post('/party/<int:party_id>/wilderness')
 @login_required
-def wilderness_action(party_id):
+def wilderness_action(party_id: int) -> ResponseReturnValue:
     procedure_or_404('wilderness')
     if request.form.get('action') == 'camp':
         procedure_or_404('make_camp')

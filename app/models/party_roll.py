@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy import event
 from sqlalchemy.orm import Mapped, Session, mapped_column
@@ -26,7 +29,7 @@ class PartyRoll(Model):
     )
 
     @classmethod
-    def latest(cls, party_id, viewer_id):
+    def latest(cls, party_id: int, viewer_id: int | None) -> list[PartyRoll]:
         return (
             cls.query.filter_by(party_id=party_id)
             .filter(db.or_(cls.private_user_id.is_(None), cls.private_user_id == viewer_id))
@@ -37,7 +40,7 @@ class PartyRoll(Model):
 
 
 @event.listens_for(Session, 'before_flush')
-def date_new_rolls(session, context, instances):
+def date_new_rolls(session: Session, context: Any, instances: Any) -> None:
     """Each new history entry is dated with its party's day (#581): after Next day, the new one."""
     from .party import Party
 

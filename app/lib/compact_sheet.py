@@ -5,17 +5,23 @@ with its slots, uses and Fatigue) and makes the few changes they make at the tab
 changes are the Discord /pc actions (app/lib/discord_character.py), so the same rules apply.
 """
 
+from __future__ import annotations
+
 from kettlewright import system
 import json
 
 from app.lib.discord_character import act
 from app.lib.inventory import Inventory
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
 
 ACTIONS = ('stat', 'condition', 'fatigue', 'use', 'remove')
 FIELDS = ('stat', 'value', 'condition', 'active', 'amount', 'item', 'resource')
 
 
-def _item(item):
+def _item(item: dict[str, Any]) -> dict[str, Any]:
     rules = system()
     tags = item.get('tags') or []
     # Its slots by the game system's sizes (kettlewright): 0 petty, 2 bulky, else 1 in Cairn.
@@ -32,7 +38,7 @@ def _item(item):
     return entry
 
 
-def sheet(character):
+def sheet(character: Character) -> dict[str, Any]:
     """What the compact sheet shows. Only for the character's owner: it includes the inventory."""
     inventory = Inventory(character)
     containers = [
@@ -61,7 +67,7 @@ def sheet(character):
     }
 
 
-def apply(character, characters, data):
+def apply(character: Character, characters: list[Character], data: dict[str, Any]) -> None:
     """Make one change; raises ValueError (nothing changed) when it is not allowed."""
     action = data.get('action')
     if action not in ACTIONS:

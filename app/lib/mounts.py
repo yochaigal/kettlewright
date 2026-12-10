@@ -12,16 +12,23 @@ make it carry; an Outrider's background mount, which also gives the character a 
 that container when the character is saved (link_mounts).
 """
 
+from __future__ import annotations
+
 import json
 
 from app.models import db
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.character import Character
+    from app.models.companion import Companion
 
 
-def owner_of(pet):
+def owner_of(pet: Companion) -> Character | Companion | None:
     return pet.character or pet.hireling
 
 
-def _containers(owner):
+def _containers(owner: Character | Companion) -> list[dict[str, Any]]:
     try:
         containers = json.loads(owner.containers or '[]')
     except (TypeError, ValueError):
@@ -29,7 +36,7 @@ def _containers(owner):
     return containers if isinstance(containers, list) else []
 
 
-def mount_container(pet):
+def mount_container(pet: Companion) -> dict[str, Any] | None:
     """The container in its owner's inventory this pet carries, or None."""
     owner = owner_of(pet)
     if owner is None or pet.id is None:
@@ -37,12 +44,12 @@ def mount_container(pet):
     return next((c for c in _containers(owner) if isinstance(c, dict) and c.get('mount') == pet.id), None)
 
 
-def own_slots(pet):
+def own_slots(pet: Companion) -> int:
     """The slots of the pet's own main inventory."""
     return next((int(c.get('slots') or 0) for c in _containers(pet) if c.get('id') == 0), 0)
 
 
-def _set_own_slots(pet, slots):
+def _set_own_slots(pet: Companion, slots: int) -> None:
     containers = _containers(pet) or [{'id': 0, 'name': 'Main', 'slots': 0}]
     for container in containers:
         if container.get('id') == 0:
@@ -50,7 +57,7 @@ def _set_own_slots(pet, slots):
     pet.containers = json.dumps(containers)
 
 
-def carry(pet, owner, container=None):
+def carry(pet: Companion, owner: Character, container: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """The pet carries for its owner: its slots become a container (or this one of the owner's), linked to it."""
     if pet.id is None:
         db.session.flush()
@@ -69,7 +76,7 @@ def carry(pet, owner, container=None):
     return container
 
 
-def link_mounts(owner):
+def link_mounts(owner: Character) -> None:
     """Link each of the owner's pets that can carry, and isn't linked yet, to the container of its name that nothing
     else carries: an Outrider's background mount, a pet imported with its owner. Only a pet with nothing of its own
     (its inventory empty), so no item is ever in two places."""
@@ -102,12 +109,13 @@ def link_mounts(owner):
             carry(pet, owner, match)
 
 
-def renamed_pet(pet):
+def renamed_pet(pet: Companion) -> None:
     """The pet has a new name: so has its container."""
     container = mount_container(pet)
     if container is None:
         return
     owner = owner_of(pet)
+    assert owner is not None  # mount_container found one in its inventory.
     containers = _containers(owner)
     for c in containers:
         if c.get('mount') == pet.id:
@@ -115,21 +123,21 @@ def renamed_pet(pet):
     owner.containers = json.dumps(containers)
 
 
-def renamed_container(owner, container):
+def renamed_container(owner: Character, container: dict[str, Any]) -> None:
     """A mount's container has a new name: so has the mount."""
     pet = next((p for p in owner.pets if p.id == container.get('mount')), None) if container.get('mount') else None
     if pet is not None:
         pet.name = container['name'][:100]
 
 
-def container_removed(owner, container):
+def container_removed(owner: Character, container: dict[str, Any]) -> None:
     """The owner removed a mount's container: the pet is a plain pet again, with its slots (empty)."""
     pet = next((p for p in owner.pets if p.id == container.get('mount')), None) if container.get('mount') else None
     if pet is not None:
         _set_own_slots(pet, int(container.get('slots') or 0))
 
 
-def pet_removed(pet):
+def pet_removed(pet: Companion) -> None:
     """The pet goes: so does its container, and what it carried goes to its owner's main inventory."""
     container = mount_container(pet)
     if container is None:
@@ -139,6 +147,6 @@ def pet_removed(pet):
     Inventory(owner_of(pet)).delete_container(container['id'], 0)
 
 
-def can_carry(template):
+def can_carry(template: dict[str, Any]) -> bool:
     """Whether a catalog pet can carry for its owner (it has slots)."""
     return bool((template or {}).get('slots'))

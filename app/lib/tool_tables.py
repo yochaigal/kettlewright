@@ -5,12 +5,21 @@ tables, so a roll has the same {title, category, fields} shape in both places.
 Realm, Dungeon, Forest and the other worldbuilding generators stay in the browser.
 """
 
+from __future__ import annotations
+
 import random
 
 from kettlewright import system
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from random import Random
+    from types import ModuleType
+    from werkzeug.datastructures import MultiDict
 
 
-def load_tables(translated=True):
+def load_tables(translated: bool = True) -> dict[str, Any]:
     data = system().content.load('events', {})  # The system's Warden tables (kettlewright).
     if translated:
         from app.lib.translations import translate_events_data
@@ -19,14 +28,16 @@ def load_tables(translated=True):
     return data
 
 
-def _event(name):
-    def roll(data, rng, params):
+def _event(name: str) -> Callable[..., Any]:
+    def roll(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
         return {'title': name, 'category': 'note', 'fields': rng.choice(data[name])}
 
     return roll
 
 
-def _weather(data, rng, params):
+def _weather(
+    data: dict[str, Any], rng: ModuleType | Random, params: dict[str, str] | MultiDict[str, Any]
+) -> dict[str, Any]:
     seasons = list(data['Weather']['Types'])
     season = params.get('season') or rng.choice(seasons)
     match = next((s for s in seasons if s.casefold() == season.casefold()), None)
@@ -40,7 +51,7 @@ def _weather(data, rng, params):
     }
 
 
-def _reaction(data, rng, params):
+def _reaction(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
     # 2d6 on an 11-row table (2–12), as in the Tools page.
     return {
         'title': 'Reaction Roll',
@@ -49,12 +60,12 @@ def _reaction(data, rng, params):
     }
 
 
-def _random_monster(data, rng, params):
+def _random_monster(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
     monster = rng.choice(data['Random Monster'])
     return {'title': monster['Name'], 'category': 'bestiary', 'fields': monster}
 
 
-def _custom_monster(data, rng, params):
+def _custom_monster(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
     m = data['Custom Monster']
     return {
         'title': 'Custom Monster',
@@ -72,8 +83,8 @@ def _custom_monster(data, rng, params):
     }
 
 
-def _item(source, category):
-    def roll(data, rng, params):
+def _item(source: str, category: str) -> Callable[..., Any]:
+    def roll(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
         item = rng.choice(data[source])
         return {'title': item['name'], 'category': category, 'fields': dict(item)}
 
@@ -93,7 +104,12 @@ ROLLS = {
 }
 
 
-def roll(table, params=None, rng=None, data=None):
+def roll(
+    table: str,
+    params: MultiDict[str, Any] | dict[str, str] | None = None,
+    rng: Random | None = None,
+    data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Roll on one table. Raises KeyError for an unknown table, ValueError for a bad parameter."""
     _description, roller = ROLLS[table]
     return roller(data if data is not None else load_tables(), rng or random, params or {})

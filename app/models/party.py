@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -74,14 +74,14 @@ class Party(Model):
         party_owner: Mapped[User | None]
 
     @property
-    def hirelings(self):
+    def hirelings(self) -> list[Companion]:
         return [c for c in self.party_companions if c.kind == 'hireling']
 
     @property
-    def monsters(self):
+    def monsters(self) -> list[Companion]:
         return [c for c in self.party_companions if c.kind == 'monster']
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         return {
             'id': self.id,
             'owner': self.owner,

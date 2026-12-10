@@ -6,6 +6,8 @@ with New party. The Warden can delete a party or move it to another of their cam
 and find the parties a player's characters are in (those are someone else's campaigns).
 """
 
+from __future__ import annotations
+
 from kettlewright import system
 import json
 import os
@@ -14,6 +16,10 @@ from flask import url_for
 from slugify import slugify
 
 from app.models import db, Character, Party, PartyRoll, PartyMap
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import Campaign
 
 # A party's storage starts as its Stash (#540): not 'Main', which is every character's main inventory.
 PARTY_STORAGE = 'Stash'
@@ -26,14 +32,14 @@ DEFAULT_CONTAINERS = json.dumps(
 )
 
 
-def generate_unique_join_code():
+def generate_unique_join_code() -> str:
     while True:
         join_code = os.urandom(8).hex()
         if Party.query.filter_by(join_code=join_code).first() is None:
             return join_code
 
 
-def generate_unique_party_url(name, owner_id):
+def generate_unique_party_url(name: str, owner_id: int) -> str:
     """A slug of the name, unique among the owner's parties."""
     base = slugify(name) or 'party'
     party_url, counter = base, 1
@@ -43,7 +49,7 @@ def generate_unique_party_url(name, owner_id):
     return party_url
 
 
-def create_campaign(owner_id, name, with_party=True):
+def create_campaign(owner_id: int, name: str, with_party: bool = True) -> Campaign:
     """A new campaign, with an (empty) party named after it unless with_party is False (#501). The caller commits."""
     from app.models import Campaign
 
@@ -54,7 +60,7 @@ def create_campaign(owner_id, name, with_party=True):
     return campaign
 
 
-def create_party(campaign, name, description='', owner_id=None):
+def create_party(campaign: Campaign | None, name: str, description: str = '', owner_id: int | None = None) -> Party:
     """A party of the campaign, run by the campaign's owner; with no campaign, one of owner_id's own (Parties view).
     The caller commits."""
     from app.models import User
@@ -76,7 +82,7 @@ def create_party(campaign, name, description='', owner_id=None):
     return party
 
 
-def delete_party(party):
+def delete_party(party: Party) -> None:
     """Delete a party: its characters are kept and leave it. The caller commits."""
     from app.lib.campaigns import delete_party_notes
 
@@ -89,11 +95,11 @@ def delete_party(party):
     db.session.delete(party)
 
 
-def party_page(party):
+def party_page(party: Party) -> str:
     return url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url)
 
 
-def member_portraits(party):
+def member_portraits(party: Party) -> list[dict[str, str]]:
     """Portrait URLs of the party's members, in member order."""
     try:
         member_ids = json.loads(party.members) if party.members and party.members.strip() else []
@@ -116,7 +122,7 @@ def member_portraits(party):
     return portraits
 
 
-def party_roster(party):
+def party_roster(party: Party) -> list[dict[str, Any]]:
     """The Parties view (Discord feedback): each character at a glance, in member order."""
     try:
         member_ids = json.loads(party.members) if party.members and party.members.strip() else []
@@ -157,7 +163,7 @@ def party_roster(party):
     return roster
 
 
-def parties_view(user_id):
+def parties_view(user_id: int) -> dict[str, list[dict[Any, Any]]]:
     """Every party at once (Discord feedback): the ones you run, in any campaign or none, then the ones you play in."""
     from app.models import Campaign
 
@@ -180,12 +186,12 @@ def parties_view(user_id):
     }
 
 
-def party_cards(parties):
+def party_cards(parties: list[Any]) -> list[dict[str, Any]]:
     """What a party card shows: name, link, members' portraits."""
     return [{'party': party, 'url': party_page(party), 'members': member_portraits(party)} for party in parties]
 
 
-def played_parties(user_id):
+def played_parties(user_id: int) -> list[Party]:
     """Parties of other Wardens that one of the user's characters is in, newest first."""
     party_ids = {
         party_id

@@ -3,7 +3,7 @@ import json
 import tempfile
 
 
-def consolidate_json_files(folder_path, output_file):
+def consolidate_json_files(folder_path: str, output_file: str) -> None:
     """Merge every *.json dict in folder_path into output_file.
 
     The output is replaced atomically, and only when its content changes, so a

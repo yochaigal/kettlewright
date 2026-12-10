@@ -1,7 +1,13 @@
 """Shared article types, including typed map points and setting seed branches."""
 
+from __future__ import annotations
+
 import re
 from app.lib.translations import N_
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.campaign import ContentEntry
 
 # Party notes are articles written on a party page for that party only. They never
 # appear in Campaigns: not in any list, link picker, wiki or editor there.
@@ -101,7 +107,7 @@ HEX_ARTICLE_TYPES = {
 }
 
 
-def legacy_point_type(title):
+def legacy_point_type(title: str | None) -> str:
     """Only classify explicit generated prefixes; preserve unknown user content."""
     match = re.match(r'^(?:\d+\.\s*)?(?:Heart\s*[·:]\s*)?([A-Za-z]+):', title or '', re.I)
     kind = match.group(1).lower() if match else 'custom'
@@ -179,7 +185,7 @@ ARTICLE_PARENT_TYPES = {
 }
 
 
-def accepts_article_parent(category, parent):
+def accepts_article_parent(category: str, parent: ContentEntry) -> bool:
     allowed = ARTICLE_PARENT_TYPES.get(category)
     if allowed is None:
         return True

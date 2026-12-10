@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from flask_babel import _, pgettext
 
 from app.lib.translation_contexts import (
@@ -5,14 +7,15 @@ from app.lib.translation_contexts import (
     _EVENTS_UNTRANSLATED_KEYS,
     _EVENTS_UNTRANSLATED_PATHS,
 )
+from typing import Any
 
 
-def N_(text):
+def N_(text: str) -> str:
     """Mark a message for extraction while retaining its English value."""
     return text
 
 
-def translate_term(text, context=None):
+def translate_term(text: Any, context: str | None = None) -> Any:
     """Use a table-specific term when available, then the ordinary catalog."""
     if not text:
         return text
@@ -23,7 +26,7 @@ def translate_term(text, context=None):
     return _(text)
 
 
-def translate_events_data(node, path=()):
+def translate_events_data(node: Any, path: tuple[str, ...] = ()) -> Any:
     if path[-2:] in _EVENTS_UNTRANSLATED_PATHS:
         return node
     if isinstance(node, dict):

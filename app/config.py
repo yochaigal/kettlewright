@@ -1,15 +1,17 @@
 """Settings from the environment, read when the app is created (create_app), not when a module is imported."""
 
 import os
+from collections.abc import Mapping
 from datetime import timedelta
+from typing import Any
 
 
-def flag(value, default=False):
+def flag(value: str | None, default: bool = False) -> bool:
     """An environment flag: True, true, 1 or t."""
     return default if value is None else value.lower() in ('true', '1', 't')
 
 
-def from_env(environ=os.environ):
+def from_env(environ: Mapping[str, str] = os.environ) -> dict[str, Any]:
     """Every setting create_app puts in app.config. SECRET_KEY is required."""
     secret_key = environ.get('SECRET_KEY')
     if not secret_key:
@@ -68,12 +70,14 @@ def from_env(environ=os.environ):
     )
 
 
-def socketio_options(config):
+def socketio_options(config: Mapping[str, Any]) -> dict[str, Any]:
     """Flask-SocketIO's options for this app's settings."""
     origins = config['ALLOWED_ORIGINS'] + (
         [config['DISCORD_ACTIVITY_ORIGIN']] if config['DISCORD_ACTIVITY_ORIGIN'] else []
     )
-    options = dict(manage_session=True, cors_allowed_origins=origins, async_mode=config['SOCKETIO_ASYNC_MODE'])
+    options: dict[str, Any] = dict(
+        manage_session=True, cors_allowed_origins=origins, async_mode=config['SOCKETIO_ASYNC_MODE']
+    )
     if config['REDIS_URL']:
         options['message_queue'] = config['REDIS_URL']
     return options
