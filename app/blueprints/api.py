@@ -1,5 +1,5 @@
 from kettlewright import system
-from flask import Blueprint, jsonify, abort
+from flask import Blueprint, abort, current_app, jsonify
 from flask_login import current_user
 from app.models import User, Character, Party
 import os
@@ -7,9 +7,6 @@ import sys
 from flask_babel import _
 
 api = Blueprint('api', __name__)
-
-base_url = os.environ.get('BASE_URL')
-print('base_url:', base_url, file=sys.stderr)
 
 
 def character_to_dict(character):
@@ -24,7 +21,7 @@ def character_to_dict(character):
         'omens': character.omens,
         'portrait': character.image_url
         if character.custom_image
-        else f'{base_url}/static/images/portraits/{character.image_url}',
+        else f'{current_app.config["BASE_URL"]}/static/images/portraits/{character.image_url}',
         # Its game system's stats and their maximums, then its conditions (kettlewright): STR, DEX, WIL and HP,
         # then Deprived, Panicked and Dead in Cairn.
         **{

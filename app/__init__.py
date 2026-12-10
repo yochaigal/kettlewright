@@ -1,83 +1,38 @@
-import os
+"""The Kettlewright app: create_app() builds it from the environment (app/config.py).
+
+`app:application` (the Flask CLI and gunicorn, through wsgi.py) builds one on first use; importing this package
+builds nothing.
+"""
+
 import logging
-from flask_wtf.csrf import CSRFError, CSRFProtect
-from flask import Flask, current_app, request
-from flask_migrate import Migrate
-from app.models import db
-from flask_login import LoginManager, current_user
-from flask_mail import Mail
-from flask_socketio import SocketIO
-from flask_cors import CORS
-from .assets import compile_static_assets
-from app.lib.parse_json import consolidate_json_files
-from datetime import datetime, timezone
-from datetime import timedelta
-from flask_babel import Babel
-from flask_babel import _
-from app.lib.translations import translate_term
+import os
+from datetime import datetime, timedelta, timezone
+
+from flask import Flask, has_request_context, request
 import urllib.parse
+from flask_cors import CORS
+from flask_login import current_user
+from flask_wtf.csrf import CSRFError
+
+from app import config
+from app.extensions import babel, csrf, db, login_manager, mail, migrate, socketio
+from app.lib.parse_json import consolidate_json_files
+from app.lib.translations import translate_term
+
+from .assets import compile_static_assets
+
+__all__ = ['create_app', 'db', 'get_locale', 'mail', 'socketio']
 
 UTC = timezone.utc
 
-migrate = Migrate()
-mail = Mail()
-
-
-class CSRFProtectJSON(CSRFProtect):
-    """Every POST, PUT, PATCH and DELETE needs the session's CSRF token: the form field csrf_token, an X-CSRFToken
-    header (static/src/js/csrf.js adds it to HTMX and fetch), or, as FlaskForm reads it too, csrf_token in a JSON
-    body (the whiteboard's saves). Exempt: requests signed another way (create_app)."""
-
-    def _get_csrf_token(self):
-        token = super()._get_csrf_token()
-        if token is None and request.is_json:
-            data = request.get_json(silent=True)
-            token = data.get(current_app.config['WTF_CSRF_FIELD_NAME']) if isinstance(data, dict) else None
-        return token if isinstance(token, str) else None
-
-
-csrf = CSRFProtectJSON()
-
-
-# Setup basic logging
-logging.basicConfig(level=logging.INFO)
-
-# Get allowed origins from BASE_URL and split to allow multiple origins
-base_url = os.getenv('BASE_URL', 'http://127.0.0.1:8000')
-allowed_origins = base_url.split(',')
-# The whiteboard inside a Discord Activity (#423) is served from Discord's proxy, so its
-# Socket.IO connection comes from that origin. It signs in with its own token, never a cookie.
-discord_activity_origin = (
-    f"https://{os.environ['DISCORD_APPLICATION_ID']}.discordsays.com" if os.getenv('DISCORD_APPLICATION_ID') else None
-)
-socket_origins = allowed_origins + ([discord_activity_origin] if discord_activity_origin else [])
-
-# Check if Redis should be used
-use_redis = os.getenv('USE_REDIS', 'False').lower() in ['true', '1', 't']
-redis_url = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0') if use_redis else None
-use_flask = os.getenv('USE_FLASK', 'False').lower() in ['true', '1', 't']  # Use Flask Server for local development
-
-# Log whether Redis is being used
-if use_redis:
-    logging.info(f"Using Redis as a message queue: {redis_url}")
-    socketio_config = {'manage_session': True, 'cors_allowed_origins': socket_origins, 'message_queue': redis_url}
-else:
-    logging.info("Not using Redis; falling back to local sessions.")
-    socketio_config = {'manage_session': True, 'cors_allowed_origins': socket_origins}
-
-
-if use_flask:
-    socketio_config['async_mode'] = 'threading'
-else:
-    socketio_config['async_mode'] = 'gevent'
-
-socketio = SocketIO(**socketio_config)
-
-# Determine locale
+# The languages shipped in app/translations, and English.
 SUPPORTED_LOCALES = {'en'} | set(os.listdir(os.path.join(os.path.dirname(__file__), 'translations')))
 
 
 def get_locale():
+    # Outside a request (CLI commands, background work, tests): English.
+    if not has_request_context():
+        return 'en'
     # Babel raises UnknownLocaleError on an unknown code, so ignore anything we don't ship.
     lang = request.args.get('lang')
     if lang in SUPPORTED_LOCALES:
@@ -109,70 +64,25 @@ def create_app():
                 consolidate_json_files(str(folder / name), str(folder / name / output))
         _json_consolidated = True
 
-    # Configure CORS using allowed origins
-    # The public API (/api/v1) reads no cookies or user data, so any site may call it.
-    CORS(app, resources={r"/api/v1/*": {"origins": "*"}, r"/*": {"origins": allowed_origins}})
+    app.config.update(config.from_env())
 
-    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
-    if not app.config['SECRET_KEY']:
-        # Without it Flask can't sign sessions or CSRF tokens: fail at start, not on the first sign-in.
-        raise RuntimeError('Set SECRET_KEY (a long random string) in the environment.')
-    # Cookies: never sent with another site's POST or embedded request, and only over HTTPS when the site is.
-    secure = all(origin.strip().startswith('https://') for origin in allowed_origins)
-    app.config.update(
-        SESSION_COOKIE_SAMESITE='Lax',
-        SESSION_COOKIE_SECURE=secure,
-        SESSION_COOKIE_HTTPONLY=True,
-        REMEMBER_COOKIE_SAMESITE='Lax',
-        REMEMBER_COOKIE_SECURE=secure,
-        REMEMBER_COOKIE_HTTPONLY=True,
-    )
-    # A token lasts as long as the session it belongs to: a sheet or article left open for hours still saves.
-    # No Referer check over HTTPS: the Discord Activity's requests come through Discord's proxy, and the token
-    # (tied to the signed session) is the check that matters.
-    app.config.update(WTF_CSRF_TIME_LIMIT=None, WTF_CSRF_SSL_STRICT=False)
-    for key in ('APPLICATION_ID', 'PUBLIC_KEY', 'CLIENT_SECRET', 'BOT_TOKEN'):
-        app.config['DISCORD_' + key] = os.environ.get('DISCORD_' + key, '')
-    app.config['DISCORD_BASE_URL'] = os.environ.get('DISCORD_BASE_URL', base_url.split(',')[0])
-    # Sign in with Google (app/blueprints/google.py): off unless both are set.
-    app.config['GOOGLE_CLIENT_ID'] = os.environ.get('GOOGLE_CLIENT_ID', '')
-    app.config['GOOGLE_CLIENT_SECRET'] = os.environ.get('GOOGLE_CLIENT_SECRET', '')
-    app.config['GOOGLE_BASE_URL'] = os.environ.get('GOOGLE_BASE_URL', base_url.split(',')[0])
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('SQLALCHEMY_DATABASE_URI')
-    # The whiteboard's Load map waits until there are maps worth loading (#438).
-    app.config['WHITEBOARD_LOAD_MAP'] = os.getenv('WHITEBOARD_LOAD_MAP', 'False').lower() in ('true', '1', 't')
+    # The public API (/api/v1) reads no cookies or user data, so any site may call it.
+    CORS(app, resources={r"/api/v1/*": {"origins": "*"}, r"/*": {"origins": app.config['ALLOWED_ORIGINS']}})
 
     db.init_app(app)
-
-    # db migrate
     migrate.init_app(app, db)
 
-    # login
-    login_manager = LoginManager()
     login_manager.login_view = 'auth.login'
     login_manager.refresh_view = 'auth.reauthenticate'
     login_manager.init_app(app)
 
-    # flask-assets
     compile_static_assets(app)
-
-    # Verification codes and SMTP credentials must not appear in debug logs.
-    app.config['MAIL_DEBUG'] = False
-
-    # Mail configuration
-    app.config['MAIL_SERVER'] = os.environ.get('MAIL_SERVER')
-    app.config['MAIL_PORT'] = os.environ.get('MAIL_PORT')
-    app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME')
-    app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
-    app.config['MAIL_USE_TLS'] = os.environ.get('MAIL_USE_TLS')
-
     mail.init_app(app)
+    babel.init_app(app, locale_selector=get_locale)
 
-    # Set the session timeout to 24 hours
-    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
-
-    # Initialize SocketIO with the app
-    socketio.init_app(app)
+    options = config.socketio_options(app.config)
+    logging.info('Socket.IO message queue: %s', 'Redis' if options.get('message_queue') else 'none (one process)')
+    socketio.init_app(app, **options)
 
     from app.models import User
 
@@ -290,7 +200,7 @@ def create_app():
 
     from .socket_events import register_socket_events
 
-    register_socket_events(socketio)
+    register_socket_events(socketio, app.config['REDIS_URL'])
 
     from app.lib.item_description import render_item_description
 
@@ -413,5 +323,14 @@ def create_app():
     return app
 
 
-application = create_app()
-babel = Babel(application, locale_selector=get_locale)
+_application = None
+
+
+def __getattr__(name):
+    """`app:application` (Flask CLI, wsgi.py): the app, built on first use rather than when the package is imported."""
+    global _application
+    if name == 'application':
+        if _application is None:
+            _application = create_app()
+        return _application
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

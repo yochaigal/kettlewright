@@ -63,9 +63,9 @@ _presence = None
 def presence():
     global _presence
     if _presence is None:
-        from app import redis_url
+        from flask import current_app
 
-        _presence = Presence(redis_url)
+        _presence = Presence(current_app.config.get('REDIS_URL'))
     return _presence
 
 

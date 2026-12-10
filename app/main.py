@@ -1,4 +1,5 @@
 from flask import (
+    current_app,
     Blueprint,
     render_template,
     redirect,
@@ -46,8 +47,6 @@ import urllib.parse
 main = Blueprint('main', __name__)
 htmx = HTMX(main)
 
-base_url = os.environ.get('BASE_URL')
-print('base_url:', base_url, file=sys.stderr)
 
 from kettlewright import system as _system
 
@@ -375,7 +374,7 @@ def character(username, url_name):
         party_url=party_url,
         party_name=party_name,
         party_description=party_description,
-        base_url=base_url,
+        base_url=current_app.config['BASE_URL'],
         is_owner=is_owner,
         can_edit_sheet=can_edit_character(character),
         portrait_src=portrait_src,

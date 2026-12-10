@@ -87,9 +87,7 @@ def discard_party_changes(session):
     session.info.pop('actor_update_recipients', None)
 
 
-def register_socket_events(socketio):
-    from app import redis_url
-
+def register_socket_events(socketio, redis_url=None):
     limiter = SocketRateLimiter(redis_url)
 
     def allow_event(event):

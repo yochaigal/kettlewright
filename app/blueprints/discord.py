@@ -277,6 +277,4 @@ def register(guild, dry_run):
 
 @discord.record_once
 def init_limiter(state):
-    from app import redis_url
-
-    state.app.extensions['discord_limiter'] = SocketRateLimiter(redis_url)
+    state.app.extensions['discord_limiter'] = SocketRateLimiter(state.app.config.get('REDIS_URL'))

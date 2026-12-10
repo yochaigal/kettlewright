@@ -91,10 +91,7 @@ def fresh_app():
 
 @pytest.fixture
 def app_with_babel(app):
-    """App fixture with Babel initialized for tests that need translation."""
-    from flask_babel import Babel
-
-    Babel(app, locale_selector=lambda: 'en')
+    """The app. create_app now sets up Babel itself; this name stays for the tests that ask for it."""
     return app
 
 
