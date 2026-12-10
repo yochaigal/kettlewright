@@ -343,9 +343,7 @@ def in_play(characters):
 
 def procedure(party, warden, path, values):
     """Run one procedure with the party page's own code and return its line for the roll history."""
-    import importlib
-
-    pages = importlib.import_module('app.blueprints.party')  # The module: app.blueprints.party is its Blueprint.
+    from app.lib import party_procedures as procedures
     from app.lib.party_utils import party_characters
     from app.lib import calendar
     from app.lib.wilderness import dungeon_event, wilderness_event
@@ -367,28 +365,30 @@ def procedure(party, warden, path, values):
         }
         if name == 'set' and calendar.mode(party) == 'system' and (form['month'] is None or form['year'] is None):
             raise ValueError('Give the year, month and day of the date.')
-        return pages.calendar_change(party, action, {k: v for k, v in form.items() if v is not None})
+        return procedures.calendar_change(party, action, {k: v for k, v in form.items() if v is not None})
     if (group_name, name) == ('wilderness', 'event'):
         night = values.get('night')
-        return pages.event_rolls(
-            wilderness_event, pages.wilderness_event_label, calendar.watch(party) == 'night' if night is None else night
+        return procedures.event_rolls(
+            wilderness_event,
+            procedures.wilderness_event_label,
+            calendar.watch(party) == 'night' if night is None else night,
         )
     if (group_name, name) == ('wilderness', 'watch'):
         return calendar.next_watch(party)
     if (group_name, name) == ('dungeon', 'event'):
-        return pages.event_rolls(dungeon_event, pages.dungeon_event_label)
+        return procedures.event_rolls(dungeon_event, procedures.dungeon_event_label)
     characters = party_characters(party)
     participants = in_play(characters)
     if not participants:
         raise ValueError('The party has no characters in play.')
     form = MultiDict()
     if group_name == 'wilderness':
-        summarize, action = pages.wilderness_summary, name
+        summarize, action = procedures.wilderness_summary, name
         if name == 'supply':
             form['bonus'] = str(values.get('bonus', 0))
         elif name == 'camp':
             if values.get('feed-mounts', True):
-                form.setlist('mounts', [str(m.id) for m in pages.wilderness_mounts(party, characters)])
+                form.setlist('mounts', [str(m.id) for m in procedures.wilderness_mounts(party, characters)])
             if values.get('resolve-deprivation'):
                 form['resolve_deprivation'] = 'on'
         elif name == 'travel':
@@ -399,7 +399,7 @@ def procedure(party, warden, path, values):
             if not form.get('destination') and not form.get('path'):
                 raise ValueError('Choose a destination on one of the party’s maps, or a path.')
     else:
-        summarize, action = pages.dungeon_summary, name
+        summarize, action = procedures.dungeon_summary, name
         if values.get('target'):
             form['target'] = str(values['target'])
     # Bump the party's version as the page does: an open party page then sees its resources changed.

@@ -1,20 +1,36 @@
+import json
+import re
+import uuid
+
 from flask import (
     Blueprint,
-    render_template,
-    redirect,
-    url_for,
-    request,
-    flash,
-    make_response,
     abort,
     current_app,
+    flash,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
 )
-from flask_login import login_required, current_user
-import uuid
+from flask_babel import _
+from flask_login import current_user, login_required
+from flask_wtf import FlaskForm
+
 from app.forms import PartyEditForm
+from app.lib.companions import can_transfer_from, finish_companion_transfers, save_item_to_companion
 from app.lib.data import load_market, sanitize_data
 from app.lib.inventory import Inventory
 from app.lib.market import Market
+from app.lib.party_procedures import (
+    calendar_change,
+    dungeon_event_label,
+    dungeon_summary,
+    event_rolls,
+    wilderness_event_label,
+    wilderness_mounts,
+    wilderness_summary,
+)
 from app.lib.party_utils import (
     fit_roll,
     get_party_by_id,
@@ -22,17 +38,11 @@ from app.lib.party_utils import (
     party_characters,
     remove_character_from_party,
 )
-from app.lib.travel import travel_choices
-from app.models import db, User, Character, Party, PartyRoll, PartyMap
-from app.socket_events import party_recipient_ids, notify_roll_history_changed
 from app.lib.quick_stats import save_character_stat, save_current_stat
+from app.lib.travel import travel_choices
+from app.models import Character, Party, PartyMap, PartyRoll, User, db
+from app.socket_events import notify_roll_history_changed, party_recipient_ids
 from kettlewright import system
-from app.lib.companions import save_item_to_companion, finish_companion_transfers, can_transfer_from
-from flask_wtf import FlaskForm
-import json
-import re
-from flask_babel import _
-from app.lib.dice_feedback import queue_dice
 
 party = Blueprint('party', __name__)
 
@@ -78,6 +88,7 @@ def _board_conflict(reason='changed'):
 
 def _board_write(target, row, conditions, values):
     from sqlalchemy.exc import IntegrityError
+
     from app.lib.whiteboard import board_state, board_update
 
     previous = board_state(row)
@@ -94,8 +105,9 @@ def _board_write(target, row, conditions, values):
     # Expire the earlier read before publishing versions after the atomic update.
     db.session.expire_all()
     saved = db.session.get(PartyMap, target.id)
-    from app import socketio
     from flask import current_app
+
+    from app import socketio
 
     state = board_state(saved)
     event = {
@@ -148,6 +160,7 @@ def shared_map_page(party_id, activity_token=None):
 def shared_map_scene(party_id):
     from flask_wtf.csrf import generate_csrf
     from werkzeug.exceptions import BadRequest
+
     from app.lib.whiteboard import board_state, drawing_value, integer
 
     target = _board_party(party_id)
@@ -204,6 +217,7 @@ def shared_map_scene(party_id):
 @login_required
 def shared_map_tokens(party_id):
     from urllib.parse import urlsplit
+
     from app.lib.companions import can_manage
 
     target = _board_party(party_id)
@@ -256,6 +270,7 @@ def shared_map_portraits(party_id):
 def _board_portraits(target):
     import re
     from urllib.parse import urlsplit
+
     from app.lib.whiteboard import board_state
 
     warden = target.owner == current_user.id
@@ -366,8 +381,9 @@ def shared_map_monster_visibility(party_id, companion_id):
             abort(400)
         c.shared, c.public_notes = shared, notes
         db.session.commit()
-        from app import socketio
         from flask import current_app
+
+        from app import socketio
 
         for user_id in party_recipient_ids(target):
             try:
@@ -523,9 +539,10 @@ def shared_map_actors(party_id):
 @party.post('/party/<int:party_id>/shared-map/roll')
 @login_required
 def shared_map_roll(party_id):
+    import secrets
+
     from app.lib.character_rolls import parse_dice, publish_roll
     from app.models import Companion
-    import secrets
 
     target = db.get_or_404(Party, party_id)
     if current_user.id not in party_recipient_ids(target):
@@ -621,7 +638,7 @@ def shared_map_preview(party_id, source_id):
 @party.route('/party/<int:party_id>/shared-map/import', methods=['POST'])
 @login_required
 def shared_map_import(party_id):
-    from app.lib.whiteboard import board_state, source_snapshot, empty_fog, integer
+    from app.lib.whiteboard import board_state, empty_fog, integer, source_snapshot
 
     target = _board_party(party_id, owner=True)
     data = _board_data()
@@ -783,11 +800,11 @@ def party_view(ownername, party_url):
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
         ownername, party_url
     )
-    from app.lib.monsters import localized_monster_catalog
-    from app.lib.module_monsters import campaign_monsters
-    from app.lib.jobs import board
-    from app.lib.campaigns import known_entries
     from app.lib.campaign_backgrounds import background_panel
+    from app.lib.campaigns import known_entries
+    from app.lib.jobs import board
+    from app.lib.module_monsters import campaign_monsters
+    from app.lib.monsters import localized_monster_catalog
     from app.models import Star
 
     can_view_rolls = current_user.id in party_recipient_ids(party)
@@ -835,8 +852,8 @@ def party_view(ownername, party_url):
 @party.post('/warden/roll')
 @login_required
 def warden_roll():
-    from app.lib.warden_rolls import roll_warden
     from app.lib.character_rolls import publish_roll
+    from app.lib.warden_rolls import roll_warden
 
     if not FlaskForm().validate_on_submit():
         abort(400)
@@ -1339,294 +1356,6 @@ def party_inventory_item_transfer_accept(party_id, container_id, item_id):
     return render_template('partial/partyedit/inventory.html', party=party, inventory=inventory)
 
 
-def wilderness_mounts(target_party, characters):
-    return [
-        pet
-        for parent in [*characters, *target_party.hirelings]
-        for pet in parent.pets
-        if any(int(c.get('slots', 0)) > 0 for c in json.loads(pet.containers or '[]'))
-    ]
-
-
-def name_list(names, shown=4):
-    """Readable list of names that stays short in roll history."""
-    if len(names) <= shown:
-        return ', '.join(names)
-    return _('%(names)s and %(count)s more', names=', '.join(names[:shown]), count=len(names) - shown)
-
-
-def wilderness_summary(action, participants, form, target, characters):
-    """Apply one wilderness action and describe it for everyone in roll history (#305, #306)."""
-    from app.lib.wilderness import supply, make_camp
-
-    who = name_list([c.name for c in participants])
-    if action == 'supply':
-        try:
-            bonus = int(form.get('bonus', '0'))
-        except ValueError:
-            abort(400)
-        if not 0 <= bonus <= 4:
-            abort(400)
-        sides, amount = supply(target, participants, bonus)
-        if bonus:
-            return _(
-                'Supply by %(who)s (+%(bonus)s die steps): d%(sides)s → %(amount)s Rations (3 uses each), added to party storage.',
-                who=who,
-                bonus=bonus,
-                sides=sides,
-                amount=amount,
-            )
-        return _(
-            'Supply by %(who)s: d%(sides)s → %(amount)s Rations (3 uses each), added to party storage.',
-            who=who,
-            sides=sides,
-            amount=amount,
-        )
-    if action == 'camp':
-        allowed_mounts = {str(c.id): c for c in wilderness_mounts(target, characters)}
-        mount_ids = form.getlist('mounts')
-        if len(set(mount_ids)) != len(mount_ids) or any(i not in allowed_mounts for i in mount_ids):
-            abort(400)
-        report = make_camp(
-            target,
-            participants,
-            [allowed_mounts[i] for i in mount_ids],
-            resolve_deprivation=form.get('resolve_deprivation') == 'on',
-        )
-        parts = [_('Make Camp: %(who)s rested.', who=who)]
-        if report['mounts']:
-            parts.append(_('Mounts fed: %(names)s.', names=name_list(report['mounts'])))
-        parts.append(
-            _(
-                'Ration uses: %(packs)s from their own packs, %(storage)s from party storage.',
-                packs=report['from_packs'],
-                storage=report['from_storage'],
-            )
-        )
-        if report['fatigue_removed']:
-            parts.append(_('Fatigue removed: %(names)s.', names=name_list(report['fatigue_removed'])))
-        if report['still_deprived']:  # The system's words (kettlewright): still Deprived in Cairn.
-            parts.append(_(system().words('camp_blocked'), names=name_list(report['still_deprived'])))
-        # A night camped: the party's calendar quietly moves to the next day (#147); the party page shows it.
-        from app.lib.calendar import advance
-
-        advance(target, camped=True)
-        return ' '.join(parts)
-    if action == 'travel':
-        # Travel spends the party's watch (#604): the history says which comes next, or that a new day began.
-        from app.lib.calendar import next_watch
-
-        if form.get('destination'):
-            result = map_travel_summary(target, form.get('destination'), form, who)
-        else:
-            result = path_travel_summary(form.get('path', ''), who)
-        return f'{result} {next_watch(target)}'
-    if action == 'explore':
-        return _('Explore by %(who)s: searched the area for hidden features.', who=who)
-    abort(400)
-
-
-def path_travel_summary(path, who):
-    """Travel without a map: the path's chance of getting lost (Cairn 2e)."""
-    from app.lib.wilderness import travel
-
-    labels = {'road': _('Road'), 'trail': _('Trail'), 'wilderness': _('Wilderness')}
-    if path not in labels:
-        abort(400)
-    roll, lost = travel(path)
-    if roll is not None:
-        queue_dice([roll], 6)
-    if roll is None:
-        return _('Travel by %(path)s (%(who)s): no risk of getting lost.', path=labels[path], who=who)
-    if lost:
-        return _(
-            'Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and got lost. Recovering may take another action.',
-            path=labels[path],
-            who=who,
-            roll=roll,
-        )
-    return _(
-        'Travel by %(path)s (%(who)s): rolled %(roll)s on d6 and stayed on course.',
-        path=labels[path],
-        who=who,
-        roll=roll,
-    )
-
-
-def map_travel_summary(target, destination, form, who):
-    """One watch of travel on one of the party's maps (#604). destination is 'map id' (its marked destination) or
-    'map id:place': a hex ('c,r') of a hex map, with the hexcrawl rules, or a point (its id) of another map, with the
-    Player's Guide rules."""
-    from app.lib import journeys
-    from app.lib.calendar import watch
-    from app.lib.campaigns import map_projection
-    from app.models import PointcrawlMap, PartyPresentation
-
-    map_id, _sep, place = destination.partition(':')
-    if not map_id.isdigit():
-        abort(400)
-    pointcrawl = db.session.get(PointcrawlMap, int(map_id))
-    row = (
-        PartyPresentation.query.filter_by(entry_id=pointcrawl.entry_id, party_id=target.id, published=True).first()
-        if pointcrawl is not None and pointcrawl.kind in ('hex', *journeys.KINDS)
-        else None
-    )
-    if row is None:
-        abort(400)
-    night = watch(target) == 'night'
-    if pointcrawl.kind == 'hex':
-        return hex_travel_summary(target, pointcrawl, row, place, form.get('difficulty', ''), night, who)
-    points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id)['nodes']}
-    travel = row.travel
-    if place:
-        if not place.isdigit() or int(place) not in points:
-            abort(400)
-        travel = journeys.set_goal(travel, int(place))
-    try:
-        vast = int(form.get('vast', '0'))
-    except ValueError:
-        abort(400)
-    travel, report = journeys.travel_watch(
-        travel,
-        path=form.get('path', ''),
-        distance=form.get('distance', ''),
-        terrain=form.get('terrain', ''),
-        vast=vast,
-        by=acting_name(),
-    )
-    row.travel = travel
-    flag_map_change()
-    if report['roll'] is not None:
-        queue_dice([report['roll']], 6)
-    paths = {'road': _('Road'), 'trail': _('Trail'), 'wilderness': _('Wilderness')}
-    goal = points.get(report['goal'], '?')
-    parts = [
-        _(
-            'Travel by %(path)s toward %(place)s on %(map)s (%(who)s).',
-            path=paths[report['path']],
-            place=goal,
-            map=row.title,
-            who=who,
-        )
-    ]
-    if report['roll'] is None:
-        parts.append(_('No risk of getting lost.'))
-    elif report['lost']:
-        parts.append(_('Rolled %(roll)s on d6 and got lost: no progress this watch.', roll=report['roll']))
-    else:
-        parts.append(_('Rolled %(roll)s on d6 and stayed on course.', roll=report['roll']))
-    if report['arrived']:
-        parts.append(_('Reached %(place)s.', place=goal))
-    else:
-        parts.append(_('Journey: %(done)s of %(watches)s watches.', done=report['done'], watches=report['watches']))
-    return ' '.join(parts)
-
-
-def acting_name():
-    """Who acted, for a travel log: the signed-in user, or the Warden acting from Discord (#607)."""
-    from flask import g
-
-    return g.get('acting_name') or current_user.username
-
-
-def flag_map_change():
-    from flask import g
-
-    g.notify_party_maps = True  # Its map pages move the marker once this is saved.
-
-
-def hex_travel_summary(target, pointcrawl, row, goal, difficulty, night, who):
-    """One watch of travel on a hex map (#604), with the hexcrawl rules: the party heads for a hex."""
-    from app.lib import hexes
-    from app.lib.whiteboard import empty_fog
-
-    if difficulty not in ('', *hexes.DIFFICULTIES):
-        abort(400)
-    grid = pointcrawl.hex_grid or hexes.default_grid()
-    travel = row.travel
-    if goal:
-        travel = hexes.set_goal(grid, travel, goal)
-    fog = row.fog or empty_fog()
-    travel, new_fog, report = hexes.hex_travel(
-        grid, travel, fog, difficulty=difficulty or None, night=night, by=acting_name()
-    )
-    row.travel = travel
-    if new_fog is not fog:
-        row.fog, row.fog_version = new_fog, row.fog_version + 1
-    flag_map_change()
-    if report['roll'] is not None:
-        queue_dice([d for d in (report['roll'], report['face']) if d is not None], 6)
-
-    def label(key):
-        name = grid['cells'].get(key, {}).get('name')
-        return f'{hexes.hex_label(key)} · {name}' if name else hexes.hex_label(key)
-
-    levels = {'easy': _('Easy'), 'tough': _('Tough'), 'perilous': _('Perilous')}
-    parts = [
-        _(
-            'Travel toward hex %(hex)s on %(map)s (%(who)s): %(difficulty)s.',
-            hex=label(report['goal']),
-            map=row.title,
-            who=who,
-            difficulty=levels[report['difficulty']],
-        )
-    ]
-    if report['night']:
-        parts.append(_('At night, one step harder.'))
-    directions = {
-        'N': _('north'),
-        'NE': _('northeast'),
-        'E': _('east'),
-        'SE': _('southeast'),
-        'S': _('south'),
-        'SW': _('southwest'),
-        'W': _('west'),
-        'NW': _('northwest'),
-    }
-    if report['roll'] is None:
-        parts.append(_('No risk of getting lost.'))
-    elif report['lost'] and report['entered']:
-        parts.append(
-            _(
-                'Rolled %(roll)s on d6 and got lost: wandered %(direction)s into hex %(hex)s.',
-                roll=report['roll'],
-                direction=directions[hexes.direction_name(grid, report['face'])],
-                hex=label(report['entered'][0]),
-            )
-        )
-    elif report['lost']:
-        parts.append(
-            _('Rolled %(roll)s on d6 and got lost, but the edge of the map turned the party back.', roll=report['roll'])
-        )
-    else:
-        parts.append(_('Rolled %(roll)s on d6 and stayed on course.', roll=report['roll']))
-    if not report['lost']:
-        if report['arrived']:
-            parts.append(_('Reached hex %(hex)s.', hex=label(report['goal'])))
-        elif report['partial']:
-            parts.append(_('Halfway to hex %(hex)s; another watch reaches it.', hex=label(report['next'])))
-        else:
-            parts.append(_('Entered %(hexes)s.', hexes=name_list([label(key) for key in report['entered']])))
-    return ' '.join(parts)
-
-
-def wilderness_event_label(roll, event):
-    return _('Wilderness event (d6: %(roll)s): %(event)s', roll=roll, event=event)
-
-
-def dungeon_event_label(roll, event):
-    return _('Dungeon event (d6: %(roll)s): %(event)s', roll=roll, event=event)
-
-
-def event_rolls(roll_event, label, night=False):
-    """Roll once on an events table (twice at night) and say what came up, for the roll history. Also used from
-    Discord (#607)."""
-    results = [roll_event() for _i in range(2 if night else 1)]
-    queue_dice([roll for roll, _event in results], 6)
-    rolls = [label(roll, event) for roll, event in results]
-    return fit_roll(' '.join([_('Night watch, rolled twice:')] + rolls if night else rolls))
-
-
 def roll_events(party_id, category, roll_event, label, night=False):
     """The Warden rolls once on an events table; the result goes to the shared roll history."""
     target = db.get_or_404(Party, party_id)
@@ -1698,44 +1427,6 @@ def party_calendar(party_id):
     if request.form.get('back') == 'calendar':  # "Make it today" on the calendar page (#581).
         return redirect(url_for('party.calendar_page', party_id=target.id, day=target.calendar_day))
     return redirect(url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url))
-
-
-def calendar_change(target, action, form):
-    """Move the party's day: the next day, a date (a day number, or year, month and day), or a note where the party
-    is. Returns the line for the roll history; ValueError (its reason) for a date the calendar doesn't have; 400 for
-    anything else. Also used from Discord (#607). The caller commits."""
-    from app.lib import calendar
-
-    kind, data = calendar.mode(target), calendar.calendar()
-    if action == 'next':
-        return _('A new day: %(day)s.', day=calendar.advance(target))
-    if action == 'set' and kind == 'days':
-        number = str(form.get('number', ''))
-        if not number.isdigit() or not 1 <= int(number) <= 999999:
-            abort(400)
-        target.calendar_day = int(number) - 1
-        return _('The date is now %(day)s.', day=calendar.day_count(target.calendar_day))
-    if action == 'set':
-        try:
-            year, month, day = (int(form.get(field, '')) for field in ('year', 'month', 'day'))
-        except (TypeError, ValueError):
-            abort(400)
-        if year > 99999:
-            abort(400)
-        reason = calendar.not_a_date(data, year, month, day)
-        if reason:
-            raise ValueError(reason)
-        day = calendar.day_number(data, year, month, day)
-        if day is None:
-            abort(400)
-        target.calendar_day = day
-        return _('The date is now %(day)s.', day=calendar.day_line(calendar.date(day, data)))
-    if action == 'note':
-        note = ' '.join(str(form.get('note') or '').split())[:200]
-        if not note:
-            abort(400)
-        return f'{calendar.today(target)}: {note}'
-    abort(400)
 
 
 def _calendar_party(party_id):
@@ -1908,36 +1599,6 @@ def dungeon_event_roll(party_id):
     from app.lib.wilderness import dungeon_event
 
     return roll_events(party_id, 'dungeon', dungeon_event, dungeon_event_label)
-
-
-def dungeon_summary(action, participants, form, target, characters):
-    """Apply one dungeon action and describe it for everyone in roll history."""
-    from app.lib.wilderness import rest
-
-    who = name_list([c.name for c in participants])
-    if action == 'search':
-        searched = ' '.join(form.get('target', '').split())[:100]
-        if searched:
-            return _('Search by %(who)s: %(target)s.', who=who, target=searched)
-        return _('Search by %(who)s.', who=who)
-    if action == 'rest':
-        report = rest(participants)
-        parts = [_('Rest by %(who)s.', who=who)]
-        if report['restored']:
-            parts.append(
-                _(
-                    'HP restored: %(names)s.',
-                    names=name_list(
-                        ['%s (%s → %s)' % (name, before, after) for name, before, after in report['restored']]
-                    ),
-                )
-            )
-        if report['already_full']:
-            parts.append(_('Already at full HP: %(names)s.', names=name_list(report['already_full'])))
-        if report['deprived']:  # The system's words (kettlewright): Deprived in Cairn.
-            parts.append(_(system().words('rest_blocked'), names=name_list(report['deprived'])))
-        return ' '.join(parts)
-    abort(400)
 
 
 def party_action(party_id, category, actions, summarize):

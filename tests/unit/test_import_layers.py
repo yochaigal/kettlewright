@@ -20,6 +20,14 @@ def imported(path):
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 yield alias.name, []
+        elif (  # importlib.import_module('app.blueprints.party') counts too.
+            isinstance(node, ast.Call)
+            and getattr(node.func, 'attr', getattr(node.func, 'id', None)) == 'import_module'
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        ):
+            yield node.args[0].value, []
 
 
 def test_shared_code_never_imports_route_modules():
