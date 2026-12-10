@@ -46,23 +46,29 @@ def get_locale():
 _json_consolidated = False
 
 
+def consolidate_content():
+    """Merge the system's tables kept as one file per entry (backgrounds/ and generators/ in Cairn) into the
+    files the game reads (background_data.json, event_data.json; not in git). Once per process; create_app
+    calls it, and so do the tests before any of them reads a table."""
+    global _json_consolidated
+    if _json_consolidated:
+        return
+    from kettlewright import load
+
+    folder = load().content.folder
+    for name, output in (('backgrounds', 'background_data.json'), ('generators', 'event_data.json')):
+        if folder is not None and (folder / name).is_dir():
+            consolidate_json_files(str(folder / name), str(folder / name / output))
+    _json_consolidated = True
+
+
 def create_app():
     app = Flask(__name__)
     from app.lib.feature_access import init_feature_access
 
     init_feature_access(app)
 
-    # Consolidate the JSON data once per process; tests build many apps.
-    global _json_consolidated
-    if not _json_consolidated:
-        # The system's tables kept as one file per entry (kettlewright): backgrounds/ and generators/ in Cairn.
-        from kettlewright import load
-
-        folder = load().content.folder
-        for name, output in (('backgrounds', 'background_data.json'), ('generators', 'event_data.json')):
-            if folder is not None and (folder / name).is_dir():
-                consolidate_json_files(str(folder / name), str(folder / name / output))
-        _json_consolidated = True
+    consolidate_content()
 
     app.config.update(config.from_env())
 

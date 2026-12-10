@@ -15,6 +15,10 @@ sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
 from app.models import db  # noqa: E402 (the environment above comes first)
+from app import consolidate_content  # noqa: E402
+
+# The system's merged tables exist before any test reads one, with or without an app (#624).
+consolidate_content()
 
 
 def _build_app():

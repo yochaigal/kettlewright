@@ -1,4 +1,3 @@
-from kettlewright import system as _system
 from flask_wtf import FlaskForm
 from wtforms import (
     StringField,
@@ -163,27 +162,18 @@ def load_background_choices(backgrounds_data):
     return names_choices, background_choices
 
 
-# The system's backgrounds (kettlewright); a system without them offers Custom only.
-name_choices, background_choices = load_background_choices(_system().content.load('backgrounds', {}))
-
-
 class CharacterForm(FlaskForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Creating a character for a party whose campaign has its own backgrounds.
-        from app.lib.campaign_backgrounds import active_backgrounds
+        # The backgrounds to choose from, read when the form is made (never at import: the system's table is
+        # consolidated by create_app): a campaign's own when creating a character for its party, else the
+        # system's (kettlewright). A system without backgrounds offers Custom only.
+        from app.lib.data import load_backgrounds
 
-        backgrounds = active_backgrounds()
-        if backgrounds is not None:
-            self.background.choices = background_choices[:2] + [(name, _l(name)) for name in backgrounds]
-            self.name.choices = name_choices[:2] + [
-                (name, _l(name)) for background in backgrounds.values() for name in background['names']
-            ]
+        self.name.choices, self.background.choices = load_background_choices(load_backgrounds())
 
-    background = SelectField(
-        _l('Background'), validators=[DataRequired()], choices=background_choices, id="background-field"
-    )
-    name = SelectField(_l('Name'), choices=name_choices, id="name-field")
+    background = SelectField(_l('Background'), validators=[DataRequired()], choices=[], id="background-field")
+    name = SelectField(_l('Name'), choices=[], id="name-field")
     # name = SelectField(
     #     'Name', validators=[DataRequired()], choices=[('', 'Choose or Roll Name (d10)...'), ('Hestia', 'Hestia')], id="name-field")
     custom_background = StringField(
