@@ -30,9 +30,13 @@ from app.lib.content_types import (
     legacy_point_type,
     accepts_article_parent,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import contains_eager, joinedload, selectinload
 from typing import Any, TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from flask_sqlalchemy.query import Query
 
 PATH_TYPES = ('standard', 'hidden', 'conditional')
@@ -150,6 +154,25 @@ def map_related_ids(entry: ContentEntry) -> set[int]:
         if node.nested_map:
             targets.add(node.nested_map.entry_id)
     return targets - {entry.id}
+
+
+def preload_entries(entries: Iterable[ContentEntry]) -> None:
+    """Load what map_only() and map_related_ids() read (an entry's map and its points, the entry's own points
+    on other maps, its links and its paths) for all these entries at once: a few queries instead of a few per
+    entry. Entries already loaded keep what they have."""
+    ids = [entry.id for entry in entries if entry.id is not None]
+    if not ids:
+        return
+    db.session.scalars(
+        select(ContentEntry)
+        .where(ContentEntry.id.in_(ids))
+        .options(
+            selectinload(ContentEntry.pointcrawl).selectinload(PointcrawlMap.nodes).selectinload(MapNode.nested_map),
+            selectinload(ContentEntry.map_nodes).selectinload(MapNode.nested_map),
+            selectinload(ContentEntry.links),
+            selectinload(ContentEntry.map_edges),
+        )
+    ).all()
 
 
 def map_only(entry: ContentEntry) -> bool:
@@ -362,7 +385,12 @@ def known_entries(party_id: int) -> dict[int, dict[str, Any]]:
     """Only independently published fields; never serialize an ORM original."""
     from app.lib.campaign_wiki import first_image
 
-    rows = PartyPresentation.query.filter_by(party_id=party_id, published=True).all()
+    rows = (
+        PartyPresentation.query.filter_by(party_id=party_id, published=True)
+        .options(joinedload(PartyPresentation.entry))
+        .all()
+    )
+    preload_entries(row.entry for row in rows)
     known = {
         row.entry_id: {
             'id': row.entry_id,
@@ -1075,8 +1103,10 @@ def revealed_maps(party_id: int) -> list[tuple[PointcrawlMap, PartyPresentation]
     rows = (
         PartyPresentation.query.join(ContentEntry)
         .filter(PartyPresentation.party_id == party_id, PartyPresentation.published.is_(True))
+        .options(contains_eager(PartyPresentation.entry))
         .all()
     )
+    preload_entries(row.entry for row in rows)
     return sorted(
         ((row.entry.pointcrawl, row) for row in rows if row.entry.pointcrawl),
         key=lambda item: (item[1].title.casefold(), item[0].id),

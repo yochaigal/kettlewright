@@ -67,6 +67,10 @@ def consolidate_content() -> None:
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    # Registered first, so it runs after every other after_request hook and sees the final body.
+    from app.compression import init_compression
+
+    init_compression(app)
     from app.lib.feature_access import init_feature_access
 
     init_feature_access(app)
@@ -86,6 +90,9 @@ def create_app() -> Flask:
     login_manager.init_app(app)
 
     compile_static_assets(app)
+    from app.static_cache import init_static_cache
+
+    init_static_cache(app)
     mail.init_app(app)
     babel.init_app(app, locale_selector=get_locale)
 

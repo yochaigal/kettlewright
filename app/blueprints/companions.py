@@ -53,6 +53,25 @@ def helpers() -> dict[str, Any]:
     )
 
 
+@companions.route('/parties/<int:party_id>/monsters/choices')
+@login_required
+def monster_choices(party_id: int) -> ResponseReturnValue:
+    """The bestiary and the campaign's module monsters to choose from: the party page loads them when its Add
+    monsters dialog first opens, as they are most of the page and most visits never open it."""
+    from app.lib.module_monsters import campaign_monsters
+    from app.lib.monsters import localized_monster_catalog
+
+    party = db.get_or_404(Party, party_id)
+    if party.owner != current_user.id:
+        abort(403)
+    return render_template(
+        'partial/companions/monster_choices.html',
+        party=party,
+        templates=localized_monster_catalog(party.monster_art),
+        module_monsters=campaign_monsters(party.campaign, party.monster_art),
+    )
+
+
 @companions.route('/parties/<int:party_id>/monsters', methods=['GET', 'POST'])
 @login_required
 def monsters(party_id: int) -> ResponseReturnValue:

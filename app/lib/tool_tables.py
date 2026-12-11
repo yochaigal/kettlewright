@@ -20,12 +20,13 @@ if TYPE_CHECKING:
 
 
 def load_tables(translated: bool = True) -> dict[str, Any]:
-    data = system().content.load('events', {})  # The system's Warden tables (kettlewright).
-    if translated:
-        from app.lib.translations import translate_events_data
+    content = system().content  # The system's Warden tables (kettlewright).
+    if not translated:
+        return content.load('events', {})
+    from app.lib.translations import files_key, translated_tables
 
-        data = translate_events_data(data)
-    return data
+    path = content.path('events') if content.has('events') else None
+    return translated_tables(('events', files_key([path])), lambda: content.load('events', {}))
 
 
 def _event(name: str) -> Callable[..., Any]:

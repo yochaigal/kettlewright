@@ -1,30 +1,3 @@
-  {# One monster to choose, with its quantity: from the bestiary, or from one of the campaign's modules (#567). #}
-  {% macro monster_choice(key, monster, group='') %}
-      <div class="monster-choice" data-name="{{monster.name|lower}}{% if group %} {{group|lower}}{% endif %}" data-key="{{key}}">
-        <input type="checkbox" name="template" value="{{key}}" hidden {% if key in request.form.getlist('template') or key == request.args.get('add') %}checked{% endif %}>
-        <div class="monster-card-heading">
-          <img src="{{url_for('static', filename='images/portraits/' + monster.image_url)}}" alt="" width="44" height="44" loading="lazy"
-               {% for art, image in monster.art.items() %}data-art-{{art}}="{{url_for('static', filename='images/portraits/' + image)}}" {% endfor %}>
-          <h4>{{monster.name}}</h4>
-          <button class="monster-preview-button" type="button" data-preview="{{key}}" aria-label="{{_('Preview %(name)s', name=monster.name)}}" aria-controls="monster-preview" aria-expanded="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
-        </div>
-        <dl class="monster-card-stats">
-          {% set rules = game_system %}<div><dt>{{_(rules.hit_points.abbr)}}</dt><dd>{{monster[rules.hit_points.key]}}</dd></div>
-          <div><dt>{{_('Armor')}}</dt><dd>{{monster.armor}}</dd></div>
-          {% for stat in rules.attributes %}
-          <div><dt>{{_(stat.abbr)}}</dt><dd>{{monster[stat.key]}}</dd></div>
-          {% endfor %}
-        </dl>
-        <div class="monster-card-footer">
-          <label for="monster-quantity-{{key}}">{{_('Quantity')}}</label>
-          <div class="monster-quantity">
-            <button type="button" data-quantity-step="-1" aria-label="{{_('Decrease quantity for %(name)s', name=monster.name)}}">−</button>
-            <input id="monster-quantity-{{key}}" type="number" name="quantity_{{key}}" value="{{request.form.get('quantity_' + key, '1') if key in request.form.getlist('template') else '1' if key == request.args.get('add') else '0'}}" min="0" max="100" step="1" required aria-label="{{_('Quantity for %(name)s', name=monster.name)}}">
-            <button type="button" data-quantity-step="1" aria-label="{{_('Increase quantity for %(name)s', name=monster.name)}}">+</button>
-          </div>
-        </div>
-      </div>
-  {% endmacro %}
   {# The roster comes first; the bestiary and the Markdown import live in one dialog. #}
   {% set import_failed = error and not request.form.getlist('template') %}
   {% set monster_art = request.form.get('monster_art') if request.form.get('monster_art') in ('kettlewright', 'oozejar') else party.monster_art %}
@@ -73,20 +46,8 @@
             </fieldset>
           </div>
           <p id="monster-catalog-label" class="monster-catalog-label" hidden>{{_('Monsters')}}</p>
-          <div class="monster-choices" role="group" aria-labelledby="monster-catalog-label">
-      {# The monsters in the campaign's modules (#567), module by module, then the bestiary. #}
-      {% for module, monsters in module_monsters|default([]) %}
-      <h4 class="monster-group-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{module.title}} <small>{{monsters|length}}</small></h4>
-      <div class="monster-card-grid">
-      {% for key, monster in monsters.items() %}{{ monster_choice(key, monster, module.title) }}{% endfor %}
-      </div>
-      {% endfor %}
-      {% if module_monsters|default([]) %}<h4 class="monster-group-title"><i class="fa-solid fa-book" aria-hidden="true"></i> {{_('Bestiary')}}</h4>{% endif %}
-      <div class="monster-card-grid">
-      {% for key, monster in templates.items()|sort(attribute='1.name') %}
-      {{ monster_choice(key, monster) }}
-      {% endfor %}
-      </div>
+          <div class="monster-choices" role="group" aria-labelledby="monster-catalog-label"{% if lazy_choices %} data-src="{{url_for('companions.monster_choices', party_id=party.id)}}"{% endif %}>
+      {% if not lazy_choices %}{% include 'partial/companions/monster_choices.html' %}{% endif %}
     </div>
           <p id="monster-no-results" hidden>{{_('No monsters found.')}}</p>
           <p class="monster-add-hint"><small><a href="https://cairnrpg.com/resources/monsters/" target="_blank" rel="noopener noreferrer">{{_('Cairn bestiary')}}</a> · Yochai Gal &amp; contributors · CC-BY-SA 4.0</small>
@@ -132,6 +93,4 @@
       </div>
     </div>
   </section>
-  {% set catalog = dict(templates) %}{% for _module, monsters in module_monsters|default([]) %}{% set _ = catalog.update(monsters) %}{% endfor %}
-  <script id="monster-catalog" type="application/json">{{catalog|tojson}}</script>
   <script type="module" src="{{url_for('static', filename='src/js/monsters.js')}}"></script>

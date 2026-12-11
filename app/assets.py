@@ -21,7 +21,9 @@ def make_output_dirs(directory: str, outputs: list[str]) -> None:
 
 def compile_static_assets(app: Flask) -> AssetsEnvironment:
     assets = Environment(app)
-    assets.auto_build = True
+    # In debug, a page whose stylesheet's SCSS changed rebuilds it. In production the bundles are built once,
+    # below, instead of checking every SCSS file's date on every page.
+    assets.auto_build = bool(app.config['DEBUG'])
     assets.debug = app.config['DEBUG']
 
     # Ensure cache is always enabled, but set to False in debug mode
@@ -83,5 +85,6 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
             print(f'Error compiling assets: {e}', file=sys.stderr)
     else:
         scss.build()
+        board_modals.build()
 
     return assets
