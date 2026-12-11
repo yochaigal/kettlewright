@@ -148,7 +148,7 @@
     </div>
     {% endif %}
     <div id="monsters" class="party-tab-panel monsters-page monsters-sheet party-monster-panel" role="tabpanel" aria-labelledby="monsters-tab" hidden>
-      <div id="party-monsters">{% include 'partial/companions/monster_catalog.html' %}</div>
+      <div id="party-monsters">{% with lazy_choices=true %}{% include 'partial/companions/monster_catalog.html' %}{% endwith %}</div>
     </div>
     {% endif %}
     {% if jobs is not none %}

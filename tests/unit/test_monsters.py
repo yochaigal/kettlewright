@@ -414,7 +414,13 @@ def test_party_tabs_embed_monsters_for_warden_only(shared):
     assert 'id="characters-tab"' in page.text
     assert 'id="monsters-tab"' in page.text
     assert 'id="roll-history-tab"' in page.text
-    assert 'id="monster-catalog"' in page.text
+    # The monsters to choose from load when the dialog opens: they are most of the page.
+    assert 'id="monster-catalog"' not in page.text and 'class="monster-choice"' not in page.text
+    assert 'data-src="/parties/1/monsters/choices"' in page.text
+    choices = clients[1].get('/parties/1/monsters/choices')
+    assert choices.status_code == 200
+    assert 'id="monster-catalog"' in choices.text and 'class="monster-choice"' in choices.text
+    assert '<html' not in choices.text
     assert 'action="/parties/1/monsters"' in page.text
     assert 'id="monster-import-format"' in page.text
     # The bestiary and the Markdown import share one dialog, closed until asked for.
@@ -429,6 +435,7 @@ def test_party_tabs_embed_monsters_for_warden_only(shared):
         assert page.status_code == 200
         assert 'id="monsters-tab"' not in page.text
         assert 'id="monster-catalog"' not in page.text
+        assert clients[user].get('/parties/1/monsters/choices').status_code == 403
 
 
 def test_board_stats_are_viewer_specific_live_and_never_in_scene(shared):
