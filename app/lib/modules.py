@@ -230,9 +230,10 @@ def add_module(campaign: Campaign, slug: str) -> Module:
 
 def module_counts(module: Module) -> dict[str, int]:
     """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items."""
-    from app.lib.campaigns import map_only
+    from app.lib.campaigns import map_only, preload_entries
 
     entries = list(module.entries)
+    preload_entries(entries)
     return {
         'maps': sum(1 for entry in entries if entry.pointcrawl),
         'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
