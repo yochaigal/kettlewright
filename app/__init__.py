@@ -90,6 +90,9 @@ def create_app() -> Flask:
     login_manager.init_app(app)
 
     compile_static_assets(app)
+    from app.static_cache import init_static_cache
+
+    init_static_cache(app)
     mail.init_app(app)
     babel.init_app(app, locale_selector=get_locale)
 

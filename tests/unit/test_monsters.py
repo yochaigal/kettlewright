@@ -216,7 +216,7 @@ def test_monster_art_choice_is_remembered_by_the_party(shared):
     assert monster_catalog()['wolf']['art'] == {'kettlewright': 'beast/beast1.png', 'oozejar': 'oozejar/wolf.webp'}
     page = clients[1].get('/parties/1/monsters').text
     assert 'name="monster_art" value="kettlewright" x-model="art" checked' in page
-    assert 'data-art-oozejar="/static/images/portraits/oozejar/wolf.webp"' in page
+    assert 'data-art-oozejar="/static/images/portraits/oozejar/wolf.webp?v=' in page
     # Summoning with Oozejar's art gives the monsters its tokens, and the party keeps the choice.
     response = clients[1].post(
         '/parties/1/monsters',
