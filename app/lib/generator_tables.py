@@ -26,12 +26,16 @@ MAP_TABLES = ('Dungeon', 'Forest', 'Realm', 'NPCGenerator', 'Names')
 
 
 def generator_tables(maps_only: bool = False) -> dict[str, dict[str, Any]]:
-    from app.lib.translations import translate_events_data
+    from app.lib.translations import files_key, translated_tables
 
-    data = {}
-    for name in TABLE_FILES:
-        data.update(json.loads((FOLDER / f'{name}.json').read_text()))
-    data['Equipment'] = json.loads(system().content.path('marketplace').read_text())
-    if maps_only:
-        data = {key: data[key] for key in MAP_TABLES}
-    return translate_events_data(data)
+    marketplace = system().content.path('marketplace')
+    files = [FOLDER / f'{name}.json' for name in TABLE_FILES] + [marketplace]
+
+    def load() -> dict[str, Any]:
+        data = {}
+        for path in files[:-1]:
+            data.update(json.loads(path.read_text()))
+        data['Equipment'] = json.loads(marketplace.read_text())
+        return {key: data[key] for key in MAP_TABLES} if maps_only else data
+
+    return translated_tables(('generators', maps_only, files_key(files)), load)

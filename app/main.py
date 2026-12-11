@@ -33,7 +33,6 @@ import sys
 import json
 from flask_htmx import HTMX
 from flask_babel import _
-from app.lib.translations import translate_events_data
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 import datetime
@@ -500,7 +499,9 @@ def delete_party(party_id: int) -> ResponseReturnValue:
 
 @main.route('/tools/', methods=['GET'])
 def tools() -> ResponseReturnValue:
-    events_data = translate_events_data(_system().content.load('events', {}))
+    from app.lib.tool_tables import load_tables
+
+    events_data = load_tables()
     backgrounds = load_backgrounds()
     from kettlewright.web import plugin
 
