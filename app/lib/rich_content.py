@@ -215,6 +215,13 @@ def render_content(text: str | Markup | None, references: dict[str, str] | None 
 
 
 def content_excerpt(text: str, limit: int = 300) -> str:
+    return plain_text(text)[:limit]
+
+
+def plain_text(text: str | Markup | None) -> str:
+    """The words of rich content without its formatting, on one line: for places that only take text, such as a
+    select's options (`plain` filter)."""
+
     class PlainText(HTMLParser):
         def __init__(self) -> None:
             super().__init__()
@@ -228,8 +235,8 @@ def content_excerpt(text: str, limit: int = 300) -> str:
                 self.parts.append(' ')
 
     parser = PlainText()
-    parser.feed(str(render_content(text)))
-    return ' '.join(''.join(parser.parts).split())[:limit]
+    parser.feed(str(render_content(text or '')))
+    return ' '.join(''.join(parser.parts).split())
 
 
 def render_inline(text: str | Markup) -> Markup:

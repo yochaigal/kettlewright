@@ -150,3 +150,34 @@ def test_edit_keeps_old_notes_and_new_answers_independent(background_character):
         assert c.notes == 'My updated notes.'
         assert c.background_table1_answer == 'My answer.'
         assert c.pets == []
+
+
+def test_creation_and_tools_show_table_answers_formatted_not_as_markdown(app_with_babel):
+    """#632: the background tables' answers name their item in **bold**; the form showed the asterisks."""
+    app = app_with_babel
+    with app.app_context():
+        from app.lib.data import load_backgrounds
+
+        options = load_backgrounds()['Fungal Forager']['table1']['options']
+        db.session.add(User(id=1, username='forager'))
+        db.session.commit()
+    rootflower = next(option['description'] for option in options if option['description'].startswith('**Rootflower**'))
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session['_user_id'] = '1'
+    form = {'background': 'Fungal Forager', 'items': '[]', 'containers': '[{"name": "Main", "slots": 10, "id": 0}]'}
+    client.post('/charcreo/select-background', data=form)
+    page = client.post('/charcreo/bkg-table-select/1', data={**form, 'background_table1_select': rootflower}).text
+    # The description is formatted; the options (text only) leave the marks out; their values stay the answers.
+    description = re.search(r'id="background-table1-description"[^>]*>(.*?)</p>', page, re.S)[1]
+    assert '<strong>Rootflower</strong>. A white fungus' in description and '**' not in description
+    select = re.search(r'<select[^>]*name="background_table1_select".*?</select>', page, re.S)[0]
+    options_text = re.findall(r'<option value="[^"]*"[^>]*>(.*?)</option>', select, re.S)
+    assert any(text.strip().startswith('Rootflower. A white') for text in options_text)
+    assert not any('**' in text for text in options_text)
+    assert f'value="{rootflower}"' in page
+
+    with app.test_request_context('/'):
+        tools = client.get('/gen/character?background=Fungal%20Forager').text
+    past = re.search(r'Your Past</div>(.*?)</p>\s*</p>', tools, re.S)[1]
+    assert '<strong>' in past and '**' not in past

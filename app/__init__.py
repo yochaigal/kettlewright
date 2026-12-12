@@ -222,10 +222,11 @@ def create_app() -> Flask:
 
     app.add_template_filter(render_item_description, 'item_description')
 
-    from app.lib.rich_content import render_content, render_inline
+    from app.lib.rich_content import plain_text, render_content, render_inline
 
     app.add_template_filter(render_content, 'markdown')
     app.add_template_filter(render_inline, 'markdown_inline')
+    app.add_template_filter(plain_text, 'plain')  # rich content as text, for a select's options
 
     # Convert end of line chars into HTML <br>
     @app.template_filter("eol2br")
