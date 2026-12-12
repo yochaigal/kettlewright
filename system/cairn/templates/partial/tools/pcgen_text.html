@@ -100,11 +100,11 @@
 <div class="subtitle left-symbol">{{_('Your Past')}}</div>
 <p>
     <i>{{character.table1['question'] | tr}}</i><br />
-    {{character.table1['option']['description']|tr}}
+    {{character.table1['option']['description']|tr|markdown_inline}}
 </p>
 <p>
     <i>{{character.table2['question']|tr}}</i><br />
-    {{character.table2['option']['description']|tr}}
+    {{character.table2['option']['description']|tr|markdown_inline}}
 </p>
 </p>
 {% endif %}

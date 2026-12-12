@@ -97,7 +97,7 @@
                         {% for opt in custom_fields['background']['table1']['options'] %}
                         <option value="{{opt['description']}}" {% if
                             custom_fields['background_table1_select']==opt['description'] %} selected {%endif%}>
-                            {{ opt['description'] | tr | trunc(36)}}...
+                            {{ opt['description'] | tr | plain | trunc(36)}}...
                         </option>
                         {% endfor %}
                     </select>
@@ -112,7 +112,7 @@
                     <p class="text-border create-top-text-field" id="background-table1-description"
                         style="min-height: 120px">
                         {% if custom_fields['background_table1_select'] %}
-                        {{ custom_fields['background_table1_select'] | tr}}
+                        {{ custom_fields['background_table1_select'] | tr | markdown_inline }}
                         {% endif %}
                     </p>
                 </div>
@@ -135,7 +135,7 @@
                         {% for opt in custom_fields['background']['table2']['options'] %}
                         <option value="{{opt['description']}}" {% if
                             custom_fields['background_table2_select']==opt['description']%} selected {%endif%}>
-                            {{ opt['description'] | tr | trunc(36)}}...
+                            {{ opt['description'] | tr | plain | trunc(36)}}...
                         </option>
                         {% endfor %}
                     </select>
@@ -150,7 +150,7 @@
                     <p class="text-border create-top-text-field" id="background-table2-description"
                         style="min-height: 120px">
                         {% if custom_fields['background_table2_select'] %}
-                        {{ custom_fields['background_table2_select'] | tr }}
+                        {{ custom_fields['background_table2_select'] | tr | markdown_inline }}
                         {% endif %}
                     </p>
                 </div>

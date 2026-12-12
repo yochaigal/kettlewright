@@ -285,3 +285,30 @@ def test_a_cas_module_brings_its_map_with_a_point_on_each_room(user):
     assert '[[The Mansion|' not in ''.join(
         p.read_text(encoding='utf-8') for p in __import__('pathlib').Path('app/modules').rglob('*.md')
     )
+
+
+def test_the_cas_modules_monsters_and_npcs_have_portraits_of_their_own(user):
+    """#630: the modules' NPCs and monsters outside the bestiary all had the same generic portrait. Each has its own
+    now, in either token art (Oozejar's has none for them), and the portrait files exist."""
+    from pathlib import Path
+
+    from app.lib.monsters import module_monster_portraits, monster_portrait
+
+    app, client = user
+    party(app)
+    generic = 'monster/monster11.png'
+    for path in module_monster_portraits().values():
+        assert Path('app/static/images/portraits', path).is_file(), path
+    for slug in ('cas-1', 'cas-2', 'cas-3', 'cas-4'):
+        assert add(client, slug).status_code == 302
+    picker = client.get('/parties/3/monsters').get_data(as_text=True)
+    with app.app_context():
+        for module in Module.query.filter_by(campaign_id=7):
+            for name in module.monsters:
+                portrait = monster_portrait(name)
+                # The Olms keep the generic portrait (#630: "I don't mind the Blood Olms using that").
+                assert (portrait == generic) == (name in {'Blood Olm', 'Olm'}), name
+                if portrait in module_monster_portraits().values():  # not a bestiary monster: same in both arts
+                    assert monster_portrait(name, 'oozejar') == portrait, name
+    assert '/static/images/portraits/human-npcs-for-itmod/npc4.png' in picker  # High Lector Geteli
+    assert '/static/images/portraits/human-npcs-for-itmod/npc10.png' in picker  # Jhel-Fries
