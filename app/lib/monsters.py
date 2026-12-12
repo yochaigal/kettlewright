@@ -6,6 +6,7 @@ from kettlewright import system
 import json
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, TYPE_CHECKING, cast
 
 from sqlalchemy.engine import CursorResult
@@ -15,7 +16,6 @@ from app.models import Companion, Character, db
 if TYPE_CHECKING:
     from app.models.party import Party
     from kettlewright.core import Stat
-    from pathlib import Path
 
 
 # The art a party's new monsters get: Kettlewright's tokens, or Oozejar's Illustrated Bestiary
@@ -176,15 +176,23 @@ def monster_portraits() -> dict[str, str]:
     return _monster_portraits(path.stat().st_mtime_ns) if path.is_file() else {}  # None in a system without them.
 
 
+@lru_cache(maxsize=1)
+def module_monster_portraits() -> dict[str, str]:
+    """The bundled modules' monsters and NPCs that aren't in the bestiary (#630): {name slug: portrait}."""
+    path = Path(__file__).resolve().parent.parent / 'modules' / 'monster-portraits.json'
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 def monster_portrait(name: str, art: str = 'kettlewright') -> str:
     """A bestiary monster's portrait in the given art. A name outside the bestiary has no Oozejar
-    token, so it gets Kettlewright's."""
+    token, so it gets Kettlewright's: the bundled modules' own (#630), else a generic one. By name, so modules
+    added to a campaign before a portrait was chosen get it too."""
     from slugify import slugify
 
     slug = slugify(name or '')
     if art == 'oozejar' and slug in monster_portraits():
         return f'oozejar/{slug}.webp'
-    return monster_portraits().get(slug, 'monster/monster11.png')
+    return monster_portraits().get(slug) or module_monster_portraits().get(slug, 'monster/monster11.png')
 
 
 def new_monster(party: Party | None, template: dict[str, Any]) -> Companion:
