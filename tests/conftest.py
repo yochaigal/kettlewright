@@ -44,6 +44,15 @@ def _build_app():
     return app
 
 
+def pytest_configure(config):
+    """Build the stylesheets once, before any xdist worker starts. On a fresh checkout (CI) there are none,
+    so every worker's create_app() built them at once, writing the same CSS files and webassets' pickled
+    manifest (static/.webassets-manifest) while others read them: setup failed with "EOFError: Ran out of
+    input". Built here first, they are up to date, and the workers only read them."""
+    if not hasattr(config, 'workerinput'):  # The main process (or a run without xdist), not a worker.
+        _build_app()
+
+
 def _empty_database():
     """Delete every row (much faster than dropping tables); ids restart at 1 as in a new database."""
     db.session.remove()
