@@ -302,11 +302,13 @@ function rollWorldbuilding(data, subcategory, random = Math.random, options = {}
     const vice = setting.NPCTraits.Vices[roll(setting.NPCTraits.Vices.length)];
     const quirk = setting.NPCQuirks[roll(setting.NPCQuirks.length)];
     const goal = setting.NPCGoals.Goals[roll(setting.NPCGoals.Goals.length)];
+    // Rolled last, so the other tables keep the rolls they had before NPCs were named (#634).
+    const name = setting.NPCNames.Names[roll(setting.NPCNames.Names.length)];
 
     return {
-      title: `NPC: ${background}`,
+      title: name,
       category: 'npc',
-      fields: { Background: background, Virtue: virtue, Vice: vice, Quirk: quirk, Goal: goal },
+      fields: { Name: name, Background: background, Virtue: virtue, Vice: vice, Quirk: quirk, Goal: goal },
     };
   }
 }

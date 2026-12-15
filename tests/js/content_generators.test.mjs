@@ -233,6 +233,16 @@ test('every Article category has a complete editable draft from shared rules tab
   }
   assert.equal(generateArticle(data, 'custom'), null);
 });
+test('a generated NPC has a name from the NPC name table (#634)', () => {
+  const names = data.NPCGenerator.NPCNames.Names;
+  for (let seed = 1; seed <= 20; seed++) {
+    const result = generateResult(data, 'Worldbuilding', 'NPC', rng(seed));
+    assert(names.includes(result.fields.Name));
+    assert.equal(result.title, result.fields.Name);
+    assert(resultText(result).startsWith(`**Name:** ${result.fields.Name}`));
+  }
+});
+
 test('generated names preserve rolled descriptions and survive graph conversion', () => {
   for (const kind of ['Dungeon', 'Forest', 'Realm']) {
     const result = generateResult(data, 'Worldbuilding', kind, rng(16));
