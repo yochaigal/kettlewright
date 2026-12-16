@@ -270,3 +270,114 @@ def test_stale_party_snapshot_does_not_restore_picked_up_ground_item(ground_game
         restored, containers = preserve_ground(party, json.loads(old[2]), json.loads(old[3]))
         assert restored == []
         assert len([c for c in containers if c.get('on_the_ground')]) == 1
+
+
+def ground_edit(client, item_id='torch', **values):
+    data = {
+        'edit_item_name': 'Torch',
+        'edit_item_tags': 'uses',
+        'edit_item_uses': '2',
+        'edit_item_charges': '',
+        'edit_item_max_charges': '',
+        'edit_item_container': '1',
+        'edit_item_description': 'Keep this description',
+        'place': 'Beside the bridge',
+    }
+    data.update(values)
+    return client.post(f'/party/1/ground/{item_id}/edit', data=data, headers={'HX-Request': 'true'})
+
+
+def test_only_the_warden_edits_or_deletes_items_on_the_ground(ground_game):
+    app = ground_game
+    drop(client_for(app))
+    warden = client_for(app, 3)
+    page = warden.get('/party/1/ground', headers={'HX-Request': 'true'}).get_data(as_text=True)
+    assert '/party/1/ground/torch/edit' in page and '/party/1/ground/torch/delete' in page
+    assert '/party/1/ground/torch/amount?action=minus&amp;property=uses' in page
+    for user in (1, 2):
+        player = client_for(app, user)
+        html = player.get('/party/1/ground', headers={'HX-Request': 'true'}).get_data(as_text=True)
+        assert '/ground/torch/edit' not in html and '/ground/torch/delete' not in html
+        before = snapshot(app)
+        assert player.get('/party/1/ground/torch/edit').status_code == 403
+        assert ground_edit(player, edit_item_name='Stolen').status_code == 403
+        assert player.post('/party/1/ground/torch/delete').status_code == 403
+        assert player.post('/party/1/ground/torch/amount?action=plus&property=uses').status_code == 403
+        assert snapshot(app) == before
+    app.config['WTF_CSRF_ENABLED'] = True
+    assert warden.post('/party/1/ground/torch/delete').status_code == 400
+    app.config['WTF_CSRF_ENABLED'] = False
+
+    modal = warden.get('/party/1/ground/torch/edit').get_data(as_text=True)
+    assert 'value="Beside the bridge"' in modal and '>on the ground' in modal and 'Storage' in modal
+    response = ground_edit(warden, edit_item_name='Lantern', edit_item_uses='1', place='Under the oak')
+    assert response.status_code == 200 and 'Under the oak' in response.get_data(as_text=True)
+    warden.post('/party/1/ground/torch/amount?action=plus&property=uses', headers={'HX-Request': 'true'})
+    assert warden.post('/party/1/ground/torch/amount?action=plus&property=name').status_code == 200
+    with app.app_context():
+        entry = ground_items(db.session.get(Party, 1))[0]
+        assert entry['name'] == 'Lantern' and entry['uses'] == 2 and entry['ground_place'] == 'Under the oak'
+        assert entry['dropped_by'] == 'Alice' and entry['description'] == 'Keep this description'
+    before = snapshot(app)
+    rejected = ground_edit(warden, place=' ')
+    assert rejected.headers['HX-Retarget'] == '#add-edit-item-modal-error-text'
+    assert snapshot(app) == before
+
+    response = warden.post('/party/1/ground/torch/delete', headers={'HX-Request': 'true'})
+    assert 'There is nothing on the ground' in response.get_data(as_text=True)
+    with app.app_context():
+        party = db.session.get(Party, 1)
+        assert ground_items(party) == [] and ground_container(party)['slots'] == 0
+    assert 'no longer on the ground' in warden.post('/party/1/ground/torch/delete').get_data(as_text=True)
+
+
+def test_warden_can_put_a_ground_item_in_storage(ground_game):
+    app = ground_game
+    drop(client_for(app))
+    assert ground_edit(client_for(app, 3), edit_item_container='0').status_code == 200
+    with app.app_context():
+        party = db.session.get(Party, 1)
+        assert ground_items(party) == []
+        stored = json.loads(party.items)[0]
+        assert stored['id'] == 'torch' and stored['location'] == 0 and stored['uses'] == 2
+        assert 'ground_place' not in stored and 'dropped_by' not in stored
+    # Storage edits still cannot put things on the ground.
+    modal = client_for(app, 3).get('/party/inventory/1/item-edit/torch').get_data(as_text=True)
+    assert 'on the ground' not in modal[modal.index('id="edit_item_container"') :]
+
+
+def test_warden_renames_or_removes_a_dropped_container_with_its_contents(ground_game):
+    app = ground_game
+    drop(client_for(app), 'container', '2', 'In the cellar')
+    warden = client_for(app, 3)
+    with app.app_context():
+        entry_id = ground_items(db.session.get(Party, 1))[0]['id']
+    modal = warden.get(f'/party/1/ground/{entry_id}/edit').get_data(as_text=True)
+    assert 'value="Chest"' in modal and 'value="In the cellar"' in modal
+    assert b'only be picked up' in ground_edit(warden, entry_id, edit_item_container='0').data
+    ground_edit(warden, entry_id, edit_item_name='Old chest', place='Behind the barrels')
+    with app.app_context():
+        entry = ground_items(db.session.get(Party, 1))[0]
+        assert entry['name'] == 'Old chest' and entry['ground_place'] == 'Behind the barrels'
+        assert len(entry['ground_bundle']['items']) == 3
+    warden.post(f'/party/1/ground/{entry_id}/delete')
+    with app.app_context():
+        assert ground_items(db.session.get(Party, 1)) == []
+
+
+def test_numeric_item_ids_are_edited_in_place_not_copied(ground_game):
+    app = ground_game
+    with app.app_context():
+        source = db.session.get(Character, 1)
+        source.items = '[{"id":7,"name":"Rope","tags":["uses"],"uses":2,"location":0}]'
+        db.session.commit()
+    drop(client_for(app), object_id='7')
+    warden = client_for(app, 3)
+    warden.post('/party/1/ground/7/amount?action=minus&property=uses')
+    ground_edit(warden, '7', edit_item_name='Frayed rope', edit_item_uses='1')
+    with app.app_context():
+        assert [(i['name'], i['uses']) for i in ground_items(db.session.get(Party, 1))] == [('Frayed rope', 1)]
+    ground_edit(warden, '7', edit_item_name='Frayed rope', edit_item_uses='1', edit_item_container='0')
+    client_for(app, 3).get('/party/inventory/1/item-edit/7/amount?action=plus&property=uses')
+    with app.app_context():
+        assert [(i['name'], i['uses']) for i in json.loads(db.session.get(Party, 1).items)] == [('Frayed rope', 2)]

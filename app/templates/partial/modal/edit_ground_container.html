@@ -1,0 +1,32 @@
+<div class="inventory-modal ground-drop-modal">
+  {# A dropped container on the ground (#637): the Warden renames it or moves its place. Its contents stay as they are. #}
+  <form class="no-space" hx-post="{{ url_for('ground.edit', party_id=party.id, item_id=item.id) }}" hx-target="#inventory-container">
+    {{ companion_form().hidden_tag() }}
+    <input type="hidden" name="edit_item_container" value="{{ item.location }}">
+    <div class="modal-background inventory-modal-background"></div>
+    <div class="modal-card">
+      <header class="modal-card-head"><h3 class="modal-card-title">{{ _('Edit') }}: {{ item.name }}</h3>{{ modal_close() }}</header>
+      <section class="modal-card-body">
+        <div class="field">
+          <label for="ground-edit-name">{{ _('Name') }}</label>
+          <input id="ground-edit-name" class="input" type="text" name="edit_item_name" required maxlength="200" value="{{ item.name }}">
+        </div>
+        <div class="field">
+          <label for="ground-edit-place">{{ _('Place') }}</label>
+          <input id="ground-edit-place" class="input" type="text" name="place" required maxlength="200" value="{{ item.get('ground_place', '') }}">
+          {% if item.get('dropped_by') %}<small>{{ _('Dropped by') }}: {{ item.dropped_by }}</small>{% endif %}
+        </div>
+      </section>
+      <footer class="modal-card-foot">
+        <div class="message" style="width: 100%">
+          <p class="message-body red-text" id="add-edit-item-modal-error-text"></p>
+        </div>
+        <div class="footer-button-container">
+          <button class="button inventory-modal-cancel-button" type="button"
+            hx-get="{{ url_for('ground.view', party_id=party.id) }}" hx-target="#inventory-container">{{ _('Cancel') }}</button>
+          <button class="button is-success" type="submit">{{ _('Save') }}</button>
+        </div>
+      </footer>
+    </div>
+  </form>
+</div>
