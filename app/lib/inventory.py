@@ -799,7 +799,7 @@ class Inventory:
         items = json.loads(self.character.items or '[]')
         result = []
         for it in items:
-            if it["id"] != str(item_id):
+            if str(it["id"]) != str(item_id):
                 result.append(it)
         result.append(item)
         self.character.items = json.dumps(result)
@@ -832,7 +832,7 @@ class Inventory:
         items = json.loads(self.character.items or '[]')
         result = []
         for it in items:
-            if it["id"] != str(item_id):
+            if str(it["id"]) != str(item_id):
                 result.append(it)
         result.append(item)
         self.character.items = json.dumps(result)
