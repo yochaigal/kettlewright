@@ -317,6 +317,9 @@ def charedit_save(username: str, url_name: str) -> ResponseReturnValue:
     elif party_code != "":
         party = Party.query.filter_by(join_code=party_code.strip()).first()
         if party:
+            # One party at a time (#610): leave the old party's member list before joining the new one.
+            if character.party_id != party.id:
+                remove_character_from_party(character)
             character.party_id = party.id
             add_character_to_party(character)
             character.party_code = party_code
