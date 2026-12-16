@@ -445,6 +445,20 @@
   border-bottom: 1px solid currentColor;
   overflow-wrap: anywhere;
 }
+.ground-entry-head { display: flex; align-items: center; gap: .75rem; }
+.ground-warden-actions { align-items: center; }
+.ground-warden-actions button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+  margin: 0;
+  padding: 0;
+  &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+}
 .ground-place { margin: .25rem 0; white-space: pre-wrap; }
 .ground-item-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
 form.ground-pickup {

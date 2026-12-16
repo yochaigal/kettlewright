@@ -3,7 +3,32 @@
   {% if error %}<p class="red-text" role="alert">{{ error }}</p>{% endif %}
   {% for it in ground_items %}
   <div class="ground-entry">
-    <div><strong>{{ it.name }}</strong>{% if it.get('ground_bundle') %} <span>({{ _('Container') }})</span>{% endif %}</div>
+    <div class="ground-entry-head">
+      <div><strong>{{ it.name }}</strong>{% if it.get('ground_bundle') %} <span>({{ _('Container') }})</span>{% endif %}</div>
+      {% if is_warden %}
+      {# The Warden has storage's item actions here too (#637); players drop and pick up. #}
+      <div class="inventory-item-button-container ground-warden-actions">
+        {% for prop in ('uses', 'charges') if prop in it and not it.get('ground_bundle') %}
+        <div class="row8">
+          <button type="button" class="item-edit-button-frame" title="{{ _('Decrease') }}" aria-label="{{ _('Decrease') }}: {{ _('uses') if prop == 'uses' else _('charges') }}"
+            hx-post="{{ url_for('ground.amount', party_id=party.id, item_id=it.id, action='minus', property=prop) }}" hx-target="#inventory-container">
+            <i class="item-edit-button fa-solid fa-minus minus" aria-hidden="true"></i></button>
+          <button type="button" class="item-edit-button-frame" title="{{ _('Increase') }}" aria-label="{{ _('Increase') }}: {{ _('uses') if prop == 'uses' else _('charges') }}"
+            hx-post="{{ url_for('ground.amount', party_id=party.id, item_id=it.id, action='plus', property=prop) }}" hx-target="#inventory-container">
+            <i class="item-edit-button fa-solid fa-plus plus" aria-hidden="true"></i></button>
+        </div>
+        {% endfor %}
+        <button type="button" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}: {{ it.name }}"
+          hx-get="{{ url_for('ground.edit', party_id=party.id, item_id=it.id) }}" hx-target="#inventory-container">
+          <i class="item-edit-button fa-solid fa-pen-to-square pen-to-square" aria-hidden="true"></i></button>
+        <button type="button" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}: {{ it.name }}"
+          hx-post="{{ url_for('ground.delete', party_id=party.id, item_id=it.id) }}" hx-target="#inventory-container"
+          hx-confirm="{{ _('Do you want to delete %(name)s?', name=it.name) }}"
+          data-confirm-title="{{ _('Delete item') }}" data-confirm-button="{{ _('Delete') }}">
+          <i class="item-edit-button fa-solid fa-xmark xmark" aria-hidden="true"></i></button>
+      </div>
+      {% endif %}
+    </div>
     <p class="ground-place">{{ _('Place') }}: {{ it.get('ground_place', '') }}</p>
     <div class="ground-item-meta">
       <small>{{ _('Dropped by') }}: {{ it.get('dropped_by', '') }}</small>

@@ -4,7 +4,7 @@
     {{ companion_form().hidden_tag() }}
     <input type="hidden" name="edit_item_tags" value="{{ item.tags | join(',') if mode == 'edit' else '' }}"
       :value="tags.join(',')" id="edit_item_tags" />
-    <input type="mode" name="mode" value="{{mode}}" />
+    <input type="hidden" name="mode" value="{{mode}}" />
     <div class="modal-background inventory-modal-background"></div>
     <div class="modal-card" id="modal-card">
       <header class="modal-card-head">
@@ -25,6 +25,15 @@
           <input class="input" type="text" placeholder="{{_('Item Name')}}" name="edit_item_name" x-model="name" {% if mode=='edit' %}
             value="{{item.name|tr('equipment')}}" {% endif %} />
         </div>
+        {% if ground %}
+        {# On the ground (#637): where it lies. Choosing a storage container below takes it off the ground. #}
+        <div class="field">
+          <label for="ground-edit-place">{{ _('Place') }}</label>
+          <input id="ground-edit-place" class="input" type="text" name="place" maxlength="200"
+            value="{{ item.get('ground_place', '') }}">
+          {% if item.get('dropped_by') %}<small>{{ _('Dropped by') }}: {{ item.dropped_by }}</small>{% endif %}
+        </div>
+        {% endif %}
 
         {# The game system's item tags (kettlewright): Cairn lays out its own; another system gets its groups. #}
         {% include system_template('item/tag_buttons.html') %}
@@ -55,11 +64,12 @@
             <label>{{_('Container')}}</label>
             <div class="select" style="max-width: 200px">
               <select id="edit_item_container" name="edit_item_container">
-                {% for c in inventory.containers %}
-                <option value="{{c.id}}" {% if mode=='edit' and item.location==c.id %} selected {% endif %}>{{ c.name|markdown_inline|striptags }}
+                {# Storage edits never reach the ground: items get there by Drop. The Warden's ground edit can leave it. #}
+                {% for c in inventory.containers if ground or not c.get('on_the_ground') %}
+                <option value="{{c.id}}" {% if mode=='edit' and item.location==c.id %} selected {% endif %}>{{ _('on the ground') if c.get('on_the_ground') else c.name|markdown_inline|striptags }}
                 </option>
                 {% endfor %}
-              {% with source=party %}{% include "partial/companions/container_options.html" %}{% endwith %}
+              {% if not ground %}{% with source=party %}{% include "partial/companions/container_options.html" %}{% endwith %}{% endif %}
               </select>
             </div>
           </div>
@@ -94,12 +104,14 @@
             hx-get="/party/inventory/{{party.id}}/item-transfer/{{inventory.selected_container.id}}/{{item.id}}"
             hx-target="#inventory-container"><i class="fa-solid fa-share" aria-hidden="true"></i></button>
           {% endif %}
-          <button class="button inventory-modal-cancel-button" type="button" {% if mode=='edit' %}
+          <button class="button inventory-modal-cancel-button" type="button" {% if ground %}
+            hx-get="{{ url_for('ground.view', party_id=party.id) }}" {% elif mode=='edit' %}
             hx-get="/party/inventory/{{party.id}}/{{inventory.selected_container.id}}" {% else %}
             hx-get="/party/inventory/{{party.id}}/None" {% endif %} hx-target="#inventory-container">
             {{_('Cancel')}}
           </button>
-          <button class="button is-success" type="button" {% if mode=='edit' %}
+          <button class="button is-success" type="button" {% if ground %}
+            hx-post="{{ url_for('ground.edit', party_id=party.id, item_id=item.id) }}" {% elif mode=='edit' %}
             hx-post="/party/inventory/{{party.id}}/item-edit/{{item.id}}/save" {% else %}
             hx-post="/party/inventory/{{party.id}}/item-edit/None/save?mode=create" {% endif %}
             hx-target="#inventory-container">

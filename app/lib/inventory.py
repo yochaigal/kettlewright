@@ -753,12 +753,14 @@ class Inventory:
         description: str,
         armor_active: bool | None = None,
         commit: bool = True,
+        ground_action: bool = False,
     ) -> dict[str, Any] | None:
         item = self.get_item(item_id)
         if item is None:
             return None
-        self.require_regular_container(item['location'])
-        self.require_regular_container(container)
+        if not ground_action:
+            self.require_regular_container(item['location'])
+            self.require_regular_container(container)
         self.pin_slots(item['location'])
         if item['location'] != int(container):
             self.pin_slots(container)
@@ -809,11 +811,14 @@ class Inventory:
         return item
 
     # change item amount
-    def change_amount(self, item_id: str, action: str, prop: str) -> dict[str, Any] | None:
+    def change_amount(
+        self, item_id: str, action: str, prop: str, commit: bool = True, ground_action: bool = False
+    ) -> dict[str, Any] | None:
         item = self.get_item(item_id)
         if item is None:
             return None
-        self.require_regular_container(item['location'])
+        if not ground_action:
+            self.require_regular_container(item['location'])
         if prop not in item:
             print("cannot find", prop, "in item", item["name"])
             return None
@@ -836,7 +841,8 @@ class Inventory:
                 result.append(it)
         result.append(item)
         self.character.items = json.dumps(result)
-        db.session.commit()
+        if commit:
+            db.session.commit()
         self.parse(self.character)
         return item
 
