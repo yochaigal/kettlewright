@@ -104,3 +104,17 @@ def test_gold_saved_as_text_reads_as_a_number(app_with_babel, owner, stored, rea
 
     assert client.get('/users/odd-owner/characters/').status_code == 200
     assert client.get('/users/odd-owner/characters/odd/').status_code == 200
+
+
+def test_an_item_with_a_numeric_id_is_changed_in_place_not_copied(app_with_babel, owner):
+    from app.lib.inventory import Inventory
+
+    rope = {'id': 7, 'name': 'Rope', 'tags': ['uses'], 'uses': 2, 'location': 0, 'description': ''}
+    with app_with_babel.app_context():
+        character = make_character(owner, url_name='odd', items=json.dumps([rope]))
+        db.session.add(character)
+        db.session.commit()
+        inventory = Inventory(character)
+        inventory.change_amount('7', 'minus', 'uses')
+        inventory.update_item('7', 'Frayed rope', 'uses', 1, None, None, 0, '')
+        assert [(i['name'], i['uses']) for i in json.loads(character.items)] == [('Frayed rope', 1)]
