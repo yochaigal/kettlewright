@@ -95,6 +95,48 @@ def update_member_stat(party_id: int, character_id: int) -> ResponseReturnValue:
     return save_current_stat(character)
 
 
+@party.route('/party/<int:party_id>/collect', methods=['GET', 'POST'])
+@login_required
+def collect_gold(party_id: int) -> ResponseReturnValue:
+    """The Warden's Collect dialog (#638): the same amount from each member picked, for one reason (upkeep, a
+    shared purchase). All pay or none: someone short is named and nothing is taken. It goes to the roll history."""
+    from app.lib.gold import GoldError, collect, parse_amount, parse_reason
+
+    target_party = db.get_or_404(Party, party_id)
+    if target_party.owner != current_user.id:
+        abort(403)
+    characters = party_characters(target_party)
+    error = None
+    if request.method == 'POST':
+        if not FlaskForm().validate_on_submit():
+            abort(400)
+        picked = set(request.form.getlist('character'))
+        try:
+            payers = [character for character in characters if str(character.id) in picked]
+            result = collect(payers, parse_amount(request.form.get('amount')), parse_reason(request.form.get('reason')))
+        except GoldError as problem:  # Nothing was taken.
+            error = str(problem)
+        else:
+            db.session.add(PartyRoll(party_id=target_party.id, character_name=current_user.username, result=result))
+            db.session.commit()
+            notify_roll_history_changed(target_party)
+            response = make_response('')
+            response.headers['HX-Trigger'] = json.dumps({'kw-dialog-done': {'message': result}})
+            return response
+    response = make_response(
+        render_template(
+            'partial/partyview/gold_collect.html',
+            party=target_party,
+            characters=characters,
+            error=error,
+            values=request.form,
+            picked=request.form.getlist('character') if request.method == 'POST' else None,
+        )
+    )
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 def get_party_data(
     ownername: str, party_url: str
 ) -> tuple[str, list[Character], str | None, bool, bool, str, Inventory, Party]:

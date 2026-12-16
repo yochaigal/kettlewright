@@ -53965,3 +53965,83 @@ msgstr "Cairn Press"
 #. The Appearance dialog, Font: what the Cairn Press choice looks like
 msgid "Lora and bold Alegreya, like the Cairn Press books."
 msgstr "Lora y Alegreya en negrita, como los libros de Cairn Press."
+
+#. Spend and Collect dialogs (#638): an amount that isn't a whole number of at least 1
+msgid "Enter an amount of at least 1."
+msgstr "Introduce una cantidad de al menos 1."
+
+#. Spend and Collect dialogs (#638): an amount over the sheet's limit for gold
+msgid "Enter an amount between 1 and %(maximum)s."
+msgstr "Introduce una cantidad entre 1 y %(maximum)s."
+
+#. Spend dialog (#638): more than the character has; amount is like "3 Gold"
+msgid "%(name)s has only %(amount)s."
+msgstr "%(name)s solo tiene %(amount)s."
+
+#. Roll history (#638), after the character's name: what they paid and what for; amount is like "3 Gold"
+msgid "Spent %(amount)s on %(reason)s"
+msgstr "Gastó %(amount)s en %(reason)s"
+
+#. Roll history (#638), after the character's name: what they paid, no reason given
+msgid "Spent %(amount)s"
+msgstr "Gastó %(amount)s"
+
+#. Collect dialog (#638): no member ticked
+msgid "Choose at least one character."
+msgstr "Elige al menos un personaje."
+
+#. Collect dialog (#638): the members who can't pay; nothing was collected
+msgid "Not enough to pay %(amount)s: %(names)s."
+msgstr "No alcanza para pagar %(amount)s: %(names)s."
+
+#. Roll history (#638), after "Warden": collected from one character, and what for
+msgid "Collected %(amount)s from %(names)s for %(reason)s"
+msgstr "Cobró %(amount)s a %(names)s por %(reason)s"
+
+#. Roll history (#638), after "Warden": collected from one character, no reason given
+msgid "Collected %(amount)s from %(names)s"
+msgstr "Cobró %(amount)s a %(names)s"
+
+#. Roll history (#638), after "Warden": the same amount from each of several characters; total is all of it
+msgid "Collected %(amount)s each from %(names)s (%(total)s) for %(reason)s"
+msgstr "Cobró %(amount)s a cada uno de %(names)s (%(total)s) por %(reason)s"
+
+#. Roll history (#638), after "Warden": the same amount from each of several characters, no reason given
+msgid "Collected %(amount)s each from %(names)s (%(total)s)"
+msgstr "Cobró %(amount)s a cada uno de %(names)s (%(total)s)"
+
+#. Spend dialog (#638): the character's gold right now; amount is like "10 Gold"
+msgid "%(name)s has %(amount)s."
+msgstr "%(name)s tiene %(amount)s."
+
+#. Spend dialog (#638): the field for how much gold
+msgid "Amount"
+msgstr "Cantidad"
+
+#. Spend and Collect dialogs (#638): the field for what the gold paid for
+msgid "What for (optional)"
+msgstr "¿Para qué? (opcional)"
+
+#. Spend dialog (#638): example in the "What for" field
+msgid "e.g. a night at the inn"
+msgstr "p. ej., una noche en la posada"
+
+#. Collect dialog (#638): example in the "What for" field
+msgid "e.g. a week of upkeep"
+msgstr "p. ej., una semana de mantenimiento"
+
+#. Character sheet, Gold card (#638): the button and dialog for paying gold
+msgid "Spend"
+msgstr "Gastar"
+
+#. Party page, Members (#638): the Warden's button and dialog for taking gold from members
+msgid "Collect"
+msgstr "Cobrar"
+
+#. Collect dialog (#638): the members to take gold from
+msgid "Collect from"
+msgstr "Cobrar a"
+
+#. Collect dialog (#638): the field for how much gold each member pays
+msgid "Amount from each"
+msgstr "Cantidad por persona"

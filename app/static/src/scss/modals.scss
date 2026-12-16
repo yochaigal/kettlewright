@@ -1023,3 +1023,15 @@ body.board-embedded .monsters-sheet {
   .font-option-name { font-family: var(--kw-heading-font); font-size: 1.3em; font-weight: var(--kw-heading-weight); line-height: 1.2; }
   .font-option-about { font-size: .9em; line-height: 1.35; overflow-wrap: anywhere; }
 }
+
+// Spend and Collect (#638): an amount and what for; Collect also ticks the members who pay.
+.gold-dialog {
+  width: 42rem;
+  // Not the site's framed form (padding, shadow) or its narrow number fields.
+  form { width: auto; max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+  input[type="number"], input[type="text"] { width: 100%; max-width: none; box-sizing: border-box; }
+  .gold-collect-members { margin: 0; padding: 0; border: 0; }
+  .gold-collect-members legend { padding: 0; font-weight: 700; }
+  .gold-check { display: flex; align-items: center; gap: .6rem; margin: .6rem 0 0; }
+  .gold-check small { margin-left: auto; opacity: .75; white-space: nowrap; }
+}

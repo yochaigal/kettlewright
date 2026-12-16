@@ -69,6 +69,10 @@
     <div class="stat-card-heading"><h4>{{_(game_system.currency)}}</h4></div>
     {% if can_edit_sheet %}
       <div class="stat-card-gold">{% with control='gold', caption=_(game_system.currency), label=_(game_system.currency), limit=9999 %}{% include 'partial/charview/stat_control.html' %}{% endwith %}</div>
+      {# Spend (#638): an amount and what for, so the roll history shows who paid for what. The dialog is the sheet's. #}
+      {% if not generated_preview %}<button type="button" class="button is-small gold-spend-button" aria-haspopup="dialog" aria-controls="gold-spend-dialog"
+        hx-get="{{ url_for('character_edit.character_spend', username=username, url_name=url_name) }}" hx-target="#gold-spend-body"
+        onclick="document.getElementById('gold-spend-dialog').showModal()"><i class="fa-solid fa-coins icon-in-button" aria-hidden="true"></i> {{ _('Spend') }}</button>{% endif %}
     {% else %}<p class="stat-readonly" id="gold-view-text">{{character.gold}}</p>{% endif %}
   </div>
   <div class="character-stat-toolbar">

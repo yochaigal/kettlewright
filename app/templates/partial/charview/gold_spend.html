@@ -1,0 +1,18 @@
+{# The Spend dialog's form (#638), loaded when it opens so the gold shown is current. Paid: the dialog closes and the
+   roll history says what it was for. Not paid (too much): the form comes back with why. #}
+<form class="gold-form" method="post" hx-post="{{ url_for('character_edit.character_spend', username=username, url_name=url_name) }}"
+      hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="gold-form-have">{{ _('%(name)s has %(amount)s.', name=character.name|striptags, amount=have) }}</p>
+  <label for="gold-spend-amount">{{ _('Amount') }}</label>
+  <input id="gold-spend-amount" name="amount" type="number" inputmode="numeric" min="1"{% if character.gold %} max="{{ character.gold }}"{% endif %}
+         required autofocus value="{{ values.get('amount', '') }}">
+  <label for="gold-spend-reason">{{ _('What for (optional)') }}</label>
+  <input id="gold-spend-reason" name="reason" type="text" maxlength="100" autocomplete="off"
+         placeholder="{{ _('e.g. a night at the inn') }}" value="{{ values.get('reason', '') }}">
+  {% if error %}<p class="red-text" role="alert">{{ error }}</p>{% endif %}
+  <div class="create-dialog-actions">
+    <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
+    <button type="submit"><i class="fa-solid fa-coins icon-in-button" aria-hidden="true"></i> {{ _('Spend') }}</button>
+  </div>
+</form>

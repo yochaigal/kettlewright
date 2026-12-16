@@ -1,0 +1,30 @@
+{# The Warden's Collect dialog form (#638), loaded when it opens so the members and their gold are current. The same
+   amount from each member ticked; all pay or nothing is taken, and the form comes back naming who is short. #}
+<form class="gold-form" method="post" hx-post="{{ url_for('party.collect_gold', party_id=party.id) }}"
+      hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button[type='submit']">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if characters %}
+  <fieldset class="gold-collect-members">
+    <legend>{{ _('Collect from') }}</legend>
+    {% for character in characters %}
+    <label class="gold-check"><input type="checkbox" name="character" value="{{ character.id }}"
+      {% if picked is none or character.id|string in picked %}checked{% endif %}>
+      <span>{{ character.name|markdown_inline }}</span> <small>{{ character.gold or 0 }} {{ _(game_system.currency) }}</small></label>
+    {% endfor %}
+  </fieldset>
+  <label for="gold-collect-amount">{{ _('Amount from each') }}</label>
+  <input id="gold-collect-amount" name="amount" type="number" inputmode="numeric" min="1" max="9999"
+         required autofocus value="{{ values.get('amount', '') }}">
+  <label for="gold-collect-reason">{{ _('What for (optional)') }}</label>
+  <input id="gold-collect-reason" name="reason" type="text" maxlength="100" autocomplete="off"
+         placeholder="{{ _('e.g. a week of upkeep') }}" value="{{ values.get('reason', '') }}">
+  {% if error %}<p class="red-text" role="alert">{{ error }}</p>{% endif %}
+  <div class="create-dialog-actions">
+    <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
+    <button type="submit"><i class="fa-solid fa-coins icon-in-button" aria-hidden="true"></i> {{ _('Collect') }}</button>
+  </div>
+  {% else %}
+  <p>{{ _('No members in this party') }}</p>
+  <div class="create-dialog-actions"><button type="button" onclick="this.closest('dialog').close()">{{ _('Close') }}</button></div>
+  {% endif %}
+</form>
