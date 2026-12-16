@@ -474,3 +474,35 @@ def test_the_full_edit_page_saves_without_a_join_code_and_keeps_the_party(sheet)
         character = db.session.get(Character, 1)
         assert (character.strength, character.willpower_max) == (7, 15)
         assert character.party_id == 1 and character.party_code is None
+
+
+@pytest.mark.parametrize('route', ['section', 'save'])
+def test_joining_another_party_leaves_the_first_one(sheet, route):
+    """One party at a time (#610): a character that joins a second party is no longer a member of the first.
+    The full edit page's save took the new party's code without leaving the old party, so the first party
+    still listed the character."""
+    app, client = sheet
+    with app.app_context():
+        db.session.add_all(
+            [
+                Party(
+                    id=1, owner=2, name='First', party_url='first', join_code='FIRST', members='[1]', subowners='[1]'
+                ),
+                Party(
+                    id=2, owner=2, name='Second', party_url='second', join_code='SECOND', members='[]', subowners='[]'
+                ),
+            ]
+        )
+        character = db.session.get(Character, 1)
+        character.party_id, character.party_code = 1, 'FIRST'
+        db.session.commit()
+    if route == 'section':
+        response = client.post(section_path('party'), data={'party_code': 'SECOND'})
+    else:
+        response = client.post('/charedit/owner/hero/save', data={'name': 'Hero', 'party_code': 'SECOND'})
+    assert response.status_code == 200
+    with app.app_context():
+        assert db.session.get(Character, 1).party_id == 2
+        assert json.loads(db.session.get(Party, 1).members) == []
+        assert json.loads(db.session.get(Party, 1).subowners) == []
+        assert json.loads(db.session.get(Party, 2).members) == [1]
