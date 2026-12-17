@@ -34,7 +34,7 @@ More in [Characters](characters.md) and [Parties](parties.md).
 
 1. Go to **Campaigns** › **New campaign**. It comes with a party.
 2. Open the party and give your players its **Join Code**.
-3. Add an adventure from the **Marketplace**, or write your own.
+3. Add an adventure from the **Marketplace**, upload one, or write your own.
 4. Reveal things to the party as they find them.
 
 More in [Campaigns and adventures](campaigns.md).

@@ -27,7 +27,7 @@ More in [Campaigns and adventures](campaigns.md#start-a-campaign).
 ## 3. Add an adventure (Warden)
 
 On the campaign page, open the **Marketplace** and click **Add** on an adventure. Or click
-**New adventure** to write your own.
+**New adventure** to write your own, or **Upload** to add one you have as a file.
 
 > 🎬 Recording coming soon: adding an adventure from the Marketplace.
 <!-- recording: videos/add-adventure.webm -->
