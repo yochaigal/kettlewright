@@ -1,6 +1,6 @@
 {# Send an item (#476) in a modal: one dialog per page, shared by every item's Send button.
    A Send button is a link to the Send page (it works without JavaScript) with data-send-item="<name>";
-   the script below opens this dialog for that item instead. back: 'module' or 'wiki', where to return. #}
+   the script below opens this dialog for that item instead. back: 'module', 'wiki' or 'campaign' (the campaign's Contents), where to return. #}
 {% macro send_item_dialog(campaign, module, choices, back) %}
 <dialog class="create-dialog item-send-dialog" id="item-send-dialog" aria-labelledby="item-send-title">
   <h2 id="item-send-title">{{ _('Send') }} <span data-send-item-name></span></h2>
@@ -39,6 +39,9 @@
     dialog.querySelector('[data-send-item-name]').textContent = link.dataset.sendItem;
     const name = dialog.querySelector('input[name="name"]');
     if (name) name.value = link.dataset.sendItem;
+    // The campaign's Contents lists every module's items: the form sends to the item's own module.
+    const form = dialog.querySelector('form');
+    if (form && link.dataset.sendAction) form.action = link.dataset.sendAction;
     dialog.showModal();
   });
 </script>

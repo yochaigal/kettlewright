@@ -1306,3 +1306,23 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .hex-close {margin-left:auto;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid transparent;
   border-radius:4px;background:none;color:inherit;font-size:1rem;cursor:pointer;}
 .hex-close:hover, .hex-close:focus-visible {border-color:currentColor;}
+
+/* The lobby's Contents: every module's jobs, maps, items, monsters and backgrounds, a tab each (.kw-tabs,
+   components.scss). A panel opens with its hint and its New (a module to choose first when there are several);
+   the module filter (Show) hides the rows of the others. */
+.campaign-contents .contents-filter {display:inline-flex;align-items:center;gap:.5em;margin:0 0 0 auto;font-size:.9em;font-weight:400;}
+.campaign-contents .contents-filter select, .campaign-contents .contents-new select {min-height:36px;margin:0;max-width:16em;}
+.campaign-contents .contents-tabs {margin:0 0 1em;}
+.campaign-contents .contents-count {font-weight:400;opacity:.65;}
+.campaign-contents .contents-panel-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em 1em;margin:0 0 1em;}
+.campaign-contents .contents-panel-head .import-hint {flex:1 1 20em;margin:0;}
+.campaign-contents .contents-new {display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5em;margin:0 0 0 auto;}
+.campaign-contents .contents-new .sr-only {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.campaign-contents .is-filtered-out {display:none !important;}
+.campaign-contents .module-part-badge i {font-size:.85em;opacity:.7;}
+.campaign-contents .module-map-meta .module-part-badge {font-size:.9em;}
+@media (max-width:600px) {
+  .campaign-contents .contents-filter {margin-left:0;}
+  .campaign-contents .contents-new, .campaign-contents .contents-new select {width:100%;max-width:none;}
+  .campaign-contents .contents-new .select {flex:1 1 auto;}
+}

@@ -54288,3 +54288,43 @@ msgstr ""
 "Misiones para el tablón de trabajos de la campaña. Escribe una con Nuevo "
 "trabajo en la página de un módulo, o importa un archivo con type: Jobs "
 "que contenga varias."
+
+#. Campaign page, Contents (all of the campaign's adventures, in tabs): the adventure a row comes from
+msgid "Adventure"
+msgstr "Aventura"
+
+#. Campaign page, Contents: the adventure filter's first choice
+msgid "All adventures"
+msgstr "Todas las aventuras"
+
+#. Campaign page, Contents: New item, monster… asks which adventure it goes in
+msgid "In which adventure?"
+msgstr "¿En qué aventura?"
+
+#. Campaign page, Contents: the filter left nothing in this tab
+msgid "Nothing here from this adventure."
+msgstr "No hay nada de esta aventura aquí."
+
+#. Campaign page, Contents: a campaign without adventures (links to the Adventure Library)
+msgid "Add an adventure first."
+msgstr "Añade primero una aventura."
+
+#. Campaign page, Contents: the Jobs tab
+msgid "Missions for the parties: post one, and any party of this campaign can take it."
+msgstr "Misiones para los grupos: publica una y cualquier grupo de esta campaña puede aceptarla."
+
+#. Campaign page, Contents: the Maps tab
+msgid "Drawn and generated maps. Reveal one to show it to a party."
+msgstr "Mapas dibujados y generados. Revela uno para mostrárselo a un grupo."
+
+#. Campaign page, Contents: the Items tab, empty
+msgid "No items yet."
+msgstr "Todavía no hay objetos."
+
+#. Campaign page, Contents: the Monsters tab, empty
+msgid "No monsters yet."
+msgstr "Todavía no hay monstruos."
+
+#. Campaign page, Contents: the Backgrounds tab, empty
+msgid "No backgrounds yet."
+msgstr "Todavía no hay trasfondos."

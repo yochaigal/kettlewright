@@ -16,10 +16,13 @@ from flask_babel import _
 from flask_login import current_user
 
 
+from typing import Any
+
 from app.models import (
     db,
     Campaign,
     ContentEntry,
+    Module,
     Party,
     PartyPresentation,
 )
@@ -316,12 +319,16 @@ def lobby(campaign_id: int) -> ResponseReturnValue:
     from app.lib.jobs import board
 
     jobs = board(campaign)
+    contents = campaign_contents(campaign)
     return render_template(
         'campaigns/lobby.html',
         campaign=campaign,
         article_count=len(entries),
         jobs=jobs,
         job_count=sum(len(column) for column in jobs.values()),
+        contents=contents,
+        contents_modules=sorted(campaign.modules, key=lambda module: (module.title.casefold(), module.id)),
+        contents_parties=sorted(campaign.parties, key=lambda party: ((party.name or '').casefold(), party.id)),
         parties=party_cards(campaign.parties),
         other_parties=others,
         # Parties of other campaigns that were shown something from this one (say, after they moved).
@@ -334,6 +341,46 @@ def lobby(campaign_id: int) -> ResponseReturnValue:
         module_covers={module.id for module in campaign.modules if module_cover(module, list(module.entries))},
         marketplace=marketplace(campaign),
     )
+
+
+def campaign_contents(campaign: Campaign) -> dict[str, Any]:
+    """The lobby's Contents: every module's maps, items, monsters and backgrounds, each with its module, by name
+    (then module). The job board is apart (app.lib.jobs.board)."""
+    from app.lib.module_items import destinations, item_details, sorted_items
+    from app.lib.module_monsters import module_monsters, sorted_monsters
+
+    from .common import maps_showing
+
+    def order(name: str, module: Module) -> tuple[str, str, int]:
+        return (name.casefold(), module.title.casefold(), module.id)
+
+    modules = list(campaign.modules)
+    items, monsters, backgrounds = [], [], []
+    for module in modules:
+        items += [(module, name, item, item_details(item, localized=True)) for name, item in sorted_items(module)]
+        monsters += [
+            (module, name, monster, key)
+            for (name, monster), key in zip(sorted_monsters(module), module_monsters(module))
+        ]
+        backgrounds += [(module, name, background) for name, background in (module.backgrounds or {}).items()]
+    by_id = {module.id: module for module in modules}
+    entries = (
+        library_entries().filter(ContentEntry.module_id.in_(list(by_id)), ContentEntry.pointcrawl.has()).all()
+        if by_id
+        else []
+    )
+    # As on a module's page: region maps first, then the maps entered from their points.
+    maps = sorted(
+        ((by_id[entry.module_id], entry) for entry in entries),
+        key=lambda pair: (bool(maps_showing(pair[1])), *order(pair[1].title or '', pair[0]), pair[1].id),
+    )
+    return {
+        'maps': maps,
+        'items': sorted(items, key=lambda row: order(row[1], row[0])),
+        'monsters': sorted(monsters, key=lambda row: order(row[1], row[0])),
+        'backgrounds': sorted(backgrounds, key=lambda row: order(row[1], row[0])),
+        'send_choices': destinations(campaign) if items else [],
+    }
 
 
 def lobby_url(campaign_id: int, anchor: str = '') -> str:
