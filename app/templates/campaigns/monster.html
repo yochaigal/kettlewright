@@ -1,5 +1,6 @@
 {% extends 'campaigns/layout.html' %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
+{% from 'campaigns/format_help.html' import guide_link, monster_help with context %}
 {# Write or edit one monster of a module (#567), in Markdown, as items are. #}
 {% block workspace %}
 <nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ module.title }}</a></nav>
@@ -23,12 +24,7 @@
 </form>
 {% endif %}
 <details class="import-instructions" open><summary>{{ _('How to write a monster') }}</summary>
-<ul>
-<li>{{ _('A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage.') }}</li>
-<li>{{ _('Players never see the module\'s monsters. Add copies to a party when it meets them: each has its own stats and inventory.') }}</li>
-{# The stat line's labels are the game system's (kettlewright). #}
-{% set rules = game_system %}
-<li>{{ _('The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults.', labels=([rules.hit_points.abbr, 'Armor'] + rules.attributes|map(attribute='abbr')|list)|join(', '), hp=rules.hit_points.abbr) }}</li>
-</ul>
+{{ monster_help() }}
+{{ guide_link('monsters') }}
 </details>
 {% endblock %}

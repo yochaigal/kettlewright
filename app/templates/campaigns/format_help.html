@@ -1,0 +1,59 @@
+{# How to write each part of a module in Markdown: the editors show their part's list, and the format guide
+   (campaigns/format_guide.html) shows them all, with the example module's files. One text for both. #}
+{% macro guide_link(anchor) -%}
+<p class="format-guide-link"><a href="{{ url_for('campaigns.format_guide') }}#{{ anchor }}"><i class="fa-solid fa-book" aria-hidden="true"></i> {{ _('Format guide: every option, with examples') }}</a></p>
+{%- endmacro %}
+
+{% macro module_files() -%}
+{% set rows = [
+  ('module.md', 'Module', _('the front page')),
+  ('maps/the-ashen-marches.md', 'Map', _('a drawing with points and paths')),
+  ('articles/alderbridge.md', 'Settlement', _('any article type')),
+  ('backgrounds/tidewatcher.md', 'Background', _('character options')),
+  ('items/relics.md', 'Items', _('items to send the party, each a ### heading')),
+  ('monsters/bestiary.md', 'Monsters', _('monsters to add to a party, each a ### heading and a stat line')),
+  ('jobs/missions.md', 'Jobs', _('jobs for the job board, each a ### heading and its fields')),
+] %}
+<table class="format-tags format-files">
+<thead><tr><th scope="col">{{ _('File') }}</th><th scope="col">type</th><th scope="col">{{ _('What it holds') }}</th></tr></thead>
+<tbody>{% for file, type, what in rows %}<tr><td><code>{% for part in file.split('/') %}{% if not loop.first %}/<wbr>{% endif %}{{ part }}{% endfor %}</code></td><td><code>{{ type }}</code></td><td>{{ what }}</td></tr>{% endfor %}</tbody>
+</table>
+{%- endmacro %}
+
+{% macro background_help() -%}
+<ul>
+<li>{{ _('The title in the front matter is its name; the text before the first heading is its description.') }}</li>
+<li>{{ _('## Names: names separated by commas.') }}</li>
+<li>{{ _('## Starting gear: one item per line. Tags go in brackets, like [petty, d6], [1 Armor], [uses 3] or [charges 2/3]; a description after " — ".') }}</li>
+<li>{{ _('## Starting containers (optional): one per line, like - Chest [6 slots]. A container that another one carries says so and how many of its slots it takes: - Cart [6 slots, carried by Donkey, load 2].') }}</li>
+<li>{{ _('Then two tables: each a ## heading with the question, and its options as a list. Under an option, indented, its rewards: an item, "5 gold", "pet: Raven Familiar", "container: Donkey [4 slots]" or "gear table: 20".') }}</li>
+</ul>
+{%- endmacro %}
+
+{% macro item_help() -%}
+<ul>
+<li>{{ _('A ### heading with its name, and its tags in brackets, like [petty, d6], [bulky, 2 Armor], [uses 3] or [charges 2/3].') }}</li>
+<li>{{ _('Below it, its description (Markdown). It goes with every copy you send.') }}</li>
+<li>{{ _('Players never see the module\'s items. Send a copy to a party when they find one.') }}</li>
+</ul>
+{%- endmacro %}
+
+{% macro monster_help() -%}
+<ul>
+<li>{{ _('A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage.') }}</li>
+<li>{{ _('Players never see the module\'s monsters. Add copies to a party when it meets them: each has its own stats and inventory.') }}</li>
+{# The stat line's labels are the game system's (kettlewright). #}
+{% set rules = game_system %}
+<li>{{ _('The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults.', labels=([rules.hit_points.abbr, 'Armor'] + rules.attributes|map(attribute='abbr')|list)|join(', '), hp=rules.hit_points.abbr) }}</li>
+</ul>
+{%- endmacro %}
+
+{% macro job_help() -%}
+<ul>
+<li>{{ _('A ### heading with its title.') }}</li>
+<li>{{ _('Below it, its fields as list items: **Pay**, **Quest-giver**, **Destination** and **Travel**. Each is optional.') }}</li>
+<li>{{ _('The quest-giver and destination are articles of this campaign: write their titles as [[links]]. Taking the job shows them to the party.') }}</li>
+<li>{{ _('Then its details (Markdown): what the party is asked to do.') }}</li>
+<li>{{ _('A new job is a draft: post it on the job board for the parties to see. When it is done, its pay goes to the party\'s Stash.') }}</li>
+</ul>
+{%- endmacro %}

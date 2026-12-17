@@ -17,6 +17,8 @@
       <a class="kw-action" href="{{ url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ _('Read as wiki') }}</a>
       {# Maps, backgrounds, items and articles from Markdown files or an archive (see docs/module-format.md). #}
       <a class="kw-action" href="{{ url_for('campaigns.import_archive', module_id=module.id) }}" title="{{ _('Add maps, articles, backgrounds and items from Markdown files or an archive') }}"><i class="fa-solid fa-file-import" aria-hidden="true"></i> {{ _('Add files') }}</a>
+      {# How to write backgrounds, items, monsters and jobs, with examples. #}
+      <a class="kw-action" href="{{ url_for('campaigns.format_guide') }}"><i class="fa-solid fa-book" aria-hidden="true"></i> {{ _('Format guide') }}</a>
     </span>
   </div>
 </header>

@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from markupsafe import escape
 
 from app.lib.campaign_backgrounds import (
     BackgroundError,
@@ -229,6 +230,51 @@ def test_party_offers_official_and_module_backgrounds_or_only_module_ones(warden
         assert list(party_backgrounds(party)) == ['Tidewatcher']
         db.session.get(Module, 1).backgrounds = None  # Never empty: the official ones come back.
         assert party_backgrounds(party) == official_backgrounds()
+
+
+def test_the_format_guide_shows_every_part_with_the_example_module(warden):
+    """One page says how to write every part of a module, with the example module's files; each editor links to its
+    part of it, and the lobby, the module page and the import page link to it."""
+    app, client = warden
+    guide = client.get('/materials/format')
+    assert guide.status_code == 200
+    page = guide.get_data(as_text=True)
+    for anchor in ('files', 'articles', 'backgrounds', 'item-tags', 'items', 'monsters', 'jobs', 'maps'):
+        assert f'id="{anchor}"' in page and f'href="#{anchor}"' in page, anchor
+    # The examples are the example module's own files, the ones the download holds.
+    example = Path(__file__).resolve().parents[2] / 'app/static/examples/module'
+    for name in ('backgrounds/tidewatcher.md', 'items/abbey-relics.md', 'monsters/bestiary.md', 'jobs/missions.md'):
+        assert name in page
+        assert escape((example / name).read_text(encoding='utf-8')) in page, name
+    # The item tags come from the game system: armor among them, and the switch for armor that needs activating.
+    tags = page[page.index('id="item-tags"') : page.index('id="items"')]
+    for tag in (
+        'petty',
+        'bulky',
+        'd6',
+        '1 Armor',
+        '3 Armor',
+        'bonus defense',
+        'armor inactive',
+        'uses 3',
+        'charges 2/3',
+    ):
+        assert f'<code>{tag}</code>' in tags, tag
+    assert 'at most 3 Armor' in tags
+    # Each editor shows its part's help and links to it in the guide.
+    for url, anchor in (
+        ('/campaigns/1/modules/1/background', 'backgrounds'),
+        ('/campaigns/1/modules/1/item', 'items'),
+        ('/campaigns/1/modules/1/monster', 'monsters'),
+        ('/campaigns/1/job?module_id=1', 'jobs'),
+    ):
+        assert f'href="/materials/format#{anchor}"' in client.get(url).get_data(as_text=True), url
+    assert '[1 Armor]' in client.get('/campaigns/1/modules/1/background').get_data(as_text=True)
+    for url in ('/campaigns/1/', '/campaigns/1/modules/1/'):  # The lobby and the module page.
+        assert 'href="/materials/format"' in client.get(url).get_data(as_text=True), url
+    assert 'href="/materials/format#files"' in client.get('/materials/import-archive').get_data(as_text=True)
+    # Like the rest of the materials, it is for signed-in users.
+    assert app.test_client().get('/materials/format').status_code == 302
 
 
 def test_warden_writes_edits_uploads_and_removes_module_backgrounds(warden):

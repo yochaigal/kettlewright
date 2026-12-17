@@ -154,6 +154,27 @@ def import_example() -> ResponseReturnValue:
     return send_file(stream, mimetype='application/zip', as_attachment=True, download_name='module-example.zip')
 
 
+# The format guide shows these files of the example module, the same that the download holds.
+GUIDE_EXAMPLES = {
+    'module': 'module.md',
+    'article': 'articles/mara-the-ferryman.md',
+    'background': 'backgrounds/tidewatcher.md',
+    'items': 'items/abbey-relics.md',
+    'monsters': 'monsters/bestiary.md',
+    'jobs': 'jobs/missions.md',
+}
+
+
+@campaigns.route('/materials/format')
+def format_guide() -> ResponseReturnValue:
+    """How to write each part of a module in Markdown, with the example module's files."""
+    from pathlib import Path
+
+    examples = Path(cast(str, current_app.static_folder)) / 'examples' / 'module'
+    files = {key: (name, (examples / name).read_text(encoding='utf-8')) for key, name in GUIDE_EXAMPLES.items()}
+    return render_template('campaigns/format_guide.html', examples=files)
+
+
 @campaigns.route('/materials/import')
 def import_result() -> ResponseReturnValue:
     return render_template('campaigns/import.html', campaigns=my_campaigns())

@@ -1,5 +1,6 @@
 {% extends 'campaigns/layout.html' %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
+{% from 'campaigns/format_help.html' import guide_link, module_files with context %}
 {% block workspace %}
 {% if module %}<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ url_for('campaigns.module_view', campaign_id=module.campaign_id, module_id=module.id) }}">← {{ module.title }}</a></nav>{% endif %}
 {{ page_header(_('Import to module') if module else _('Import module')) }}
@@ -18,13 +19,7 @@
 </form>
 <details class="import-instructions"><summary>{{ _('Module format and limits') }}</summary>
 <p>{{ _('A module is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
-<pre><code>module.md                 type: Module      {{ _('the front page') }}
-maps/the-ashen-marches.md type: Map         {{ _('a drawing with points and paths') }}
-articles/alderbridge.md   type: Settlement  {{ _('any article type') }}
-backgrounds/tidewatcher.md type: Background {{ _('character options') }}
-items/relics.md           type: Items       {{ _('items to send the party, each a ### heading') }}
-monsters/bestiary.md      type: Monsters    {{ _('monsters to add to a party, each a ### heading and a stat line') }}
-jobs/missions.md          type: Jobs        {{ _('jobs for the job board, each a ### heading and its fields') }}</code></pre>
+{{ module_files() }}
 <h3>articles/mara-the-ferryman.md</h3>
 <pre><code>---
 layout: default
@@ -37,6 +32,7 @@ Mara knows the river paths.</code></pre>
 <p>{{ _('id is optional and only used inside the module: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
 <p>{{ _('Maps are written by Kettlewright when you export (type: Map, map_type: realm, dungeon, forest, freeform or image, and a kettlewright-map block); a map file without that block is an empty map to draw. Download the example to see every part.') }}
 <a href="{{ url_for('campaigns.import_example') }}">{{ _('Download an example module') }}</a></p>
+{{ guide_link('files') }}
 <p>{{ _('Older archives (campaign.md, maps/*.json, manifest.json, and .excalidraw drawings attached with map:) still import.') }}</p>
 <p>{{ _('Limits: 50 MB archive, 500 files, 512 KB per Markdown file (16 MB for map files), 100 MB unpacked, 50,000 description characters and 20 hierarchy levels. Each map supports 200 points, 800 paths and a 12 MB drawing with 2000 elements. Markdown image URLs stay as references. Previews expire after one hour.') }}</p>
 </details>
