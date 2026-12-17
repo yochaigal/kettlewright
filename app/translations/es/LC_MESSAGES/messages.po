@@ -52193,12 +52193,8 @@ msgstr "Véndela en itch.io o DriveThruRPG, como ya haces."
 msgid "Add the ZIP as a download, beside the PDF."
 msgstr "Añade el ZIP como descarga, junto al PDF."
 
-msgid ""
-"Buyers upload it in a campaign: Adventure Marketplace → “Have your own "
-"adventure?”."
-msgstr ""
-"Los compradores la suben en una campaña: Mercado de aventuras → «¿Tienes "
-"tu propia aventura?»."
+msgid "Buyers upload it in a campaign: Adventure Library → Upload."
+msgstr "Los compradores la suben en una campaña: Biblioteca de aventuras → Subir."
 
 msgid "We can list it here, with a link to your store page."
 msgstr "Podemos incluirla aquí, con un enlace a tu página de la tienda."
@@ -54364,3 +54360,7 @@ msgstr "Todavía no hay monstruos."
 #. Campaign page, Contents: the Backgrounds tab, empty
 msgid "No backgrounds yet."
 msgstr "Todavía no hay trasfondos."
+
+#. Campaign page, Adventure Library: the button that opens the Upload adventure dialog
+msgid "Upload"
+msgstr "Subir"
