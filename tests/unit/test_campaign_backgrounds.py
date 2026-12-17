@@ -4,6 +4,7 @@ each party says whether the official ones are offered too."""
 import io
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -153,20 +154,41 @@ def test_markdown_is_the_only_background_format_and_round_trips():
     # Markdown says everything a background holds: every official one round-trips.
     for name, background in validate_backgrounds(official_backgrounds()).items():
         assert parse_background_text(background_markdown(name, background)) == {name: background}
-    rich = parse_background_text(
-        BACKGROUND_TEMPLATE.replace(
-            '- Gaff [d6]', '- Whistle [charges 2/3, petty] — Recharge: blow at dawn.\n- Shield [armor active, 1 Armor]'
-        )
-    )['Tidewatcher']
-    whistle, shield = rich['starting_gear'][2:]
-    assert whistle == {
-        'name': 'Whistle',
-        'tags': ['charges', 'petty'],
-        'charges': 2,
+    # The example that "New background" starts from (and the example module's) shows every part of the format.
+    example = parse_background_text(BACKGROUND_TEMPLATE)['Tidewatcher']
+    lantern, gaff, coat, chart = example['starting_gear'][1:]
+    assert lantern == {
+        'name': 'Storm Lantern',
+        'tags': ['charges'],
+        'charges': 3,
         'max_charges': 3,
-        'description': 'Recharge: blow at dawn.',
+        'description': 'Burns a whole night on one charge. Recharge: a flask of whale oil.',
     }
-    assert shield == {'name': 'Shield', 'tags': ['1 Armor'], 'armor_active': True}
+    assert (gaff['tags'], coat, chart['tags']) == (
+        ['d6', 'bulky'],
+        {'name': 'Oilskin Coat', 'tags': ['1 Armor']},
+        ['petty'],
+    )
+    assert example['starting_containers'] == [{'name': 'Lighthouse Chest', 'slots': 6}]
+    vest = example['table1']['options'][2]['items'][0]
+    assert (vest['tags'], vest['armor_active']) == (['1 Armor', 'bonus defense'], False)
+    assert example['table1']['options'][3]['gear_table'] == 20
+    carter = example['table2']['options'][2]
+    assert carter['pets'] == ['Donkey']
+    assert carter['containers'] == [
+        {'name': 'Donkey', 'slots': 4},
+        {'name': 'Cart', 'slots': 6, 'carried_by': 'Donkey', 'load': 2},
+    ]
+    shield = parse_background_text(
+        BACKGROUND_TEMPLATE.replace('- Oilskin Coat [1 Armor]', '- Shield [armor active, 1 Armor]')
+    )
+    assert shield['Tidewatcher']['starting_gear'][3] == {'name': 'Shield', 'tags': ['1 Armor'], 'armor_active': True}
+
+
+def test_the_example_module_background_is_the_new_background_example():
+    """One example, two places: the example module's Tidewatcher is what "New background" starts from."""
+    path = Path(__file__).resolve().parents[2] / 'app/static/examples/module/backgrounds/tidewatcher.md'
+    assert path.read_text(encoding='utf-8') == BACKGROUND_TEMPLATE
 
 
 @pytest.mark.parametrize(
@@ -628,6 +650,15 @@ def test_background_format_follows_the_reader_and_reads_back(app_with_babel):
         assert name == 'Vigía de mareas' and background['table2']['options'][1]['pets'] == ['Raven Familiar']
         assert background['starting_gear'][0] == {'name': 'Raciones', 'tags': ['uses'], 'uses': 3}
         assert background['table1']['options'][0]['items'][0]['tags'] == ['petty']
+        english = parse_background_text(BACKGROUND_TEMPLATE)['Tidewatcher']
+        # The same background, written in Spanish.
+        assert len(background['starting_containers']) == len(english['starting_containers'])
+        for key in ('table1', 'table2'):
+            assert len(background[key]['options']) == len(english[key]['options'])
+        assert background['starting_gear'][3] == {'name': 'Abrigo encerado', 'tags': ['1 Armor']}
+        assert background['table1']['options'][2]['items'][0]['armor_active'] is False
+        assert background['table2']['options'][2]['pets'] == ['Donkey']
+        assert background['table2']['options'][2]['containers'][1]['carried_by'] == 'Burro'
         # Module items too.
         (item,) = items_from_markdown(item_template()).values()
         assert item['charges'] == 3 and item['max_charges'] == 3

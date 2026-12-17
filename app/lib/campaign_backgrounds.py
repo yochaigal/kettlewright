@@ -267,11 +267,12 @@ def has_custom_options(party: Party) -> bool:
 #
 #   ## Starting gear
 #   - Storm Lantern
-#   - Rations [uses 3]                              (tags in [ ], with uses N, charges N/M, armor active)
+#   - Rations [uses 3]                              (tags in [ ], with uses N, charges N/M, armor inactive)
 #   - Warble-Whistle [charges 3/3] — Recharge: ...  (a description after " — ")
 #
 #   ## Starting containers                          (optional)
-#   - Cart [6 slots, carried by Mule, load 2]
+#   - Chest [6 slots]
+#   - Cart [6 slots, carried by Donkey, load 2]     (takes 2 slots of another starting container, or of main)
 #
 #   ## What did the sea take?                       (the first other heading is table 1, the next table 2)
 #   - Your sister. Take her Locket.                 (an option; its rewards as a nested list:)
@@ -282,7 +283,8 @@ def has_custom_options(party: Party) -> bool:
 #     - gear table: 20
 
 
-# What "New background" starts from: a complete, valid example to change.
+# What "New background" starts from: a complete, valid example to change, showing every part of the format. The
+# example module's backgrounds/tidewatcher.md is the same text (the format guide shows it).
 BACKGROUND_TEMPLATE = """---
 layout: default
 title: Tidewatcher
@@ -295,19 +297,32 @@ Mara, Oskel, Brine, Ilsa, Corwen, Petra
 
 ## Starting gear
 - Rations [uses 3]
-- Storm Lantern
-- Gaff [d6]
+- Storm Lantern [charges 3/3] — Burns a whole night on one charge. Recharge: a flask of whale oil.
+- Gaff [d6, bulky]
+- Oilskin Coat [1 Armor]
+- Tide Chart [petty] — The safe channels, drawn in your own hand.
+
+## Starting containers
+- Lighthouse Chest [6 slots]
 
 ## What did the sea take?
 - Your sister. Take her Locket.
   - Locket [petty]
 - Your name. Nobody in town remembers it.
   - 5 gold
+- Your boat. Only its cork vest washed ashore.
+  - Cork Vest [1 Armor, bonus defense, armor inactive] — Gives its Armor once you switch it on, in the water.
+- Your trade. You sold the nets: take up to 20gp of gear from the gear table.
+  - gear table: 20
 
 ## Who still writes to you?
 - A smuggler who owes you a favor.
 - A raven that finds you anywhere.
   - pet: Raven Familiar
+- A carter in the hills. He sent you his old donkey and its cart.
+  - pet: Donkey
+  - container: Donkey [4 slots]
+  - container: Cart [6 slots, carried by Donkey, load 2]
 """
 
 SECTIONS = {'names': 'names', 'starting gear': 'starting_gear', 'starting containers': 'starting_containers'}
