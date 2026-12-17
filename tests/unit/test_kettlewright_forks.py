@@ -610,8 +610,8 @@ def delver(app_with_babel):
             items=json.dumps([{'id': 'dg', 'name': 'Dagger', 'tags': ['d4', 'finesse'], 'location': 0, 'dice': [4]}]),
             containers='[{"id": 0, "name": "Main", "slots": 10}]',
         )
-        for field, value in dict(intelligence=12, level=1, xp=10, xp_max=10).items():
-            mira.set_stat(field, value)
+        for stat, value in dict(intelligence=12, level=1, xp=10, xp_max=10).items():
+            mira.set_stat(stat, value)
         mira.set_choices({'size': 'big', 'kin': 'elf'})
         db.session.add(mira)
         db.session.flush()
