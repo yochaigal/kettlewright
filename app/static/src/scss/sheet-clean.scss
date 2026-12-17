@@ -135,7 +135,9 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
   #inventory-container.party-section-content { padding: .4rem 0 0; }
 
   // Members' Backgrounds and Hirelings' Add hireling sit on their heading's row.
-  #party-backgrounds-button, #party-hirelings .party-section-action { @include kw-button(compact); }
+  #party-backgrounds-button, #party-collect-button, #party-hirelings .party-section-action { @include kw-button(compact); }
+  // The Warden's Collect (#638) and Backgrounds, together at the end of the Members row.
+  .party-members-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
   #party-hirelings .party-section-action.kw-add { @include kw-button-primary; }
   #party-hirelings { position: relative; }
   #party-hirelings > h3 { min-height: 3.6rem; margin-bottom: .8rem; }
@@ -198,6 +200,8 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
       font-size: 2.6rem !important; font-weight: 700;
     }
     #character-gold-container input:hover, #character-gold-container input:focus { border-color: $hairline; background: var(--form-bg); }
+    // Spend (#638): under the number.
+    #character-gold-container .gold-spend-button { align-self: center; margin: .3rem 0 0; }
   }
   @media (max-width: 760px) {
     #character-quick-stats .character-stat-dashboard {

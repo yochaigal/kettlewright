@@ -27,6 +27,13 @@
     <div id="character-stats-container">
       {% include "partial/charview/stats.html" %}
     </div>
+    {% if can_edit_sheet and not generated_preview %}{# The Gold card's Spend dialog (#638): out of the stats, which refresh. #}
+    <dialog class="create-dialog gold-dialog" id="gold-spend-dialog" aria-labelledby="gold-spend-title">
+      <h2 id="gold-spend-title"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ _('Spend') }}</h2>
+      <div id="gold-spend-body"></div>
+      {{ modal_close() }}
+    </dialog>
+    {% endif %}
 
     {# One sheet: the inventory beside the rest of the character as small cards (omens, bonds, scars, notes,
        traits, description, pets, party); the background answers below. The ids stay: edits and refreshes use them. #}

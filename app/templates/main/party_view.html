@@ -100,12 +100,25 @@
     <div class="party-section">
       <div class="party-section-heading-row">
         <h3 class="party-section-heading">{{_('Members')}}</h3>
-        {% if backgrounds %}{# Warden only: what new characters of this party choose from. #}
-        <button type="button" class="button is-small no-margin-top" id="party-backgrounds-button" aria-haspopup="dialog" aria-controls="backgrounds-dialog"
-          onclick="document.getElementById('backgrounds-dialog').showModal()"><i class="fa-solid fa-user-gear icon-in-button" aria-hidden="true"></i> {{ _('Backgrounds') }}</button>
-        {% endif %}
+        {% if is_owner %}<div class="party-members-actions">
+          {# Collect (#638): the Warden takes an amount from each member picked, for one reason. #}
+          <button type="button" class="button is-small no-margin-top" id="party-collect-button" aria-haspopup="dialog" aria-controls="gold-collect-dialog"
+            hx-get="{{ url_for('party.collect_gold', party_id=party.id) }}" hx-target="#gold-collect-body"
+            onclick="document.getElementById('gold-collect-dialog').showModal()"><i class="fa-solid fa-coins icon-in-button" aria-hidden="true"></i> {{ _('Collect') }}</button>
+          {% if backgrounds %}{# Warden only: what new characters of this party choose from. #}
+          <button type="button" class="button is-small no-margin-top" id="party-backgrounds-button" aria-haspopup="dialog" aria-controls="backgrounds-dialog"
+            onclick="document.getElementById('backgrounds-dialog').showModal()"><i class="fa-solid fa-user-gear icon-in-button" aria-hidden="true"></i> {{ _('Backgrounds') }}</button>
+          {% endif %}
+        </div>{% endif %}
       </div>
       {% if backgrounds %}{% include "partial/partyview/backgrounds.html" %}{% endif %}
+      {% if is_owner %}
+      <dialog class="create-dialog gold-dialog" id="gold-collect-dialog" aria-labelledby="gold-collect-title">
+        <h2 id="gold-collect-title"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ _('Collect') }}</h2>
+        <div id="gold-collect-body"></div>
+        {{ modal_close() }}
+      </dialog>
+      {% endif %}
       <div id="party-members" class="{% if is_owner %}party-compact{% endif %}"
            data-party-id="{{ party.id }}" data-members-url="{{ url_for('party.members', party_id=party.id) }}"
            data-save-error="{{_('Unable to save this stat. Please try again.')}}"

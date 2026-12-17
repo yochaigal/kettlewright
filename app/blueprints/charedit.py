@@ -772,6 +772,55 @@ def character_stat_save(username: str, url_name: str) -> ResponseReturnValue:
     return save_character_stat(character)
 
 
+# Route: spend gold (#638): an amount and what it was for, from the Spend dialog on the sheet's Gold card. It goes to
+# the party's roll history, so everyone can see who paid for what.
+@character_edit.route('/charedit/<username>/<url_name>/spend', methods=['GET', 'POST'])
+@login_required
+def character_spend(username: str, url_name: str) -> ResponseReturnValue:
+    from app.lib.character_rolls import character_party
+    from app.lib.gold import GoldError, amount_text, parse_amount, parse_reason, spend
+    from app.socket_events import notify_roll_history_changed
+
+    user = User.query.filter_by(username=username).first_or_404()
+    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    if not can_edit_character(character):
+        abort(403)
+    error = None
+    if request.method == 'POST':
+        if not FlaskForm().validate_on_submit():
+            abort(400)
+        try:
+            reason = parse_reason(request.form.get('reason'))
+            result = spend(character, parse_amount(request.form.get('amount')), reason)
+        except GoldError as problem:  # Nothing was taken.
+            error = str(problem)
+        else:
+            party = character_party(character)
+            if party is not None:
+                db.session.add(PartyRoll(party_id=party.id, character_name=character.name, result=result))
+            db.session.commit()
+            if party is not None:
+                notify_roll_history_changed(party)
+            response = make_response('')
+            response.headers['HX-Trigger'] = json.dumps(
+                {'refresh-stats': True, 'refresh-inventory': True, 'kw-dialog-done': {'message': result}}
+            )
+            return response
+    response = make_response(
+        render_template(
+            'partial/charview/gold_spend.html',
+            character=character,
+            have=amount_text(character.gold or 0),
+            username=username,
+            url_name=url_name,
+            error=error,
+            values=request.form,
+        )
+    )
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @character_edit.route('/charedit/<username>/<url_name>/roll', methods=['POST'])
 @login_required
 def character_roll(username: str, url_name: str) -> ResponseReturnValue:
