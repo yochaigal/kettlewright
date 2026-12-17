@@ -114,7 +114,7 @@ def monsters(party_id: int) -> ResponseReturnValue:
                     catalog.update(group)
                 keys = request.form.getlist('template')
                 if not keys or len(keys) != len(set(keys)) or any(key not in catalog for key in keys):
-                    raise ValueError('Choose a monster from the bestiary or a module.')
+                    raise ValueError('Choose a monster from the bestiary or an adventure.')
                 templates = []
                 for key in keys:
                     quantity = request.form.get('quantity_' + key, '1')

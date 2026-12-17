@@ -2,7 +2,7 @@
 <script>const data = JSON.parse({{ events_data | tojson }});</script>
 {# hints: one line per table, what it makes; keyed category:table (two tables are called Dungeon). #}
 <script id="tools-content-labels" type="application/json">{{ {
-'authenticated': current_user.is_authenticated, 'save': _('Save to a module'),
+'authenticated': current_user.is_authenticated, 'save': _('Save to an adventure'),
 'showMap': _('Show map'), 'mapFailed': _('Your browser could not keep this result. Try again.'),
 'copy': _('Copy text'), 'copied': _('Results copied to clipboard'),
 'copyFailed': _('Could not copy text. Please try again.'),
@@ -39,7 +39,7 @@
   'Items:Spellbooks': _('A spell and what it does.')},
 'intros': {
   'setting': _("Setting Seeds, from the Warden's Guide: a realm, its people, its factions and its points of interest. A realm can be shown as a map."),
-  'seeds': _("Dungeon Seeds and Forest Seeds, from the Warden's Guide. Show one as a map, then save it to a module if you like it."),
+  'seeds': _("Dungeon Seeds and Forest Seeds, from the Warden's Guide. Show one as a map, then save it to an adventure if you like it."),
   'bestiary': _('A monster from the Bestiary, or a new one from Creating Monsters. Reactions, events and weather are in Quick rolls.'),
   'spellbooks': _('Roll a spellbook or a relic from the Reliquary, or browse them all.'),
   'characters': _('A character to play or hire, with a background you choose or a random one, or an NPC to meet.')}

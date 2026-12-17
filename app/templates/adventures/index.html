@@ -39,18 +39,18 @@
 
   <section class="adventures-section" id="write" aria-labelledby="write-title">
     <h2 id="write-title"><span class="adventures-step-number">1</span> {{ _('Write') }}</h2>
-    <p>{{ _('An adventure is a module: a front page, articles (places, characters, dungeons…), maps, backgrounds and items. Two ways to make one:') }}</p>
+    <p>{{ _('An adventure is a front page, articles (places, characters, dungeons…), maps, backgrounds and items. Two ways to make one:') }}</p>
     <div class="adventures-options">
       <div class="adventures-card">
         <i class="fa-solid fa-wand-magic-sparkles adventures-card-icon" aria-hidden="true"></i>
         <h3>{{ _('Build it in Kettlewright') }} <span class="adventures-badge">{{ _('Easiest') }}</span></h3>
-        <p>{{ _('Create a campaign and a module, write and draw it here, then choose Export on the module’s card. The ZIP is ready.') }}</p>
+        <p>{{ _('Create a campaign and an adventure, write and draw it here, then choose Export on the adventure’s card. The ZIP is ready.') }}</p>
       </div>
       <div class="adventures-card">
         <i class="fa-solid fa-file-lines adventures-card-icon" aria-hidden="true"></i>
         <h3>{{ _('Write the files yourself') }}</h3>
         <p>{{ _('Plain Markdown in any text editor, one folder, packed as a ZIP. Start from the example and replace its files.') }}</p>
-        <a class="kw-chip" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Example module (ZIP)') }}</a>
+        <a class="kw-chip" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Example adventure (ZIP)') }}</a>
       </div>
     </div>
     <details class="adventures-details">
@@ -107,7 +107,7 @@ type: Settlement
         <h3>{{ _('Free') }}</h3>
         <ul class="adventures-checklist">
           <li>{{ _('Under an open license: CC-BY, CC-BY-SA or CC0.') }}</li>
-          <li>{{ _('Bundled in the Modules Marketplace of every campaign.') }}</li>
+          <li>{{ _('Bundled in the Adventure Marketplace of every campaign.') }}</li>
           <li>{{ _('Credited to you, with a link to your page.') }}</li>
         </ul>
       </div>
@@ -117,7 +117,7 @@ type: Settlement
         <ul class="adventures-checklist">
           <li>{{ _('Sell it on itch.io or DriveThruRPG, as you do now.') }}</li>
           <li>{{ _('Add the ZIP as a download, beside the PDF.') }}</li>
-          <li>{{ _('Buyers upload it in a campaign: Modules Marketplace → “Have your own module?”.') }}</li>
+          <li>{{ _('Buyers upload it in a campaign: Adventure Marketplace → “Have your own adventure?”.') }}</li>
           <li>{{ _('We can list it here, with a link to your store page.') }}</li>
         </ul>
       </div>

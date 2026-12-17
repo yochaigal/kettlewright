@@ -181,7 +181,7 @@ def new_part(campaign_id: int, kind: str) -> ResponseReturnValue:
     if kind not in NEW_PART:
         abort(404)
     if not request.args.get('module_id', '').isdigit():
-        abort(400, 'Choose a module.')
+        abort(400, 'Choose an adventure.')
     campaign, module = campaign_module(campaign_id, int(request.args['module_id']))
     endpoint, extra = NEW_PART[kind]
     if kind in ('job', 'map'):  # Their editors take the module as a choice of their own.
@@ -318,7 +318,7 @@ def module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
                 text = text_value(request.form.get('text'), 20000, True)
                 new_name, item = parse_item_text(text)
                 if new_name != name and new_name in (module.items or {}):
-                    raise ItemError(f'This module already has an item named "{new_name}".')
+                    raise ItemError(f'This adventure already has an item named "{new_name}".')
                 if name and new_name != name:
                     remove_item(module, name)  # Renamed.
                 add_items(module, {new_name: item})
@@ -380,7 +380,7 @@ def module_monster(campaign_id: int, module_id: int) -> ResponseReturnValue:
                 text = text_value(request.form.get('text'), 20000, True)
                 new_name, monster = parse_monster_text(text)
                 if new_name != name and new_name in (module.monsters or {}):
-                    raise MonsterError(f'This module already has a monster named "{new_name}".')
+                    raise MonsterError(f'This adventure already has a monster named "{new_name}".')
                 if current and current.get('source'):
                     monster['source'] = current['source']  # Still the article it came from.
                 if name and new_name != name:

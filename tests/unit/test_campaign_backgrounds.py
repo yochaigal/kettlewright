@@ -280,7 +280,7 @@ def test_the_format_guide_shows_every_part_with_the_example_module(warden):
 def test_warden_writes_edits_uploads_and_removes_module_backgrounds(warden):
     app, client = warden
     page = client.get('/campaigns/1/modules/1/').get_data(as_text=True)
-    assert 'No backgrounds in this module' in page and 'New background' in page
+    assert 'No backgrounds in this adventure' in page and 'New background' in page
     editor = client.get('/campaigns/1/modules/1/background').get_data(as_text=True)
     assert 'type: Background' in editor and '## Names' in editor  # Starts from the template.
     saved = client.post(

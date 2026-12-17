@@ -3,7 +3,7 @@
 {% block workspace %}
 {{ page_header(_('Delete campaign?')) }}
 <p><strong>{{ campaign.name }}</strong></p>
-<p>{{ _('Deleting this campaign permanently deletes all its modules, articles and drawings. This cannot be undone.') }}</p>
+<p>{{ _('Deleting this campaign permanently deletes all its adventures, articles and drawings. This cannot be undone.') }}</p>
 <p>{{ _('Articles to delete:') }} {{ campaign.entries|length }}</p>
 <form method="post" action="{{ url_for('campaigns.delete_campaign', campaign_id=campaign.id) }}">
 {{ token(campaign.version) }}

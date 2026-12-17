@@ -189,7 +189,7 @@ def apply_job(
 def add_jobs(module: Module, jobs: dict[str, dict[str, Any]], extra: tuple[Any, ...] = ()) -> list[Any]:
     """Add jobs to a module (from a Jobs file), as drafts. Returns warnings: links to no article. The caller commits."""
     if len(module.jobs) + len(jobs) > MAX_JOBS:
-        raise JobError(f'A module can have at most {MAX_JOBS} jobs.')
+        raise JobError(f'An adventure can have at most {MAX_JOBS} jobs.')
     warnings = []
     for title, data in jobs.items():
         job = Job(campaign=module.campaign, module=module, title=title, status='draft')

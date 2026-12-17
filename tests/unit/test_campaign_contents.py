@@ -3,12 +3,13 @@ module, and New for each in the module the Warden chooses."""
 
 import pytest
 
+from app.lib.campaign_backgrounds import background_template, parse_background_text
 from app.lib.module_items import items_from_markdown
 from app.models import db, Campaign, Module
 from tests.helpers import login
 from tests.unit.test_campaigns import setup  # noqa: F401
 
-BACKGROUND = {'background_description': 'Cut peat for a living.', 'names': ['Ash', 'Bryn']}
+BACKGROUNDS = parse_background_text(background_template(), 'background')  # Tidewatcher, as New background starts.
 MONSTER = {'name': 'Bog Wight', 'hp': 4, 'str': 12, 'dex': 10, 'wil': 8, 'attack': 'claws (d6)'}
 
 
@@ -26,7 +27,7 @@ def warden(setup):  # noqa: F811
                     title='Twin Lakes',
                     items=items_from_markdown('### Moon Cloth [petty]\nVery warm.\n\n### Lantern\nBright.\n'),
                     monsters={'Bog Wight': MONSTER},
-                    backgrounds={'Peat Cutter': BACKGROUND},
+                    backgrounds=BACKGROUNDS,
                 ),
                 Module(id=2, campaign_id=1, title='Bog', items=items_from_markdown('### Lantern\nDim.\n')),
                 Campaign(id=2, owner_id=4, name='Not yours'),
@@ -67,10 +68,10 @@ def test_contents_lists_every_modules_parts_in_tabs_with_their_module(warden):
     assert 'Bog Wight' in monsters and 'id="monster-bog-wight-1"' in monsters and 'Add to Party 1' in monsters
     backgrounds = panel(page, 'backgrounds')
     assert (
-        'Peat Cutter' in backgrounds
-        and 'href="/campaigns/1/modules/1/background?name=Peat+Cutter&amp;next=campaign"' in backgrounds
+        'Tidewatcher' in backgrounds
+        and 'href="/campaigns/1/modules/1/background?name=Tidewatcher&amp;next=campaign"' in backgrounds
     )
-    assert 'action="/campaigns/1/modules/1/background?name=Peat+Cutter&amp;next=campaign"' in backgrounds
+    assert 'action="/campaigns/1/modules/1/background?name=Tidewatcher&amp;next=campaign"' in backgrounds
     # Two modules: a filter, and New asks which module.
     assert 'data-contents-filter' in page
     new = items[items.index('class="contents-new"') :]
@@ -136,7 +137,7 @@ def test_editors_opened_from_contents_return_to_its_tab(warden):
     background = client.get('/campaigns/1/modules/1/background?next=campaign').get_data(as_text=True)
     assert 'href="/campaigns/1/#backgrounds">← Secret campaign</a>' in background
     removed = client.post(
-        '/campaigns/1/modules/1/background?name=Peat+Cutter&next=campaign', data={'action': 'remove', 'version': '2'}
+        '/campaigns/1/modules/1/background?name=Tidewatcher&next=campaign', data={'action': 'remove', 'version': '2'}
     )
     assert removed.status_code == 302 and removed.location == '/campaigns/1/#backgrounds'
     sent = client.post(
@@ -153,3 +154,24 @@ def test_editors_opened_from_contents_return_to_its_tab(warden):
         .count('href="/campaigns/1/modules/1/#backgrounds"')
         == 2
     )
+
+
+def test_the_warden_reads_adventure_not_module(warden):
+    """What the code calls a module, the pages call an adventure: no visible text says module (file names such as
+    module.md and the type: Module of the module format aside)."""
+    import re
+
+    app, client = warden
+    for url in (
+        '/campaigns/1/',
+        '/campaigns/1/modules/1/',
+        '/campaigns/1/modules/1/wiki/',
+        '/campaigns/1/modules/1/item?next=campaign',
+        '/campaigns/1/modules/1/background',
+        '/materials/import-archive?module_id=1',
+        '/campaigns/',
+    ):
+        page = client.get(url).get_data(as_text=True)
+        page = re.sub(r'<(script|style|template|code)\b.*?</\1>', ' ', page, flags=re.S)  # Code: file formats.
+        text = re.sub(r'<[^>]+>', ' ', page)
+        assert not re.findall(r'\bmodules?\b(?!\.md)', text, re.I), url

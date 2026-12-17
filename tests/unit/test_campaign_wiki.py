@@ -583,7 +583,7 @@ def test_module_cards_open_the_module_as_a_wiki(setup):
     lobby = client.get('/campaigns/1/').get_data(as_text=True)
     assert f'href="/campaigns/1/modules/{first}/wiki/"' in lobby and f'href="/campaigns/1/modules/{first}/"' in lobby
     page = client.get(f'/campaigns/1/modules/{first}/wiki/').get_data(as_text=True)
-    assert 'Ash Guild' in page and 'Other lore' not in page and 'Edit module' in page  # Only this module.
+    assert 'Ash Guild' in page and 'Other lore' not in page and 'Edit adventure' in page  # Only this module.
     assert f'href="/campaigns/1/modules/{first}/"' in page and '← Secret campaign' in page
     article = client.get(f'/campaigns/1/modules/{first}/wiki/{guild}/').get_data(as_text=True)
     assert '<h1>Ash Guild<' in article

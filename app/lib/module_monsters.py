@@ -198,7 +198,7 @@ def add_monsters(module: Module, monsters: dict[str, dict[str, Any]], replace: b
         if replace or name not in merged:
             merged[name] = monster
     if len(merged) > MAX_MONSTERS:
-        raise MonsterError(f'A module can have at most {MAX_MONSTERS} monsters.')
+        raise MonsterError(f'An adventure can have at most {MAX_MONSTERS} monsters.')
     module.monsters = merged or None
 
 

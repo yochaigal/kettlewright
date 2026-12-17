@@ -19,7 +19,7 @@ Click the ☆ on anything to star it and keep it at the top.
 
 ## Adventures
 
-An adventure (also called a module) holds your material. Its page has sections for **Maps**,
+An adventure holds your material (its files use the module format). Its page has sections for **Maps**,
 **Backgrounds**, **Items**, **Monsters**, **Jobs** and **Articles**, each with a **New** button.
 
 - **Send** gives an item to a party.

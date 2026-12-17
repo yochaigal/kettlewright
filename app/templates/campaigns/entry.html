@@ -35,11 +35,11 @@
 <h2 class="article-sidebar-title">{{ _('Organize') }}</h2>
 {# Every article is in a module of a campaign; the parent choices follow the campaign. #}
 <input type="hidden" name="campaign_id" :value="campaignId" value="{{ campaign.id if campaign else '' }}">
-<label>{{ _('Module') }}<select name="module_id" required @change="campaignId=$event.target.selectedOptions[0].dataset.campaign; parentId=''">
-{% if not module %}<option value="" disabled selected>{{ _('Choose a module') }}</option>{% endif %}
+<label>{{ _('Adventure') }}<select name="module_id" required @change="campaignId=$event.target.selectedOptions[0].dataset.campaign; parentId=''">
+{% if not module %}<option value="" disabled selected>{{ _('Choose an adventure') }}</option>{% endif %}
 {% for group_campaign, group_modules in module_groups %}<optgroup label="{{ group_campaign.name|markdown_inline|striptags }}">
 {% for item in group_modules %}<option value="{{ item.id }}" data-campaign="{{ group_campaign.id }}" {% if module and module.id == item.id %}selected{% endif %}>{{ item.title }}</option>{% endfor %}
-{% if not group_modules %}<option value="c{{ group_campaign.id }}" data-campaign="{{ group_campaign.id }}">{{ _('%(campaign)s (first module)', campaign=group_campaign.name|markdown_inline|striptags) }}</option>{% endif %}
+{% if not group_modules %}<option value="c{{ group_campaign.id }}" data-campaign="{{ group_campaign.id }}">{{ _('%(campaign)s (first adventure)', campaign=group_campaign.name|markdown_inline|striptags) }}</option>{% endif %}
 </optgroup>{% endfor %}
 </select></label>
 {% if entry and entry.pointcrawl %}<p class="organize-fact"><span>{{ _('Its map') }}</span>

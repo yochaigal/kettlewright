@@ -8,10 +8,10 @@
 {%- endmacro %}
 {% block workspace %}
 {{ page_header(_('Format guide')) }}
-<p>{{ _('Everything a module holds is written in Markdown: in the editors on a module\'s page, or in files you import. Here is how to write each part, with an example to copy.') }}</p>
+<p>{{ _('Everything an adventure holds is written in Markdown: in the editors on an adventure\'s page, or in files you import. Here is how to write each part, with an example to copy.') }}</p>
 <p class="kw-actions">
-  <a class="kw-action" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Download an example module') }}</a>
-  <a class="kw-action" href="{{ url_for('campaigns.import_archive') }}"><i class="fa-solid fa-file-import" aria-hidden="true"></i> {{ _('Import module') }}</a>
+  <a class="kw-action" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Download an example adventure') }}</a>
+  <a class="kw-action" href="{{ url_for('campaigns.import_archive') }}"><i class="fa-solid fa-file-import" aria-hidden="true"></i> {{ _('Import adventure') }}</a>
 </p>
 <nav class="format-guide-contents" aria-label="{{ _('Contents') }}"><ul>
   <li><a href="#files">{{ _('Files') }}</a></li>
@@ -27,22 +27,22 @@
 <div class="import-instructions format-guide">
 <section id="files" aria-labelledby="format-files">
 <h2 id="format-files">{{ _('Files') }}</h2>
-<p>{{ _('A module is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
+<p>{{ _('An adventure is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
 {{ module_files() }}
-<p>{{ _('module.md names the module, and its text becomes the module\'s description.') }}</p>
+<p>{{ _('module.md names the adventure, and its text becomes the adventure\'s description.') }}</p>
 {{ example('module') }}
 </section>
 
 <section id="articles" aria-labelledby="format-articles">
 <h2 id="format-articles">{{ _('Articles') }}</h2>
-<p>{{ _('id is optional and only used inside the module: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
+<p>{{ _('id is optional and only used inside the adventure: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
 <p>{{ _('Link to another article with [[Title]], [[Title|text]] or [[Title#Heading]].') }}</p>
 {{ example('article') }}
 </section>
 
 <section id="backgrounds" aria-labelledby="format-backgrounds">
 <h2 id="format-backgrounds">{{ _('Backgrounds') }}</h2>
-<p>{{ _('Character options for the campaign\'s parties: players choose one when they create a character. Write one with New background on a module\'s page, or import a file of type: Background.') }}</p>
+<p>{{ _('Character options for the campaign\'s parties: players choose one when they create a character. Write one with New background on an adventure\'s page, or import a file of type: Background.') }}</p>
 {{ background_help() }}
 {{ example('background') }}
 <p>{{ _('Files are written in English. The editors also read the headings and format words in your language.') }}</p>
@@ -50,7 +50,7 @@
 
 <section id="item-tags" aria-labelledby="format-item-tags">
 <h2 id="format-item-tags">{{ _('Item tags') }}</h2>
-<p>{{ _('Starting gear, rewards and module items take these tags, in brackets after the name and separated by commas: Gaff [d6, bulky].') }}</p>
+<p>{{ _('Starting gear, rewards and adventure items take these tags, in brackets after the name and separated by commas: Gaff [d6, bulky].') }}</p>
 {% set rules = game_system %}{% set tags = rules.item_tags %}
 <table class="format-tags">
 <thead><tr><th scope="col">{{ _('Tag') }}</th><th scope="col">{{ _('What it does') }}</th></tr></thead>
@@ -74,21 +74,21 @@
 
 <section id="items" aria-labelledby="format-items">
 <h2 id="format-items">{{ _('Items') }}</h2>
-<p>{{ _('Gear, relics and spellbooks for the party to find. Write one with New item on a module\'s page, or import a file of type: Items that holds several.') }}</p>
+<p>{{ _('Gear, relics and spellbooks for the party to find. Write one with New item on an adventure\'s page, or import a file of type: Items that holds several.') }}</p>
 {{ item_help() }}
 {{ example('items') }}
 </section>
 
 <section id="monsters" aria-labelledby="format-monsters">
 <h2 id="format-monsters">{{ _('Monsters') }}</h2>
-<p>{{ _('Creatures the party can meet. Write one with New monster on a module\'s page, or import a file of type: Monsters that holds several. Importing a module also finds the stat blocks written in its articles: a heading with a stat line right below it.') }}</p>
+<p>{{ _('Creatures the party can meet. Write one with New monster on an adventure\'s page, or import a file of type: Monsters that holds several. Importing an adventure also finds the stat blocks written in its articles: a heading with a stat line right below it.') }}</p>
 {{ monster_help() }}
 {{ example('monsters') }}
 </section>
 
 <section id="jobs" aria-labelledby="format-jobs">
 <h2 id="format-jobs">{{ _('Jobs') }}</h2>
-<p>{{ _('Missions for the campaign\'s job board. Write one with New job on a module\'s page, or import a file of type: Jobs that holds several.') }}</p>
+<p>{{ _('Missions for the campaign\'s job board. Write one with New job on an adventure\'s page, or import a file of type: Jobs that holds several.') }}</p>
 {{ job_help() }}
 {{ example('jobs') }}
 </section>

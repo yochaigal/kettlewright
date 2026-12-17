@@ -11,7 +11,7 @@
 {% if job %}<input type="hidden" name="id" value="{{ job.id }}">
 {% elif modules|length > 1 %}
 {# A job belongs to one of the campaign's modules, as its articles do: it is exported with it. #}
-<label for="job-module">{{ _('Module') }}</label>
+<label for="job-module">{{ _('Adventure') }}</label>
 <div class="select"><select id="job-module" name="module_id">
   {% for module in modules %}<option value="{{ module.id }}" {% if module_id == module.id|string %}selected{% endif %}>{{ module.title }}</option>{% endfor %}
 </select></div>

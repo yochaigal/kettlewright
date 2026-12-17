@@ -384,7 +384,7 @@ def test_map_draft_children_remain_private_and_form_has_types(setup):
     # The header ends where the page intro paragraph starts; modals nest their own divs.
     # Like the characters page: one action row (New campaign, green), no page title or description.
     navigation = html.split('class="characters-page-header campaigns-page-header"')[1].split('<dialog')[0]
-    assert 'Unfiled articles' not in navigation and 'Import module' not in navigation
+    assert 'Unfiled articles' not in navigation and 'Import adventure' not in navigation
     assert 'class="is-new"' in navigation and 'New campaign' in navigation
     assert '<h1>Campaigns</h1>' not in html and 'Everything lives in a campaign' not in html
 

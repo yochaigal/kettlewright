@@ -27,11 +27,11 @@
 <div class="map-settings">
 <label class="map-title-field">{{ _('Title') }}<input type="text" name="title" required maxlength="200" x-ref="title"></label>
 {% if module %}<input type="hidden" name="module_id" value="{{ module.id }}">
-{% else %}<label>{{ _('Module') }}<select name="module_id" required>
-<option value="" disabled selected>{{ _('Choose a module') }}</option>
+{% else %}<label>{{ _('Adventure') }}<select name="module_id" required>
+<option value="" disabled selected>{{ _('Choose an adventure') }}</option>
 {% for group_campaign, group_modules in module_groups %}<optgroup label="{{ group_campaign.name|markdown_inline|striptags }}">
 {% for item in group_modules %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}
-{% if not group_modules %}<option value="c{{ group_campaign.id }}">{{ _('%(campaign)s (first module)', campaign=group_campaign.name|markdown_inline|striptags) }}</option>{% endif %}
+{% if not group_modules %}<option value="c{{ group_campaign.id }}">{{ _('%(campaign)s (first adventure)', campaign=group_campaign.name|markdown_inline|striptags) }}</option>{% endif %}
 </optgroup>{% endfor %}
 </select></label>{% endif %}
 </div>

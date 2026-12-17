@@ -20,5 +20,5 @@ to save what you roll.
 Each result has buttons to keep it:
 
 - **Show map** turns a realm, dungeon or forest into a map.
-- **Save to a module** adds it to one of your adventures.
+- **Save to an adventure** adds it to one of your adventures.
 - **Copy text** or **Copy Markdown** to paste it somewhere else.

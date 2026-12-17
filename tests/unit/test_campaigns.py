@@ -2113,7 +2113,7 @@ def test_new_article_form_ignores_unsafe_category_hint(setup):
 def test_campaigns_page_only_lists_campaigns(setup):
     app, client = setup
     page = client.get('/campaigns/').get_data(as_text=True)
-    for gone in ('Unfiled articles', 'Import module', 'Free modules', 'name="kind"', 'Randomly generate setting'):
+    for gone in ('Unfiled articles', 'Import adventure', 'Free adventures', 'name="kind"', 'Randomly generate setting'):
         assert gone not in page
     assert 'New campaign' in page and 'create-dialog' in page and 'name="name"' in page
     assert client.get('/materials/').location.endswith('/campaigns/')
@@ -2171,10 +2171,12 @@ def test_party_members_edit_party_notes_but_only_the_warden_deletes_them(setup):
 
 
 def test_party_backgrounds_are_set_on_the_party_page(setup):
-    """The Warden sets a party's backgrounds in its Characters section, saved in place; the lobby has none."""
+    """The Warden sets a party's backgrounds in its Characters section, saved in place; the lobby has none (its
+    Contents lists the modules' backgrounds, not a party's choice)."""
     app, client = setup
     renderable_party_page(app)
-    assert 'backgrounds' not in client.get('/campaigns/1/').text.split('<main')[-1].lower().split('modules')[0]
+    lobby = client.get('/campaigns/1/').text
+    assert 'party-backgrounds' not in lobby and 'Offer the official' not in lobby
     page = client.get('/users/user1/parties/party1/').text
     assert 'id="party-backgrounds-form"' in page and 'Offer the official Cairn backgrounds' in page
     assert page.index('id="characters"') < page.index('id="party-backgrounds-button"') < page.index('id="procedures"')
@@ -2773,7 +2775,7 @@ def test_campaign_settings_ask_whether_to_keep_the_parties(setup):
     ]
     assert (
         'keep_parties' not in form
-        and 'Its modules, articles, drawings and backgrounds are permanently deleted.' in plain(form)
+        and 'Its adventures, articles, drawings and backgrounds are permanently deleted.' in plain(form)
     )
     # The form as sent with the box checked keeps the party.
     assert (

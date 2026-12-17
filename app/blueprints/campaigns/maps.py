@@ -100,7 +100,7 @@ def new_map() -> ResponseReturnValue:
         if kind not in MAP_KINDS:
             abort(400)
         if module is None:
-            abort(400, 'Choose a module.')
+            abort(400, 'Choose an adventure.')
         pointcrawl = create_map_entry(
             module.campaign, kind, request.form.get('title'), '', request.form.get('draft'), module=module
         )
@@ -113,7 +113,7 @@ def new_map() -> ResponseReturnValue:
         db.session.rollback()
         module = None
     if module is None and not my_campaigns():
-        flash(_('Create a campaign first: maps are made in its modules.'), 'error')
+        flash(_('Create a campaign first: maps are made in its adventures.'), 'error')
         return redirect(url_for('campaigns.index'))
     kind = request.args.get('kind', 'freeform')
     if kind not in MAP_KINDS:

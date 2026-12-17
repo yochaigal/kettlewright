@@ -22,7 +22,7 @@
         <p class="import-hint">{{ _('Generated from your Tools result. Nothing is saved until you save it.') }}</p>
         <span class="kw-actions lobby-header-actions">
           {% if current_user.is_authenticated %}
-          <button type="button" class="kw-action kw-add" @click="saveFromTools()" :disabled="!mapResult"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{ _('Save to a module') }}</button>
+          <button type="button" class="kw-action kw-add" @click="saveFromTools()" :disabled="!mapResult"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{ _('Save to an adventure') }}</button>
           {% else %}
           <a class="kw-action kw-add" href="{{ url_for('auth.login', next=request.path) }}"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> {{ _('Log in to save') }}</a>
           {% endif %}

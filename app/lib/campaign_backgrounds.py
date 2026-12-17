@@ -178,7 +178,7 @@ def add_backgrounds(module: Module, backgrounds: dict[str, dict[str, Any]]) -> N
     merged = dict(module.backgrounds or {})
     merged.update(backgrounds)
     if len(merged) > MAX_BACKGROUNDS:
-        raise BackgroundError(f'A module can have at most {MAX_BACKGROUNDS} backgrounds.')
+        raise BackgroundError(f'An adventure can have at most {MAX_BACKGROUNDS} backgrounds.')
     module.backgrounds = merged
 
 
