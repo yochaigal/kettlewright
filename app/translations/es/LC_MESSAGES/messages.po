@@ -46738,19 +46738,23 @@ msgid "## Names: names separated by commas."
 msgstr "## Nombres: nombres separados por comas."
 
 #: app/templates/campaigns/background.html:22
-msgid "## Starting containers (optional): like - Cart [6 slots, carried by Mule]."
+msgid ""
+"## Starting containers (optional): one per line, like - Chest [6 slots]. "
+"A container that another one carries says so and how many of its slots it"
+" takes: - Cart [6 slots, carried by Donkey, load 2]."
 msgstr ""
-"## Contenedores iniciales (opcional): por ejemplo - Carreta [6 espacios, "
-"tirada por Mula]."
+"## Contenedores iniciales (opcional): uno por línea, como - Arcón [6 "
+"espacios]. Un contenedor que lleva otro lo dice, con cuántos de sus "
+"espacios ocupa: - Carro [6 espacios, tirado por Burro, carga 2]."
 
 #: app/templates/campaigns/background.html:21
 msgid ""
 "## Starting gear: one item per line. Tags go in brackets, like [petty, "
-"d6], [uses 3] or [charges 2/3]; a description after \" — \"."
+"d6], [1 Armor], [uses 3] or [charges 2/3]; a description after \" — \"."
 msgstr ""
 "## Equipo inicial: un objeto por línea. Las etiquetas van entre "
-"corchetes, como [insignificante, d6], [usos 3] o [cargas 2/3]; una "
-"descripción después de \" — \"."
+"corchetes, como [insignificante, d6], [1 Armor], [usos 3] o [cargas 2/3];"
+" una descripción después de \" — \"."
 
 #: app/templates/campaigns/background.html:6
 msgid "Edit background"
@@ -46776,12 +46780,13 @@ msgstr ""
 msgid ""
 "Then two tables: each a ## heading with the question, and its options as "
 "a list. Under an option, indented, its rewards: an item, \"5 gold\", "
-"\"pet: Raven Familiar\" or \"container: Donkey [4 slots]\"."
+"\"pet: Raven Familiar\", \"container: Donkey [4 slots]\" or \"gear table:"
+" 20\"."
 msgstr ""
 "Después, dos tablas: cada una con un título ## con la pregunta y sus "
 "opciones como lista. Bajo cada opción, con sangría, sus recompensas: un "
-"objeto, \"5 mo\", \"mascota: Cuervo familiar\" o \"contenedor: Burro [4 "
-"espacios]\"."
+"objeto, \"5 mo\", \"mascota: Cuervo familiar\", \"contenedor: Burro [4 "
+"espacios]\" o \"tabla de equipo: 20\"."
 
 #: app/templates/campaigns/background.html:6
 #: app/templates/campaigns/module.html:62
@@ -47238,10 +47243,10 @@ msgstr "Destacados"
 #: app/templates/campaigns/item.html:27
 msgid ""
 "A ### heading with its name, and its tags in brackets, like [petty, d6], "
-"[bulky], [uses 3] or [charges 2/3]."
+"[bulky, 2 Armor], [uses 3] or [charges 2/3]."
 msgstr ""
 "Un título ### con su nombre y sus etiquetas entre corchetes, como "
-"[insignificante, d6], [voluminoso], [usos 3] o [cargas 2/3]."
+"[insignificante, d6], [voluminoso, 2 Armor], [usos 3] o [cargas 2/3]."
 
 #: app/templates/campaigns/item.html:28
 msgid "Below it, its description (Markdown). It goes with every copy you send."
@@ -51081,19 +51086,35 @@ msgid ""
 "\n"
 "## Starting gear\n"
 "- Rations [uses 3]\n"
-"- Storm Lantern\n"
-"- Gaff [d6]\n"
+"- Storm Lantern [charges 3/3] — Burns a whole night on one charge. "
+"Recharge: a flask of whale oil.\n"
+"- Gaff [d6, bulky]\n"
+"- Oilskin Coat [1 Armor]\n"
+"- Tide Chart [petty] — The safe channels, drawn in your own hand.\n"
+"\n"
+"## Starting containers\n"
+"- Lighthouse Chest [6 slots]\n"
 "\n"
 "## What did the sea take?\n"
 "- Your sister. Take her Locket.\n"
 "  - Locket [petty]\n"
 "- Your name. Nobody in town remembers it.\n"
 "  - 5 gold\n"
+"- Your boat. Only its cork vest washed ashore.\n"
+"  - Cork Vest [1 Armor, bonus defense, armor inactive] — Gives its Armor "
+"once you switch it on, in the water.\n"
+"- Your trade. You sold the nets: take up to 20gp of gear from the gear "
+"table.\n"
+"  - gear table: 20\n"
 "\n"
 "## Who still writes to you?\n"
 "- A smuggler who owes you a favor.\n"
 "- A raven that finds you anywhere.\n"
 "  - pet: Raven Familiar\n"
+"- A carter in the hills. He sent you his old donkey and its cart.\n"
+"  - pet: Donkey\n"
+"  - container: Donkey [4 slots]\n"
+"  - container: Cart [6 slots, carried by Donkey, load 2]\n"
 msgstr ""
 "---\n"
 "layout: default\n"
@@ -51107,19 +51128,36 @@ msgstr ""
 "\n"
 "## Equipo inicial\n"
 "- Raciones [usos 3]\n"
-"- Farol de tormenta\n"
-"- Bichero [d6]\n"
+"- Farol de tormenta [cargas 3/3] — Arde toda una noche con una carga. "
+"Recarga: un frasco de aceite de ballena.\n"
+"- Bichero [d6, voluminoso]\n"
+"- Abrigo encerado [1 Armor]\n"
+"- Carta de mareas [insignificante] — Los canales seguros, dibujados de tu"
+" puño y letra.\n"
+"\n"
+"## Contenedores iniciales\n"
+"- Arcón del faro [6 espacios]\n"
 "\n"
 "## ¿Qué se llevó el mar?\n"
 "- A tu hermana. Llévate su relicario.\n"
 "  - Relicario [insignificante]\n"
 "- Tu nombre. Nadie en el pueblo lo recuerda.\n"
 "  - 5 mo\n"
+"- Tu barca. Solo su chaleco de corcho llegó a la orilla.\n"
+"  - Chaleco de corcho [1 Armor, bonus defense, armadura inactiva] — Da su"
+" Armadura cuando lo activas, en el agua.\n"
+"- Tu oficio. Vendiste las redes: toma hasta 20 mo de equipo de la tabla "
+"de equipo.\n"
+"  - tabla de equipo: 20\n"
 "\n"
 "## ¿Quién te sigue escribiendo?\n"
 "- Un contrabandista que te debe un favor.\n"
 "- Un cuervo que te encuentra en cualquier parte.\n"
 "  - mascota: Cuervo familiar\n"
+"- Un carretero de las colinas. Te envió su viejo burro y su carro.\n"
+"  - mascota: Burro\n"
+"  - contenedor: Burro [4 espacios]\n"
+"  - contenedor: Carro [6 espacios, tirado por Burro, carga 2]\n"
 
 #. What "New item" starts from. Use the format words of this language.
 #: app/lib/module_items.py
@@ -54045,3 +54083,208 @@ msgstr "Cobrar a"
 #. Collect dialog (#638): the field for how much gold each member pays
 msgid "Amount from each"
 msgstr "Cantidad por persona"
+
+#. Editors of backgrounds, items, monsters and jobs: the link to the format guide
+#: app/templates/campaigns/format_help.html
+msgid "Format guide: every option, with examples"
+msgstr "Guía del formato: todas las opciones, con ejemplos"
+
+#. Format guide and import page: the table of a module's files
+#: app/templates/campaigns/format_help.html
+msgid "File"
+msgstr "Archivo"
+
+#. Format guide and import page: the table of a module's files
+#: app/templates/campaigns/format_help.html
+msgid "What it holds"
+msgstr "Qué contiene"
+
+#. Format guide: the page title; also a link on the module page and in the lobby
+#: app/templates/campaigns/format_guide.html
+msgid "Format guide"
+msgstr "Guía del formato"
+
+#. Format guide: introduction
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Everything a module holds is written in Markdown: in the editors on a "
+"module's page, or in files you import. Here is how to write each part, "
+"with an example to copy."
+msgstr ""
+"Todo lo que contiene un módulo se escribe en Markdown: en los editores de"
+" la página del módulo o en archivos que importas. Aquí se explica cómo "
+"escribir cada parte, con un ejemplo para copiar."
+
+#. Format guide: a section of the contents
+#: app/templates/campaigns/format_guide.html
+msgid "Files"
+msgstr "Archivos"
+
+#. Format guide: a section of the contents
+#: app/templates/campaigns/format_guide.html
+msgid "Item tags"
+msgstr "Etiquetas de objetos"
+
+#. Format guide: the Files section
+#: app/templates/campaigns/format_guide.html
+msgid "module.md names the module, and its text becomes the module's description."
+msgstr ""
+"module.md da nombre al módulo, y su texto se convierte en la descripción "
+"del módulo."
+
+#. Format guide: the Articles section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Link to another article with [[Title]], [[Title|text]] or "
+"[[Title#Heading]]."
+msgstr ""
+"Enlaza otro artículo con [[Título]], [[Título|texto]] o "
+"[[Título#Encabezado]]."
+
+#. Format guide: the Backgrounds section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Character options for the campaign's parties: players choose one when "
+"they create a character. Write one with New background on a module's "
+"page, or import a file of type: Background."
+msgstr ""
+"Opciones de personaje para los grupos de la campaña: los jugadores eligen"
+" una al crear un personaje. Escribe uno con Trasfondo nuevo en la página "
+"de un módulo, o importa un archivo con type: Background."
+
+#. Format guide: the Backgrounds section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Files are written in English. The editors also read the headings and "
+"format words in your language."
+msgstr ""
+"Los archivos se escriben en inglés. Los editores también leen los títulos"
+" y las palabras del formato en tu idioma."
+
+#. Format guide: the Item tags section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Starting gear, rewards and module items take these tags, in brackets "
+"after the name and separated by commas: Gaff [d6, bulky]."
+msgstr ""
+"El equipo inicial, las recompensas y los objetos de módulo aceptan estas "
+"etiquetas, entre corchetes después del nombre y separadas por comas: "
+"Bichero [d6, voluminoso]."
+
+#. Format guide: the column of item tags
+#: app/templates/campaigns/format_guide.html
+msgid "Tag"
+msgstr "Etiqueta"
+
+#. Format guide, item tags: petty
+#: app/templates/campaigns/format_guide.html
+msgid "Takes no inventory slot."
+msgstr "No ocupa espacio en el inventario."
+
+#. Format guide, item tags: bulky
+#: app/templates/campaigns/format_guide.html
+msgid "Takes two inventory slots."
+msgstr "Ocupa dos espacios del inventario."
+
+#. Format guide, item tags: d4 to d12
+#: app/templates/campaigns/format_guide.html
+msgid "A weapon's damage die."
+msgstr "El dado de daño de un arma."
+
+#. Format guide, item tags: 1 Armor, 2 Armor, 3 Armor
+#: app/templates/campaigns/format_guide.html
+msgid "Armor while it is carried in the main inventory."
+msgstr "Armadura mientras se lleva en el inventario principal."
+
+#. Format guide, item tags: the most Armor a character can have
+#: app/templates/campaigns/format_guide.html
+msgid "A character has at most %(maximum)s Armor."
+msgstr "Un personaje tiene como máximo %(maximum)s de Armadura."
+
+#. Format guide, item tags: bonus defense
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"With an armor tag: armor that adds to what is worn, like a shield or a "
+"helmet. It shows as +1 Armor."
+msgstr ""
+"Con una etiqueta de armadura: armadura que se suma a la que se lleva "
+"puesta, como un escudo o un yelmo. Se muestra como +1 Armadura."
+
+#. Format guide, item tags: armor inactive and armor active (written in English in files)
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"With an armor tag: its Armor counts only while the player has it switched"
+" on, like a vest to inflate. armor inactive starts it off."
+msgstr ""
+"Con una etiqueta de armadura: su Armadura solo cuenta mientras el jugador"
+" la tiene activada, como un chaleco que se infla. armor inactive "
+"(armadura inactiva) la empieza desactivada."
+
+#. Format guide, item tags: uses
+#: app/templates/campaigns/format_guide.html
+msgid "Uses the player marks off, like rations or torches."
+msgstr "Usos que el jugador va tachando, como raciones o antorchas."
+
+#. Format guide, item tags: charges
+#: app/templates/campaigns/format_guide.html
+msgid "Charges left and the most it holds, like a relic that recharges."
+msgstr "Cargas restantes y el máximo que admite, como una reliquia que se recarga."
+
+#. Format guide, item tags: blast
+#: app/templates/campaigns/format_guide.html
+msgid "Hits everything in an area."
+msgstr "Alcanza a todo lo que hay en una zona."
+
+#. Format guide, item tags: the last row, a tag of the Warden's own
+#: app/templates/campaigns/format_guide.html
+msgid "Any other word"
+msgstr "Cualquier otra palabra"
+
+#. Format guide, item tags: the last row, a tag of the Warden's own
+#: app/templates/campaigns/format_guide.html
+msgid "A tag of your own, shown on the item."
+msgstr "Una etiqueta propia, que se muestra en el objeto."
+
+#. Format guide: the Item tags section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"In a background, a description can follow the tags after \" — \": Tide "
+"Chart [petty] — The safe channels."
+msgstr ""
+"En un trasfondo, una descripción puede seguir a las etiquetas después de "
+"\" — \": Carta de mareas [insignificante] — Los canales seguros."
+
+#. Format guide: the Items section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Gear, relics and spellbooks for the party to find. Write one with New "
+"item on a module's page, or import a file of type: Items that holds "
+"several."
+msgstr ""
+"Equipo, reliquias y libros de hechizos para que el grupo los encuentre. "
+"Escribe uno con Objeto nuevo en la página de un módulo, o importa un "
+"archivo con type: Items que contenga varios."
+
+#. Format guide: the Monsters section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Creatures the party can meet. Write one with New monster on a module's "
+"page, or import a file of type: Monsters that holds several. Importing a "
+"module also finds the stat blocks written in its articles: a heading with"
+" a stat line right below it."
+msgstr ""
+"Criaturas con las que el grupo puede toparse. Escribe una con Nuevo "
+"monstruo en la página de un módulo, o importa un archivo con type: "
+"Monsters que contenga varias. Al importar un módulo también se encuentran"
+" los bloques de estadísticas escritos en sus artículos: un título con una"
+" línea de estadísticas justo debajo."
+
+#. Format guide: the Jobs section
+#: app/templates/campaigns/format_guide.html
+msgid ""
+"Missions for the campaign's job board. Write one with New job on a "
+"module's page, or import a file of type: Jobs that holds several."
+msgstr ""
+"Misiones para el tablón de trabajos de la campaña. Escribe una con Nuevo "
+"trabajo en la página de un módulo, o importa un archivo con type: Jobs "
+"que contenga varias."

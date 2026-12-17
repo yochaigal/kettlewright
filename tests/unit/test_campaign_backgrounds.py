@@ -4,8 +4,10 @@ each party says whether the official ones are offered too."""
 import io
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
+from markupsafe import escape
 
 from app.lib.campaign_backgrounds import (
     BackgroundError,
@@ -153,20 +155,41 @@ def test_markdown_is_the_only_background_format_and_round_trips():
     # Markdown says everything a background holds: every official one round-trips.
     for name, background in validate_backgrounds(official_backgrounds()).items():
         assert parse_background_text(background_markdown(name, background)) == {name: background}
-    rich = parse_background_text(
-        BACKGROUND_TEMPLATE.replace(
-            '- Gaff [d6]', '- Whistle [charges 2/3, petty] — Recharge: blow at dawn.\n- Shield [armor active, 1 Armor]'
-        )
-    )['Tidewatcher']
-    whistle, shield = rich['starting_gear'][2:]
-    assert whistle == {
-        'name': 'Whistle',
-        'tags': ['charges', 'petty'],
-        'charges': 2,
+    # The example that "New background" starts from (and the example module's) shows every part of the format.
+    example = parse_background_text(BACKGROUND_TEMPLATE)['Tidewatcher']
+    lantern, gaff, coat, chart = example['starting_gear'][1:]
+    assert lantern == {
+        'name': 'Storm Lantern',
+        'tags': ['charges'],
+        'charges': 3,
         'max_charges': 3,
-        'description': 'Recharge: blow at dawn.',
+        'description': 'Burns a whole night on one charge. Recharge: a flask of whale oil.',
     }
-    assert shield == {'name': 'Shield', 'tags': ['1 Armor'], 'armor_active': True}
+    assert (gaff['tags'], coat, chart['tags']) == (
+        ['d6', 'bulky'],
+        {'name': 'Oilskin Coat', 'tags': ['1 Armor']},
+        ['petty'],
+    )
+    assert example['starting_containers'] == [{'name': 'Lighthouse Chest', 'slots': 6}]
+    vest = example['table1']['options'][2]['items'][0]
+    assert (vest['tags'], vest['armor_active']) == (['1 Armor', 'bonus defense'], False)
+    assert example['table1']['options'][3]['gear_table'] == 20
+    carter = example['table2']['options'][2]
+    assert carter['pets'] == ['Donkey']
+    assert carter['containers'] == [
+        {'name': 'Donkey', 'slots': 4},
+        {'name': 'Cart', 'slots': 6, 'carried_by': 'Donkey', 'load': 2},
+    ]
+    shield = parse_background_text(
+        BACKGROUND_TEMPLATE.replace('- Oilskin Coat [1 Armor]', '- Shield [armor active, 1 Armor]')
+    )
+    assert shield['Tidewatcher']['starting_gear'][3] == {'name': 'Shield', 'tags': ['1 Armor'], 'armor_active': True}
+
+
+def test_the_example_module_background_is_the_new_background_example():
+    """One example, two places: the example module's Tidewatcher is what "New background" starts from."""
+    path = Path(__file__).resolve().parents[2] / 'app/static/examples/module/backgrounds/tidewatcher.md'
+    assert path.read_text(encoding='utf-8') == BACKGROUND_TEMPLATE
 
 
 @pytest.mark.parametrize(
@@ -207,6 +230,51 @@ def test_party_offers_official_and_module_backgrounds_or_only_module_ones(warden
         assert list(party_backgrounds(party)) == ['Tidewatcher']
         db.session.get(Module, 1).backgrounds = None  # Never empty: the official ones come back.
         assert party_backgrounds(party) == official_backgrounds()
+
+
+def test_the_format_guide_shows_every_part_with_the_example_module(warden):
+    """One page says how to write every part of a module, with the example module's files; each editor links to its
+    part of it, and the lobby, the module page and the import page link to it."""
+    app, client = warden
+    guide = client.get('/materials/format')
+    assert guide.status_code == 200
+    page = guide.get_data(as_text=True)
+    for anchor in ('files', 'articles', 'backgrounds', 'item-tags', 'items', 'monsters', 'jobs', 'maps'):
+        assert f'id="{anchor}"' in page and f'href="#{anchor}"' in page, anchor
+    # The examples are the example module's own files, the ones the download holds.
+    example = Path(__file__).resolve().parents[2] / 'app/static/examples/module'
+    for name in ('backgrounds/tidewatcher.md', 'items/abbey-relics.md', 'monsters/bestiary.md', 'jobs/missions.md'):
+        assert name in page
+        assert escape((example / name).read_text(encoding='utf-8')) in page, name
+    # The item tags come from the game system: armor among them, and the switch for armor that needs activating.
+    tags = page[page.index('id="item-tags"') : page.index('id="items"')]
+    for tag in (
+        'petty',
+        'bulky',
+        'd6',
+        '1 Armor',
+        '3 Armor',
+        'bonus defense',
+        'armor inactive',
+        'uses 3',
+        'charges 2/3',
+    ):
+        assert f'<code>{tag}</code>' in tags, tag
+    assert 'at most 3 Armor' in tags
+    # Each editor shows its part's help and links to it in the guide.
+    for url, anchor in (
+        ('/campaigns/1/modules/1/background', 'backgrounds'),
+        ('/campaigns/1/modules/1/item', 'items'),
+        ('/campaigns/1/modules/1/monster', 'monsters'),
+        ('/campaigns/1/job?module_id=1', 'jobs'),
+    ):
+        assert f'href="/materials/format#{anchor}"' in client.get(url).get_data(as_text=True), url
+    assert '[1 Armor]' in client.get('/campaigns/1/modules/1/background').get_data(as_text=True)
+    for url in ('/campaigns/1/', '/campaigns/1/modules/1/'):  # The lobby and the module page.
+        assert 'href="/materials/format"' in client.get(url).get_data(as_text=True), url
+    assert 'href="/materials/format#files"' in client.get('/materials/import-archive').get_data(as_text=True)
+    # Like the rest of the materials, it is for signed-in users.
+    assert app.test_client().get('/materials/format').status_code == 302
 
 
 def test_warden_writes_edits_uploads_and_removes_module_backgrounds(warden):
@@ -628,6 +696,15 @@ def test_background_format_follows_the_reader_and_reads_back(app_with_babel):
         assert name == 'Vigía de mareas' and background['table2']['options'][1]['pets'] == ['Raven Familiar']
         assert background['starting_gear'][0] == {'name': 'Raciones', 'tags': ['uses'], 'uses': 3}
         assert background['table1']['options'][0]['items'][0]['tags'] == ['petty']
+        english = parse_background_text(BACKGROUND_TEMPLATE)['Tidewatcher']
+        # The same background, written in Spanish.
+        assert len(background['starting_containers']) == len(english['starting_containers'])
+        for key in ('table1', 'table2'):
+            assert len(background[key]['options']) == len(english[key]['options'])
+        assert background['starting_gear'][3] == {'name': 'Abrigo encerado', 'tags': ['1 Armor']}
+        assert background['table1']['options'][2]['items'][0]['armor_active'] is False
+        assert background['table2']['options'][2]['pets'] == ['Donkey']
+        assert background['table2']['options'][2]['containers'][1]['carried_by'] == 'Burro'
         # Module items too.
         (item,) = items_from_markdown(item_template()).values()
         assert item['charges'] == 3 and item['max_charges'] == 3

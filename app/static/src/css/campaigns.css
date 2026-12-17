@@ -175,6 +175,20 @@
 .campaign-workspace .import-instructions h3 {margin:2rem 0 .75rem;}
 .import-instructions pre {margin:0 0 2rem;padding:1.25rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--form-bg);border:1px solid currentColor;}
 .import-instructions pre code {white-space:inherit;}
+/* The format guide (campaigns/format_guide.html) and the editors' link to it. */
+.format-guide-link {margin:1rem 0 0;}
+.format-guide-contents ul {display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin:1.5rem 0;padding:0;list-style:none;}
+.format-guide section {scroll-margin-top:1rem;}
+.campaign-workspace .format-guide h2 {margin:2.5rem 0 .75rem;padding-top:1.5rem;border-top:1px solid currentColor;}
+.format-example {margin:1.25rem 0 2rem;}
+.format-example figcaption {font-weight:600;margin-bottom:.35rem;text-align:left;}
+.format-example pre {margin:0;}
+.format-tags {width:100%;border-collapse:collapse;margin:1rem 0;}
+.format-tags th, .format-tags td {padding:.5rem .65rem;text-align:left;vertical-align:top;border:1px solid currentColor;}
+.format-tags td:first-child {width:30%;}
+.format-tags code {white-space:nowrap;}
+.format-files td:first-child {width:auto;}
+.format-files td:first-child code {white-space:normal;}
 .import-error {margin:1.5rem 0;padding:1rem;border:2px solid currentColor;font-weight:600;}
 .campaign-tree-root > summary > form {flex:0 0 auto;width:auto;margin:0 0 0 auto;padding:0;background:none;}
 .campaign-tree-root > summary > form > button {white-space:nowrap;}

@@ -169,7 +169,15 @@ def test_example_module_is_importable(setup):
         'The Sunken Abbey',
     ]
     assert list(preview['backgrounds']) == ['Tidewatcher']
-    assert list(preview['items']) == ['The Stolen Bell', "Pilgrim's Token"]
+    assert list(preview['items']) == [
+        'The Stolen Bell',
+        "Pilgrim's Token",
+        "Abbot's Mace",
+        "Drowned Knight's Mail",
+        'Bell-Ward Shield',
+        'Brimstone Censer',
+    ]
+    assert list(preview['monsters']) == ['Drowned Monk', 'Crypt Eel']
     with app.app_context():
         import_preview(preview, 1)
         db.session.commit()
@@ -187,6 +195,8 @@ def test_example_module_is_importable(setup):
         assert [link.target_id for link in abbey.links] == [entries['Mara the Ferryman'].id]
         assert list(module.backgrounds) == ['Tidewatcher']
         assert module.items['The Stolen Bell']['tags'] == ['bulky', 'charges']
+        assert module.items['Bell-Ward Shield']['tags'] == ['1 Armor', 'bonus defense']
+        assert module.monsters['Drowned Monk']['armor'] == 1
 
 
 def test_empty_module_export(setup):

@@ -1,5 +1,6 @@
 {% extends 'campaigns/layout.html' %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
+{% from 'campaigns/format_help.html' import guide_link, item_help with context %}
 {# Write or edit one item of a module (#476), in Markdown. #}
 {% block workspace %}
 <nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ module.title }}</a></nav>
@@ -23,10 +24,7 @@
 </form>
 {% endif %}
 <details class="import-instructions" open><summary>{{ _('How to write an item') }}</summary>
-<ul>
-<li>{{ _('A ### heading with its name, and its tags in brackets, like [petty, d6], [bulky], [uses 3] or [charges 2/3].') }}</li>
-<li>{{ _('Below it, its description (Markdown). It goes with every copy you send.') }}</li>
-<li>{{ _('Players never see the module\'s items. Send a copy to a party when they find one.') }}</li>
-</ul>
+{{ item_help() }}
+{{ guide_link('items') }}
 </details>
 {% endblock %}

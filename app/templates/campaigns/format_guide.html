@@ -1,0 +1,101 @@
+{% extends 'campaigns/layout.html' %}
+{% from 'campaigns/forms.html' import page_header with context %}
+{% from 'campaigns/format_help.html' import module_files, background_help, item_help, monster_help, job_help with context %}
+{# How to write every part of a module in Markdown, in one place (docs/module-format.md). The lists are the editors'
+   own (format_help.html); the examples are the example module's files, the same the download holds. #}
+{% macro example(key) %}{% set name, text = examples[key] %}
+<figure class="format-example"><figcaption>{{ name }}</figcaption><pre><code>{{ text }}</code></pre></figure>
+{%- endmacro %}
+{% block workspace %}
+{{ page_header(_('Format guide')) }}
+<p>{{ _('Everything a module holds is written in Markdown: in the editors on a module\'s page, or in files you import. Here is how to write each part, with an example to copy.') }}</p>
+<p class="kw-actions">
+  <a class="kw-action" href="{{ url_for('campaigns.import_example') }}"><i class="fa-solid fa-download" aria-hidden="true"></i> {{ _('Download an example module') }}</a>
+  <a class="kw-action" href="{{ url_for('campaigns.import_archive') }}"><i class="fa-solid fa-file-import" aria-hidden="true"></i> {{ _('Import module') }}</a>
+</p>
+<nav class="format-guide-contents" aria-label="{{ _('Contents') }}"><ul>
+  <li><a href="#files">{{ _('Files') }}</a></li>
+  <li><a href="#articles">{{ _('Articles') }}</a></li>
+  <li><a href="#backgrounds">{{ _('Backgrounds') }}</a></li>
+  <li><a href="#item-tags">{{ _('Item tags') }}</a></li>
+  <li><a href="#items">{{ _('Items') }}</a></li>
+  <li><a href="#monsters">{{ _('Monsters') }}</a></li>
+  <li><a href="#jobs">{{ _('Jobs') }}</a></li>
+  <li><a href="#maps">{{ _('Maps') }}</a></li>
+</ul></nav>
+
+<div class="import-instructions format-guide">
+<section id="files" aria-labelledby="format-files">
+<h2 id="format-files">{{ _('Files') }}</h2>
+<p>{{ _('A module is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
+{{ module_files() }}
+<p>{{ _('module.md names the module, and its text becomes the module\'s description.') }}</p>
+{{ example('module') }}
+</section>
+
+<section id="articles" aria-labelledby="format-articles">
+<h2 id="format-articles">{{ _('Articles') }}</h2>
+<p>{{ _('id is optional and only used inside the module: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
+<p>{{ _('Link to another article with [[Title]], [[Title|text]] or [[Title#Heading]].') }}</p>
+{{ example('article') }}
+</section>
+
+<section id="backgrounds" aria-labelledby="format-backgrounds">
+<h2 id="format-backgrounds">{{ _('Backgrounds') }}</h2>
+<p>{{ _('Character options for the campaign\'s parties: players choose one when they create a character. Write one with New background on a module\'s page, or import a file of type: Background.') }}</p>
+{{ background_help() }}
+{{ example('background') }}
+<p>{{ _('Files are written in English. The editors also read the headings and format words in your language.') }}</p>
+</section>
+
+<section id="item-tags" aria-labelledby="format-item-tags">
+<h2 id="format-item-tags">{{ _('Item tags') }}</h2>
+<p>{{ _('Starting gear, rewards and module items take these tags, in brackets after the name and separated by commas: Gaff [d6, bulky].') }}</p>
+{% set rules = game_system %}{% set tags = rules.item_tags %}
+<table class="format-tags">
+<thead><tr><th scope="col">{{ _('Tag') }}</th><th scope="col">{{ _('What it does') }}</th></tr></thead>
+<tbody>
+{% if 'petty' in tags %}<tr><td><code>petty</code></td><td>{{ _('Takes no inventory slot.') }}</td></tr>{% endif %}
+{% if 'bulky' in tags %}<tr><td><code>bulky</code></td><td>{{ _('Takes two inventory slots.') }}</td></tr>{% endif %}
+{% set dice = tags|select('in', ['d4', 'd6', 'd8', 'd10', 'd12'])|list %}
+{% if dice %}<tr><td>{% for die in dice %}<code>{{ die }}</code> {% endfor %}</td><td>{{ _('A weapon\'s damage die.') }}</td></tr>{% endif %}
+{% if rules.armor.tags %}<tr><td>{% for tag, _value in rules.armor.tags %}<code>{{ tag }}</code> {% endfor %}</td>
+<td>{{ _('Armor while it is carried in the main inventory.') }}{% if rules.armor_max is not none %} {{ _('A character has at most %(maximum)s Armor.', maximum=rules.armor_max) }}{% endif %}</td></tr>{% endif %}
+{% if rules.armor.bonus_tag %}<tr><td><code>{{ rules.armor.bonus_tag }}</code></td><td>{{ _('With an armor tag: armor that adds to what is worn, like a shield or a helmet. It shows as +1 Armor.') }}</td></tr>{% endif %}
+{% if rules.armor.tags %}<tr><td><code>armor inactive</code> <code>armor active</code></td><td>{{ _('With an armor tag: its Armor counts only while the player has it switched on, like a vest to inflate. armor inactive starts it off.') }}</td></tr>{% endif %}
+{% if 'uses' in tags %}<tr><td><code>uses 3</code></td><td>{{ _('Uses the player marks off, like rations or torches.') }}</td></tr>{% endif %}
+{% if 'charges' in tags %}<tr><td><code>charges 2/3</code></td><td>{{ _('Charges left and the most it holds, like a relic that recharges.') }}</td></tr>{% endif %}
+{% if 'blast' in tags %}<tr><td><code>blast</code></td><td>{{ _('Hits everything in an area.') }}</td></tr>{% endif %}
+<tr><td>{{ _('Any other word') }}</td><td>{{ _('A tag of your own, shown on the item.') }}</td></tr>
+</tbody>
+</table>
+<p>{{ _('In a background, a description can follow the tags after " — ": Tide Chart [petty] — The safe channels.') }}</p>
+</section>
+
+<section id="items" aria-labelledby="format-items">
+<h2 id="format-items">{{ _('Items') }}</h2>
+<p>{{ _('Gear, relics and spellbooks for the party to find. Write one with New item on a module\'s page, or import a file of type: Items that holds several.') }}</p>
+{{ item_help() }}
+{{ example('items') }}
+</section>
+
+<section id="monsters" aria-labelledby="format-monsters">
+<h2 id="format-monsters">{{ _('Monsters') }}</h2>
+<p>{{ _('Creatures the party can meet. Write one with New monster on a module\'s page, or import a file of type: Monsters that holds several. Importing a module also finds the stat blocks written in its articles: a heading with a stat line right below it.') }}</p>
+{{ monster_help() }}
+{{ example('monsters') }}
+</section>
+
+<section id="jobs" aria-labelledby="format-jobs">
+<h2 id="format-jobs">{{ _('Jobs') }}</h2>
+<p>{{ _('Missions for the campaign\'s job board. Write one with New job on a module\'s page, or import a file of type: Jobs that holds several.') }}</p>
+{{ job_help() }}
+{{ example('jobs') }}
+</section>
+
+<section id="maps" aria-labelledby="format-maps">
+<h2 id="format-maps">{{ _('Maps') }}</h2>
+<p>{{ _('Maps are written by Kettlewright when you export (type: Map, map_type: realm, dungeon, forest, freeform or image, and a kettlewright-map block); a map file without that block is an empty map to draw. Download the example to see every part.') }}</p>
+</section>
+</div>
+{% endblock %}

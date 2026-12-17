@@ -21,7 +21,11 @@ jobs/missions.md             type: Jobs        jobs for the campaign's job board
 ```
 
 The import page offers this example as a download (`/materials/import-example.zip`,
-from `app/static/examples/module/`).
+from `app/static/examples/module/`). The **format guide** (`/materials/format`, linked from
+the lobby, the module page, the import page and each editor) shows how to write every part,
+with these same files as its examples and the item tags of the game system. Each editor's own
+help is the guide's list for its part (`campaigns/format_help.html`). The example background
+is also what **New background** starts from (`BACKGROUND_TEMPLATE`; a test keeps them the same).
 
 ## Front matter
 
@@ -85,8 +89,9 @@ A heavy iron medallion strung on a fine silver chain.
 A heavy bar of tungsten, marked with symbols.
 ```
 
-Tags are those of background gear: `petty`, `bulky`, `d6`, `1 Armor`, `uses 3`,
-`charges 2/3`, `armor active`. Names are unique in a module. There are no item
+Tags are those of background gear: `petty`, `bulky`, `d6`, `1 Armor`, `bonus defense`,
+`uses 3`, `charges 2/3`, `blast`, `armor inactive` (armor that counts once switched on); any
+other word is a tag of its own. Names are unique in a module. There are no item
 articles: a file of `type: Item`, `Relic`, `Spellbook` (or `Gear`, `Weapon`, `Armor`)
 imports as a Note. Export writes every module's items to `items/items.md`.
 

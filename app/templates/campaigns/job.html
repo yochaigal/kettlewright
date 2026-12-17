@@ -1,5 +1,6 @@
 {% extends 'campaigns/layout.html' %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
+{% from 'campaigns/format_help.html' import guide_link, job_help with context %}
 {# Write or edit one job of the campaign's job board (#465), in Markdown, as items and monsters are. #}
 {% block workspace %}
 <nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ campaign.name }}</a></nav>
@@ -31,12 +32,7 @@
 </form>
 {% endif %}
 <details class="import-instructions" open><summary>{{ _('How to write a job') }}</summary>
-<ul>
-<li>{{ _('A ### heading with its title.') }}</li>
-<li>{{ _('Below it, its fields as list items: **Pay**, **Quest-giver**, **Destination** and **Travel**. Each is optional.') }}</li>
-<li>{{ _('The quest-giver and destination are articles of this campaign: write their titles as [[links]]. Taking the job shows them to the party.') }}</li>
-<li>{{ _('Then its details (Markdown): what the party is asked to do.') }}</li>
-<li>{{ _('A new job is a draft: post it on the job board for the parties to see. When it is done, its pay goes to the party\'s Stash.') }}</li>
-</ul>
+{{ job_help() }}
+{{ guide_link('jobs') }}
 </details>
 {% endblock %}
