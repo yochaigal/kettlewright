@@ -238,9 +238,10 @@
       <section class="wiki-audience campaign-modules" id="modules" aria-labelledby="campaign-modules-title">
         <div class="wiki-audience-head">
           <h2 id="campaign-modules-title"><i class="fa-solid fa-box-open" aria-hidden="true"></i> {{ _('Adventure Library') }} {% if modules %}<small>{{ modules|length }}</small>{% endif %}</h2>
-          {# One main action (solid); the Marketplace beside it. #}
+          {# One main action (solid); the Marketplace and uploading your own beside it. #}
           <span class="section-actions">
             <button type="button" class="section-button" aria-haspopup="dialog" title="{{ _('Adventure Marketplace') }}" onclick="document.getElementById('marketplace-dialog').showModal()"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Marketplace') }}</button>
+            <button type="button" class="section-button" aria-haspopup="dialog" title="{{ _('Upload adventure') }}" onclick="document.getElementById('upload-dialog').showModal()"><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ _('Upload') }}</button>
             <button type="button" class="section-button section-primary kw-add" aria-haspopup="dialog" onclick="document.getElementById('new-module-dialog').showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New adventure') }}</button>
           </span>
         </div>
@@ -335,24 +336,25 @@
           </li>
         {% endfor %}
         </ul>
-        <section class="marketplace-upload" aria-labelledby="marketplace-upload-title">
-          <form method="post" action="{{ url_for('campaigns.import_archive') }}" enctype="multipart/form-data" class="marketplace-upload-form">
-            {{ content_form.csrf_token }}<input type="hidden" name="campaign_id" value="{{ campaign.id }}">
-            <i class="fa-solid fa-file-arrow-up marketplace-upload-icon" aria-hidden="true"></i>
-            <div class="marketplace-upload-text">
-              <h3 id="marketplace-upload-title">{{ _('Have your own adventure?') }}</h3>
-              <p class="import-hint">{{ _('Upload a Markdown file or a ZIP/TAR archive of articles, maps and backgrounds. You review it before anything is added.') }}
-                <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example adventure') }}</a> ·
-                <a href="{{ url_for('campaigns.format_guide') }}">{{ _('Format guide') }}</a> ·
-                <a href="{{ url_for('adventures.index') }}">{{ _('Write an adventure for the database') }}</a></p>
-              <div class="marketplace-upload-row">
-                <label class="sr-only" for="marketplace-upload-file">{{ _('Adventure file') }}</label>
-                <input type="file" id="marketplace-upload-file" name="archive" accept=".md,.zip,.tar,.tar.gz,.tgz" required>
-                <button type="submit" class="primary"><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ _('Upload adventure') }}</button>
-              </div>
-            </div>
-          </form>
-        </section>
+        {{ modal_close() }}
+      </dialog>
+
+      {# Your own adventure: a Markdown file or a ZIP/TAR, previewed on the import page before anything is added. #}
+      <dialog class="create-dialog" id="upload-dialog" aria-labelledby="upload-title">
+        <h2 id="upload-title">{{ _('Upload adventure') }}</h2>
+        <form method="post" action="{{ url_for('campaigns.import_archive') }}" enctype="multipart/form-data">
+          {{ content_form.csrf_token }}<input type="hidden" name="campaign_id" value="{{ campaign.id }}">
+          <label>{{ _('Adventure file') }}<input type="file" name="archive" accept=".md,.zip,.tar,.tar.gz,.tgz" required></label>
+          <p class="import-hint">{{ _('Upload a Markdown file or a ZIP/TAR archive of articles, maps and backgrounds. You review it before anything is added.') }}</p>
+          <p class="import-hint">
+            <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example adventure') }}</a> ·
+            <a href="{{ url_for('campaigns.format_guide') }}">{{ _('Format guide') }}</a> ·
+            <a href="{{ url_for('adventures.index') }}">{{ _('Write an adventure for the database') }}</a></p>
+          <div class="create-dialog-actions">
+            <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
+            <button type="submit" class="primary"><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ _('Upload adventure') }}</button>
+          </div>
+        </form>
         {{ modal_close() }}
       </dialog>
 </div>

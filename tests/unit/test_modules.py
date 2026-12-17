@@ -36,9 +36,13 @@ def home(client, campaign_id=7):
     return client.get(f'/campaigns/{campaign_id}/').get_data(as_text=True)
 
 
-def marketplace(page):
-    start = page.index('id="marketplace-dialog"')
+def dialog_of(page, name):
+    start = page.index(f'id="{name}-dialog"')
     return page[start : page.index('</dialog>', start)]
+
+
+def marketplace(page):
+    return dialog_of(page, 'marketplace')
 
 
 def add(client, slug, campaign_id=7):
@@ -77,9 +81,22 @@ def test_marketplace_offers_every_module_in_the_campaign_without_adding_any(user
         assert f'action="/campaigns/7/marketplace/{path.name}"' in dialog
     assert dialog.count('>Added<') == 0 and dialog.count('cairnrpg.com/adventures/first-party/img/') >= COUNT  # Covers.
     assert re.search(r'\d+ articles', dialog) and 'Yochai Gal' in dialog and 'CC-BY-SA 4.0' in dialog
-    assert 'Upload adventure' in dialog and 'name="campaign_id" value="7"' in dialog
+    assert 'Upload adventure' not in dialog  # Uploading your own has its own button (#642).
     with app.app_context():
         assert Module.query.count() == 0 and ContentEntry.query.count() == 0
+
+
+def test_upload_has_its_own_dialog_beside_the_marketplace(user):
+    """Upload sits beside Marketplace and New adventure, and opens its own dialog (#642)."""
+    _, client = user
+    page = home(client)
+    title = page.index('id="campaign-modules-title"')
+    head = page[title : page.index('</span>', page.index('class="section-actions"', title))]
+    assert head.index("'marketplace-dialog'") < head.index("'upload-dialog'") < head.index("'new-module-dialog'")
+    upload = dialog_of(page, 'upload')
+    assert 'action="/materials/import-archive"' in upload and 'enctype="multipart/form-data"' in upload
+    assert 'name="campaign_id" value="7"' in upload and 'name="archive"' in upload
+    assert 'href="/materials/format"' in upload and 'href="/materials/import-example.zip"' in upload
 
 
 def test_add_copies_the_module_into_the_campaign(user):

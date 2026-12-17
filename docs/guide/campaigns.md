@@ -10,7 +10,7 @@ material: articles, maps, items, monsters and jobs). Players see nothing until y
 1. Go to **Campaigns** › **New campaign** and name it. It comes with a party.
 2. On the campaign page you can:
    - add more parties with **New party**,
-   - add adventures with **New adventure** or from the **Marketplace**,
+   - add adventures with **New adventure**, from the **Marketplace**, or with **Upload**,
    - find and make what's in all of its adventures in **Contents**: a tab each for **Jobs** (the
      job board, where you post missions), **Maps**, **Items**, **Monsters** and **Backgrounds**.
 3. The pencil next to the name opens **Campaign settings**, to rename or delete the campaign.
@@ -53,4 +53,11 @@ Parties can also keep their own **party notes**, added from the party's **Wiki**
 
 The **Marketplace** has ready-made adventures. **Add** copies one into your campaign.
 
-Want to share your own? See [Module format](../module-format.md).
+## Upload an adventure
+
+**Upload**, beside the **Marketplace**, adds an adventure you have as a file: one Markdown file, or a ZIP
+or TAR of several (an adventure's **Export** is one). You see what Kettlewright reads in it, and any
+errors, before anything is added.
+
+To write one, see the [format guide](https://kettlewright.com/materials/format): how to write each part,
+with examples. The details are in [Module format](../module-format.md).
