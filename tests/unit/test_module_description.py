@@ -36,7 +36,7 @@ def setup_module_page(app_with_babel, description=''):
 def test_settings_save_the_description_and_the_wiki_shows_it_first(app_with_babel):
     app, client = setup_module_page(app_with_babel)
     page = client.get('/campaigns/7/modules/3/').get_data(as_text=True)
-    assert 'Module settings' in page and 'name="description"' in page
+    assert 'Adventure settings' in page and 'name="description"' in page
     assert (
         client.post(
             '/campaigns/7/modules/3/',

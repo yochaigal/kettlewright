@@ -139,9 +139,9 @@ type: Jobs
 Mara swears the drowned bell still rings on moonless nights.
 ```
 
-Imported jobs are drafts. The Warden posts them on the job board (the campaign's page),
-where every party of the campaign sees them on its **Jobs** tab; a player takes one for
-their party, or the Warden assigns it. Taking a job shows the party its quest-giver and
+Imported jobs are drafts. The Warden posts them on the job board (the **Jobs** tab of the
+campaign page's Contents), where every party of the campaign sees them on its **Jobs** tab;
+a player takes one for their party, or the Warden assigns it. Taking a job shows the party its quest-giver and
 destination. The Warden can release it, or mark it done (its pay goes to the party's
 Stash) or failed. Export writes a module's jobs to `jobs/jobs.md`; their place on the
 board stays in the campaign.

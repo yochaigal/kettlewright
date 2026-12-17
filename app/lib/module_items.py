@@ -124,7 +124,7 @@ def add_items(module: Module, items: dict[str, dict[str, Any]]) -> None:
     merged = dict(module.items or {})
     merged.update(items)
     if len(merged) > MAX_ITEMS:
-        raise ItemError(f'A module can have at most {MAX_ITEMS} items.')
+        raise ItemError(f'An adventure can have at most {MAX_ITEMS} items.')
     module.items = merged
 
 

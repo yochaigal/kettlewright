@@ -199,7 +199,7 @@ def test_tools_show_any_map_result_as_a_map_without_saving(setup):
     guest = app.test_client()
     tools = guest.get('/tools/').text
     labels = json.loads(re.search(r'id="tools-content-labels" type="application/json">(.*?)</script>', tools, re.S)[1])
-    assert labels['showMap'] == 'Show map' and labels['save'] == 'Save to a module'
+    assert labels['showMap'] == 'Show map' and labels['save'] == 'Save to an adventure'
     for key in ('Worldbuilding:Realm', 'Worldbuilding:Dungeon', 'Worldbuilding:Forest', 'Setting:dungeon'):
         assert labels['hints'][key]  # Every tile says what it makes.
     assert set(labels['intros']) == {'setting', 'seeds', 'bestiary', 'spellbooks', 'characters'}
@@ -212,11 +212,11 @@ def test_tools_show_any_map_result_as_a_map_without_saving(setup):
     assert page.status_code == 200  # No login needed to look.
     html = page.get_data(as_text=True)
     assert 'data-from-result="kw-tools-map"' in html and 'data-tables-url="/tools/map/tables"' in html
-    assert 'Log in to save' in html and 'Save to a module' not in html
+    assert 'Log in to save' in html and 'Save to an adventure' not in html
     tables = guest.get('/tools/map/tables')
     assert tables.status_code == 200 and set(tables.json) == {'Dungeon', 'Forest', 'Realm', 'NPCGenerator', 'Names'}
     signed_in = client.get('/tools/map/').get_data(as_text=True)
-    assert 'Save to a module' in signed_in and 'saveFromTools()' in signed_in and 'Log in to save' not in signed_in
+    assert 'Save to an adventure' in signed_in and 'saveFromTools()' in signed_in and 'Log in to save' not in signed_in
     assert guest.get('/maps/tables').status_code == 302  # The campaign tables still need a login.
 
 

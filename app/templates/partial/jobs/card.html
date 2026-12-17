@@ -21,7 +21,7 @@
 {% set back %}<input type="hidden" name="next" value="{{ party.id if party else '' }}">{% endset %}
 {% macro move(action, icon, label, danger=false) %}<form method="post" action="{{ url_for('campaigns.job_action', campaign_id=campaign.id, job_id=job.id, action=action) }}">{{ csrf }}{{ back }}
       <button type="submit" class="{% if danger %}is-danger{% endif %}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i> {{ label }}</button></form>{% endmacro %}
-<article class="job-card is-{{ job.status }}" id="job-{{ job.id }}" data-job-status="{{ job.status }}"{% if hidden %} hidden{% endif %}>
+<article class="job-card is-{{ job.status }}"{% if warden %} data-module="{{ job.module_id }}"{% endif %} id="job-{{ job.id }}" data-job-status="{{ job.status }}"{% if hidden %} hidden{% endif %}>
   <div class="job-card-top">
     <span class="job-pill is-{{ job.status }}">{{ job_status(job, party) }}</span>
     {% if job.pay %}<span class="job-pay" title="{{ _('Pay') }}"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ job.pay }}</span>{% endif %}

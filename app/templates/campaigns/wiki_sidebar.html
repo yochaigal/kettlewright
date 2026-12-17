@@ -64,7 +64,7 @@
       <div class="wiki-tree wiki-module-tree">
       {% for section in module_sections %}
         <details class="wiki-tree-branch wiki-module-branch" data-tree-row data-search="{{ section.title|lower }}" {% if not entry or (crumb_module is defined and crumb_module is sameas section) %}open{% endif %}>
-          <summary>{% if section.url %}<a href="{{ section.url }}" title="{{ _('Read this module as a wiki') }}">{% endif %}<i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ section.title|markdown_inline }}{% if section.url %}</a>{% endif %}</summary>
+          <summary>{% if section.url %}<a href="{{ section.url }}" title="{{ _('Read this adventure as a wiki') }}">{% endif %}<i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ section.title|markdown_inline }}{% if section.url %}</a>{% endif %}</summary>
           <div class="wiki-tree-children">{{ wiki_tree(section.hierarchy) }}</div>
         </details>
       {% endfor %}

@@ -23,6 +23,7 @@ from app.models import (
     db,
     Campaign,
     ContentEntry,
+    Module,
     PartyPresentation,
 )
 from app.lib.modules import MODULES, add_module
@@ -164,6 +165,30 @@ def module_view(campaign_id: int, module_id: int) -> ResponseReturnValue:
     )
 
 
+# Where the campaign's Contents (its lobby) opens a new part's editor, in the module the Warden chose.
+NEW_PART: dict[str, tuple[str, dict[str, Any]]] = {
+    'job': ('campaigns.job_editor', {}),
+    'map': ('campaigns.new_map', {}),
+    'item': ('campaigns.module_item', {'next': 'campaign'}),
+    'monster': ('campaigns.module_monster', {'next': 'campaign'}),
+    'background': ('campaigns.module_background', {'next': 'campaign'}),
+}
+
+
+@campaigns.route('/campaigns/<int:campaign_id>/new/<kind>')
+def new_part(campaign_id: int, kind: str) -> ResponseReturnValue:
+    """New job, map, item, monster or background from the campaign's Contents: its editor, in the chosen module."""
+    if kind not in NEW_PART:
+        abort(404)
+    if not request.args.get('module_id', '').isdigit():
+        abort(400, 'Choose an adventure.')
+    campaign, module = campaign_module(campaign_id, int(request.args['module_id']))
+    endpoint, extra = NEW_PART[kind]
+    if kind in ('job', 'map'):  # Their editors take the module as a choice of their own.
+        return redirect(url_for(endpoint, campaign_id=campaign.id if kind == 'job' else None, module_id=module.id))
+    return redirect(url_for(endpoint, campaign_id=campaign.id, module_id=module.id, **extra))
+
+
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/export')
 def module_export(campaign_id: int, module_id: int) -> ResponseReturnValue:
     from slugify import slugify
@@ -193,6 +218,24 @@ def delete_module(campaign_id: int, module_id: int) -> ResponseReturnValue:
     return redirect(url_for('campaigns.lobby', campaign_id=campaign.id))
 
 
+def part_back(value: str | None) -> str:
+    """Where a part's editor was opened from: 'wiki' (the module's wiki), 'campaign' (the campaign's Contents) or
+    'module' (the module's page, the default)."""
+    return value if value in ('wiki', 'campaign') else 'module'
+
+
+def part_back_url(module: Module, back: str, kind: str) -> str:
+    """Back to a part's list: kind is its section ('items', 'monsters', 'backgrounds'), on the module's page, its
+    wiki's home or the campaign's Contents tab of that name."""
+    if back == 'wiki':
+        return (
+            url_for('campaigns.module_wiki', campaign_id=module.campaign_id, module_id=module.id) + f'#wiki-home-{kind}'
+        )
+    if back == 'campaign':
+        return url_for('campaigns.lobby', campaign_id=module.campaign_id) + f'#{kind}'
+    return module_page(module) + f'#{kind}'
+
+
 @campaigns.route('/campaigns/<int:campaign_id>/modules/<int:module_id>/background', methods=['GET', 'POST'])
 def module_background(campaign_id: int, module_id: int) -> ResponseReturnValue:
     """Write a background (Markdown), edit one (?name=), or remove one. Files are added with Add files (import)."""
@@ -208,6 +251,8 @@ def module_background(campaign_id: int, module_id: int) -> ResponseReturnValue:
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.backgrounds or {}).get(name) if name else None
+    back = 'campaign' if request.values.get('next') == 'campaign' else 'module'
+    back_url = part_back_url(module, back, 'backgrounds')
     if name and current is None:
         abort(404)
     error, text = None, None
@@ -230,15 +275,22 @@ def module_background(campaign_id: int, module_id: int) -> ResponseReturnValue:
         if error is None:
             module.version += 1
             db.session.commit()
-            return redirect(module_page(module) + '#backgrounds')
+            return redirect(back_url)
         db.session.rollback()
         if action != 'save':
             flash(error, 'error')
-            return redirect(module_page(module) + '#backgrounds')
+            return redirect(back_url)
     if text is None:
         text = background_markdown(name, current, localized=True) if current is not None else background_template()
     return render_template(
-        'campaigns/background.html', campaign=campaign, module=module, name=name, text=text, error=error
+        'campaigns/background.html',
+        campaign=campaign,
+        module=module,
+        name=name,
+        text=text,
+        error=error,
+        back=back,
+        back_url=back_url,
     )
 
 
@@ -250,13 +302,9 @@ def module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.items or {}).get(name) if name else None
-    # Back where it was opened: the module's page, or (next=wiki) its wiki's Items.
-    back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
-    back_url = (
-        url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-items'
-        if back == 'wiki'
-        else module_page(module) + '#items'
-    )
+    # Back where it was opened: the module's page, its wiki's Items (next=wiki) or the campaign's Contents.
+    back = part_back(request.values.get('next'))
+    back_url = part_back_url(module, back, 'items')
     if name and current is None:
         abort(404)
     error, text = None, None
@@ -270,7 +318,7 @@ def module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
                 text = text_value(request.form.get('text'), 20000, True)
                 new_name, item = parse_item_text(text)
                 if new_name != name and new_name in (module.items or {}):
-                    raise ItemError(f'This module already has an item named "{new_name}".')
+                    raise ItemError(f'This adventure already has an item named "{new_name}".')
                 if name and new_name != name:
                     remove_item(module, name)  # Renamed.
                 add_items(module, {new_name: item})
@@ -316,13 +364,9 @@ def module_monster(campaign_id: int, module_id: int) -> ResponseReturnValue:
     campaign, module = campaign_module(campaign_id, module_id)
     name = request.values.get('name', '')
     current = (module.monsters or {}).get(name) if name else None
-    # Back where it was opened: the module's page, or (next=wiki) its wiki's Monsters.
-    back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
-    back_url = (
-        url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#wiki-home-monsters'
-        if back == 'wiki'
-        else module_page(module) + '#monsters'
-    )
+    # Back where it was opened: the module's page, its wiki's Monsters (next=wiki) or the campaign's Contents.
+    back = part_back(request.values.get('next'))
+    back_url = part_back_url(module, back, 'monsters')
     if name and current is None:
         abort(404)
     error, text = None, None
@@ -336,7 +380,7 @@ def module_monster(campaign_id: int, module_id: int) -> ResponseReturnValue:
                 text = text_value(request.form.get('text'), 20000, True)
                 new_name, monster = parse_monster_text(text)
                 if new_name != name and new_name in (module.monsters or {}):
-                    raise MonsterError(f'This module already has a monster named "{new_name}".')
+                    raise MonsterError(f'This adventure already has a monster named "{new_name}".')
                 if current and current.get('source'):
                     monster['source'] = current['source']  # Still the article it came from.
                 if name and new_name != name:
@@ -379,7 +423,7 @@ def send_module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
     item = (module.items or {}).get(name)
     if item is None:
         abort(404)
-    back = request.values.get('next') if request.values.get('next') == 'wiki' else 'module'
+    back = part_back(request.values.get('next'))
     if request.method == 'POST':
         target = destination(campaign, request.form.get('to'))
         if target is None:
@@ -394,7 +438,7 @@ def send_module_item(campaign_id: int, module_id: int) -> ResponseReturnValue:
                 url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) + '#' + item_anchor(name)
             )
         else:
-            back_url = module_page(module) + '#items'
+            back_url = part_back_url(module, back, 'items')
         if send_item(item, holder, container_id) is None:
             db.session.rollback()
             flash(

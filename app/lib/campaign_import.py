@@ -200,7 +200,7 @@ def parse_markdown(name: str, text: str) -> dict[str, Any]:
     if metadata.get('format') and (
         metadata['format'] != 'kettlewright-module' or metadata.get('version') not in ('1', '2')
     ):
-        raise ImportError('Unsupported module format or version.')
+        raise ImportError('Unsupported adventure format or version.')
     if len(metadata['title']) > 200:
         raise ImportError('Title exceeds 200 characters.')
     kind = metadata['type'].casefold()
@@ -484,7 +484,7 @@ def preview_files(entries: Any, owner_id: int | None = None) -> dict[str, Any]:
         for key, label in (('giver', 'quest-giver'), ('destination', 'destination')):
             if job[key] and job[key].casefold() not in imported_titles:
                 warnings.append(
-                    f'Job "{title}": no article titled "{job[key]}" in this module for its {label}; '
+                    f'Job "{title}": no article titled "{job[key]}" in this adventure for its {label}; '
                     'it is left out unless the campaign has one.'
                 )
     if not rows and not backgrounds and not items and not monsters and not jobs and not errors:
@@ -508,8 +508,8 @@ def preview_files(entries: Any, owner_id: int | None = None) -> dict[str, Any]:
             if not matches:
                 # Everything is imported into one module: a parent outside it (say, a campaign's name) is dropped.
                 warnings.append(
-                    f'{row["file"]}: parent "{row["parent_title"]}" is not in this module; '
-                    'it is imported at the top level of the module.'
+                    f'{row["file"]}: parent "{row["parent_title"]}" is not in this adventure; '
+                    'it is imported at the top level of the adventure.'
                 )
             elif len(matches) != 1:
                 errors.append(f'{row["file"]}: parent "{row["parent_title"]}" is missing or ambiguous.')
@@ -643,7 +643,7 @@ def import_preview(
     payload.setdefault('items', {})
     payload.setdefault('monsters', {})
     payload.setdefault('jobs', {})
-    title = module_title(payload, name or 'Imported module')
+    title = module_title(payload, name or 'Imported adventure')
     created = 0
     if module is not None:
         into = module.campaign

@@ -3,8 +3,9 @@
 {# Send a copy of a module item to a party (#476): into its storage or a character's inventory. #}
 {% block workspace %}
 {% if back == 'wiki' %}{% set back_url = url_for('campaigns.module_wiki', campaign_id=campaign.id, module_id=module.id) ~ '#' ~ item_anchor(name) %}
+{% elif back == 'campaign' %}{% set back_url = url_for('campaigns.lobby', campaign_id=campaign.id) ~ '#items' %}
 {% else %}{% set back_url = url_for('campaigns.module_view', campaign_id=campaign.id, module_id=module.id) ~ '#items' %}{% endif %}
-<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ module.title }}</a></nav>
+<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ campaign.name if back == 'campaign' else module.title }}</a></nav>
 {{ page_header(_('Send %(item)s', item=name)) }}
 <div class="rich-content item-send-preview">{{ render_content(text) }}</div>
 {% set has_choices = choices|selectattr(1)|list %}
@@ -20,7 +21,7 @@
   </optgroup>
 {% endif %}{% endfor %}
 </select>
-<p class="import-hint">{{ _('The party gets its own copy, to use, change or give away. The module keeps its item.') }}</p>
+<p class="import-hint">{{ _('The party gets its own copy, to use, change or give away. The adventure keeps its item.') }}</p>
 <div class="campaign-actions">
   <button type="submit" class="primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ _('Send') }}</button>
   <a href="{{ back_url }}">{{ _('Cancel') }}</a>

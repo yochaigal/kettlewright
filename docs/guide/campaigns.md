@@ -11,20 +11,25 @@ material: articles, maps, items, monsters and jobs). Players see nothing until y
 2. On the campaign page you can:
    - add more parties with **New party**,
    - add adventures with **New adventure** or from the **Marketplace**,
-   - post missions on the **Job board**.
+   - find and make what's in all of its adventures in **Contents**: a tab each for **Jobs** (the
+     job board, where you post missions), **Maps**, **Items**, **Monsters** and **Backgrounds**.
 3. The pencil next to the name opens **Campaign settings**, to rename or delete the campaign.
 
 Click the ☆ on anything to star it and keep it at the top.
 
 ## Adventures
 
-An adventure (also called a module) holds your material. Its page has sections for **Maps**,
+An adventure holds your material (its files use the module format). Its page has sections for **Maps**,
 **Backgrounds**, **Items**, **Monsters**, **Jobs** and **Articles**, each with a **New** button.
 
 - **Send** gives an item to a party.
 - **Add** gives a monster to a party.
 - **Read as wiki** shows the whole adventure as a wiki.
 - **Export** on the adventure's card downloads it, so you can import it again or share it.
+
+The campaign page's **Contents** lists the same parts from every adventure, each with the name of the
+one it is in. **Show** keeps one adventure's. **New** there asks which adventure the new part goes in,
+and after you save you are back on its tab.
 
 ## Articles
 

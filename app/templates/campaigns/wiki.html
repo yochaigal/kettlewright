@@ -184,19 +184,19 @@
       {% if module is defined and module %}
       {# Reveal the whole module to one of the campaign's parties. #}
       <dialog class="create-dialog" id="reveal-module-dialog" aria-labelledby="reveal-module-title">
-        <h2 id="reveal-module-title">{{ _('Reveal module') }}</h2>
+        <h2 id="reveal-module-title">{{ _('Reveal adventure') }}</h2>
         {% if module_parties %}
         <form method="post" action="{{ url_for('campaigns.reveal_module', campaign_id=campaign.id, module_id=module.id) }}"
               data-confirm="{{ _('Reveal every article of %(module)s? The party will read them all, including what you may not want it to know yet.', module=module.title) }}"
-              data-confirm-label="{{ _('Reveal module') }}">
+              data-confirm-label="{{ _('Reveal adventure') }}">
           {{ content_form.csrf_token }}
           <label>{{ _('Reveal to') }}<select name="party_id" required>
             {% for item in module_parties %}<option value="{{ item.id }}">{{ item.name|markdown_inline|striptags }}</option>{% endfor %}
           </select></label>
-          <p class="import-hint">{{ _('All %(count)s articles of this module become readable by the party, as they are; your later edits reach it too. Articles it already reads stay revealed.', count=article_count) }}</p>
+          <p class="import-hint">{{ _('All %(count)s articles of this adventure become readable by the party, as they are; your later edits reach it too. Articles it already reads stay revealed.', count=article_count) }}</p>
           <div class="create-dialog-actions">
             <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
-            <button type="submit" class="primary">{{ _('Reveal module') }}</button>
+            <button type="submit" class="primary">{{ _('Reveal adventure') }}</button>
           </div>
         </form>
         {% else %}
@@ -238,8 +238,8 @@
         {# A module read as a wiki: its articles are written and managed on its page. #}
         <div class="wiki-actions">
           <button type="button" class="button wiki-edit" aria-haspopup="dialog" aria-controls="reveal-module-dialog"
-                  onclick="document.getElementById('reveal-module-dialog').showModal()"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal module') }}</button>
-          <a class="button wiki-edit" href="{{ home_edit_url }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit module') }}</a>
+                  onclick="document.getElementById('reveal-module-dialog').showModal()"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal adventure') }}</button>
+          <a class="button wiki-edit" href="{{ home_edit_url }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit adventure') }}</a>
         </div>
         {% elif party and owner_view %}
         <div class="wiki-actions">
@@ -288,7 +288,7 @@
       {% else %}
       {% if maps %}{% elif party %}{% if owner_view or not party_notes %}<p class="wiki-empty">{{ _('Nothing has been revealed yet.') }}</p>{% endif %}
       {% elif module is defined and module %}<p class="wiki-empty">{{ _('No articles yet.') }} <a href="{{ url_for('campaigns.new_entry', module_id=module.id) }}">{{ _('New article') }}</a></p>
-      {% else %}<p class="wiki-empty">{{ _('No articles yet.') }} <a href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}#modules">{{ _('Add a module') }}</a></p>{% endif %}
+      {% else %}<p class="wiki-empty">{{ _('No articles yet.') }} <a href="{{ url_for('campaigns.lobby', campaign_id=campaign.id) }}#modules">{{ _('Add an adventure') }}</a></p>{% endif %}
       {% endfor %}
       {% endif %}
       {# Below the articles (#476): the module's maps, backgrounds and items. #}

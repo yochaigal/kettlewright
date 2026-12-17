@@ -171,7 +171,7 @@ def new_entry() -> ResponseReturnValue:
     # What the form submits wins over the page's URL defaults.
     module = chosen_module(request.form if request.method == 'POST' else request.args)
     if request.method == 'GET' and module is None and not my_campaigns():
-        flash(_('Create a campaign first: articles are written in its modules.'), 'error')
+        flash(_('Create a campaign first: articles are written in its adventures.'), 'error')
         return redirect(url_for('campaigns.index'))
     if request.method == 'GET' and module is not None and module.id is None:
         db.session.rollback()  # Don't create the campaign's first module just to show the form.
@@ -179,7 +179,7 @@ def new_entry() -> ResponseReturnValue:
     campaign = module.campaign if module is not None else campaign_for(request.args.get('campaign_id'))
     if request.method == 'POST':
         if module is None:
-            abort(400, 'Choose a module.')
+            abort(400, 'Choose an adventure.')
         category = request.form.get('category')
         if category == 'location':
             from app.lib.content_types import legacy_point_type

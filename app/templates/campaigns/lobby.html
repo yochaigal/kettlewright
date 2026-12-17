@@ -35,14 +35,14 @@
           </div>
         </form>
         <form method="post" action="{{ url_for('campaigns.delete_campaign', campaign_id=campaign.id) }}" class="campaign-danger-zone"
-              data-confirm="{% if campaign.parties %}{{ _('Delete %(campaign)s? Its modules, articles, drawings, backgrounds and what was revealed to parties are permanently deleted. Its parties are kept, without a campaign. This cannot be undone.', campaign=campaign.name) }}{% else %}{{ _('Delete %(campaign)s? Its modules, articles, drawings and backgrounds are permanently deleted. This cannot be undone.', campaign=campaign.name) }}{% endif %}"
+              data-confirm="{% if campaign.parties %}{{ _('Delete %(campaign)s? Its adventures, articles, drawings, backgrounds and what was revealed to parties are permanently deleted. Its parties are kept, without a campaign. This cannot be undone.', campaign=campaign.name) }}{% else %}{{ _('Delete %(campaign)s? Its adventures, articles, drawings and backgrounds are permanently deleted. This cannot be undone.', campaign=campaign.name) }}{% endif %}"
               data-confirm-label="{{ _('Delete campaign') }}">
           {{ content_form.csrf_token }}<input type="hidden" name="version" value="{{ campaign.version }}"><input type="hidden" name="confirm" value="delete">
           {# Its parties stay by default (Discord feedback): they become parties without a campaign, as with Remove party.
              The choice is in the confirmation (its template below); the hidden field keeps them even without it. #}
           {% if campaign.parties %}<input type="hidden" name="keep_parties" value="1">
           <template data-confirm-extra><label class="campaign-check"><input type="checkbox" name="keep_parties" value="1" checked
-            data-confirm-unchecked="{{ _('Delete %(campaign)s? Its modules, articles, drawings, backgrounds, what was revealed to parties, and its parties are permanently deleted. Characters are kept and leave their party. This cannot be undone.', campaign=campaign.name) }}"> {{ _('Keep its parties') }}</label></template>{% endif %}
+            data-confirm-unchecked="{{ _('Delete %(campaign)s? Its adventures, articles, drawings, backgrounds, what was revealed to parties, and its parties are permanently deleted. Characters are kept and leave their party. This cannot be undone.', campaign=campaign.name) }}"> {{ _('Keep its parties') }}</label></template>{% endif %}
           <button type="submit" class="kw-action kw-action-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ _('Delete campaign…') }}</button>
         </form>
         {{ modal_close() }}
@@ -105,7 +105,7 @@
           {{ content_form.csrf_token }}
           <label>{{ _('Name') }}<input type="text" name="name" required maxlength="64" autocomplete="off"></label>
           <label>{{ _('Description') }}<textarea name="description" rows="3" maxlength="2000"></textarea></label>
-          <p class="import-hint">{{ _("Another group in the same world, like a West Marches game: it shares this campaign's modules and backgrounds, and has its own characters, storage, whiteboard and what it has been shown.") }}</p>
+          <p class="import-hint">{{ _("Another group in the same world, like a West Marches game: it shares this campaign's adventures and backgrounds, and has its own characters, storage, whiteboard and what it has been shown.") }}</p>
           <div class="create-dialog-actions">
             <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
             <button type="submit" class="primary">{{ _('Create party') }}</button>
@@ -114,36 +114,124 @@
         {{ modal_close() }}
       </dialog>
 
-      {# The job board (#465): West Marches missions. Drafts are the Warden's; posted jobs are on every party's Jobs
-         tab, where a player takes one for their party (or the Warden assigns it here). The chips filter the cards. #}
+      {# Contents: every module's jobs, maps, items, monsters and backgrounds, a tab each, so the Warden finds and
+         makes them without opening each module. A row says its module; New asks which module it goes in when there
+         are several (one: that one; none: a job or map makes one, the rest wait for an adventure). #}
       {% from 'partial/jobs/card.html' import job_card with context %}
-      <section class="wiki-audience campaign-jobs job-board" id="jobs" aria-labelledby="campaign-jobs-title">
+      {% from 'campaigns/module_parts.html' import map_row, background_row, item_row, monster_row with context %}
+      {% from 'campaigns/item_send_dialog.html' import send_item_dialog with context %}
+      {% macro new_part(kind, label) %}
+        {% if contents_modules|length > 1 %}
+        <form class="contents-new" method="get" action="{{ url_for('campaigns.new_part', campaign_id=campaign.id, kind=kind) }}">
+          <label class="sr-only" for="contents-new-{{ kind }}">{{ _('Adventure') }}</label>
+          <span class="select"><select id="contents-new-{{ kind }}" name="module_id" required>
+            <option value="">{{ _('In which adventure?') }}</option>
+            {% for module in contents_modules %}<option value="{{ module.id }}">{{ module.title }}</option>{% endfor %}
+          </select></span>
+          <button type="submit" class="section-button section-primary kw-add"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ label }}</button>
+        </form>
+        {% elif contents_modules %}
+        <a class="section-button section-primary kw-add" href="{{ url_for('campaigns.new_part', campaign_id=campaign.id, kind=kind, module_id=contents_modules[0].id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ label }}</a>
+        {% elif kind == 'job' %}
+        <a class="section-button section-primary kw-add" href="{{ url_for('campaigns.job_editor', campaign_id=campaign.id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ label }}</a>
+        {% elif kind == 'map' %}
+        <a class="section-button section-primary kw-add" href="{{ url_for('campaigns.new_map', module_id='c' ~ campaign.id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ label }}</a>
+        {% endif %}
+      {% endmacro %}
+      {% macro empty(text) %}<p class="wiki-empty">{{ text }}{% if not contents_modules %} <a href="#modules">{{ _('Add an adventure first.') }}</a>{% endif %}</p>{% endmacro %}
+      {% set tabs = [('jobs', 'fa-scroll', _('Jobs'), job_count), ('maps', 'fa-map', _('Maps'), contents.maps|length),
+                     ('items', 'fa-gem', _('Items'), contents['items']|length), ('monsters', 'fa-dragon', _('Monsters'), contents.monsters|length),
+                     ('backgrounds', 'fa-user-gear', _('Backgrounds'), contents.backgrounds|length)] %}
+      <section class="wiki-audience campaign-contents" id="contents" aria-labelledby="campaign-contents-title">
         <div class="wiki-audience-head">
-          <h2 id="campaign-jobs-title"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ _('Job board') }}</h2>
-          <span class="section-actions">
-            <a class="section-button section-primary kw-add" href="{{ url_for('campaigns.job_editor', campaign_id=campaign.id) }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New job') }}</a>
-          </span>
+          <h2 id="campaign-contents-title"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> {{ _('Contents') }}</h2>
+          {% if contents_modules|length > 1 %}
+          <label class="contents-filter">{{ _('Show') }}
+            <span class="select"><select data-contents-filter>
+              <option value="">{{ _('All adventures') }}</option>
+              {% for module in contents_modules %}<option value="{{ module.id }}">{{ module.title }}</option>{% endfor %}
+            </select></span>
+          </label>
+          {% endif %}
         </div>
-        {% if job_count %}
-        {% set open_count = jobs.posted|length + jobs.taken|length + jobs.draft|length %}
-        <div class="job-filters" role="group" aria-label="{{ _('Show jobs') }}">
-          {% for key, label, count in [('open', pgettext('job', 'Open'), open_count), ('posted', pgettext('job', 'Posted'), jobs.posted|length),
-                                       ('taken', pgettext('job', 'Taken'), jobs.taken|length), ('draft', pgettext('job', 'Drafts'), jobs.draft|length),
-                                       ('completed', pgettext('job', 'Completed'), jobs.completed|length)] %}
-          <button type="button" class="job-filter" data-job-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'open' else 'false' }}">{{ label }} <span class="job-filter-count">{{ count }}</span></button>
+        <div class="kw-tabs contents-tabs" role="tablist" aria-label="{{ _('Contents') }}">
+          {% for key, icon, label, count in tabs %}
+          <button type="button" id="{{ key }}-tab" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="{{ key }}" tabindex="{{ 0 if loop.first else -1 }}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i> {{ label }} <small class="contents-count">{{ count }}</small></button>
           {% endfor %}
         </div>
-        {# Open jobs first (posted, taken, drafts); the completed ones, newest first, show with their chip. #}
-        <div class="job-cards">
-          {% for job in jobs.posted + jobs.taken + jobs.draft %}{{ job_card(job, campaign, warden=true, parties=campaign.parties) }}{% endfor %}
-          {% for job in jobs.completed|reverse %}{{ job_card(job, campaign, warden=true, hidden=true) }}{% endfor %}
+
+        {# The job board (#465): West Marches missions. Drafts are the Warden's; posted jobs are on every party's Jobs
+           tab, where a player takes one for their party (or the Warden assigns it here). The chips filter the cards. #}
+        <div class="contents-panel job-board" id="jobs" role="tabpanel" aria-labelledby="jobs-tab">
+          <div class="contents-panel-head">
+            <p class="import-hint">{{ _('Missions for the parties: post one, and any party of this campaign can take it.') }}</p>
+            {{ new_part('job', _('New job')) }}
+          </div>
+          {% if job_count %}
+          {% set open_count = jobs.posted|length + jobs.taken|length + jobs.draft|length %}
+          <div class="job-filters" role="group" aria-label="{{ _('Show jobs') }}">
+            {% for key, label, count in [('open', pgettext('job', 'Open'), open_count), ('posted', pgettext('job', 'Posted'), jobs.posted|length),
+                                         ('taken', pgettext('job', 'Taken'), jobs.taken|length), ('draft', pgettext('job', 'Drafts'), jobs.draft|length),
+                                         ('completed', pgettext('job', 'Completed'), jobs.completed|length)] %}
+            <button type="button" class="job-filter" data-job-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'open' else 'false' }}">{{ label }} <span class="job-filter-count">{{ count }}</span></button>
+            {% endfor %}
+          </div>
+          {# Open jobs first (posted, taken, drafts); the completed ones, newest first, show with their chip. #}
+          <div class="job-cards">
+            {% for job in jobs.posted + jobs.taken + jobs.draft %}{{ job_card(job, campaign, warden=true, parties=campaign.parties) }}{% endfor %}
+            {% for job in jobs.completed|reverse %}{{ job_card(job, campaign, warden=true, hidden=true) }}{% endfor %}
+          </div>
+          <p class="wiki-empty" data-job-empty {% if open_count %}hidden{% endif %}>{{ _('No jobs here.') }}</p>
+          {% else %}
+          <p class="wiki-empty">{{ _('No jobs yet. A job is a mission for a party: its pay, quest-giver, destination and details. Post it, and any party of this campaign can take it.') }}</p>
+          {% endif %}
         </div>
-        <p class="wiki-empty" data-job-empty {% if open_count %}hidden{% endif %}>{{ _('No jobs here.') }}</p>
-        {% else %}
-        <p class="wiki-empty">{{ _('No jobs yet. A job is a mission for a party: its pay, quest-giver, destination and details. Post it, and any party of this campaign can take it.') }}</p>
-        {% endif %}
+
+        <div class="contents-panel" id="maps" role="tabpanel" aria-labelledby="maps-tab" hidden>
+          <div class="contents-panel-head">
+            <p class="import-hint">{{ _('Drawn and generated maps. Reveal one to show it to a party.') }}</p>
+            {{ new_part('map', _('New map')) }}
+          </div>
+          {% if contents.maps %}
+          <ul class="module-map-list">{% for module, entry in contents.maps %}{{ map_row(entry, module) }}{% endfor %}</ul>
+          {% else %}<p class="wiki-empty">{{ _('No maps yet. Draw one, or generate a realm, dungeon or forest.') }}</p>{% endif %}
+        </div>
+
+        <div class="contents-panel" id="items" role="tabpanel" aria-labelledby="items-tab" hidden>
+          <div class="contents-panel-head">
+            <p class="import-hint">{{ _('Gear, relics and spellbooks the party can find. Players never see them here: Send gives a party a copy, in its storage or a character\'s inventory.') }}</p>
+            {{ new_part('item', _('New item')) }}
+          </div>
+          {% if contents['items'] %}
+          <ul class="module-item-list">{% for module, name, item, details in contents['items'] %}{{ item_row(campaign, module, name, item, details, 'campaign') }}{% endfor %}</ul>
+          {{ send_item_dialog(campaign, contents['items'][0][0], contents.send_choices, 'campaign') }}
+          {% else %}{{ empty(_('No items yet.')) }}{% endif %}
+        </div>
+
+        <div class="contents-panel" id="monsters" role="tabpanel" aria-labelledby="monsters-tab" hidden>
+          <div class="contents-panel-head">
+            <p class="import-hint">{{ _('Creatures and foes the party can meet. Players never see them here: Add gives a party its own copies, each with its own stats and inventory.') }}</p>
+            {{ new_part('monster', _('New monster')) }}
+          </div>
+          {% if contents.monsters %}
+          <ul class="module-item-list">{% for module, name, monster, key in contents.monsters %}{{ monster_row(campaign, module, name, monster, key, contents_parties, 'campaign') }}{% endfor %}</ul>
+          {% if not contents_parties %}<p class="wiki-empty">{{ _('This campaign has no party to add them to yet.') }}</p>{% endif %}
+          {% else %}{{ empty(_('No monsters yet.')) }}{% endif %}
+        </div>
+
+        <div class="contents-panel" id="backgrounds" role="tabpanel" aria-labelledby="backgrounds-tab" hidden>
+          <div class="contents-panel-head">
+            <p class="import-hint">{{ _("The campaign's parties choose from these when creating characters. Each party's Warden decides on the party page whether the official ones are offered too.") }}</p>
+            {{ new_part('background', _('New background')) }}
+          </div>
+          {% if contents.backgrounds %}
+          <ul class="campaign-background-list">{% for module, name, background in contents.backgrounds %}{{ background_row(campaign, module, name, background, 'campaign') }}{% endfor %}</ul>
+          {% else %}{{ empty(_('No backgrounds yet.')) }}{% endif %}
+        </div>
+        <p class="wiki-empty" data-contents-none hidden>{{ _('Nothing here from this adventure.') }}</p>
       </section>
       {% include 'partial/jobs/script.html' %}
+      <script type="module" src="{{ url_for('static', filename='src/js/campaign_contents.js') }}"></script>
 
       {# The Adventure Library (#484): the campaign's modules (articles, notes, maps, backgrounds and items),
          written here, generated, uploaded or from the Marketplace. #}
@@ -152,7 +240,7 @@
           <h2 id="campaign-modules-title"><i class="fa-solid fa-box-open" aria-hidden="true"></i> {{ _('Adventure Library') }} {% if modules %}<small>{{ modules|length }}</small>{% endif %}</h2>
           {# One main action (solid); the Marketplace beside it. #}
           <span class="section-actions">
-            <button type="button" class="section-button" aria-haspopup="dialog" title="{{ _('Modules Marketplace') }}" onclick="document.getElementById('marketplace-dialog').showModal()"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Marketplace') }}</button>
+            <button type="button" class="section-button" aria-haspopup="dialog" title="{{ _('Adventure Marketplace') }}" onclick="document.getElementById('marketplace-dialog').showModal()"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Marketplace') }}</button>
             <button type="button" class="section-button section-primary kw-add" aria-haspopup="dialog" onclick="document.getElementById('new-module-dialog').showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New adventure') }}</button>
           </span>
         </div>
@@ -174,7 +262,7 @@
           </li>
         {% endfor %}
         </ul>
-        {% else %}<p class="wiki-empty">{{ _('No adventures yet. Create a new one, randomly generate a setting, or pick one from the Modules Marketplace.') }}</p>{% endif %}
+        {% else %}<p class="wiki-empty">{{ _('No adventures yet. Create a new one, randomly generate a setting, or pick one from the Adventure Marketplace.') }}</p>{% endif %}
       </section>
 
       {# A link to #<name> opens the <name>-dialog (say #marketplace). #}
@@ -218,9 +306,9 @@
 
       <dialog class="create-dialog marketplace-dialog" id="marketplace-dialog" aria-labelledby="marketplace-title">
         <header class="marketplace-header">
-          <h2 id="marketplace-title"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Modules Marketplace') }}</h2>
+          <h2 id="marketplace-title"><i class="fa-solid fa-store" aria-hidden="true"></i> {{ _('Adventure Marketplace') }}</h2>
         </header>
-        <p class="import-hint">{{ _('Free modules: adventures with their articles, maps and backgrounds. Adding one copies it into %(campaign)s, privately; edit it as you like.', campaign=campaign.name) }}</p>
+        <p class="import-hint">{{ _('Free adventures, with their articles, maps and backgrounds. Adding one copies it into %(campaign)s, privately; edit it as you like.', campaign=campaign.name) }}</p>
         <ul class="marketplace-cards">
         {% for card in marketplace %}
           <li class="marketplace-card">
@@ -252,15 +340,15 @@
             {{ content_form.csrf_token }}<input type="hidden" name="campaign_id" value="{{ campaign.id }}">
             <i class="fa-solid fa-file-arrow-up marketplace-upload-icon" aria-hidden="true"></i>
             <div class="marketplace-upload-text">
-              <h3 id="marketplace-upload-title">{{ _('Have your own module?') }}</h3>
+              <h3 id="marketplace-upload-title">{{ _('Have your own adventure?') }}</h3>
               <p class="import-hint">{{ _('Upload a Markdown file or a ZIP/TAR archive of articles, maps and backgrounds. You review it before anything is added.') }}
-                <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example module') }}</a> ·
+                <a href="{{ url_for('campaigns.import_example') }}">{{ _('Example adventure') }}</a> ·
                 <a href="{{ url_for('campaigns.format_guide') }}">{{ _('Format guide') }}</a> ·
                 <a href="{{ url_for('adventures.index') }}">{{ _('Write an adventure for the database') }}</a></p>
               <div class="marketplace-upload-row">
-                <label class="sr-only" for="marketplace-upload-file">{{ _('Module file') }}</label>
+                <label class="sr-only" for="marketplace-upload-file">{{ _('Adventure file') }}</label>
                 <input type="file" id="marketplace-upload-file" name="archive" accept=".md,.zip,.tar,.tar.gz,.tgz" required>
-                <button type="submit" class="primary"><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ _('Upload module') }}</button>
+                <button type="submit" class="primary"><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ _('Upload adventure') }}</button>
               </div>
             </div>
           </form>

@@ -3,9 +3,9 @@
 {% from 'campaigns/format_help.html' import guide_link, module_files with context %}
 {% block workspace %}
 {% if module %}<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ url_for('campaigns.module_view', campaign_id=module.campaign_id, module_id=module.id) }}">← {{ module.title }}</a></nav>{% endif %}
-{{ page_header(_('Import to module') if module else _('Import module')) }}
+{{ page_header(_('Import to adventure') if module else _('Import adventure')) }}
 {% if module %}<p>{{ _('Add maps, articles, backgrounds and items to %(module)s from a Markdown file or an archive. Nothing is added until you review the preview and confirm.', module=module.title) }}</p>
-{% else %}<p>{{ _('A module is a Markdown file or an archive of maps, articles, backgrounds and items. It is added to one of your campaigns as a new module. Nothing is added until you review the preview and confirm.') }}</p>{% endif %}
+{% else %}<p>{{ _('An adventure is a Markdown file or an archive of maps, articles, backgrounds and items. It is added to one of your campaigns as a new adventure. Nothing is added until you review the preview and confirm.') }}</p>{% endif %}
 
 <section class="import-step" aria-labelledby="import-step-upload">
 <h2 id="import-step-upload">{{ _('1. Choose a file') }}</h2>
@@ -14,11 +14,11 @@
 {% if module %}<input type="hidden" name="module_id" value="{{ module.id }}">{% elif selected_campaign %}<input type="hidden" name="campaign_id" value="{{ selected_campaign }}">{% endif %}
 <label>{{ _('Markdown file or archive') }}<input type="file" name="archive" accept=".md,.zip,.tar,.tar.gz,.tgz" required></label>
 <p class="import-hint">{{ _('Accepted: .md, .zip, .tar, .tar.gz. Files without metadata are imported as Notes, and you can rename or retype them in the preview.') }}
-<a href="{{ url_for('campaigns.import_example') }}">{{ _('Download an example module') }}</a></p>
+<a href="{{ url_for('campaigns.import_example') }}">{{ _('Download an example adventure') }}</a></p>
 <div class="campaign-actions"><button type="submit">{{ pgettext('import action', 'Load') }}</button></div>
 </form>
-<details class="import-instructions"><summary>{{ _('Module format and limits') }}</summary>
-<p>{{ _('A module is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
+<details class="import-instructions"><summary>{{ _('Adventure format and limits') }}</summary>
+<p>{{ _('An adventure is Markdown files, each starting with YAML front matter (layout: default, title, type). Upload one file, or a ZIP or TAR of several. Folders keep the parts apart; the type says what each file is.') }}</p>
 {{ module_files() }}
 <h3>articles/mara-the-ferryman.md</h3>
 <pre><code>---
@@ -29,9 +29,9 @@ type: NPC
 parent_id: article-0001
 ---
 Mara knows the river paths.</code></pre>
-<p>{{ _('id is optional and only used inside the module: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
+<p>{{ _('id is optional and only used inside the adventure: parent_id names a parent by its id (or parent by its exact title), links lists related articles by id, and a map lists its points and paths by id. Without front matter, the title comes from the first # heading (or the file name) and the type is Note.') }}</p>
 <p>{{ _('Maps are written by Kettlewright when you export (type: Map, map_type: realm, dungeon, forest, freeform or image, and a kettlewright-map block); a map file without that block is an empty map to draw. Download the example to see every part.') }}
-<a href="{{ url_for('campaigns.import_example') }}">{{ _('Download an example module') }}</a></p>
+<a href="{{ url_for('campaigns.import_example') }}">{{ _('Download an example adventure') }}</a></p>
 {{ guide_link('files') }}
 <p>{{ _('Older archives (campaign.md, maps/*.json, manifest.json, and .excalidraw drawings attached with map:) still import.') }}</p>
 <p>{{ _('Limits: 50 MB archive, 500 files, 512 KB per Markdown file (16 MB for map files), 100 MB unpacked, 50,000 description characters and 20 hierarchy levels. Each map supports 200 points, 800 paths and a 12 MB drawing with 2000 elements. Markdown image URLs stay as references. Previews expire after one hour.') }}</p>
@@ -51,21 +51,21 @@ Mara knows the river paths.</code></pre>
 {% if preview.ignored %}<details><summary>{{ _('Skipped files') }} ({{ preview.ignored|length }})</summary><ul>{% for name in preview.ignored %}<li>{{ name }}</li>{% endfor %}</ul></details>{% endif %}
 {% if not preview.errors %}<form id="archive-confirm-form" method="post">{{ token() }}<input type="hidden" name="preview_id" value="{{ preview_id }}">
 {% if module %}<input type="hidden" name="module_id" value="{{ module.id }}">
-<p class="import-destination">{{ _('Adding to the module %(module)s.', module=module.title) }}</p>
+<p class="import-destination">{{ _('Adding to the adventure %(module)s.', module=module.title) }}</p>
 {% else %}
-<label class="import-destination">{{ _('Add as a new module to') }}
+<label class="import-destination">{{ _('Add as a new adventure to') }}
 <select name="target_campaign" required>
 {% if not selected_campaign %}<option value="" disabled selected>{{ _('Choose a campaign') }}</option>{% endif %}
 {% for option in campaigns_list %}<option value="{{ option.id }}" {% if option.id == selected_campaign %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
 </select></label>
-<p class="import-hint">{{ _('The module is named %(title)s. Its front page becomes its description; its maps, articles, backgrounds and items join the campaign.', title=(campaign_rows[0].title if campaign_rows else preview.name)) }}</p>
+<p class="import-hint">{{ _('The adventure is named %(title)s. Its front page becomes its description; its maps, articles, backgrounds and items join the campaign.', title=(campaign_rows[0].title if campaign_rows else preview.name)) }}</p>
 {% endif %}
 {% set maps_preview = [] %}{% for i in preview.display %}{% set row = preview.rows[i] %}{% if row.map or row.category == 'map' %}{% if maps_preview.append(row) %}{% endif %}{% endif %}{% endfor %}
 {% if maps_preview %}<details class="import-maps" open><summary>{{ _('Maps') }} ({{ maps_preview|length }})</summary>
 <ul>{% for row in maps_preview %}<li><strong>{{ row.title }}</strong>{% if row.category != 'map' %} · {{ _('the map of this article') }}{% endif %}
 {% if row.map %} · {{ ngettext('%(num)s pin', '%(num)s pins', row.map.nodes|length) }} · {{ _('%(count)s drawing elements', count=row.map.drawing.elements|length) }}{% else %} · {{ _('empty') }}{% endif %}
 <small>{{ (row.map.file if row.map else row.file)|replace('#map', '') }}</small></li>{% endfor %}</ul></details>{% endif %}
-{% for row in campaign_rows %}<p class="import-front"><strong>{{ _('Front page') }}</strong> · {{ row.file }}{% if row.body %} · {% if module and module.description %}{{ _('becomes an Overview article') }}{% else %}{{ _('becomes the module’s description') }}{% endif %}{% endif %}</p>{% endfor %}
+{% for row in campaign_rows %}<p class="import-front"><strong>{{ _('Front page') }}</strong> · {{ row.file }}{% if row.body %} · {% if module and module.description %}{{ _('becomes an Overview article') }}{% else %}{{ _('becomes the adventure’s description') }}{% endif %}{% endif %}</p>{% endfor %}
 {% if preview.rows|rejectattr('category', 'in', ['map', 'campaign'])|list %}<h3 class="import-articles-title">{{ _('Articles') }}</h3>{% endif %}
 <ol class="import-preview">
 {% for i in preview.display if preview.rows[i].category not in ('map', 'campaign') %}{% set row = preview.rows[i] %}

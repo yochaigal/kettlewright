@@ -32,7 +32,7 @@ def user(app_with_babel):
 
 
 def home(client, campaign_id=7):
-    """The campaign lobby, where the Modules Marketplace opens."""
+    """The campaign lobby, where the Adventure Marketplace opens."""
     return client.get(f'/campaigns/{campaign_id}/').get_data(as_text=True)
 
 
@@ -69,15 +69,15 @@ def test_card_link_matches_bundle_original(path):
 
 def test_marketplace_offers_every_module_in_the_campaign_without_adding_any(user):
     app, client = user
-    assert 'Free modules' not in client.get('/campaigns/').get_data(as_text=True)  # Not on the main view.
+    assert 'Free adventures' not in client.get('/campaigns/').get_data(as_text=True)  # Not on the main view.
     dialog = marketplace(home(client))
-    assert 'Modules Marketplace' in dialog
+    assert 'Adventure Marketplace' in dialog
     for path in DIRS:
         assert title_of(path) in dialog and f'href="{SOURCE.format(path.name)}"' in dialog
         assert f'action="/campaigns/7/marketplace/{path.name}"' in dialog
     assert dialog.count('>Added<') == 0 and dialog.count('cairnrpg.com/adventures/first-party/img/') >= COUNT  # Covers.
     assert re.search(r'\d+ articles', dialog) and 'Yochai Gal' in dialog and 'CC-BY-SA 4.0' in dialog
-    assert 'Upload module' in dialog and 'name="campaign_id" value="7"' in dialog
+    assert 'Upload adventure' in dialog and 'name="campaign_id" value="7"' in dialog
     with app.app_context():
         assert Module.query.count() == 0 and ContentEntry.query.count() == 0
 

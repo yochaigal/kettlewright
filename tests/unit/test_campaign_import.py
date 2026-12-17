@@ -178,7 +178,7 @@ def test_parent_outside_the_module_is_imported_at_its_top_and_kept_private(setup
         ),
     )
     html = response.get_data(as_text=True)
-    assert 'is not in this module' in html and 'Existing campaign:' not in html
+    assert 'is not in this adventure' in html and 'Existing campaign:' not in html
     token = re.search(r'name="preview_id" value="([a-f0-9]+)"', html).group(1)
     with app.app_context():
         assert ContentEntry.query.count() == 1
@@ -231,7 +231,7 @@ def test_archive_parents_take_priority_and_ids_never_resolve_existing_records(se
             }
         ),
     ).get_data(as_text=True)
-    assert 'is not in this module' not in html  # The parent is the archive's own front page.
+    assert 'is not in this adventure' not in html  # The parent is the archive's own front page.
     token = re.search(r'name="preview_id" value="([a-f0-9]+)"', html).group(1)
     assert confirm(client, token).status_code == 302
     with app.app_context():
@@ -445,7 +445,7 @@ def test_module_front_page_and_adding_files_to_a_module(setup):
     html = client.post(
         '/materials/import-archive', data={'archive': (io.BytesIO(md('Solo', 'Module').encode()), 'solo.md')}
     ).get_data(as_text=True)
-    assert 'Front page</strong> · solo.md · becomes the module’s description' in html
+    assert 'Front page</strong> · solo.md · becomes the adventure’s description' in html
     assert confirm(client, preview_token(html)).status_code == 302
     with app.app_context():
         from app.models import Module
@@ -458,7 +458,7 @@ def test_module_front_page_and_adding_files_to_a_module(setup):
         '/materials/import-archive',
         data={'module_id': module_id, 'archive': (io.BytesIO(md('Cave', 'Dungeon').encode()), 'cave.md')},
     ).get_data(as_text=True)
-    assert 'Adding to the module Solo.' in html and f'name="module_id" value="{module_id}"' in html
+    assert 'Adding to the adventure Solo.' in html and f'name="module_id" value="{module_id}"' in html
     assert (
         client.post(
             '/materials/import-archive', data={'preview_id': preview_token(html), 'module_id': module_id}

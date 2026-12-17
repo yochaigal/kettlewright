@@ -104,7 +104,7 @@ More in [Whiteboard](whiteboard.md).
 
 ## 11. Roll up something new (Warden)
 
-In **tools**, roll a dungeon, a monster or a relic. **Save to a module** keeps it in your adventure.
+In **tools**, roll a dungeon, a monster or a relic. **Save to an adventure** keeps it in your adventure.
 
 > 🎬 Recording coming soon: generating a dungeon and saving it.
 <!-- recording: videos/tools.webm -->

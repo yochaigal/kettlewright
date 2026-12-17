@@ -3,7 +3,7 @@
 {% from 'campaigns/format_help.html' import guide_link, item_help with context %}
 {# Write or edit one item of a module (#476), in Markdown. #}
 {% block workspace %}
-<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ module.title }}</a></nav>
+<nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ campaign.name if back == 'campaign' else module.title }}</a></nav>
 {{ page_header(_('Edit item') if name else _('New item')) }}
 {% if error %}<p class="import-error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" class="campaign-page-form background-editor">{{ token(module.version) }}

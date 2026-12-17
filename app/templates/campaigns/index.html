@@ -83,7 +83,7 @@
 {# Unchecked (#501): no new party; add an existing one from the campaign's Parties instead. #}
 <input type="hidden" name="party_field" value="1">
 <label class="campaign-check"><input type="checkbox" name="create_party" value="1" checked> {{ _('Create a party') }}</label>
-<p class="import-hint">{{ _('The campaign starts with an empty party, named after it (add more for a West Marches game). Uncheck Create a party to add one you already have instead. Add modules to it: from the Modules Marketplace, your own files, or new ones you write or generate.') }}</p>
+<p class="import-hint">{{ _('The campaign starts with an empty party, named after it (add more for a West Marches game). Uncheck Create a party to add one you already have instead. Add adventures to it: from the Adventure Marketplace, your own files, or new ones you write or generate.') }}</p>
 <div class="create-dialog-actions"><button type="button" @click="$refs.createDialog.close()">{{ _('Cancel') }}</button><button type="submit" class="primary">{{ _('Create') }}</button></div>
 </form>
   {{ modal_close() }}
@@ -94,7 +94,7 @@
 
 {% if starred %}
 {# Starred (#476): an island of bookmarks, first. Each card's star unstars it. #}
-{% set kind_labels = {'party': _('Party'), 'module': _('Module'), 'article': _('Article'), 'map': _('Map'), 'background': _('Background')} %}
+{% set kind_labels = {'party': _('Party'), 'module': _('Adventure'), 'article': _('Article'), 'map': _('Map'), 'background': _('Background')} %}
 {% set kind_icons = {'party': 'fa-users', 'module': 'fa-box-open', 'article': 'fa-file-lines', 'map': 'fa-map', 'background': 'fa-user-gear'} %}
 <section class="starred-island" aria-labelledby="starred-title">
 <header class="island-head">

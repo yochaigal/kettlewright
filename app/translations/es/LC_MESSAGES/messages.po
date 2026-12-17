@@ -46566,10 +46566,10 @@ msgstr "%(item)s es un objeto de %(module)s. Envíalo a un grupo desde allí."
 #, python-format
 msgid ""
 "%(module)s already has an item named %(item)s. Rename this one, or choose"
-" another module."
+" another adventure."
 msgstr ""
 "%(module)s ya tiene un objeto llamado %(item)s. Cambia el nombre de este "
-"o elige otro módulo."
+"o elige otra aventura."
 
 #: app/blueprints/campaigns.py:344 app/blueprints/campaigns.py:1315
 #, python-format
@@ -46597,12 +46597,12 @@ msgid "Could not add %(title)s. Please try again."
 msgstr "No se ha podido añadir %(title)s. Inténtalo de nuevo."
 
 #: app/blueprints/campaigns.py:866
-msgid "Create a campaign first: articles are written in its modules."
-msgstr "Crea primero una campaña: los artículos se escriben en sus módulos."
+msgid "Create a campaign first: articles are written in its adventures."
+msgstr "Crea primero una campaña: los artículos se escriben en sus aventuras."
 
 #: app/blueprints/campaigns.py:1459
-msgid "Create a campaign first: maps are made in its modules."
-msgstr "Crea primero una campaña: los mapas se hacen en sus módulos."
+msgid "Create a campaign first: maps are made in its adventures."
+msgstr "Crea primero una campaña: los mapas se hacen en sus aventuras."
 
 #: app/blueprints/campaigns.py:1385
 #, python-format
@@ -46875,19 +46875,19 @@ msgstr "Se muestra encima del texto y en la tarjeta del artículo."
 #: app/templates/campaigns/import_item.html:9
 #: app/templates/campaigns/index.html:25
 #: app/templates/campaigns/new_map.html:16
-msgid "Module"
-msgstr "Módulo"
+msgid "Adventure"
+msgstr "Aventura"
 
 #: app/templates/campaigns/entry.html:42
 #: app/templates/campaigns/new_map.html:20
 #, python-format
-msgid "%(campaign)s (first module)"
-msgstr "%(campaign)s (primer módulo)"
+msgid "%(campaign)s (first adventure)"
+msgstr "%(campaign)s (primera aventura)"
 
 #: app/templates/campaigns/entry.html:39
 #: app/templates/campaigns/new_map.html:17
-msgid "Choose a module"
-msgstr "Elige un módulo"
+msgid "Choose an adventure"
+msgstr "Elige una aventura"
 
 #: app/templates/campaigns/entry.html:46 app/templates/campaigns/wiki.html:115
 msgid "Open map"
@@ -47024,29 +47024,29 @@ msgstr "%(count)s elementos de dibujo"
 
 #: app/templates/campaigns/import_archive.html:20
 msgid ""
-"A module is Markdown files, each starting with YAML front matter (layout:"
-" default, title, type). Upload one file, or a ZIP or TAR of several. "
-"Folders keep the parts apart; the type says what each file is."
+"An adventure is Markdown files, each starting with YAML front matter "
+"(layout: default, title, type). Upload one file, or a ZIP or TAR of "
+"several. Folders keep the parts apart; the type says what each file is."
 msgstr ""
-"Un módulo son archivos Markdown, cada uno empezando con un encabezado "
+"Una aventura son archivos Markdown, cada uno empezando con un encabezado "
 "YAML (front matter: layout: default, title, type). Sube un archivo, o un "
 "ZIP o TAR con varios. Las carpetas mantienen separadas las partes; el "
 "campo type indica qué es cada archivo."
 
 #: app/templates/campaigns/import_archive.html:7
 msgid ""
-"A module is a Markdown file or an archive of maps, articles, backgrounds "
-"and items. It is added to one of your campaigns as a new module. Nothing "
-"is added until you review the preview and confirm."
+"An adventure is a Markdown file or an archive of maps, articles, "
+"backgrounds and items. It is added to one of your campaigns as a new "
+"adventure. Nothing is added until you review the preview and confirm."
 msgstr ""
-"Un módulo es un archivo Markdown o un archivo comprimido con mapas, "
-"artículos, trasfondos y objetos. Se añade a una de tus campañas como un "
-"módulo nuevo. No se añade nada hasta que revises la vista previa y "
+"Una aventura es un archivo Markdown o un archivo comprimido con mapas, "
+"artículos, trasfondos y objetos. Se añade a una de tus campañas como una "
+"aventura nueva. No se añade nada hasta que revises la vista previa y "
 "confirmes."
 
 #: app/templates/campaigns/import_archive.html:58
-msgid "Add as a new module to"
-msgstr "Añadir como módulo nuevo a"
+msgid "Add as a new adventure to"
+msgstr "Añadir como aventura nueva a"
 
 #: app/templates/campaigns/import_archive.html:6
 #, python-format
@@ -47061,8 +47061,8 @@ msgstr ""
 
 #: app/templates/campaigns/import_archive.html:56
 #, python-format
-msgid "Adding to the module %(module)s."
-msgstr "Añadiendo al módulo %(module)s."
+msgid "Adding to the adventure %(module)s."
+msgstr "Añadiendo a la aventura %(module)s."
 
 #: app/templates/campaigns/import_archive.html:60
 msgid "Choose a campaign"
@@ -47070,8 +47070,8 @@ msgstr "Elige una campaña"
 
 #: app/templates/campaigns/import_archive.html:16
 #: app/templates/campaigns/import_archive.html:37
-msgid "Download an example module"
-msgstr "Descargar un módulo de ejemplo"
+msgid "Download an example adventure"
+msgstr "Descargar una aventura de ejemplo"
 
 #: app/templates/campaigns/import_archive.html:70
 msgid "Front page"
@@ -47082,12 +47082,12 @@ msgid "Has its own map (see Maps)."
 msgstr "Tiene su propio mapa (ver Mapas)."
 
 #: app/templates/campaigns/import_archive.html:5
-msgid "Import module"
-msgstr "Importar módulo"
+msgid "Import adventure"
+msgstr "Importar aventura"
 
 #: app/templates/campaigns/import_archive.html:5
-msgid "Import to module"
-msgstr "Importar al módulo"
+msgid "Import to adventure"
+msgstr "Importar a la aventura"
 
 #: app/templates/campaigns/import_archive.html:39
 msgid ""
@@ -47117,8 +47117,8 @@ msgstr ""
 "para ver todas las partes."
 
 #: app/templates/campaigns/import_archive.html:19
-msgid "Module format and limits"
-msgstr "Formato y límites de los módulos"
+msgid "Adventure format and limits"
+msgstr "Formato y límites de las aventuras"
 
 #: app/templates/campaigns/import_archive.html:49
 msgid "Nothing to import"
@@ -47136,11 +47136,12 @@ msgstr ""
 #: app/templates/campaigns/import_archive.html:63
 #, python-format
 msgid ""
-"The module is named %(title)s. Its front page becomes its description; "
-"its maps, articles, backgrounds and items join the campaign."
+"The adventure is named %(title)s. Its front page becomes its description;"
+" its maps, articles, backgrounds and items join the campaign."
 msgstr ""
-"El módulo se llama %(title)s. Su portada se convierte en su descripción;"
-" sus mapas, artículos, trasfondos y objetos se suman a la campaña."
+"La aventura se llama %(title)s. Su portada se convierte en su "
+"descripción; sus mapas, artículos, trasfondos y objetos se suman a la "
+"campaña."
 
 #: app/templates/campaigns/import_archive.html:22
 msgid "a drawing with points and paths"
@@ -47164,14 +47165,14 @@ msgstr "vacío"
 
 #: app/templates/campaigns/import_archive.html:35
 msgid ""
-"id is optional and only used inside the module: parent_id names a parent "
-"by its id (or parent by its exact title), links lists related articles by"
-" id, and a map lists its points and paths by id. Without front matter, "
-"the title comes from the first # heading (or the file name) and the type "
-"is Note."
+"id is optional and only used inside the adventure: parent_id names a "
+"parent by its id (or parent by its exact title), links lists related "
+"articles by id, and a map lists its points and paths by id. Without front"
+" matter, the title comes from the first # heading (or the file name) and "
+"the type is Note."
 msgstr ""
-"id es opcional y solo se usa dentro del módulo: parent_id indica un padre"
-" por su id (o parent por su título exacto), links enumera artículos "
+"id es opcional y solo se usa dentro de la aventura: parent_id indica un "
+"padre por su id (o parent por su título exacto), links enumera artículos "
 "relacionados por id, y un mapa enumera sus puntos y trazos por id. Sin "
 "encabezado YAML (front matter), el título sale del primer título # (o del"
 " nombre del archivo) y el tipo es Note."
@@ -47197,19 +47198,19 @@ msgstr "%(count)s marcadores"
 #: app/templates/campaigns/import_item.html:16
 msgid ""
 "A ### heading with its name and tags in brackets, its description below. "
-"Players never see a module's items: Send gives a party a copy."
+"Players never see an adventure's items: Send gives a party a copy."
 msgstr ""
 "Un título ### con su nombre y sus etiquetas entre corchetes, y debajo su "
-"descripción. Los jugadores nunca ven los objetos de un módulo: Enviar da "
-"una copia a un grupo."
+"descripción. Los jugadores nunca ven los objetos de una aventura: Enviar "
+"da una copia a un grupo."
 
 #: app/templates/campaigns/import_item.html:28
-msgid "Create a campaign first: items are kept in its modules."
-msgstr "Crea primero una campaña: los objetos se guardan en sus módulos."
+msgid "Create a campaign first: items are kept in its adventures."
+msgstr "Crea primero una campaña: los objetos se guardan en sus aventuras."
 
 #: app/templates/campaigns/import_item.html:5
-msgid "Save an item to a module"
-msgstr "Guardar un objeto en un módulo"
+msgid "Save an item to an adventure"
+msgstr "Guardar un objeto en una aventura"
 
 #: app/templates/campaigns/index.html:72
 msgid "Playing in"
@@ -47219,13 +47220,13 @@ msgstr "Jugando en"
 msgid ""
 "The campaign starts with an empty party, named after it (add more for a "
 "West Marches game). Uncheck Create a party to add one you already have "
-"instead. Add modules to it: from the Modules Marketplace, your own files, "
-"or new ones you write or generate."
+"instead. Add adventures to it: from the Adventure Marketplace, your own "
+"files, or new ones you write or generate."
 msgstr ""
-"La campaña empieza con un grupo vacío, con su mismo nombre (añade más para "
-"una partida West Marches). Desmarca Crear un grupo para añadir uno que ya "
-"tengas. Añádele módulos: del Mercado de módulos, de tus propios archivos, "
-"o nuevos que escribas o generes."
+"La campaña empieza con un grupo vacío, con su mismo nombre (añade más "
+"para una partida West Marches). Desmarca Crear un grupo para añadir uno "
+"que ya tengas. Añádele aventuras: del Mercado de aventuras, de tus "
+"propios archivos, o nuevas que escribas o generes."
 
 #: app/templates/campaigns/index.html:58
 msgid "modules"
@@ -47262,10 +47263,10 @@ msgstr "Cómo escribir un objeto"
 
 #: app/templates/campaigns/item.html:29
 msgid ""
-"Players never see the module's items. Send a copy to a party when they "
-"find one."
+"Players never see the adventure's items. Send a copy to a party when they"
+" find one."
 msgstr ""
-"Los jugadores nunca ven los objetos del módulo. Envía una copia a un "
+"Los jugadores nunca ven los objetos de la aventura. Envía una copia a un "
 "grupo cuando encuentren uno."
 
 #: app/templates/campaigns/item.html:22
@@ -47298,11 +47299,11 @@ msgstr "Enviar una copia a"
 #: app/templates/campaigns/item_send.html:23
 #: app/templates/campaigns/item_send_dialog.html:21
 msgid ""
-"The party gets its own copy, to use, change or give away. The module "
+"The party gets its own copy, to use, change or give away. The adventure "
 "keeps its item."
 msgstr ""
-"El grupo recibe su propia copia, para usarla, cambiarla o regalarla. El "
-"módulo conserva su objeto."
+"El grupo recibe su propia copia, para usarla, cambiarla o regalarla. La "
+"aventura conserva su objeto."
 
 #: app/templates/campaigns/item_send.html:30
 #: app/templates/campaigns/item_send_dialog.html:28
@@ -47335,12 +47336,12 @@ msgstr "También revelado a grupos de otras campañas:"
 #: app/templates/campaigns/lobby.html:68
 msgid ""
 "Another group in the same world, like a West Marches game: it shares this"
-" campaign's modules and backgrounds, and has its own characters, storage,"
-" whiteboard and what it has been shown."
+" campaign's adventures and backgrounds, and has its own characters, "
+"storage, whiteboard and what it has been shown."
 msgstr ""
 "Otro grupo en el mismo mundo, como en una partida West Marches: comparte "
-"los módulos y trasfondos de esta campaña, y tiene sus propios personajes,"
-" almacén, pizarra y lo que se le ha mostrado."
+"las aventuras y trasfondos de esta campaña, y tiene sus propios "
+"personajes, almacén, pizarra y lo que se le ha mostrado."
 
 #: app/templates/campaigns/lobby.html:16 app/templates/campaigns/lobby.html:21
 msgid "Campaign settings"
@@ -47357,11 +47358,11 @@ msgstr "Crear grupo"
 #: app/templates/campaigns/lobby.html:33
 #, python-format
 msgid ""
-"Delete %(campaign)s? Its modules, articles, drawings, backgrounds, what "
-"was revealed to parties, and its parties are permanently deleted. "
+"Delete %(campaign)s? Its adventures, articles, drawings, backgrounds, "
+"what was revealed to parties, and its parties are permanently deleted. "
 "Characters are kept and leave their party. This cannot be undone."
 msgstr ""
-"¿Borrar %(campaign)s? Sus módulos, artículos, dibujos, trasfondos, lo "
+"¿Borrar %(campaign)s? Sus aventuras, artículos, dibujos, trasfondos, lo "
 "revelado a los grupos y sus grupos se borrarán para siempre. Los "
 "personajes se conservan y salen de su grupo. No se puede deshacer."
 
@@ -47370,29 +47371,29 @@ msgid "Delete campaign"
 msgstr "Borrar campaña"
 
 #: app/templates/campaigns/lobby.html:184
-msgid "Example module"
-msgstr "Módulo de ejemplo"
+msgid "Example adventure"
+msgstr "Aventura de ejemplo"
 
 #: app/templates/campaigns/lobby.html:150
 #, python-format
 msgid ""
-"Free modules: adventures with their articles, maps and backgrounds. "
-"Adding one copies it into %(campaign)s, privately; edit it as you like."
+"Free adventures, with their articles, maps and backgrounds. Adding one "
+"copies it into %(campaign)s, privately; edit it as you like."
 msgstr ""
-"Módulos gratuitos: aventuras con sus artículos, mapas y trasfondos. Al "
-"añadir uno se copia en %(campaign)s, en privado; edítalo como quieras."
+"Aventuras gratuitas, con sus artículos, mapas y trasfondos. Al añadir una"
+" se copia en %(campaign)s, en privado; edítala como quieras."
 
 #: app/templates/campaigns/lobby.html:182
-msgid "Have your own module?"
-msgstr "¿Tienes tu propio módulo?"
+msgid "Have your own adventure?"
+msgstr "¿Tienes tu propia aventura?"
 
 #: app/templates/campaigns/lobby.html:186
-msgid "Module file"
-msgstr "Archivo del módulo"
+msgid "Adventure file"
+msgstr "Archivo de la aventura"
 
 #: app/templates/campaigns/lobby.html:82 app/templates/campaigns/lobby.html:147
-msgid "Modules Marketplace"
-msgstr "Mercado de módulos"
+msgid "Adventure Marketplace"
+msgstr "Mercado de aventuras"
 
 #: app/templates/campaigns/lobby.html:83 app/templates/campaigns/lobby.html:118
 msgid "Create New Adventure"
@@ -47405,10 +47406,10 @@ msgstr "Aún no hay personajes: da a tus jugadores el código de acceso del grup
 #: app/templates/campaigns/lobby.html:104
 msgid ""
 "No adventures yet. Create a new one, randomly generate a setting, or pick"
-" one from the Modules Marketplace."
+" one from the Adventure Marketplace."
 msgstr ""
 "Aún no hay aventuras. Crea una nueva, genera un escenario al azar o elige"
-" una del Mercado de módulos."
+" una del Mercado de aventuras."
 
 #: app/templates/campaigns/lobby.html:56
 msgid ""
@@ -47439,8 +47440,8 @@ msgstr ""
 "trasfondos. Lo revisas antes de que se añada nada."
 
 #: app/templates/campaigns/lobby.html:188
-msgid "Upload module"
-msgstr "Subir módulo"
+msgid "Upload adventure"
+msgstr "Subir aventura"
 
 #: app/templates/campaigns/lobby.html:137
 msgid ""
@@ -47452,8 +47453,8 @@ msgstr ""
 
 #: app/templates/campaigns/lobby.html:79
 #: app/templates/partial/partyview/backgrounds.html:24
-msgid "Modules"
-msgstr "Módulos"
+msgid "Adventures"
+msgstr "Aventuras"
 
 #: app/templates/campaigns/map.html:21
 msgid "Delete map?"
@@ -47520,21 +47521,21 @@ msgstr ""
 " archivo comprimido"
 
 #: app/templates/campaigns/module.html:141
-msgid "Delete module?"
-msgstr "¿Borrar el módulo?"
+msgid "Delete adventure?"
+msgstr "¿Borrar la aventura?"
 
 #: app/templates/campaigns/module.html:141
-msgid "Delete module…"
-msgstr "Borrar módulo…"
+msgid "Delete adventure…"
+msgstr "Borrar aventura…"
 
 #: app/templates/campaigns/module.html:145
 msgid ""
-"Deleting this module permanently deletes its articles, maps, backgrounds,"
-" items and what the party was shown of them. This cannot be undone. "
-"Characters keep their backgrounds, and parties the copies of items they "
-"were sent."
+"Deleting this adventure permanently deletes its articles, maps, "
+"backgrounds, items and what the party was shown of them. This cannot be "
+"undone. Characters keep their backgrounds, and parties the copies of "
+"items they were sent."
 msgstr ""
-"Al borrar este módulo se borrarán para siempre sus artículos, mapas, "
+"Al borrar esta aventura se borrarán para siempre sus artículos, mapas, "
 "trasfondos, objetos y lo que se mostró de ellos al grupo. No se puede "
 "deshacer. Los personajes conservan sus trasfondos, y los grupos las "
 "copias de los objetos que recibieron."
@@ -47554,12 +47555,12 @@ msgid "Names"
 msgstr "Nombres"
 
 #: app/templates/campaigns/module.html:84
-msgid "No backgrounds in this module."
-msgstr "No hay trasfondos en este módulo."
+msgid "No backgrounds in this adventure."
+msgstr "No hay trasfondos en esta aventura."
 
 #: app/templates/campaigns/module.html:112
-msgid "No items in this module."
-msgstr "No hay objetos en este módulo."
+msgid "No items in this adventure."
+msgstr "No hay objetos en esta aventura."
 
 #: app/templates/campaigns/module.html:55
 msgid "No maps yet. Draw one, or generate a realm, dungeon or forest."
@@ -47568,8 +47569,8 @@ msgstr ""
 "bosque."
 
 #: app/templates/campaigns/module.html:147
-msgid "Permanently delete module"
-msgstr "Borrar el módulo para siempre"
+msgid "Permanently delete adventure"
+msgstr "Borrar la aventura para siempre"
 
 #: app/templates/campaigns/module.html:17
 msgid "Read as wiki"
@@ -47582,8 +47583,8 @@ msgstr "¿Quitar el trasfondo %(name)s? Los personajes que lo tienen lo conserva
 
 #: app/templates/campaigns/module.html:14
 #: app/templates/campaigns/module.html:24
-msgid "Module settings"
-msgstr "Ajustes del módulo"
+msgid "Adventure settings"
+msgstr "Ajustes de la aventura"
 
 #: app/templates/campaigns/module.html:65
 msgid ""
@@ -47775,8 +47776,8 @@ msgstr ""
 "conserva."
 
 #: app/templates/campaigns/wiki.html:255
-msgid "Add a module"
-msgstr "Añadir un módulo"
+msgid "Add an adventure"
+msgstr "Añadir una aventura"
 
 #: app/templates/campaigns/wiki.html:199
 msgid "Add note"
@@ -47789,17 +47790,17 @@ msgstr "Añadir nota del grupo"
 #: app/templates/campaigns/wiki.html:174
 #, python-format
 msgid ""
-"All %(count)s articles of this module become readable by the party, as "
-"they are; your later edits reach it too. Articles it already reads stay "
+"All %(count)s articles of this adventure become readable by the party, as"
+" they are; your later edits reach it too. Articles it already reads stay "
 "revealed."
 msgstr ""
-"Los %(count)s artículos de este módulo pasan a ser legibles por el grupo,"
-" tal como están; tus ediciones posteriores también le llegan. Los "
+"Los %(count)s artículos de esta aventura pasan a ser legibles por el "
+"grupo, tal como están; tus ediciones posteriores también le llegan. Los "
 "artículos que ya lee siguen revelados."
 
 #: app/templates/campaigns/wiki.html:218
-msgid "Edit module"
-msgstr "Editar módulo"
+msgid "Edit adventure"
+msgstr "Editar aventura"
 
 #: app/templates/campaigns/wiki.html:196
 msgid ""
@@ -47848,8 +47849,8 @@ msgstr ""
 
 #: app/templates/campaigns/wiki.html:165 app/templates/campaigns/wiki.html:169
 #: app/templates/campaigns/wiki.html:177 app/templates/campaigns/wiki.html:217
-msgid "Reveal module"
-msgstr "Revelar módulo"
+msgid "Reveal adventure"
+msgstr "Revelar aventura"
 
 #: app/templates/main/character_create.html:32
 msgid "Joining a party? Enter its join code to use its campaign's backgrounds."
@@ -48147,8 +48148,8 @@ msgid "Your browser could not keep this result. Try again."
 msgstr "Tu navegador no ha podido guardar este resultado. Inténtalo de nuevo."
 
 #: app/templates/main/tools.html:5 app/templates/main/tools_map.html:25
-msgid "Save to a module"
-msgstr "Guardar en un módulo"
+msgid "Save to an adventure"
+msgstr "Guardar en una aventura"
 
 #: app/templates/main/tools_map.html:29
 msgid "Back to Tools"
@@ -48276,8 +48277,8 @@ msgid "Cairn Second Edition"
 msgstr "Cairn Segunda edición"
 
 #: app/templates/partial/partyview/backgrounds.html:16
-msgid "From the campaign’s modules"
-msgstr "De los módulos de la campaña"
+msgid "From the campaign’s adventures"
+msgstr "De las aventuras de la campaña"
 
 #: app/templates/partial/partyview/backgrounds.html:5
 msgid ""
@@ -48289,10 +48290,12 @@ msgstr ""
 "alteran."
 
 #: app/templates/partial/partyview/backgrounds.html:24
-msgid "No module has backgrounds yet. Write them in a module of this campaign."
+msgid ""
+"No adventure has backgrounds yet. Write them in an adventure of this "
+"campaign."
 msgstr ""
-"Ningún módulo tiene trasfondos todavía. Escríbelos en un módulo de esta "
-"campaña."
+"Ninguna aventura tiene trasfondos todavía. Escríbelos en una aventura de "
+"esta campaña."
 
 #: app/templates/partial/partyview/backgrounds.html:31
 msgid "Offer the official Barebones backgrounds"
@@ -48304,18 +48307,18 @@ msgstr "Ofrecer los trasfondos oficiales de Cairn"
 
 #: app/templates/partial/partyview/backgrounds.html:27
 msgid ""
-"The campaign's modules have no backgrounds, so the official ones are "
+"The campaign's adventures have no backgrounds, so the official ones are "
 "still offered."
 msgstr ""
-"Los módulos de la campaña no tienen trasfondos, así que se siguen "
+"Las aventuras de la campaña no tienen trasfondos, así que se siguen "
 "ofreciendo los oficiales."
 
 #: app/templates/partial/partyview/backgrounds.html:33
 msgid ""
-"The campaign's modules have no backgrounds, so the official table is "
+"The campaign's adventures have no backgrounds, so the official table is "
 "still offered."
 msgstr ""
-"Los módulos de la campaña no tienen trasfondos, así que se sigue "
+"Las aventuras de la campaña no tienen trasfondos, así que se sigue "
 "ofreciendo la tabla oficial."
 
 #: app/templates/partial/partyview/backgrounds.html:25
@@ -48324,10 +48327,10 @@ msgstr "Entre qué eligen los jugadores"
 
 #: app/templates/partial/partyview/backgrounds.html:32
 msgid ""
-"backgrounds. The modules' backgrounds join it with their name and "
+"backgrounds. The adventures' backgrounds join it with their name and "
 "starting gear."
 msgstr ""
-"trasfondos. Los trasfondos de los módulos se suman con su nombre y su "
+"trasfondos. Los trasfondos de las aventuras se suman con su nombre y su "
 "equipo inicial."
 
 #: app/templates/partial/star_button.html:7
@@ -50765,11 +50768,11 @@ msgid "Adventure Library"
 msgstr "Biblioteca de aventuras"
 
 #. Module settings: a module's front page is its description
-msgid "Shown first when the module is read as a wiki. Markdown supported."
-msgstr "Se muestra primero al leer el módulo como wiki. Compatible con Markdown."
+msgid "Shown first when the adventure is read as a wiki. Markdown supported."
+msgstr "Se muestra primero al leer la aventura como wiki. Compatible con Markdown."
 
-msgid "becomes the module’s description"
-msgstr "se convierte en la descripción del módulo"
+msgid "becomes the adventure’s description"
+msgstr "se convierte en la descripción de la aventura"
 
 #. Campaign parties (#483); World Map and pins (#482, #488)
 #, python-format
@@ -51244,8 +51247,12 @@ msgstr "Semillas de escenario, de la Guía del Guardián: una región, su poblac
 
 #. Tools: intro of the Dungeons & Forests tab
 #: app/templates/main/tools.html
-msgid "Dungeon Seeds and Forest Seeds, from the Warden's Guide. Show one as a map, then save it to a module if you like it."
-msgstr "Semillas de mazmorra y de bosque, de la Guía del Guardián. Muéstrala como mapa y guárdala en un módulo si te gusta."
+msgid ""
+"Dungeon Seeds and Forest Seeds, from the Warden's Guide. Show one as a "
+"map, then save it to an adventure if you like it."
+msgstr ""
+"Semillas de mazmorra y de bosque, de la Guía del Guardián. Muéstrala como"
+" mapa y guárdala en una aventura si te gusta."
 
 #. Tools: intro of the Bestiary tab
 #: app/templates/main/tools.html
@@ -51385,8 +51392,12 @@ msgid "Open sheet"
 msgstr "Abrir hoja"
 
 #. Delete campaign page: what deleting it removes (its parties can be kept)
-msgid "Deleting this campaign permanently deletes all its modules, articles and drawings. This cannot be undone."
-msgstr "Borrar esta campaña borra para siempre todos sus módulos, artículos y dibujos. No se puede deshacer."
+msgid ""
+"Deleting this campaign permanently deletes all its adventures, articles "
+"and drawings. This cannot be undone."
+msgstr ""
+"Borrar esta campaña borra para siempre todas sus aventuras, artículos y "
+"dibujos. No se puede deshacer."
 
 #. Delete campaign page: checkbox, followed by the parties' names
 msgid "Keep its parties"
@@ -51398,13 +51409,23 @@ msgstr "Se quedan, con sus personajes, su almacén y sus notas, en Grupos sin ca
 
 #. Campaign settings: confirmation for Delete campaign while Keep its parties is checked
 #, python-format
-msgid "Delete %(campaign)s? Its modules, articles, drawings, backgrounds and what was revealed to parties are permanently deleted. Its parties are kept, without a campaign. This cannot be undone."
-msgstr "¿Borrar %(campaign)s? Sus módulos, artículos, dibujos, trasfondos y lo revelado a los grupos se borrarán para siempre. Sus grupos se conservan, sin campaña. No se puede deshacer."
+msgid ""
+"Delete %(campaign)s? Its adventures, articles, drawings, backgrounds and "
+"what was revealed to parties are permanently deleted. Its parties are "
+"kept, without a campaign. This cannot be undone."
+msgstr ""
+"¿Borrar %(campaign)s? Sus aventuras, artículos, dibujos, trasfondos y lo "
+"revelado a los grupos se borrarán para siempre. Sus grupos se conservan, "
+"sin campaña. No se puede deshacer."
 
 #. Campaign settings: confirmation for Delete campaign, for a campaign without parties
 #, python-format
-msgid "Delete %(campaign)s? Its modules, articles, drawings and backgrounds are permanently deleted. This cannot be undone."
-msgstr "¿Borrar %(campaign)s? Sus módulos, artículos, dibujos y trasfondos se borrarán para siempre. No se puede deshacer."
+msgid ""
+"Delete %(campaign)s? Its adventures, articles, drawings and backgrounds "
+"are permanently deleted. This cannot be undone."
+msgstr ""
+"¿Borrar %(campaign)s? Sus aventuras, artículos, dibujos y trasfondos se "
+"borrarán para siempre. No se puede deshacer."
 
 #. Character sheet: why HP counts as 0, for a game system's condition (kettlewright's generic wording)
 #, python-format
@@ -52045,8 +52066,8 @@ msgstr "Envíos"
 msgid "What we look for"
 msgstr "Qué buscamos"
 
-msgid "Example module (ZIP)"
-msgstr "Módulo de ejemplo (ZIP)"
+msgid "Example adventure (ZIP)"
+msgstr "Aventura de ejemplo (ZIP)"
 
 msgid "One front page, and a folder for each part:"
 msgstr "Una portada y una carpeta para cada parte:"
@@ -52113,8 +52134,12 @@ msgstr "Gratuita: la incluimos. De pago: véndela en itch.io o DriveThruRPG."
 msgid "Tell us about it. We read every one and write back."
 msgstr "Cuéntanos sobre ella. Las leemos todas y respondemos."
 
-msgid "An adventure is a module: a front page, articles (places, characters, dungeons…), maps, backgrounds and items. Two ways to make one:"
-msgstr "Una aventura es un módulo: una portada, artículos (lugares, personajes, mazmorras…), mapas, trasfondos y objetos. Dos formas de crearla:"
+msgid ""
+"An adventure is a front page, articles (places, characters, dungeons…), "
+"maps, backgrounds and items. Two ways to make one:"
+msgstr ""
+"Una aventura es una portada, artículos (lugares, personajes, mazmorras…),"
+" mapas, trasfondos y objetos. Dos formas de crearla:"
 
 msgid "Build it in Kettlewright"
 msgstr "Créala en Kettlewright"
@@ -52122,8 +52147,12 @@ msgstr "Créala en Kettlewright"
 msgid "Easiest"
 msgstr "Lo más fácil"
 
-msgid "Create a campaign and a module, write and draw it here, then choose Export on the module’s card. The ZIP is ready."
-msgstr "Crea una campaña y un módulo, escríbelo y dibújalo aquí, y elige Exportar en la tarjeta del módulo. El ZIP queda listo."
+msgid ""
+"Create a campaign and an adventure, write and draw it here, then choose "
+"Export on the adventure’s card. The ZIP is ready."
+msgstr ""
+"Crea una campaña y una aventura, escríbela y dibújala aquí, y elige "
+"Exportar en la tarjeta de la aventura. El ZIP queda listo."
 
 msgid "Write the files yourself"
 msgstr "Escribe tú los archivos"
@@ -52152,8 +52181,8 @@ msgstr "Sube el ZIP (o un archivo Markdown) para ver lo que Kettlewright lee en 
 msgid "Under an open license: CC-BY, CC-BY-SA or CC0."
 msgstr "Con licencia abierta: CC-BY, CC-BY-SA o CC0."
 
-msgid "Bundled in the Modules Marketplace of every campaign."
-msgstr "Incluida en el Mercado de módulos de cada campaña."
+msgid "Bundled in the Adventure Marketplace of every campaign."
+msgstr "Incluida en el Mercado de aventuras de cada campaña."
 
 msgid "Credited to you, with a link to your page."
 msgstr "Con tu crédito y un enlace a tu página."
@@ -52164,8 +52193,12 @@ msgstr "Véndela en itch.io o DriveThruRPG, como ya haces."
 msgid "Add the ZIP as a download, beside the PDF."
 msgstr "Añade el ZIP como descarga, junto al PDF."
 
-msgid "Buyers upload it in a campaign: Modules Marketplace → “Have your own module?”."
-msgstr "Los compradores lo suben en una campaña: Mercado de módulos → «¿Tienes tu propio módulo?»."
+msgid ""
+"Buyers upload it in a campaign: Adventure Marketplace → “Have your own "
+"adventure?”."
+msgstr ""
+"Los compradores la suben en una campaña: Mercado de aventuras → «¿Tienes "
+"tu propia aventura?»."
 
 msgid "We can list it here, with a link to your store page."
 msgstr "Podemos incluirla aquí, con un enlace a tu página de la tienda."
@@ -52776,8 +52809,8 @@ msgstr "Esta campaña aún no tiene un grupo al que añadirlos."
 
 
 #. The campaign wiki by module (#566)
-msgid "Read this module as a wiki"
-msgstr "Leer este módulo como wiki"
+msgid "Read this adventure as a wiki"
+msgstr "Leer esta aventura como wiki"
 
 #. The campaign cover (#569)
 msgid "Shown on the campaign’s card and at the top of its wiki. By default, the first picture in its articles."
@@ -52820,8 +52853,13 @@ msgstr "Cómo escribir un monstruo"
 msgid "A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage."
 msgstr "Un encabezado ### con su nombre, su línea de estadísticas debajo y luego sus notas (Markdown): cómo se comporta, su Daño crítico."
 
-msgid "Players never see the module's monsters. Add copies to a party when it meets them: each has its own stats and inventory."
-msgstr "Los jugadores nunca ven los monstruos del módulo. Añade copias a un grupo cuando se los encuentre: cada una tiene sus propias estadísticas e inventario."
+msgid ""
+"Players never see the adventure's monsters. Add copies to a party when it"
+" meets them: each has its own stats and inventory."
+msgstr ""
+"Los jugadores nunca ven los monstruos de la aventura. Añade copias a un "
+"grupo cuando se los encuentre: cada una tiene sus propias estadísticas e "
+"inventario."
 
 msgid "The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults."
 msgstr "La línea de estadísticas: un número antes de cada una de %(labels)s y luego su ataque. %(hp)s es obligatorio; el resto tiene valores por defecto."
@@ -52832,8 +52870,8 @@ msgstr "Criaturas y enemigos que el grupo puede encontrar. Los jugadores nunca l
 msgid "From %(article)s"
 msgstr "De %(article)s"
 
-msgid "No monsters in this module."
-msgstr "No hay monstruos en este módulo."
+msgid "No monsters in this adventure."
+msgstr "No hay monstruos en esta aventura."
 
 msgid "monsters to add to a party, each a ### heading and a stat line"
 msgstr "monstruos para añadir a un grupo, cada uno un encabezado ### y una línea de estadísticas"
@@ -52988,8 +53026,8 @@ msgstr "Misiones para el tablón de trabajos: publica una y cualquier grupo de e
 msgid "Open the job board"
 msgstr "Abrir el tablón de trabajos"
 
-msgid "No jobs in this module."
-msgstr "No hay trabajos en este módulo."
+msgid "No jobs in this adventure."
+msgstr "No hay trabajos en esta aventura."
 
 msgid "jobs"
 msgstr "trabajos"
@@ -54107,13 +54145,13 @@ msgstr "Guía del formato"
 #. Format guide: introduction
 #: app/templates/campaigns/format_guide.html
 msgid ""
-"Everything a module holds is written in Markdown: in the editors on a "
-"module's page, or in files you import. Here is how to write each part, "
-"with an example to copy."
+"Everything an adventure holds is written in Markdown: in the editors on "
+"an adventure's page, or in files you import. Here is how to write each "
+"part, with an example to copy."
 msgstr ""
-"Todo lo que contiene un módulo se escribe en Markdown: en los editores de"
-" la página del módulo o en archivos que importas. Aquí se explica cómo "
-"escribir cada parte, con un ejemplo para copiar."
+"Todo lo que contiene una aventura se escribe en Markdown: en los editores"
+" de la página de la aventura o en archivos que importas. Aquí se explica "
+"cómo escribir cada parte, con un ejemplo para copiar."
 
 #. Format guide: a section of the contents
 #: app/templates/campaigns/format_guide.html
@@ -54127,10 +54165,12 @@ msgstr "Etiquetas de objetos"
 
 #. Format guide: the Files section
 #: app/templates/campaigns/format_guide.html
-msgid "module.md names the module, and its text becomes the module's description."
+msgid ""
+"module.md names the adventure, and its text becomes the adventure's "
+"description."
 msgstr ""
-"module.md da nombre al módulo, y su texto se convierte en la descripción "
-"del módulo."
+"module.md da nombre a la aventura, y su texto se convierte en la "
+"descripción de la aventura."
 
 #. Format guide: the Articles section
 #: app/templates/campaigns/format_guide.html
@@ -54145,12 +54185,12 @@ msgstr ""
 #: app/templates/campaigns/format_guide.html
 msgid ""
 "Character options for the campaign's parties: players choose one when "
-"they create a character. Write one with New background on a module's "
+"they create a character. Write one with New background on an adventure's "
 "page, or import a file of type: Background."
 msgstr ""
 "Opciones de personaje para los grupos de la campaña: los jugadores eligen"
 " una al crear un personaje. Escribe uno con Trasfondo nuevo en la página "
-"de un módulo, o importa un archivo con type: Background."
+"de una aventura, o importa un archivo con type: Background."
 
 #. Format guide: the Backgrounds section
 #: app/templates/campaigns/format_guide.html
@@ -54164,12 +54204,12 @@ msgstr ""
 #. Format guide: the Item tags section
 #: app/templates/campaigns/format_guide.html
 msgid ""
-"Starting gear, rewards and module items take these tags, in brackets "
+"Starting gear, rewards and adventure items take these tags, in brackets "
 "after the name and separated by commas: Gaff [d6, bulky]."
 msgstr ""
-"El equipo inicial, las recompensas y los objetos de módulo aceptan estas "
-"etiquetas, entre corchetes después del nombre y separadas por comas: "
-"Bichero [d6, voluminoso]."
+"El equipo inicial, las recompensas y los objetos de aventura aceptan "
+"estas etiquetas, entre corchetes después del nombre y separadas por "
+"comas: Bichero [d6, voluminoso]."
 
 #. Format guide: the column of item tags
 #: app/templates/campaigns/format_guide.html
@@ -54258,33 +54298,69 @@ msgstr ""
 #: app/templates/campaigns/format_guide.html
 msgid ""
 "Gear, relics and spellbooks for the party to find. Write one with New "
-"item on a module's page, or import a file of type: Items that holds "
+"item on an adventure's page, or import a file of type: Items that holds "
 "several."
 msgstr ""
 "Equipo, reliquias y libros de hechizos para que el grupo los encuentre. "
-"Escribe uno con Objeto nuevo en la página de un módulo, o importa un "
+"Escribe uno con Objeto nuevo en la página de una aventura, o importa un "
 "archivo con type: Items que contenga varios."
 
 #. Format guide: the Monsters section
 #: app/templates/campaigns/format_guide.html
 msgid ""
-"Creatures the party can meet. Write one with New monster on a module's "
-"page, or import a file of type: Monsters that holds several. Importing a "
-"module also finds the stat blocks written in its articles: a heading with"
-" a stat line right below it."
+"Creatures the party can meet. Write one with New monster on an "
+"adventure's page, or import a file of type: Monsters that holds several. "
+"Importing an adventure also finds the stat blocks written in its "
+"articles: a heading with a stat line right below it."
 msgstr ""
 "Criaturas con las que el grupo puede toparse. Escribe una con Nuevo "
-"monstruo en la página de un módulo, o importa un archivo con type: "
-"Monsters que contenga varias. Al importar un módulo también se encuentran"
-" los bloques de estadísticas escritos en sus artículos: un título con una"
-" línea de estadísticas justo debajo."
+"monstruo en la página de una aventura, o importa un archivo con type: "
+"Monsters que contenga varias. Al importar una aventura también se "
+"encuentran los bloques de estadísticas escritos en sus artículos: un "
+"título con una línea de estadísticas justo debajo."
 
 #. Format guide: the Jobs section
 #: app/templates/campaigns/format_guide.html
 msgid ""
-"Missions for the campaign's job board. Write one with New job on a "
-"module's page, or import a file of type: Jobs that holds several."
+"Missions for the campaign's job board. Write one with New job on an "
+"adventure's page, or import a file of type: Jobs that holds several."
 msgstr ""
 "Misiones para el tablón de trabajos de la campaña. Escribe una con Nuevo "
-"trabajo en la página de un módulo, o importa un archivo con type: Jobs "
-"que contenga varias."
+"trabajo en la página de una aventura, o importa un archivo con type: Jobs"
+" que contenga varias."
+
+#. Campaign page, Contents: the adventure filter's first choice
+msgid "All adventures"
+msgstr "Todas las aventuras"
+
+#. Campaign page, Contents: New item, monster… asks which adventure it goes in
+msgid "In which adventure?"
+msgstr "¿En qué aventura?"
+
+#. Campaign page, Contents: the filter left nothing in this tab
+msgid "Nothing here from this adventure."
+msgstr "No hay nada de esta aventura aquí."
+
+#. Campaign page, Contents: a campaign without adventures (links to the Adventure Library)
+msgid "Add an adventure first."
+msgstr "Añade primero una aventura."
+
+#. Campaign page, Contents: the Jobs tab
+msgid "Missions for the parties: post one, and any party of this campaign can take it."
+msgstr "Misiones para los grupos: publica una y cualquier grupo de esta campaña puede aceptarla."
+
+#. Campaign page, Contents: the Maps tab
+msgid "Drawn and generated maps. Reveal one to show it to a party."
+msgstr "Mapas dibujados y generados. Revela uno para mostrárselo a un grupo."
+
+#. Campaign page, Contents: the Items tab, empty
+msgid "No items yet."
+msgstr "Todavía no hay objetos."
+
+#. Campaign page, Contents: the Monsters tab, empty
+msgid "No monsters yet."
+msgstr "Todavía no hay monstruos."
+
+#. Campaign page, Contents: the Backgrounds tab, empty
+msgid "No backgrounds yet."
+msgstr "Todavía no hay trasfondos."

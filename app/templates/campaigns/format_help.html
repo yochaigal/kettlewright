@@ -34,14 +34,14 @@
 <ul>
 <li>{{ _('A ### heading with its name, and its tags in brackets, like [petty, d6], [bulky, 2 Armor], [uses 3] or [charges 2/3].') }}</li>
 <li>{{ _('Below it, its description (Markdown). It goes with every copy you send.') }}</li>
-<li>{{ _('Players never see the module\'s items. Send a copy to a party when they find one.') }}</li>
+<li>{{ _('Players never see the adventure\'s items. Send a copy to a party when they find one.') }}</li>
 </ul>
 {%- endmacro %}
 
 {% macro monster_help() -%}
 <ul>
 <li>{{ _('A ### heading with its name, its stat line below it, then its notes (Markdown): how it behaves, its Critical Damage.') }}</li>
-<li>{{ _('Players never see the module\'s monsters. Add copies to a party when it meets them: each has its own stats and inventory.') }}</li>
+<li>{{ _('Players never see the adventure\'s monsters. Add copies to a party when it meets them: each has its own stats and inventory.') }}</li>
 {# The stat line's labels are the game system's (kettlewright). #}
 {% set rules = game_system %}
 <li>{{ _('The stat line: a number before each of %(labels)s, then its attack. %(hp)s is required; the rest have defaults.', labels=([rules.hit_points.abbr, 'Armor'] + rules.attributes|map(attribute='abbr')|list)|join(', '), hp=rules.hit_points.abbr) }}</li>
