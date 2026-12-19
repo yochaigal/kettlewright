@@ -6,12 +6,28 @@ import subprocess
 import sys
 
 
+def run_wsgi(code, **env):
+    """Run code in a fresh process with production's settings, as gunicorn --preload would load wsgi.py."""
+    return subprocess.run(
+        [sys.executable, '-c', code],
+        cwd=Path(__file__).resolve().parents[2],
+        env={
+            **os.environ,
+            'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
+            'USE_FLASK': 'False',
+            'USE_REDIS': 'False',
+            'FLASK_DEBUG': '0',
+            **env,
+        },
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+
 def test_preloaded_wsgi_patches_before_https_libraries():
-    result = subprocess.run(
-        [
-            sys.executable,
-            '-c',
-            '''
+    result = run_wsgi(
+        '''
 import warnings
 import gunicorn.app.wsgiapp
 from gevent.monkey import MonkeyPatchWarning
@@ -28,19 +44,33 @@ assert context.verify_mode == ssl.CERT_REQUIRED
 assert context.check_hostname
 assert application is not None
 print('production TLS context OK')
-''',
-        ],
-        cwd=Path(__file__).resolve().parents[2],
-        env={
-            **os.environ,
-            'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
-            'USE_FLASK': 'False',
-            'USE_REDIS': 'False',
-            'FLASK_DEBUG': '0',
-        },
-        capture_output=True,
-        text=True,
-        timeout=20,
+'''
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'production TLS context OK' in result.stdout
+
+
+def test_preloaded_workers_each_have_their_own_message_queue_id():
+    # Several workers fork from the app gunicorn --preload built. With one shared host_id, each worker's Redis
+    # listener skipped the others' events as its own, so a save reached only the pages on the worker that made it.
+    result = run_wsgi(
+        '''
+import os
+from wsgi import application
+from app import socketio
+master = socketio.server.manager.host_id
+read, write = os.pipe()
+pid = os.fork()
+if pid == 0:
+    os.write(write, socketio.server.manager.host_id.encode())
+    os._exit(0)
+os.waitpid(pid, 0)
+worker = os.read(read, 64).decode()
+assert worker and worker != master, (master, worker)
+print('worker queue id OK')
+''',
+        USE_REDIS='True',
+        REDIS_URL='redis://127.0.0.1:1/0',  # Never connected to: building the app opens no connection.
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert 'worker queue id OK' in result.stdout
