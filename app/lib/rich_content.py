@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping
+from collections.abc import Callable, MutableMapping
 from typing import Any, cast
 from html import escape
 from html.parser import HTMLParser
 import base64
 import binascii
+import functools
 import io
 import re
 from urllib.parse import urlsplit
 
 import bleach
 import mistune
+import nh3
 from flask import abort
 from markupsafe import Markup
 from PIL import Image, ImageOps
@@ -133,6 +135,24 @@ def internal_article_url(value: str) -> bool:
     )
 
 
+# Where bleach left a line break for a tag it removed, so that the words on either side stay apart.
+BLOCK_TAGS = {
+    'address', 'article', 'aside', 'blockquote', 'details', 'dialog', 'dd', 'div', 'dl', 'dt', 'fieldset',
+    'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'li',
+    'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul',
+}  # fmt: skip
+
+
+@functools.cache
+def _block_start(allowed: frozenset[str]) -> re.Pattern[str]:
+    return re.compile(r'(?<=.)(?=<(?:%s)[\s/>])' % '|'.join(sorted(BLOCK_TAGS - allowed)), re.I | re.S)
+
+
+def block_breaks(html: str, allowed: set[str]) -> str:
+    """A line break before each block tag that cleaning will remove (a <div> in old rich text, say)."""
+    return _block_start(frozenset(allowed)).sub('\n', html)
+
+
 def clean_html(html: str, internal_urls: set[str] | tuple[Any, ...] = ()) -> str:
     def attribute(tag: str, name: str, value: str) -> bool:
         if tag == 'a' and name == 'href':
@@ -149,8 +169,20 @@ def clean_html(html: str, internal_urls: set[str] | tuple[Any, ...] = ()) -> str
             and (bool(IMAGE_URL.fullmatch(value)) or remote_image_url(value) or bool(LOCAL_IMAGE.fullmatch(value)))
         )
 
-    cleaned = bleach.clean(html, tags=TAGS, attributes=attribute, protocols=['http', 'https', 'data'], strip=True)
-    return cleaned
+    def keep(tag: str, name: str, value: str) -> str | None:
+        return value if attribute(tag, name, value) else None
+
+    # nh3 (Rust, ammonia) in place of bleach: the same allow-list, a fraction of the time.
+    return nh3.clean(
+        block_breaks(html, TAGS),
+        tags=TAGS,
+        attributes={'a': {'href'}, 'img': {'src', 'alt'}, **{f'h{n}': {'id'} for n in range(1, 7)}},
+        attribute_filter=keep,
+        url_schemes={'http', 'https', 'data'},
+        link_rel=None,
+        strip_comments=True,
+        clean_content_tags=set(),  # like bleach's strip=True: a removed tag keeps its text
+    )
 
 
 def normalize_content(text: str) -> str:
@@ -197,8 +229,27 @@ def normalize_content(text: str) -> str:
     return text
 
 
+# Pages render the same descriptions and names many times (lists, cards, the map's pins), so rendered Markdown is
+# cached. Long texts (inline images) render each time, which keeps the caches to a few megabytes.
+CACHED_TEXT_LIMIT = 8 * 1024
+LINKABLE = bleach.linkifier.URL_RE  # what bleach.linkify makes a link of
+
+
 def render_content(text: str | Markup | None, references: dict[str, str] | None = None) -> Markup:
-    text = text or ''
+    text = str(text or '')
+    # Only links ([...]) and raw HTML (<...>) look references up: other texts share one cache entry.
+    items = _shared(tuple(sorted(references.items()))) if references and ('[' in text or '<' in text) else ()
+    return (_cached_render if len(text) <= CACHED_TEXT_LIMIT else _render)(text, items)
+
+
+@functools.lru_cache(maxsize=64)
+def _shared(items: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str], ...]:
+    """One tuple per set of references, so cached renders don't each keep a copy."""
+    return items
+
+
+def _render(text: str, reference_items: tuple[tuple[str, str], ...]) -> Markup:
+    references = dict(reference_items) or None
     from app.lib.article_references import ReferenceRenderer, wiki_plugin
 
     renderer = mistune.create_markdown(
@@ -211,7 +262,14 @@ def render_content(text: str | Markup | None, references: dict[str, str] | None 
         else clean_html(str(renderer(text)), allowed)
     )
     html = re.sub(r'<img\b(?![^>]*\bsrc=)[^>]*>', '', html)
-    return Markup(bleach.linkify(html, callbacks=[safe_link], parse_email=False, skip_tags=['pre', 'code']))
+    if LINKABLE.search(re.sub(r'<(a|pre|code)\b.*?</\1>|<[^>]*>', ' ', html, flags=re.S)):
+        # Bare web addresses (example.com) become links. bleach reparses the whole HTML, so only when there is one.
+        return Markup(bleach.linkify(html, callbacks=[safe_link], parse_email=False, skip_tags=['pre', 'code']))
+    html = re.sub(r'<a>(.*?)</a>', r'\1', html, flags=re.S)  # links that lost their address are text
+    return Markup(re.sub(r'<a href="([^"]*)"', r'<a href="\1" rel="nofollow noopener noreferrer"', html))
+
+
+_cached_render: Callable[[str, tuple[tuple[str, str], ...]], Markup] = functools.lru_cache(maxsize=2048)(_render)
 
 
 def content_excerpt(text: str, limit: int = 300) -> str:
@@ -239,10 +297,22 @@ def plain_text(text: str | Markup | None) -> str:
     return ' '.join(''.join(parser.parts).split())
 
 
+# Anything Markdown or HTML could act on in a name: without it the text is shown as it is.
+INLINE_SYNTAX = re.compile(r'[*_~`<>&\[\]!#|\\:\n]|^(?: {4}|\t)|^\s*(?:[-+=>]|\d+[.)])')
+INLINE_TAGS = {'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code'}
+
+
 def render_inline(text: str | Markup) -> Markup:
     """Formatting for names and short fields, without nested blocks or links."""
-    return Markup(
-        bleach.clean(
-            str(render_content(text)), tags={'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code'}, strip=True
-        ).strip()
-    )
+    text = str(text or '')
+    if not INLINE_SYNTAX.search(text):  # plain words (most names): nothing to render
+        return Markup(escape(text.strip(), quote=False))
+    return (_cached_inline if len(text) <= CACHED_TEXT_LIMIT else _inline)(text)
+
+
+def _inline(text: str) -> Markup:
+    html = block_breaks(str(render_content(text)), INLINE_TAGS)
+    return Markup(nh3.clean(html, tags=INLINE_TAGS, attributes={}).strip())
+
+
+_cached_inline: Callable[[str], Markup] = functools.lru_cache(maxsize=2048)(_inline)

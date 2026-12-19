@@ -33,6 +33,7 @@ dependencies = [
     "mako>=1.3.12",
     "markupsafe>=3.0",
     "mistune>=3.4.0",
+    "nh3>=0.3.8",
     # gunicorn's gevent worker imports packaging, but gunicorn doesn't declare it: without it production does not start.
     "packaging>=24.0",
     "pillow>=11.0",
