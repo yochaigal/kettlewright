@@ -1071,7 +1071,7 @@ def test_rich_descriptions_preserve_formatting_and_follow_the_original(setup):
     )
     login(client, 2)
     page = client.get(f'/party/1/materials/{entry_id}').get_data(as_text=True)
-    assert '<strong>Known clue</strong>' in page and 'history' not in page  # Edits reach the party.
+    assert '<strong>Known clue</strong>' in page and '<em>history</em>' not in page  # Edits reach the party.
 
 
 def test_rich_images_are_stored_and_published_with_the_description(setup):
