@@ -1,0 +1,15 @@
+{# What a path's line means (#650): the map draws a standard path solid, a hidden one dashed and a conditional one
+   dotted (scene.js). A key in the map's toolbar, on a map that has paths; the words are the article's Path type. #}
+<details class="map-bar-more map-legend" x-show="graph.edges?.length" x-cloak @click.outside="$el.open = false" @keydown.escape="$el.open = false">
+  <summary class="map-bar-button" title="{{ _('What the paths mean') }}" aria-label="{{ _('What the paths mean') }}"><i class="fa-solid fa-route" aria-hidden="true"></i><span class="map-bar-label">{{ _('Paths') }}</span></summary>
+  <div class="map-bar-menu map-legend-panel" role="group" aria-label="{{ _('What the paths mean') }}">
+    <dl>
+      <div><dt><svg class="path-sample" viewBox="0 0 44 8" aria-hidden="true"><line x1="3" y1="4" x2="41" y2="4"/></svg>{{ _('Standard') }}</dt>
+        <dd>{{ _('In plain sight: anyone can take it.') }}</dd></div>
+      <div><dt><svg class="path-sample" viewBox="0 0 44 8" aria-hidden="true"><line x1="3" y1="4" x2="41" y2="4" stroke-dasharray="8 6"/></svg>{{ _('Hidden') }}</dt>
+        <dd>{{ _('A secret door or a concealed trail: it has to be found first.') }}</dd></div>
+      <div><dt><svg class="path-sample" viewBox="0 0 44 8" aria-hidden="true"><line x1="3" y1="4" x2="41" y2="4" stroke-dasharray="0.1 6"/></svg>{{ _('Conditional') }}</dt>
+        <dd>{{ _('Open only under a condition: a key, a password, a time of day.') }}</dd></div>
+    </dl>
+  </div>
+</details>

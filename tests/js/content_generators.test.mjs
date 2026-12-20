@@ -76,7 +76,9 @@ for (const type of ['Dungeon', 'Forest', 'Realm'])
       assert.equal(visited.size, graph.nodes.length);
       assert(graph.edges.length >= graph.nodes.length); // At least one loop.
       assert.equal(new Set(graph.edges.map((e) => [e.source, e.target].sort().join(':'))).size, graph.edges.length);
-      if (type === 'Forest') assert(graph.edges.every((e) => result.fields.trails.includes(e.body)));
+      // A forest's paths are its rolled trails. The one from location 1 says Standard when none of them did (#650).
+      const plain = (body) => body.replace(/^\s*(standard|hidden|conditional)\b/i, '');
+      if (type === 'Forest') assert(graph.edges.every((e) => result.fields.trails.map(plain).includes(plain(e.body))));
     }
   });
 test('all existing Tools categories still produce structured content', () => {
@@ -207,6 +209,24 @@ test('dungeon and region paths roll all three types reproducibly', () => {
     }
     assert.deepEqual([...kinds].sort(), ['conditional', 'hidden', 'standard']);
   }
+});
+
+test('the way out of location 1 is always an ordinary path (#650)', () => {
+  for (const type of ['Dungeon', 'Forest', 'Realm'])
+    for (let seed = 1; seed <= 60; seed++) {
+      const result = generateResult(data, 'Worldbuilding', type, rng(seed));
+      const graph = graphFromResult(result, rng(seed), data, { generateChildren: true });
+      if (graph.nodes.length < 2) continue;
+      const entrance = graph.nodes[0].id;
+      const out = graph.edges.filter((edge) => edge.source === entrance || edge.target === entrance);
+      assert.ok(
+        out.some((edge) => edge.path_type === 'standard'),
+        `${type} ${seed}`,
+      );
+      // A forest trail's text says so too.
+      for (const edge of out.filter((edge) => edge.path_type === 'standard'))
+        assert.doesNotMatch(edge.body, /^\s*(hidden|conditional)\b/i);
+    }
 });
 
 test('every Article category has a complete editable draft from shared rules tables', async () => {

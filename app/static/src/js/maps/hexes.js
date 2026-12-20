@@ -282,6 +282,7 @@ export function paintGrid(ctx, width, height, grid, view, { dark = false, paint 
     named = grid.size * zoom >= 14;
   // A hex's name stays readable when zoomed out: at least 11px on screen, never wider than its hex.
   const nameSize = Math.min(grid.size * 0.42, Math.max(grid.size * 0.22, 11 / zoom));
+  const names = [];
   for (let row = Math.max(0, Math.min(r0, r1) - 1); row <= Math.min(grid.rows - 1, Math.max(r0, r1) + 1); row++) {
     for (let col = Math.max(0, Math.min(c0, c1) - 1); col <= Math.min(grid.cols - 1, Math.max(c0, c1) + 1); col++) {
       const key = hexKey(col, row),
@@ -310,20 +311,23 @@ export function paintGrid(ctx, width, height, grid, view, { dark = false, paint 
         ctx.textBaseline = 'top';
         ctx.fillText(hexLabel(key), x, y - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
       }
-      if (named && cell.name) {
-        // On a halo of the hex's own colour, so it reads over the terrain symbol and the neighbours' lines.
-        const name = cell.name.length > 18 ? `${cell.name.slice(0, 17)}…` : cell.name;
-        ctx.font = `600 ${nameSize}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3 / zoom;
-        ctx.strokeStyle = style ? (dark ? style.dark : style.fill) : dark ? '#1d1d23' : '#fbf9f3';
-        ctx.strokeText(name, x, y + grid.size * 0.82, grid.size * 1.7);
-        ctx.fillStyle = dark ? '#f1f3f5' : '#1f1e1b';
-        ctx.fillText(name, x, y + grid.size * 0.82, grid.size * 1.7);
-      }
+      if (named && cell.name) names.push([cell.name, x, y, style]);
     }
+  }
+  // The names go on last. One near the foot of its hex, where the hex narrows, runs over the neighbours below, and
+  // those are drawn after it: on top of them, it is read whole.
+  ctx.font = `600 ${nameSize}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3 / zoom;
+  for (const [text, x, y, style] of names) {
+    // On a halo of the hex's own colour, so it reads over the terrain symbol and the neighbours' lines.
+    const name = text.length > 18 ? `${text.slice(0, 17)}…` : text;
+    ctx.strokeStyle = style ? (dark ? style.dark : style.fill) : dark ? '#1d1d23' : '#fbf9f3';
+    ctx.strokeText(name, x, y + grid.size * 0.82, grid.size * 1.7);
+    ctx.fillStyle = dark ? '#f1f3f5' : '#1f1e1b';
+    ctx.fillText(name, x, y + grid.size * 0.82, grid.size * 1.7);
   }
 }
 

@@ -368,6 +368,8 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .wiki-badges {display:inline-flex;flex-wrap:wrap;gap:.4em;}
 .wiki-badge {display:inline-block;padding:.1em .55em;border:1px solid var(--wiki-line);border-radius:999px;font-size:.8em;color:var(--wiki-muted);white-space:nowrap;}
 .wiki-badge-heart {border-color:currentColor;color:var(--fg);font-weight:600;}
+/* A party note a player wrote (#651): dashed, as written by hand, apart from the Warden's notes. */
+.wiki-badge-player {border-style:dashed;border-color:currentColor;color:var(--fg);font-style:italic;white-space:normal;}
 .wiki-body {display:grid;grid-template-columns:minmax(0,1fr) 15em;gap:2.5em;align-items:start;}
 .wiki-body:not(:has(.wiki-aside)) {grid-template-columns:minmax(0,1fr);}
 .wiki-content {min-width:0;max-width:46em;}
@@ -1118,6 +1120,16 @@ body.dark-mode .party-roster-hp.is-zero strong {color:#e08080;}
 .map-bar-menu {position:absolute;z-index:30;top:calc(100% + 4px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:12em;padding:6px;
   border:1px solid color-mix(in srgb,var(--fg) 25%,var(--bg));border-radius:6px;background:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.15);}
 .map-bar .map-bar-menu .map-bar-button {justify-content:flex-start;width:auto;}
+/* The paths' key (#650): each line as the map draws it, its name and what it means. Labelled where there is room. */
+.map-bar .map-legend > summary.map-bar-button {width:auto;padding:0 .75em;}
+.map-bar .map-legend[open] > summary.map-bar-button {border-color:var(--fg);background:color-mix(in srgb,var(--fg) 14%,var(--bg));}
+.map-legend-panel {width:min(20em,86vw);padding:.6em .8em;font-weight:400;}
+.map-legend-panel dl {display:grid;gap:.6em;margin:0;}
+.map-legend-panel dt {display:flex;align-items:center;gap:.5em;font-weight:700;}
+.map-legend-panel dd {margin:.1em 0 0 calc(44px + .5em);font-size:.95em;line-height:1.35;}
+.path-sample {flex:none;width:44px;height:8px;overflow:visible;}
+.path-sample line {stroke:currentColor;stroke-width:3;stroke-linecap:round;}
+@media (max-width:600px) {.map-bar .map-legend > summary.map-bar-button {padding:0;width:36px;}}
 .map-bar > strong {display:inline-flex;align-items:center;gap:.4em;margin-right:.25em;}
 .map-bar .map-bar-button {display:inline-flex;align-items:center;justify-content:center;gap:.4em;box-sizing:border-box;flex:none;min-width:36px;max-width:none;
   height:36px;margin:0;padding:0 .75em;border:1px solid color-mix(in srgb,var(--fg) 30%,var(--bg));border-radius:2px;background:var(--bg);

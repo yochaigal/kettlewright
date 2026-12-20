@@ -47831,12 +47831,14 @@ msgstr "Notas del grupo"
 #: app/templates/campaigns/wiki.html:231
 msgid ""
 "Quick notes for this party only, like rumours or what happened at the "
-"table. Every member can read and edit them; only you delete them. They "
-"are not part of any campaign."
+"table. You and the players add them, and every member can read and edit "
+"them. A player’s note says who wrote it; you delete any note. They are "
+"not part of any campaign."
 msgstr ""
 "Notas rápidas solo para este grupo, como rumores o lo que pasó en la "
-"mesa. Todos los miembros pueden leerlas y editarlas; solo tú puedes "
-"borrarlas. No forman parte de ninguna campaña."
+"mesa. Tú y los jugadores las añadís, y todos los miembros pueden leerlas "
+"y editarlas. La nota de un jugador indica quién la escribió; tú puedes "
+"borrar cualquier nota. No forman parte de ninguna campaña."
 
 #: app/templates/campaigns/wiki.html:168
 #, python-format
@@ -54364,3 +54366,50 @@ msgstr "Todavía no hay trasfondos."
 #. Campaign page, Adventure Library: the button that opens the Upload adventure dialog
 msgid "Upload"
 msgstr "Subir"
+
+#. Map toolbar: the button that opens the paths' key, and the key's label
+msgid "What the paths mean"
+msgstr "Qué significan los caminos"
+
+#. Map toolbar, the paths' key: what a Standard path (a solid line) means
+msgid "In plain sight: anyone can take it."
+msgstr "A la vista: cualquiera puede tomarlo."
+
+#. Map toolbar, the paths' key: what a Hidden path (a dashed line) means
+msgid "A secret door or a concealed trail: it has to be found first."
+msgstr "Una puerta secreta o un sendero oculto: primero hay que encontrarlo."
+
+#. Map toolbar, the paths' key: what a Conditional path (a dotted line) means
+msgid "Open only under a condition: a key, a password, a time of day."
+msgstr "Abierto solo con una condición: una llave, una contraseña, una hora del día."
+
+#. Hex map editor, Terrain toolbar: the button that paints the hexes without terrain
+msgid "Fill empty hexes"
+msgstr "Rellenar hexágonos vacíos"
+
+#. Hex map editor, Terrain toolbar: the tooltip of Fill empty hexes
+msgid "Give the hexes without terrain the terrain around them. Painted hexes stay as they are."
+msgstr "Da a los hexágonos sin terreno el terreno que los rodea. Los hexágonos pintados se quedan como están."
+
+#. Hex map editor: Fill empty hexes could not load the generator's tables
+msgid "Unable to fill the hexes. Check your connection and retry."
+msgstr "No se pudieron rellenar los hexágonos. Comprueba la conexión y vuelve a intentarlo."
+
+#. Party wiki, Party notes: the badge on a note a player wrote (#651), with their username
+#, python-format
+msgid "Player note by %(name)s"
+msgstr "Nota de jugador de %(name)s"
+
+#. Party wiki, Add party note dialog, for a player: who can read the note
+msgid "Every member of this party and the Warden can read and edit it. It says you wrote it."
+msgstr "Todos los miembros de este grupo y el Guardián pueden leerla y editarla. Indicará que la escribiste tú."
+
+#. Party wiki, Party notes, for a player: what the section is
+msgid ""
+"The party’s own notes: what you found, heard or suspect. Anyone in the "
+"party can add them, read them and edit them, and the Warden reads them "
+"too. You delete the notes you wrote."
+msgstr ""
+"Las notas del propio grupo: lo que encontrasteis, oísteis o sospecháis. "
+"Cualquiera del grupo puede añadirlas, leerlas y editarlas, y el Guardián "
+"también las lee. Tú borras las notas que escribiste."

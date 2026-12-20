@@ -44,6 +44,7 @@
 <button type="button" class="map-bar-button"{% if not editing %} x-show="kind !== 'image'"{% endif %} :aria-pressed="String(canvasUI.zoom)" @click="toggleCanvasUI('zoom')"
   title="{{ _('Zoom and undo') if editing else _('Map controls') }}" aria-label="{{ _('Zoom and undo') if editing else _('Map controls') }}"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i><span class="map-bar-label">{{ _('Zoom') }}</span></button>
 </span>
+{% include 'campaigns/path_legend.html' %}
 <button type="button" class="map-bar-button" @click="fullscreen()" :disabled="!canvasReady"
   :title="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"
   :aria-label="isFullscreen ? {{ _('Exit full screen')|tojson|forceescape }} : {{ _('Full screen')|tojson|forceescape }}"><i class="fa-solid" :class="isFullscreen ? 'fa-compress' : 'fa-expand'" aria-hidden="true"></i></button>
@@ -58,6 +59,9 @@
     :title="{{ terrain_names|tojson|forceescape }}[terrain]"><span class="hex-swatch" aria-hidden="true"></span><span class="map-bar-label" x-text="{{ terrain_names|tojson|forceescape }}[terrain]"></span><span class="sr-only" x-text="{{ terrain_names|tojson|forceescape }}[terrain]"></span></button></template>
   <button type="button" class="map-bar-button" :aria-pressed="String(hexTool === '')" @click="setHexTool('')" :disabled="!canvasReady"
     title="{{ _('Clear terrain') }}"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span class="map-bar-label">{{ _('Clear') }}</span></button>
+  {# Like the character generator's Roll remaining (#652): the hexes without terrain, say after the grid grew. #}
+  <button type="button" class="map-bar-button" id="hex-fill" @click="fillEmptyHexes()" :disabled="!canvasReady || generating || !emptyHexes"
+    title="{{ _('Give the hexes without terrain the terrain around them. Painted hexes stay as they are.') }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span class="map-bar-label">{{ _('Fill empty hexes') }}</span></button>
   <span class="map-bar-spacer"></span>
   {# The grid's size and shape, rarely changed: a small panel. #}
   <details class="hex-grid-settings" @keydown.escape="$el.open = false"

@@ -8,17 +8,18 @@
    - a party's revealed articles (party is set), built only from published versions. #}
 {% from 'campaigns/wiki_sidebar.html' import article_title, type_label, wiki_tree, wiki_sidebar with context %}
 
-{# Party wiki, Warden only: Edit for party notes, Hide for revealed articles (the party reads the original,
-   edited in its module); Delete for notes in the header. Afterwards back to the party wiki.
-   Cards leave a note's Delete out (it is at the bottom of its editor) but keep Hide. #}
+{# Party wiki: Edit for party notes, and the Warden's Hide for revealed articles (the party reads the original,
+   edited in its module); Delete for notes in the header, the Warden's for any, a player's for the ones they wrote
+   (#651). Afterwards back to the party wiki. Cards leave a note's Delete out (it is at the bottom of its editor) but
+   keep Hide. #}
 {% macro warden_actions(item, header=False) %}
 {% set kind = warden_kinds.get(item.id) if party and warden_kinds is defined else none %}
 {% if kind %}
 {% set button = 'button wiki-edit' if header else 'kw-action' %}
 <span class="{{ 'wiki-actions' if header else 'kw-actions wiki-card-actions' }}">
-  {% if kind in ('note', 'member_note') %}<a class="{{ button }}" href="{{ url_for('campaigns.edit_party_note', party_id=party.id, entry_id=item.id) }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</a>{% endif %}
-  {% if kind == 'original' or (header and kind == 'note') %}
-  {% if kind == 'note' %}
+  {% if kind in ('note', 'member_note', 'own_note') %}<a class="{{ button }}" href="{{ url_for('campaigns.edit_party_note', party_id=party.id, entry_id=item.id) }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</a>{% endif %}
+  {% if kind == 'original' or (header and kind in ('note', 'own_note')) %}
+  {% if kind in ('note', 'own_note') %}
   <form method="post" action="{{ url_for('campaigns.delete_party_note', party_id=party.id, entry_id=item.id) }}"
         data-confirm="{{ _('Delete this party note? The party will no longer see it.') }}" data-confirm-label="{{ _('Delete') }}">
   {% else %}
@@ -42,6 +43,9 @@
 </span>
 {% endmacro %}
 
+{# A party note a player wrote (#651): who, so the party tells it from the Warden's notes (it may be wrong). #}
+{% macro note_author(item) %}{% if party and note_authors is defined and item.id in note_authors %}<span class="wiki-badge wiki-badge-player"><i class="fa-solid fa-feather" aria-hidden="true"></i> {{ _('Player note by %(name)s', name=note_authors[item.id]) }}</span>{% endif %}{% endmacro %}
+
 {% macro article_cards(items) %}
 <ul class="wiki-cards">
 {% for item in items %}
@@ -57,7 +61,7 @@
   <div class="wiki-card-body">
     <a class="wiki-card-title" href="{{ page_url(item.id) }}">{{ article_title(item) }}</a>
     <span class="wiki-badges"><span class="wiki-badge">{{ type_label(item) }}</span>{% if item.is_heart %}<span class="wiki-badge wiki-badge-heart">{{ _('Heart') }}</span>{% endif %}
-</span>
+{{ note_author(item) }}</span>
     {% set summary = content_excerpt(item.body, 160) %}{% if summary %}<p>{{ summary }}</p>{% endif %}
     {% if party %}{{ warden_actions(item) }}{% else %}{{ owner_actions(item) }}{% endif %}
   </div>
@@ -114,6 +118,7 @@
         <div>
           <h1>{{ article_title(entry) }}{% if not party %}{% set star_kind = 'map' if is_map else 'article' %}{{ star_button(star_kind, entry.id, starred=is_starred(star_kind, entry.id)) }}{% endif %}</h1>
           <span class="wiki-badges"><span class="wiki-badge">{% if is_map %}{{ _('Map') }}{% else %}{{ type_label(entry) }}{% endif %}</span>{% if entry.is_heart %}<span class="wiki-badge wiki-badge-heart">{{ _('Heart') }}</span>{% endif %}
+          {{ note_author(entry) }}
           {% if not party %}{% set shared = entry.presentations|selectattr('published')|list %}{% if shared %}<span class="wiki-badge" title="{{ _('Parties that can read their version of this article') }}">{{ _('Revealed') }} · {{ shared|length }}</span>{% endif %}{% endif %}</span>
         </div>
         {% if party %}{{ warden_actions(entry, header=True) }}{% endif %}
@@ -206,8 +211,9 @@
         {{ modal_close() }}
       </dialog>
       {% endif %}
-      {% if party and owner_view %}
-      {# Outside the refreshed content (campaign_live.js), so a live update cannot wipe a draft. #}
+      {% if party %}
+      {# Outside the refreshed content (campaign_live.js), so a live update cannot wipe a draft. Every member adds
+         notes (#651), not only the Warden. #}
       <dialog class="create-dialog party-note-dialog" id="party-note-dialog" aria-labelledby="party-note-title">
         <h2 id="party-note-title">{{ _('Add party note') }}</h2>
         <form method="post" action="{{ url_for('campaigns.add_party_note', party_id=party.id) }}">
@@ -216,7 +222,7 @@
           <input type="text" id="party-note-name" name="title" required maxlength="200" autocomplete="off">
           <label for="party-note-body">{{ _('Text') }}</label>
           <textarea id="party-note-body" name="body" rows="6" maxlength="50000"></textarea>
-          <p class="import-hint">{{ _('Every member of this party can read and edit it. It is not added to any campaign.') }}</p>
+          <p class="import-hint">{% if owner_view %}{{ _('Every member of this party can read and edit it. It is not added to any campaign.') }}{% else %}{{ _('Every member of this party and the Warden can read and edit it. It says you wrote it.') }}{% endif %}</p>
           <div class="create-dialog-actions">
             <button type="button" onclick="this.closest('dialog').close()">{{ _('Cancel') }}</button>
             <button type="submit" class="primary">{{ _('Add note') }}</button>
@@ -241,18 +247,20 @@
                   onclick="document.getElementById('reveal-module-dialog').showModal()"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ _('Reveal adventure') }}</button>
           <a class="button wiki-edit" href="{{ home_edit_url }}"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit adventure') }}</a>
         </div>
-        {% elif party and owner_view %}
+        {% elif party %}
         <div class="wiki-actions">
           <button type="button" class="button wiki-edit kw-add" aria-haspopup="dialog" aria-controls="party-note-dialog"
                   onclick="document.getElementById('party-note-dialog').showModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Add party note') }}</button>
         </div>
         {% endif %}
       </header>
-      {% if party and party_notes is defined and (party_notes or owner_view) %}
-      {# Party notes (#440): quick notes the Warden writes for this party only. They are not in any campaign. #}
+      {% if party and party_notes is defined %}
+      {# Party notes (#440): quick notes for this party only, by the Warden or, since #651, its players. They are not
+         in any campaign. #}
       <section class="wiki-related wiki-party-notes" aria-labelledby="wiki-party-notes-title">
         <h2 id="wiki-party-notes-title">{{ _('Party notes') }} {% if party_notes %}<small>{{ party_notes|length }}</small>{% endif %}</h2>
-        {% if owner_view %}<p class="wiki-audience-hint">{{ _('Quick notes for this party only, like rumours or what happened at the table. Every member can read and edit them; only you delete them. They are not part of any campaign.') }}</p>{% endif %}
+        {% if owner_view %}<p class="wiki-audience-hint">{{ _('Quick notes for this party only, like rumours or what happened at the table. You and the players add them, and every member can read and edit them. A player’s note says who wrote it; you delete any note. They are not part of any campaign.') }}</p>
+        {% else %}<p class="wiki-audience-hint">{{ _('The party’s own notes: what you found, heard or suspect. Anyone in the party can add them, read them and edit them, and the Warden reads them too. You delete the notes you wrote.') }}</p>{% endif %}
         {% if party_notes %}{{ article_cards(party_notes) }}{% else %}<p class="wiki-empty">{{ _('No party notes yet.') }}</p>{% endif %}
       </section>
       {% endif %}

@@ -3,8 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateResult, graphFromResult } from '../../app/static/src/js/content_generators.js';
-import { hexRealm, hexTerrain, terrainDie } from '../../app/static/src/js/maps/hex_generator.js';
-import { TERRAINS, defaultGrid, keyAt, neighbours } from '../../app/static/src/js/maps/hexes.js';
+import { fillHexes, hexRealm, hexTerrain, terrainDie } from '../../app/static/src/js/maps/hex_generator.js';
+import {
+  TERRAINS,
+  defaultGrid,
+  distance,
+  hexKey,
+  keyAt,
+  neighbours,
+  parseKey,
+} from '../../app/static/src/js/maps/hexes.js';
 
 const data = {};
 for (const name of ['dungeons', 'forests', 'realm', 'factions', 'npcs', 'names']) {
@@ -72,3 +80,66 @@ for (const orientation of ['flat', 'pointy'])
       assert.ok(!graph.children.some((child) => child.category === 'paths'));
     }
   });
+
+// #652: the grid grew, and its new hexes had no terrain. Filling them leaves the painted ones as they were.
+const DICE = [
+  "Forests. Difficulty: Tough. Landmark: Titan's Table.",
+  'Bogs. Difficulty: Perilous. Landmark: The Drowned Bell.',
+  'Meadows. Difficulty: Easy. Landmark: Old Stones.',
+];
+
+test('filling a grown hex map paints only its empty hexes, as the zones beside them run on', () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const result = generateResult(data, 'Worldbuilding', 'Realm', rng(seed));
+    const small = hexRealm(graphFromResult(result, rng(seed), data), result, defaultGrid(), rng(seed + 100)).hex_grid;
+    small.cells['3,3'] = { name: 'A name, no terrain' };
+    const grown = { ...small, cols: 24, rows: 18 };
+    const cells = fillHexes(grown, DICE, rng(seed + 200));
+    assert.deepEqual(cells, fillHexes(grown, DICE, rng(seed + 200)));
+    for (const [key, cell] of Object.entries(small.cells)) if (cell.terrain) assert.deepEqual(cells[key], cell, key); // Painted hexes stay as they were.
+    assert.equal(cells['3,3'].name, 'A name, no terrain');
+    assert.ok(TERRAINS.includes(cells['3,3'].terrain));
+    for (let col = 0; col < grown.cols; col++)
+      for (let row = 0; row < grown.rows; row++)
+        assert.ok(TERRAINS.includes(cells[hexKey(col, row)]?.terrain), hexKey(col, row));
+    // A new hex beside the old map takes the terrain of a painted hex near it (never water: a river is not a lake).
+    const painted = Object.entries(small.cells).filter(([, cell]) => cell.terrain && cell.terrain !== 'water');
+    for (let row = 0; row < small.rows; row++) {
+      const key = hexKey(small.cols, row);
+      const near = painted.filter(([other]) => distance(grown, parseKey(key), parseKey(other)) <= 2);
+      assert.ok(
+        near.some(([, cell]) => cell.terrain === cells[key].terrain),
+        `seed ${seed} ${key}`,
+      );
+    }
+    // Far from the old map, new terrain dice land, their landmarks naming their hexes.
+    const named = Object.values(cells).map((cell) => cell.name);
+    assert.ok(
+      ['The Drowned Bell', "Titan's Table", 'Old Stones'].some((name) => named.includes(name)),
+      `seed ${seed}`,
+    );
+  }
+});
+
+test('filling an empty hex map rolls its zones from the terrain dice; a full map is left alone', () => {
+  const grid = defaultGrid();
+  const cells = fillHexes(grid, DICE, rng(7));
+  assert.equal(Object.keys(cells).length, grid.cols * grid.rows);
+  assert.deepEqual([...new Set(Object.values(cells).map((cell) => cell.terrain))].sort(), [
+    'forest',
+    'plains',
+    'swamp',
+  ]);
+  assert.deepEqual(
+    Object.values(cells)
+      .map((cell) => cell.name)
+      .filter(Boolean)
+      .sort(),
+    ['Old Stones', 'The Drowned Bell', "Titan's Table"],
+  );
+  assert.deepEqual(fillHexes({ ...grid, cells }, DICE, rng(8)), cells);
+  // No dice and only water painted: the rest is plains, and the water stays where it was.
+  const wet = fillHexes({ ...grid, cells: { '0,0': { terrain: 'water' } } }, [], rng(9));
+  assert.equal(wet['0,0'].terrain, 'water');
+  assert.ok(Object.entries(wet).every(([key, cell]) => key === '0,0' || cell.terrain === 'plains'));
+});
