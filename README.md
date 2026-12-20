@@ -246,6 +246,12 @@ Uploaded material-description images use the neighboring `instance/material-imag
 - [**magick.css**](https://css.winterveil.net) - A classless CSS framework designed by [winterveil](https://github.com/wintermute-cell).
 - [**bulma**](https://github.com/jgthms/bulma): A modern CSS framework based on Flexbox.
 
+## AI policy
+
+Contributions may use AI tools for code and automation (CI, scripts, tooling), along with the tests, docs and pull request description that come with them. They may not be used for writing (game content), images or any other art: those are made by people.
+
+A change made with AI follows the same rules for testing and documentation as any other, and its author must understand every line of it. Its pull request opens with a short summary and screenshots for reviewers, then gives a complete summary, with screenshots and data (test results, measurements) that show the change does what it should. See the [AI policy](docs/ai-policy.md) for the details.
+
 ## Preparing data for translation
 
 Run these inside the project environment (`uv sync`, then prefix each with `uv run`, or activate `.venv`).
