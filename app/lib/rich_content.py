@@ -143,14 +143,24 @@ BLOCK_TAGS = {
 }  # fmt: skip
 
 
-@functools.cache
-def _block_start(allowed: frozenset[str]) -> re.Pattern[str]:
-    return re.compile(r'(?<=.)(?=<(?:%s)[\s/>])' % '|'.join(sorted(BLOCK_TAGS - allowed)), re.I | re.S)
+# A tag as the HTML tokenizer reads one: quoted attribute values may hold ">".
+TAG = re.compile(r'''<(/?)([a-z][a-z0-9-]*)(?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*\s*/?>''', re.I)
 
 
-def block_breaks(html: str, allowed: set[str]) -> str:
-    """A line break before each block tag that cleaning will remove (a <div> in old rich text, say)."""
-    return _block_start(frozenset(allowed)).sub('\n', html)
+def drop_tags(html: str, allowed: set[str] | frozenset[str]) -> str:
+    """Take out the tags cleaning would remove, as bleach did while reading: a line break for a block tag (a <div>
+    in old rich text, say), nothing for the others, and their text stays.
+
+    nh3 builds the whole tree first, and by HTML's rules a <div> or <dialog> closes the paragraph it is in, so the
+    words after it would fall out of the paragraph onto a line of their own. nh3 still cleans what this returns."""
+
+    def replace(match: re.Match[str]) -> str:
+        name = match.group(2).lower()
+        if name in allowed:
+            return match.group(0)
+        return '\n' if match.start() and not match.group(1) and name in BLOCK_TAGS else ''
+
+    return TAG.sub(replace, html)
 
 
 def clean_html(html: str, internal_urls: set[str] | tuple[Any, ...] = ()) -> str:
@@ -174,7 +184,7 @@ def clean_html(html: str, internal_urls: set[str] | tuple[Any, ...] = ()) -> str
 
     # nh3 (Rust, ammonia) in place of bleach: the same allow-list, a fraction of the time.
     return nh3.clean(
-        block_breaks(html, TAGS),
+        drop_tags(html, TAGS),
         tags=TAGS,
         attributes={'a': {'href'}, 'img': {'src', 'alt'}, **{f'h{n}': {'id'} for n in range(1, 7)}},
         attribute_filter=keep,
@@ -311,7 +321,7 @@ def render_inline(text: str | Markup) -> Markup:
 
 
 def _inline(text: str) -> Markup:
-    html = block_breaks(str(render_content(text)), INLINE_TAGS)
+    html = drop_tags(str(render_content(text)), INLINE_TAGS)
     return Markup(nh3.clean(html, tags=INLINE_TAGS, attributes={}).strip())
 
 

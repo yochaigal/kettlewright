@@ -32,6 +32,15 @@ def test_removed_block_tags_leave_the_words_apart():
     assert str(render_inline('# Title\n\nBody *text*.')) == 'Title\n\nBody <em>text</em>.'
 
 
+def test_a_removed_block_tag_inside_a_paragraph_keeps_the_words_in_it():
+    """By HTML's rules a <div> closes the paragraph it is in; bleach removed it before that, and so do we."""
+    assert str(render_content('Before <div>inside</div> after')) == '<p>Before \ninside after</p>\n'
+    assert clean_html('<p>Keep <div title="a>b">this</div> together</p>') == '<p>Keep \nthis together</p>'
+    assert str(render_content('One <dialog open>two</dialog> three')) == '<p>One \ntwo three</p>\n'
+    assert str(render_content('<template>Shown</template> too')) == '<p>Shown too</p>\n'
+    assert str(render_inline('Name <div>x</div> y')) == 'Name \nx y'
+
+
 def test_links_get_rel_and_lose_bad_addresses():
     rendered = str(render_content('[site](https://example.com) and <a href="javascript:x()">bad</a>'))
     assert '<a href="https://example.com" rel="nofollow noopener noreferrer">site</a>' in rendered
