@@ -10,7 +10,7 @@ from app.lib.character_json import normalize_inventory
 from app.lib.data import sanitized_json
 from app.lib.translations import N_
 from kettlewright import system
-from typing import Any, TYPE_CHECKING, cast
+from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.lib.inventory import Inventory
@@ -328,9 +328,8 @@ def finish_companion_transfers(
             companion = db.session.get(Companion, companion_id)
         else:
             kind, target_id = companion_id.split(':', 1)
-            companion = cast(
-                'Companion | Character | Party | None',
-                db.session.get({'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)),
+            companion = db.session.get(
+                {'companion': Companion, 'character': Character, 'party': Party}[kind], int(target_id)
             )
         target_items = json.loads(companion.items or '[]') if companion else []
         if companion is not None and any(str(it['id']) == item_id for it in target_items):
