@@ -14,6 +14,7 @@ import {
   inHex,
   keyAt,
   keysAlong,
+  paintGrid,
   remapPoint,
   spotInHex,
 } from '../../app/static/src/js/maps/hexes.js';
@@ -178,5 +179,33 @@ test('the hexes next to one are its six neighbours, fewer at the edge', () => {
     assert.ok(around.every((key) => adjacent(grid, '5,5', key)));
     assert.equal(neighbours(grid, '0,0').length, 2); // A corner.
     assert.deepEqual(neighbours(grid, 'nowhere'), []);
+  }
+});
+
+test("a hex's name is drawn over the hexes around it, so they do not cut it off", () => {
+  for (const orientation of ['flat', 'pointy']) {
+    const calls = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get: (obj, key) => obj[key] || ((...args) => calls.push([key, ...args])),
+        set(obj, key, value) {
+          obj[key] = value;
+          return true;
+        },
+      },
+    );
+    const grid = {
+      ...defaultGrid(),
+      orientation,
+      cols: 4,
+      rows: 4,
+      cells: { '1,1': { terrain: 'forest', name: 'Mirror Tarn' } },
+    };
+    paintGrid(ctx, 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } });
+    const name = calls.findIndex((call) => call[0] === 'fillText' && call[1] === 'Mirror Tarn');
+    assert.ok(name > 0);
+    assert.equal(calls.filter((call) => call[0] === 'fill').length, 16); // Every hex, the named one's neighbours too.
+    assert.ok(calls.every((call, i) => call[0] !== 'fill' || i < name));
   }
 });
