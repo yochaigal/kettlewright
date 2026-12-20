@@ -128,7 +128,7 @@ def create_app() -> Flask:
         # JSON callers (the whiteboard) get the refusal they act on: renew the token and try again (#399).
         if request.is_json:
             return {'reason': 'csrf', 'message': error.description}, 400, {'Cache-Control': 'no-store'}
-        return error.description, 400
+        return error.description or '', 400
 
     # blueprint for auth routes
     from app.blueprints import auth as auth_blueprint

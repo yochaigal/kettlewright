@@ -66,7 +66,7 @@ def init_static_cache(app: Flask) -> None:
         return url
 
     # Templates only: Flask-Assets calls flask.url_for and appends its own version.
-    app.jinja_env.globals['url_for'] = url_for
+    app.add_template_global(url_for)
 
     @app.after_request
     def cache_versioned_static(response: Response) -> Response:

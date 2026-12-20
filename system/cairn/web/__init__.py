@@ -79,7 +79,7 @@ def barebones_data() -> dict[str, list[dict[Any, Any]]]:
     return data()
 
 
-def random_name(background: None = None) -> str:
+def random_name(background: dict[str, Any] | None = None) -> str:
     from system.cairn.web.char_utils import random_name as name
 
     return name(background)

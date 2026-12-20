@@ -169,14 +169,12 @@ def init_app(app: Flask, translate: Translate = _same, fallback: str | None = No
         return Markup(f'<script type="importmap">{mapping}</script>')
 
     app.jinja_env.filters['translate_label'] = lambda label: translate(label)
-    app.jinja_env.globals.update(
-        system_template=system_template,
-        kettlewright_manifest=kettlewright_manifest,
-        system_web_has=plugin_has,
-        stat_text=stat_text,
-        kettlewright_importmap=kettlewright_importmap,
-        kettlewright_imports=imports,
-    )
+    app.add_template_global(system_template)
+    app.add_template_global(kettlewright_manifest)
+    app.add_template_global(plugin_has, 'system_web_has')
+    app.add_template_global(stat_text)
+    app.add_template_global(kettlewright_importmap)
+    app.add_template_global(imports, 'kettlewright_imports')
 
     @app.context_processor
     def the_game_system() -> dict[str, GameSystem]:

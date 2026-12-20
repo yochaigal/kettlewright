@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from flask.typing import ResponseReturnValue
 from flask import (
+    Response,
     abort,
-    current_app,
     redirect,
     send_from_directory,
 )
@@ -69,7 +69,7 @@ def card_image(url: str | None, own: bool = False) -> WerkzeugResponse:
     response: WerkzeugResponse
     if IMAGE_URL.fullmatch(url):
         kind, data = url[len('data:') :].split(';base64,', 1)
-        response = current_app.response_class(base64.b64decode(data), mimetype=kind)
+        response = Response(base64.b64decode(data), mimetype=kind)
     elif own and (match := LOCAL_IMAGE.fullmatch(url)):
         # An article's own stored image (#476): the caller checked who may see it. It is in no text,
         # so /material-images (which checks the texts) would not serve it.

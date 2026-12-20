@@ -117,7 +117,7 @@ Roll on the **Development Environment Setup** table (d6):
 ## What's Included
 
 - Python 3.11
-- All dependencies from `uv.lock`, including the dev group (pytest, ruff, mypy, pre-commit)
+- All dependencies from `uv.lock`, including the dev group (pytest, ruff, ty, pre-commit)
 - SQLite database (in `instance/` directory)
 - Git and GitHub CLI
 - VS Code extensions for Python, Docker, and web development
@@ -176,10 +176,10 @@ CI runs these too; run them before pushing:
 ```bash
 ruff check .
 ruff format --check .
-mypy
+ty check
 ```
 
-mypy checks `app/`, `system/` and `kettlewright/`. Every function needs type annotations for its parameters and its return value (`-> None` when it returns nothing); see `[tool.mypy]` in `pyproject.toml`.
+ty checks `app/`, `system/` and `kettlewright/` (`[tool.ty]` in `pyproject.toml`). Every function there needs type annotations for its parameters and its return value (`-> None` when it returns nothing): ruff's `ANN` rules check that.
 
 ### Initialization and post-create.sh
 

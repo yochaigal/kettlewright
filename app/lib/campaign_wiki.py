@@ -101,7 +101,7 @@ _MAP_KINDS = {
 
 def wiki_maps(entries: Iterable[Any] | list[ContentEntry], url: Callable[..., Any]) -> list[dict[str, Any]]:
     """The wiki's Maps section: every map (nested ones too), apart from the articles. url(map entry) opens one."""
-    maps = []
+    maps: list[dict[str, Any]] = []
     for entry in entries:
         if isinstance(entry, dict):
             if entry.get('map_id'):
