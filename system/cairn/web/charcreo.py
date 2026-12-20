@@ -906,7 +906,7 @@ def charcreo_save() -> ResponseReturnValue:
         url_name = create_unique_url_name(form.custom_name.data)
         form.name.data = form.custom_name.data
     else:
-        url_name = create_unique_url_name(form.name.data)
+        url_name = create_unique_url_name(form.name.data or '')
 
     if form.background.data == 'Custom':
         form.background.data = form.custom_background.data

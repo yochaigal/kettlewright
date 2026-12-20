@@ -43,7 +43,8 @@ if TYPE_CHECKING:
 
 
 main = Blueprint('main', __name__)
-htmx = HTMX(main)
+# flask-htmx annotates a Flask app, but it only adds a context processor, which a blueprint has too.
+htmx = HTMX(main)  # ty: ignore[invalid-argument-type]
 
 
 @main.route('/')

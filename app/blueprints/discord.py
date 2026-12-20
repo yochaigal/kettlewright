@@ -257,7 +257,7 @@ def interactions() -> ResponseReturnValue:
 @discord.cli.command('register')
 @click.option('--guild', help='Register immediately in one test server instead of globally.')
 @click.option('--dry-run', is_flag=True, help='Print the command definitions without contacting Discord.')
-def register(guild: None, dry_run: bool) -> None:
+def register(guild: str | None, dry_run: bool) -> None:
     """Create/update only /kw, /pc and /warden; leave other application commands intact."""
     definitions = [command_definition(), pc_command_definition(), discord_warden.command_definition()]
     if dry_run:

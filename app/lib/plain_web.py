@@ -155,7 +155,7 @@ def roll(rules: GameSystem, choices: dict[str, str] | None = None) -> dict[str, 
     )
 
 
-def random_character(background: None = None) -> tuple[None, str]:
+def random_character(background: str | None = None) -> tuple[None, str]:
     """(None, the character's JSON) for the public API: the system's stats rolled, no gear."""
     if background:
         raise KeyError(background)
@@ -163,7 +163,7 @@ def random_character(background: None = None) -> tuple[None, str]:
     return None, json.dumps(character.export_data())
 
 
-def random_name(background: None = None) -> None:
+def random_name(background: dict[str, Any] | None = None) -> None:
     return None
 
 

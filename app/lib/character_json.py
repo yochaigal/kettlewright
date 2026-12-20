@@ -9,7 +9,7 @@ from typing import Any
 
 def normalize_inventory(items_json: str, containers_json: str) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
     items = json.loads(items_json or '[]')
-    containers = json.loads(containers_json or '[]')
+    containers: list[dict[str, Any]] | Any = json.loads(containers_json or '[]')
     if not isinstance(items, list) or not isinstance(containers, list):
         raise ValueError('Inventory must contain arrays')
     if not containers:

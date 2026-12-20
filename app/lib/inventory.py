@@ -132,11 +132,8 @@ class Inventory:
             containers.insert(0, system().inventory.default_containers()[0])  # A character always has its main one.
         cdict = {}
         # A capacity from a stat (kettlewright: Strength + 8) sizes the main inventory on every load.
-        capacity = (
-            character.mainCapacity()
-            if system().inventory.capacity_from and hasattr(character, 'mainCapacity')
-            else None
-        )
+        main_capacity = getattr(character, 'mainCapacity', None)
+        capacity = main_capacity() if system().inventory.capacity_from and main_capacity else None
         for c in containers:
             c['id'] = _int_or_none(c['id'])
             slots = _int_or_none(c.get('slots'))

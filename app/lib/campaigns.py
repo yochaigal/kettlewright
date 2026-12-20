@@ -342,7 +342,7 @@ def material_deletion_plan(
 
 
 def map_deletion_plan(
-    pointcrawl: PointcrawlMap, owner_id: int, campaign_id: int
+    pointcrawl: PointcrawlMap, owner_id: int, campaign_id: int | None
 ) -> tuple[dict[int, ContentEntry], dict[int, PointcrawlMap]]:
     """Delete a map and keep its articles (#613): its places, paths and the maps inside them stay, as articles.
 

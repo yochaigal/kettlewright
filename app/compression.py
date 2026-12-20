@@ -73,7 +73,8 @@ def compress(response: Response) -> Response:
         body = _static_gzip(path) if path else None
         if body is None:
             return response
-        response.response.close()  # type: ignore[union-attr]
+        if close := getattr(response.response, 'close', None):  # The file send_file opened.
+            close()
         response.direct_passthrough = False
     elif response.is_streamed:
         return response

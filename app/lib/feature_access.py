@@ -20,10 +20,8 @@ def init_feature_access(app: Flask) -> None:
         if any(value and (not re.fullmatch(r'[0-9]+', value) or int(value) < 1) for value in values):
             raise ValueError(f'{key} must contain positive integer IDs separated by commas or whitespace.')
         app.config[key] = frozenset(int(value) for value in values if value)
-    app.jinja_env.globals.update(
-        user_features_enabled=user_features_enabled,
-        party_features_enabled=party_features_enabled,
-    )
+    app.add_template_global(user_features_enabled)
+    app.add_template_global(party_features_enabled)
 
 
 def user_features_enabled() -> bool:

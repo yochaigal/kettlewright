@@ -18,7 +18,7 @@ HEARTBEAT = 30
 
 
 class Presence:
-    def __init__(self, redis_url: None = None) -> None:
+    def __init__(self, redis_url: str | None = None) -> None:
         self.expiry: dict[int, float] = {}
         self.lock = Lock()
         self.redis = None

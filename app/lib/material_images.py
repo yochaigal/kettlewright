@@ -97,7 +97,7 @@ def image_owner(row: Party | Campaign | ContentEntry | PartyPresentation) -> int
 
 
 @event.listens_for(Session, 'before_flush')
-def store_description_images(session: Session, flush_context: Any, instances: None) -> None:
+def store_description_images(session: Session, flush_context: Any, instances: Any) -> None:
     candidates = session.info.setdefault('material_image_candidates', set())
     for row in set(session.new) | set(session.dirty) | set(session.deleted):
         fields = IMAGE_FIELDS.get(type(row))
