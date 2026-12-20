@@ -2669,6 +2669,25 @@ def test_a_map_has_one_toolbar_and_full_screen_takes_both(setup):
     assert "toggleCanvasUI('fog')" not in player and 'map-bar-fog' not in player
 
 
+def test_a_maps_toolbar_has_a_key_to_its_paths(setup):
+    """#650: a dungeon's paths are solid, dashed or dotted, and nothing said what each meant. The map's toolbar has
+    a key, for the Warden and for players, on maps that have paths."""
+    app, client = setup
+    map_id, _ = create_map(client)
+    reveal(client, map_entry_id(app, map_id))
+    pages = [client.get(f'/maps/{map_id}/edit').get_data(as_text=True)]
+    login(client, 2)
+    pages.append(client.get(f'/party/1/map/{map_id}/', follow_redirects=True).get_data(as_text=True))
+    for page in pages:
+        frame = page[page.index('class="map-frame" x-ref="frame"') : page.index('</iframe>')]
+        key = frame[frame.index('class="map-bar-more map-legend"') : frame.index('</details>')]
+        assert 'x-show="graph.edges?.length"' in key
+        # The words of the article's Path type, in the order of its menu, each beside its line.
+        places = [key.index(word) for word in ('Standard', 'Hidden', 'Conditional')]
+        assert places == sorted(places)
+        assert key.count('class="path-sample"') == 3 and 'stroke-dasharray' in key
+
+
 def test_the_party_map_lists_the_maps_pins_it_was_shown_with_the_partys(setup):
     """#525: the Pins list had only the party's own pins; the map's pins (placed by the Warden) could be clicked on the
     map but weren't listed. Both are listed now, from the same data: the map's pins shown to the party, never the others."""

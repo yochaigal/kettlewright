@@ -54364,3 +54364,19 @@ msgstr "Todavía no hay trasfondos."
 #. Campaign page, Adventure Library: the button that opens the Upload adventure dialog
 msgid "Upload"
 msgstr "Subir"
+
+#. Map toolbar: the button that opens the paths' key, and the key's label
+msgid "What the paths mean"
+msgstr "Qué significan los caminos"
+
+#. Map toolbar, the paths' key: what a Standard path (a solid line) means
+msgid "In plain sight: anyone can take it."
+msgstr "A la vista: cualquiera puede tomarlo."
+
+#. Map toolbar, the paths' key: what a Hidden path (a dashed line) means
+msgid "A secret door or a concealed trail: it has to be found first."
+msgstr "Una puerta secreta o un sendero oculto: primero hay que encontrarlo."
+
+#. Map toolbar, the paths' key: what a Conditional path (a dotted line) means
+msgid "Open only under a condition: a key, a password, a time of day."
+msgstr "Abierto solo con una condición: una llave, una contraseña, una hora del día."

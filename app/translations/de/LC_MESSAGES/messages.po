@@ -23783,3 +23783,19 @@ msgstr "Cairn Press"
 #. The Appearance dialog, Font: what the Cairn Press choice looks like
 msgid "Lora and bold Alegreya, like the Cairn Press books."
 msgstr "Lora und kräftige Alegreya, wie in den Büchern von Cairn Press."
+
+#. Map toolbar: the button that opens the paths' key, and the key's label
+msgid "What the paths mean"
+msgstr "Was die Wege bedeuten"
+
+#. Map toolbar, the paths' key: what a Standard path (a solid line) means
+msgid "In plain sight: anyone can take it."
+msgstr "Gut sichtbar: Jeder kann ihn nehmen."
+
+#. Map toolbar, the paths' key: what a Hidden path (a dashed line) means
+msgid "A secret door or a concealed trail: it has to be found first."
+msgstr "Eine Geheimtür oder ein verborgener Pfad: Er muss erst gefunden werden."
+
+#. Map toolbar, the paths' key: what a Conditional path (a dotted line) means
+msgid "Open only under a condition: a key, a password, a time of day."
+msgstr "Nur unter einer Bedingung offen: ein Schlüssel, ein Passwort, eine Tageszeit."
