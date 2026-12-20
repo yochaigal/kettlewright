@@ -25108,3 +25108,15 @@ msgstr "Uma porta secreta ou uma trilha escondida: é preciso encontrá-la prime
 #. Map toolbar, the paths' key: what a Conditional path (a dotted line) means
 msgid "Open only under a condition: a key, a password, a time of day."
 msgstr "Aberto só sob uma condição: uma chave, uma senha, uma hora do dia."
+
+#. Hex map editor, Terrain toolbar: the button that paints the hexes without terrain
+msgid "Fill empty hexes"
+msgstr "Preencher hexágonos vazios"
+
+#. Hex map editor, Terrain toolbar: the tooltip of Fill empty hexes
+msgid "Give the hexes without terrain the terrain around them. Painted hexes stay as they are."
+msgstr "Dá aos hexágonos sem terreno o terreno ao redor deles. Hexágonos pintados ficam como estão."
+
+#. Hex map editor: Fill empty hexes could not load the generator's tables
+msgid "Unable to fill the hexes. Check your connection and retry."
+msgstr "Não foi possível preencher os hexágonos. Verifique a conexão e tente novamente."

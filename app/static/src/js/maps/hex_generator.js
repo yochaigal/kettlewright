@@ -71,6 +71,47 @@ function riverPath(grid, from, to, random) {
   return [...new Set(keys)];
 }
 
+// How far, in hexes, the zones already painted reach into empty ground before a new terrain die may land there.
+const REACH = 4;
+
+// A hex map's empty hexes filled (#652), say after the grid grew, without touching the others. Each empty hex takes
+// the terrain of the nearest painted hex, give or take a hex, so the zones on the map run on into it. Where empty
+// ground is farther than REACH from them, a new terrain die (a realm's Terrain, as in hexRealm) lands and grows a zone
+// of its own, its landmark naming the hex it landed on. Water does not spread: a river is not a lake. Returns the
+// grid's new cells; names and painted hexes stay as they were.
+export function fillHexes(grid, terrain = [], random = Math.random) {
+  const cells = { ...grid.cells },
+    keys = allKeys(grid);
+  const empty = keys.filter((key) => !cells[key]?.terrain);
+  if (!empty.length) return cells;
+  const seeds = keys
+    .filter((key) => cells[key]?.terrain && cells[key].terrain !== 'water')
+    .map((key) => ({ key, type: cells[key].terrain }));
+  for (const die of terrain.map(terrainDie).filter(Boolean)) {
+    const key = spread(
+      grid,
+      empty,
+      seeds.map((seed) => seed.key),
+      random,
+    );
+    const room = Math.min(Infinity, ...seeds.map((seed) => hexDistance(grid, key, seed.key)));
+    if (room > REACH) seeds.push({ key, type: hexTerrain(die.terrain, die.difficulty), landmark: die.landmark });
+  }
+  if (!seeds.length) seeds.push({ key: empty[0], type: 'plains' }); // Only water on the map, and no dice.
+  for (const key of empty) {
+    let best = null;
+    for (const seed of seeds) {
+      const score = hexDistance(grid, key, seed.key) + random() * 1.6;
+      if (!best || score < best.score) best = { score, type: seed.type };
+    }
+    cells[key] = { ...cells[key], terrain: best.type };
+  }
+  for (const seed of seeds)
+    if (seed.landmark && !cells[seed.key].name)
+      cells[seed.key] = { ...cells[seed.key], name: seed.landmark.slice(0, 80) };
+  return cells;
+}
+
 // The graph of a generated realm (graphFromResult) as a hex map on this grid: cells painted and named, its points in
 // their hexes, no paths (a hex map's travel is hex by hex).
 export function hexRealm(graph, result, grid, random = Math.random) {

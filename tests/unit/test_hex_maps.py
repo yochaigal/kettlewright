@@ -1,6 +1,7 @@
 """Hex maps (#520): a grid of hexes painted with terrain, revealed hex by hex, with the party's place and travel log."""
 
 import io
+from html import unescape
 import json
 import zipfile
 
@@ -72,6 +73,23 @@ def test_a_new_hex_map_has_a_grid_that_parties_see(setup):
     assert client.get(f'/party/1/maps/{map_id}/data').json['hex_grid']['cols'] == 12
     page = client.get(f'/party/1/map/{map_id}/').text
     assert 'party-map-travel' in page and 'Reveal hexes' not in page  # The fog tools are the Warden's.
+
+
+def test_the_hex_toolbar_fills_the_hexes_without_terrain(setup):
+    """#652: once the grid grew, its new hexes had no terrain and could only be painted by hand. The Terrain toolbar
+    fills them, on a saved map and on a new one, and the Warden's tools stay off the party's map."""
+    app, client = setup
+    map_id = hex_map(app, client)
+    for page in (
+        client.get(f'/maps/{map_id}/edit').text,
+        client.get('/maps/new?campaign_id=1', follow_redirects=True).text,
+    ):
+        toolbar = page[page.index('class="map-bar map-bar-hex"') : page.index('class="hex-grid-settings"')]
+        assert 'id="hex-fill"' in toolbar and '@click="fillEmptyHexes()"' in toolbar and '!emptyHexes' in toolbar
+        assert 'Fill empty hexes' in toolbar
+        assert 'Unable to fill the hexes.' in unescape(page)  # Its own message, not the editor's save error.
+    login(client, 2)
+    assert 'fillEmptyHexes' not in client.get(f'/party/1/map/{map_id}/').text
 
 
 def test_the_warden_paints_and_names_hexes(setup):

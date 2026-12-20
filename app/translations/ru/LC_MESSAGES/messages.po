@@ -37001,3 +37001,15 @@ msgstr "Потайная дверь или скрытая тропа: снача
 #. Map toolbar, the paths' key: what a Conditional path (a dotted line) means
 msgid "Open only under a condition: a key, a password, a time of day."
 msgstr "Открыта только при условии: ключ, пароль, время суток."
+
+#. Hex map editor, Terrain toolbar: the button that paints the hexes without terrain
+msgid "Fill empty hexes"
+msgstr "Заполнить пустые гексы"
+
+#. Hex map editor, Terrain toolbar: the tooltip of Fill empty hexes
+msgid "Give the hexes without terrain the terrain around them. Painted hexes stay as they are."
+msgstr "Даёт гексам без местности местность вокруг них. Раскрашенные гексы остаются как есть."
+
+#. Hex map editor: Fill empty hexes could not load the generator's tables
+msgid "Unable to fill the hexes. Check your connection and retry."
+msgstr "Не удалось заполнить гексы. Проверьте подключение и попробуйте снова."

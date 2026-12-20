@@ -10,6 +10,7 @@ import {
   MAX_SIDE,
   TERRAINS,
   defaultGrid,
+  hexKey,
   hexLabel,
   inHex,
   remapPoint,
@@ -20,7 +21,7 @@ import {
 const IMAGE_MAP_LIMIT = 10 * 1024 * 1024;
 const IMAGE_MAP_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 import { settingName } from '../../naming.js';
-import { hexRealm } from '../../maps/hex_generator.js';
+import { fillHexes, hexRealm } from '../../maps/hex_generator.js';
 
 export default function pointcrawl() {
   return {
@@ -453,6 +454,29 @@ export default function pointcrawl() {
         else delete cells[key];
       }
       this.graph.hex_grid = { ...this.hexGrid, cells };
+    },
+    // Hexes inside the grid without terrain: new ones once the grid grows, or a map not painted yet.
+    get emptyHexes() {
+      const grid = this.hexGrid;
+      let count = 0;
+      for (let col = 0; col < grid.cols; col++)
+        for (let row = 0; row < grid.rows; row++) if (!grid.cells[hexKey(col, row)]?.terrain) count++;
+      return count;
+    },
+    // Fill them (#652), like the character generator's Roll remaining: the zones around run on into them, and far
+    // from those a new realm's terrain dice land. Painted hexes, names and pins stay as they are.
+    async fillEmptyHexes() {
+      if (this.generating || !this.emptyHexes) return;
+      this.generating = true;
+      try {
+        const realm = generateResult(await this.loadTables(), 'Worldbuilding', 'Realm', Math.random);
+        this.graph.hex_grid = { ...this.hexGrid, cells: fillHexes(this.hexGrid, realm.fields.Terrain || []) };
+        this.status = '';
+      } catch {
+        this.status = this.labels.fillError || this.labels.error;
+      } finally {
+        this.generating = false;
+      }
     },
     // Columns, rows, hex size or orientation. The map's pins stay in their hexes; the drawing stays where it is.
     setGrid(field, value) {
