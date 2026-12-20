@@ -3,12 +3,16 @@ Import them from here (or from app, which re-exports them)."""
 
 from __future__ import annotations
 
+import os
+import uuid
+
 from flask_babel import Babel
 from flask_login import LoginManager
 from flask_mail import Mail
 from flask_migrate import Migrate
 from flask_socketio import SocketIO
 from flask_wtf.csrf import CSRFProtect
+from socketio import PubSubManager
 
 from app.models import db
 
@@ -34,5 +38,20 @@ login_manager = LoginManager()
 mail = Mail()
 migrate = Migrate()
 socketio = SocketIO()
+
+
+def new_message_queue_id() -> None:
+    """Give a forked worker its own name on the Socket.IO message queue (Redis).
+
+    The queue's manager names its process with a random host_id when the app is built, and its listener skips
+    every message carrying that name, as already delivered here. gunicorn --preload (several workers) builds the
+    app once and forks the workers from it, so they all shared one name: each delivered only its own events, and
+    a save handled by one worker never reached the pages connected to the others."""
+    manager = getattr(socketio.server, 'manager', None)
+    if isinstance(manager, PubSubManager):
+        manager.host_id = uuid.uuid4().hex
+
+
+os.register_at_fork(after_in_child=new_message_queue_id)
 
 __all__ = ['babel', 'csrf', 'db', 'login_manager', 'mail', 'migrate', 'socketio']

@@ -33,7 +33,7 @@ For local development, follow the [Dev Container instructions](.devcontainer/REA
 
 > Note: `GAME_SYSTEM` is the game system the instance plays, a folder in `system/` (only `cairn` today, also the default when it is not set). Choose it before the first start: everything the instance stores plays that system. See [docs/game-systems.md](docs/game-systems.md).
 
-> Note: You will likely not need to mark USE_REDIS as 'True' unless you are planning to support hundreds of users. In that case please adjust the required worker count (typically 2 * CPU cores + 1). See "Using a redis server" below for more details.
+> Note: One worker (`WORKERS=1`, without Redis) is enough for a small group. Each worker is a gevent process that serves many users at once, so for more of them set `WORKERS` to about the number of CPU cores (the usual "2 × cores + 1" is for workers that handle one request at a time), and allow about 100 MB of memory for each. Two or more workers need Redis (`USE_REDIS=True`), which carries live updates between them: see "Using a redis server" below.
 
 
 1. Pull the Docker image:
@@ -104,11 +104,38 @@ If you plan to launch Kettlewright with multiple workers, you _must_ use a redis
 
 4. Run the redis container:
 
-       docker run --name redis-server --network kettlewright-net --restart unless-stopped -p 6379:6379 -d redis redis-server --save 60 1 --loglevel warning
+       docker run --name redis-server --network kettlewright-net --restart unless-stopped -d redis redis-server --save 60 1 --loglevel warning
+
+   Kettlewright reaches it over `kettlewright-net`, so it needs no published port. Don't add `-p 6379:6379`: Docker's published ports get past most firewalls (ufw included), and this redis has no password.
 
 5. Launch Kettlewright:
 
        docker run -d --name kettlewright --network kettlewright-net --env-file ~/docker/kettlewright/.env -v kettlewright_db:/app/instance --link redis-server:redis-server -p 8000:8000 --restart always yochaigal/kettlewright
+
+## HTTPS and HTTP/2 with a reverse proxy
+
+Kettlewright's gunicorn serves plain HTTP/1.1, over which a browser fetches a page's styles, scripts and icons a few at a time. A reverse proxy in front of it adds HTTPS and HTTP/2, which fetches them all at once over one connection: for a visitor far from the server, a first visit takes about half as long. [Caddy](https://caddyserver.com) does both on its own, gets the certificate from Let's Encrypt and passes the live-update WebSockets through. Caddy reaches Kettlewright by its container name over a Docker network they share: create it with `docker network create kettlewright-net` and start Kettlewright with `--network kettlewright-net`, as in "Using a redis server" above. Then:
+
+1. Create `~/docker/caddy/Caddyfile`, with your domain:
+
+       kettlewright.example.com {
+           reverse_proxy kettlewright:8000
+       }
+
+2. Run Caddy on the same network:
+
+       docker run -d --name caddy --network kettlewright-net --restart unless-stopped -p 80:80 -p 443:443 -p 443:443/udp -v ~/docker/caddy/Caddyfile:/etc/caddy/Caddyfile -v caddy_data:/data -v caddy_config:/config caddy
+
+3. In your `.env`, set:
+
+       BASE_URL=https://kettlewright.example.com
+       FORWARDED_ALLOW_IPS=*
+
+   `BASE_URL` is the origin Socket.IO accepts, and with `https://` sign-in cookies are sent over HTTPS only. `FORWARDED_ALLOW_IPS` lets gunicorn believe Caddy's `X-Forwarded-Proto` header (by default it only believes 127.0.0.1, and Caddy's container has another address), so the links the app builds, such as the public API's, start with `https://`.
+
+4. Start Kettlewright again with port 8000 closed to the outside, since only Caddy needs it and anyone who reaches it directly could send that header too: `-p 127.0.0.1:8000:8000` in place of `-p 8000:8000`, or no `-p` at all.
+
+Another proxy, such as nginx on the server itself, works the same way if it speaks HTTP/2 to browsers (in nginx, `listen 443 ssl http2;`, or `http2 on;` from 1.25.1), passes WebSocket upgrades on `/socket.io/` (`proxy_http_version 1.1` and the `Upgrade` and `Connection` headers) and sends `X-Forwarded-Proto`. Steps 3 and 4 apply to it too: Docker hands gunicorn the proxy's requests from the network's gateway address, not from 127.0.0.1. A CDN such as Cloudflare in front of the site already serves HTTP/2.
 
 ## Running the app without Docker (gunicorn)
 

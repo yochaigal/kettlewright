@@ -373,7 +373,9 @@ def test_board_theme_is_set_before_the_first_paint(shared):
     _, clients, _ = shared
     html = clients[1].get('/party/1/shared-map').get_data(as_text=True)
     body = html[html.index('<body') :]
-    assert body[body.index('>') + 1 :].lstrip().startswith('<script src="/static/src/js/maps/board_theme.js"></script>')
+    assert re.match(
+        r'<script src="/static/src/js/maps/board_theme\.js(\?v=\w+)?"></script>', body[body.index('>') + 1 :].lstrip()
+    )
     assert body.index('board_theme.js') < body.index('<header')
 
 

@@ -747,7 +747,9 @@ def test_pages_serve_the_engine_and_play_the_instance_s_system(lucky_campaign):
     assert script.status_code == 200 and b'export function gameSystem' in script.data
     page = app.test_client().get('/login').get_data(as_text=True)  # Signed out: a page without a record.
     importmap = json.loads(page.split('<script type="importmap">', 1)[1].split('</script>', 1)[0])
-    assert importmap == {'imports': {'#kettlewright': '/kettlewright/static/kettlewright.js'}}
+    assert importmap['imports'].pop('#kettlewright') == '/kettlewright/static/kettlewright.js'
+    # The rest: the app's own modules, at their versions (app/static_cache.py).
+    assert all(versioned.startswith(url + '?v=') for url, versioned in importmap['imports'].items())
     assert page.index('type="importmap"') < page.index('type="module"')  # Before any module.
     manifest = lambda html: json.loads(
         html.split('<script id="game-system" type="application/json">', 1)[1].split('</script>', 1)[0]
