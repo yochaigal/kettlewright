@@ -28,7 +28,7 @@ BUNDLES = Path(__file__).resolve().parent.parent / 'modules'
 
 # The parts a module packs, in the order pages show them. To add a part (missions...):
 # give it a folder and a Markdown type here, a section on the module page, and its import/export.
-MODULE_PARTS = (
+MODULE_PARTS: tuple[dict[str, Any], ...] = (
     {
         'key': 'maps',
         'label': _l('Maps'),

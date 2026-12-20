@@ -75,7 +75,7 @@ def preserve_ground(
 
 def ensure_ground(party: Party, size: int) -> int:
     containers = party.container_list
-    target = next((c for c in containers if c.get('on_the_ground')), None)
+    target: dict[str, Any] | None = next((c for c in containers if c.get('on_the_ground')), None)
     if target is None:
         target = dict(
             id=max((c['id'] for c in containers), default=0) + 1, name=GROUND_NAME, slots=0, on_the_ground=True

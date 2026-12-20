@@ -411,7 +411,7 @@ def inventory_update(companion_id: int) -> ResponseReturnValue:
                 items.extend(carrying_items(0, container['id'], name, load))
     elif action in ('item', 'delete-item'):
         iid = request.form.get('item_id', '')
-        item = next((v for v in items if str(v['id']) == iid), None)
+        item: dict[str, Any] | None = next((v for v in items if str(v['id']) == iid), None)
         if iid and item is None:
             abort(404)
         if item and 'carrying' in item:

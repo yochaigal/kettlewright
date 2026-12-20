@@ -202,6 +202,11 @@ def snapshot_shapes(grid: dict[str, Any], room: int) -> list[dict[str, Any]]:
     return shapes
 
 
+def empty() -> dict[str, Any]:
+    """A party not yet on the hex map: no hex, an empty log."""
+    return {'hex': None, 'log': []}
+
+
 def travel_move(
     grid: dict[str, Any], travel: dict[str, Any] | None, fog: dict[str, Any], key: str | None, *, warden: bool, by: str
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -216,7 +221,7 @@ def travel_move(
     place = parse_key(key)
     if place is None or not inside(grid, *place):
         abort(400, 'Choose a hex of the map.')
-    travel = {'hex': None, 'log': [], **(travel or {})}
+    travel = {**empty(), **(travel or {})}
     current = parse_key(travel['hex']) if travel['hex'] else None
     if not warden and (current is None or distance(grid, current, place) != 1):
         abort(403, 'The party moves one hex at a time.')
@@ -245,7 +250,7 @@ def travel_clear(travel: dict[str, Any] | None) -> dict[str, Any]:
 
 def set_goal(grid: dict[str, Any], travel: dict[str, Any] | None, key: str | None) -> dict[str, Any]:
     """The Warden marks where the party is headed (#604), or clears it (an empty key). Travel then goes there."""
-    travel = {'hex': None, 'log': [], **(travel or {})}
+    travel = {**empty(), **(travel or {})}
     travel.pop('progress', None)
     travel.pop('goal', None)
     if not key:
@@ -337,7 +342,7 @@ def hex_travel(
     import secrets
 
     rng = rng or secrets.SystemRandom()
-    travel = {'hex': None, 'log': [], **(travel or {})}
+    travel = {**empty(), **(travel or {})}
     if not travel['hex']:
         raise ValueError(N_('Place the party on the map first, then travel.'))
     if not travel.get('goal'):

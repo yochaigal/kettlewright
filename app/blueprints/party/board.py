@@ -176,7 +176,7 @@ def shared_map_scene(party_id: int) -> ResponseReturnValue:
             data['drawing'], stored_files=state['drawing']['files'], reuse_files=data.get('reuse_files')
         )
     except BadRequest as error:
-        return _board_error('invalid', error.description)
+        return _board_error('invalid', error.description or '')
     if current_user.id != target.owner:
         from app.lib.whiteboard import protect_locked_elements
 
@@ -184,7 +184,7 @@ def shared_map_scene(party_id: int) -> ResponseReturnValue:
             protect_locked_elements(state['drawing'], drawing, dungeon=target.players_draw_dungeon)
         except BadRequest as error:
             # The player's page puts the board back as it was (#437).
-            return _board_error('protected', error.description)
+            return _board_error('protected', error.description or '')
     if not _board_write(
         target, saved, {'version': version, 'generation': generation}, {'drawing': drawing, 'version': version + 1}
     ):

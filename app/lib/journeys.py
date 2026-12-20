@@ -26,7 +26,7 @@ VAST = (0, 1, 2)
 KINDS = ('realm', 'forest', 'freeform', 'image')
 
 
-def empty() -> dict[str, list[Any] | None]:
+def empty() -> dict[str, Any]:
     return {'node': None, 'log': []}
 
 
@@ -79,7 +79,7 @@ def travel_watch(
         raise ValueError(N_('Place the party on the map first, then travel.'))
     if travel.get('goal') is None:
         raise ValueError(N_('Choose where the party is headed.'))
-    journey = travel.get('journey')
+    journey: dict[str, Any] | None = travel.get('journey')
     if not journey:
         journey = {
             'path': path,
@@ -89,7 +89,7 @@ def travel_watch(
             'watches': watches(path, distance, terrain, vast),
             'done': 0,
         }
-    report = {
+    report: dict[str, Any] = {
         'path': journey['path'],
         'roll': None,
         'lost': False,

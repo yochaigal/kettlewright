@@ -108,7 +108,7 @@ def csrf_token() -> str:
 
 
 @campaigns.context_processor
-def common_context() -> dict[str, dict[str, Any]]:
+def common_context() -> dict[str, Any]:
     return {
         'content_categories': CATEGORIES,
         'category_groups': CATEGORY_GROUPS,

@@ -227,8 +227,8 @@ def plain_text(text: str | Markup | None) -> str:
             super().__init__()
             self.parts: list[str] = []
 
-        def handle_data(self, value: str) -> None:
-            self.parts.append(value)
+        def handle_data(self, data: str) -> None:
+            self.parts.append(data)
 
         def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             if tag in {'p', 'br', 'h2', 'h3', 'blockquote', 'li'}:

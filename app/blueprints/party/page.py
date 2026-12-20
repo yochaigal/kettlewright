@@ -352,7 +352,7 @@ def party_edit_cancel(ownername: str, party_url: str) -> ResponseReturnValue:
         changed = True
     if changed:
         db.session.commit()
-    inventory.remove_items_from_characters(json.loads(party.items))
+    inventory.remove_items_from_characters(json.loads(party.items or '[]'))
     response = make_response("Redirect")
     response.headers["HX-Redirect"] = "/users/" + ownername + "/parties/" + party_url + "/"
     return response

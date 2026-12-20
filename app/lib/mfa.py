@@ -223,7 +223,10 @@ def qr_svg(text: str) -> str:
     qr.make()
     size, border = qr.getModuleCount(), 4
     path = ''.join(
-        f'M{c + border} {r + border}h1v1h-1z' for r, row in enumerate(qr.modules) for c, dark in enumerate(row) if dark
+        f'M{c + border} {r + border}h1v1h-1z'
+        for r, row in enumerate(qr.modules or [])
+        for c, dark in enumerate(row)
+        if dark
     )
     full = size + 2 * border
     return (

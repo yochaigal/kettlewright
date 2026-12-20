@@ -10,7 +10,6 @@ from app.lib.character_json import normalize_inventory
 from app.lib.data import sanitized_json
 from app.lib.translations import N_
 from kettlewright import system
-from types import SimpleNamespace
 from typing import Any, TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
@@ -18,6 +17,13 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 STATS = system().stat_keys  # HP and the attributes (kettlewright)
+
+
+class _Dice:
+    """The game system's dice, rolled with this module's randint: rolls (and tests) go through it."""
+
+    def randint(self, a: int, b: int) -> int:
+        return randint(a, b)
 
 
 def catalog(kind: str) -> Any:
@@ -114,7 +120,7 @@ def pet_data(template: dict[str, Any], parent: Character | Companion) -> dict[st
         and not template.get('mirror')
         and all(template.get(stat) is None for stat in rules.stat_keys)
     ):
-        dice = SimpleNamespace(randint=randint)
+        dice = _Dice()
         for stat in rules.stat_keys:
             result[stat] = result[stat + '_max'] = rules.roll_stat(stat, dice)
         result['attack'] = result['attack'] or N_('Hooves (d6)')
@@ -191,7 +197,7 @@ def new_hireling(party: Party, role: str) -> Companion:
         image_url=choice(portraits) if portraits else None,
     )
     # The game system (kettlewright, #487): its stats, rolled with its creation dice (Cairn: 1d6 HP, 3d6 the rest).
-    dice = SimpleNamespace(randint=randint)  # This module's randint: rolls (and tests) go through it.
+    dice = _Dice()
     for stat in system().stat_keys:
         value = system().roll_stat(stat, dice)
         companion.set_stat(stat, value)

@@ -9,7 +9,7 @@ parties, characters) plays the system it runs.
 
 import importlib
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TypeVar
@@ -71,7 +71,7 @@ def system() -> GameSystem:
 
 
 @contextmanager
-def use_system(game_system: SystemT) -> Iterator[SystemT]:
+def use_system(game_system: SystemT) -> Generator[SystemT, None, None]:
     """Play another system for a while (tests, tools); the instance's system again after."""
     before = system()
     _state['system'] = game_system
