@@ -80,13 +80,13 @@ def back_to_party(party: Party) -> WerkzeugResponse:
     return redirect(url_for('campaigns.party_wiki', party_id=party.id))
 
 
-# ----- Party notes: written on the party page, for that party only -----
+# ----- Party notes: written in the party wiki, for that party only -----
 # Stored as an article of type PARTY_NOTE, unfiled, with one published party
 # version holding the same text. Campaigns never lists them (see article()).
 
 
 def party_note(party: Party, entry_id: int) -> tuple[ContentEntry, PartyPresentation]:
-    """A note of this party: written by its Warden and given to it. Members may edit it; only the Warden deletes it."""
+    """A note of this party, kept by its Warden (who owns it) and given to it. Members may edit it."""
     entry = db.get_or_404(ContentEntry, entry_id)
     presentation = PartyPresentation.query.filter_by(entry_id=entry.id, party_id=party.id).first()
     if entry.category != PARTY_NOTE or presentation is None or entry.owner_id != party.owner:
@@ -94,12 +94,25 @@ def party_note(party: Party, entry_id: int) -> tuple[ContentEntry, PartyPresenta
     return entry, presentation
 
 
+def may_delete_note(party: Party, entry: ContentEntry) -> bool:
+    """The Warden deletes any party note; a player, the notes they wrote (#651)."""
+    return current_user.id in (party.owner, entry.created_by)
+
+
 @campaigns.route('/party/<int:party_id>/notes', methods=['POST'])
 def add_party_note(party_id: int) -> ResponseReturnValue:
-    party = party_access(party_id, editing=True)
+    """Any member adds a note (#651): what they found or heard, for the whole party. It belongs to the Warden, like a
+    pin's note; a player's says who wrote it."""
+    party = party_access(party_id)
     title = text_value(request.form.get('title'), 200, True)
     body = content_value(request.form.get('body', ''))
-    entry = ContentEntry(owner_id=current_user.id, category=PARTY_NOTE, title=title, body=body)
+    entry = ContentEntry(
+        owner_id=party.owner,
+        created_by=None if current_user.id == party.owner else current_user.id,
+        category=PARTY_NOTE,
+        title=title,
+        body=body,
+    )
     entry.presentations.append(PartyPresentation(party=party, title=title, body=body))
     db.session.add(entry)
     db.session.commit()
@@ -126,7 +139,7 @@ def edit_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
         notify_parties([party.id])
         return back_to_party(party)
     return render_template(
-        'campaigns/party_note.html', party=party, entry=entry, is_warden=party.owner == current_user.id
+        'campaigns/party_note.html', party=party, entry=entry, can_delete=may_delete_note(party, entry)
     )
 
 
@@ -151,8 +164,10 @@ def edit_party_version(party_id: int, entry_id: int) -> ResponseReturnValue:
 
 @campaigns.route('/party/<int:party_id>/notes/<int:entry_id>/delete', methods=['POST'])
 def delete_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
-    party = party_access(party_id, editing=True)
+    party = party_access(party_id)
     entry, _presentation = party_note(party, entry_id)
+    if not may_delete_note(party, entry):
+        abort(403)
     db.session.delete(entry)
     db.session.commit()
     notify_parties([party.id])

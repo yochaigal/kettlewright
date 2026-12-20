@@ -1836,13 +1836,14 @@ def test_party_page_links_to_the_party_wiki_which_holds_everything(setup):
     player = client.get('/party/1/wiki/').text
     assert 'SECRET NAME' in player
     for warden_only in (
-        'Add party note',
-        'party-note-dialog',
         'party-linked-campaigns',
-        'Party notes',
+        'Quick notes for this party only',
         f'/party/1/materials/{entry_id}/version',
     ):
         assert warden_only not in player
+    # Players add party notes too (#651), with their own hint.
+    assert 'id="party-note-dialog"' in player and 'action="/party/1/notes"' in player and 'Party notes' in player
+    assert 'The party’s own notes' in player
 
     login(client, 3)
     outsider = client.get(url)
@@ -2137,7 +2138,7 @@ def test_lobby_has_no_manage_revealed_and_hiding_is_in_the_party_wiki(setup):
         assert [row.entry_id for row in PartyPresentation.query.filter_by(party_id=1)] == [second]
 
 
-def test_party_members_edit_party_notes_but_only_the_warden_deletes_them(setup):
+def test_party_members_edit_the_wardens_party_notes_but_do_not_delete_them(setup):
     app, client = setup
     picture = description_image(client)
     assert (
@@ -2168,6 +2169,58 @@ def test_party_members_edit_party_notes_but_only_the_warden_deletes_them(setup):
     assert client.get(f'/party/2/notes/{note_id}/edit').status_code == 404
     login(client, 1)
     assert client.post(f'/party/1/notes/{note_id}/delete').status_code == 302
+
+
+def test_players_add_party_notes_that_say_who_wrote_them(setup):
+    """#651: in a West Marches game the players keep notes on what they found, for the whole party, and they may be
+    wrong. Any member adds a party note; it says which player wrote it, apart from the Warden's. The writer and the
+    Warden delete it; the other players edit it, as any party note."""
+    app, client = setup
+    with app.app_context():
+        db.session.add(Character(id=3, owner=4, party_id=1, name='Player C', background='Test'))
+        db.session.get(Party, 1).members = json.dumps([1, 3])  # A second player in party 1.
+        db.session.commit()
+    assert client.post('/party/1/notes', data={'title': 'Warden rumour'}).status_code == 302
+    login(client, 2)
+    added = client.post('/party/1/notes', data={'title': 'The north cave', 'body': 'Goblins, maybe.'})
+    assert added.location == '/party/1/wiki/'
+    with app.app_context():
+        note = ContentEntry.query.filter_by(title='The north cave').one()
+        # Kept by the Warden, like a pin's note, with its writer beside it.
+        assert (note.owner_id, note.created_by, note.category, note.campaign_id) == (1, 2, 'party_note', None)
+        warden_note = ContentEntry.query.filter_by(title='Warden rumour').one()
+        assert warden_note.created_by is None
+        note_id, warden_id = note.id, warden_note.id
+
+    def card(page, title):
+        section = page.split('id="wiki-party-notes-title"')[1].split('</section>')[0]
+        return next(item for item in section.split('class="wiki-card"')[1:] if title in item)
+
+    wiki = client.get('/party/1/wiki/').text
+    assert 'Player note by user2' in card(wiki, 'The north cave')
+    assert 'wiki-badge-player' not in card(wiki, 'Warden rumour')
+    page = client.get(f'/party/1/materials/{note_id}').text
+    assert 'Player note by user2' in page and f'/party/1/notes/{note_id}/delete' in page  # Their own: Delete.
+    assert f'/party/1/notes/{warden_id}/delete' not in client.get(f'/party/1/materials/{warden_id}').text
+    assert 'Delete note' in client.get(f'/party/1/notes/{note_id}/edit').text
+    # Another player of the party reads and edits it, but does not delete it.
+    login(client, 4)
+    assert 'Player note by user2' in card(client.get('/party/1/wiki/').text, 'The north cave')
+    assert f'/party/1/notes/{note_id}/delete' not in client.get(f'/party/1/materials/{note_id}').text
+    assert 'Delete note' not in client.get(f'/party/1/notes/{note_id}/edit').text
+    assert client.post(f'/party/1/notes/{note_id}/delete').status_code == 403
+    # Someone outside the party adds none.
+    login(client, 3)
+    assert client.post('/party/1/notes', data={'title': 'Not my party'}).status_code == 403
+    # The Warden sees who wrote it; its writer deletes it.
+    login(client, 1)
+    assert 'Player note by user2' in card(client.get('/party/1/wiki/').text, 'The north cave')
+    assert f'/party/1/notes/{note_id}/delete' in client.get(f'/party/1/materials/{note_id}').text
+    login(client, 2)
+    assert client.post(f'/party/1/notes/{note_id}/delete').location == '/party/1/wiki/'
+    with app.app_context():
+        assert db.session.get(ContentEntry, note_id) is None
+        assert db.session.get(ContentEntry, warden_id) is not None
 
 
 def test_party_backgrounds_are_set_on_the_party_page(setup):

@@ -368,6 +368,8 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .wiki-badges {display:inline-flex;flex-wrap:wrap;gap:.4em;}
 .wiki-badge {display:inline-block;padding:.1em .55em;border:1px solid var(--wiki-line);border-radius:999px;font-size:.8em;color:var(--wiki-muted);white-space:nowrap;}
 .wiki-badge-heart {border-color:currentColor;color:var(--fg);font-weight:600;}
+/* A party note a player wrote (#651): dashed, as written by hand, apart from the Warden's notes. */
+.wiki-badge-player {border-style:dashed;border-color:currentColor;color:var(--fg);font-style:italic;white-space:normal;}
 .wiki-body {display:grid;grid-template-columns:minmax(0,1fr) 15em;gap:2.5em;align-items:start;}
 .wiki-body:not(:has(.wiki-aside)) {grid-template-columns:minmax(0,1fr);}
 .wiki-content {min-width:0;max-width:46em;}

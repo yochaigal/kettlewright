@@ -100,12 +100,19 @@ class ContentEntry(Versioned, Model):
     image: Mapped[str] = mapped_column(db.String(2000), nullable=False, default='', server_default='')
     # A party note's sketch (Excalidraw, like a map's drawing), below its text.
     drawing: Mapped[Any | None] = mapped_column(db.JSON, nullable=True)
+    # A party note a player wrote (#651): who. The note still belongs to the party's Warden (owner_id), like a pin's;
+    # NULL for the Warden's notes and those from before.
+    created_by: Mapped[int | None] = mapped_column(
+        db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True
+    )
     source_path: Mapped[str] = mapped_column(db.String(500), nullable=False, default='', server_default='')
     reference_key: Mapped[str] = mapped_column(db.String(32), nullable=False, unique=True, default=lambda: uuid4().hex)
     references: Mapped[Any] = mapped_column(db.JSON, nullable=False, default=dict, server_default='{}')
     is_heart: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=False, server_default=db.false())
     path_type: Mapped[str] = mapped_column(db.String(20), nullable=False, default='standard')
-    owner: Mapped[User] = relationship('User', backref=db.backref('content_entries', cascade='all, delete-orphan'))
+    owner: Mapped[User] = relationship(
+        'User', foreign_keys=[owner_id], backref=db.backref('content_entries', cascade='all, delete-orphan')
+    )
     presentations: Mapped[list[PartyPresentation]] = relationship(
         'PartyPresentation', cascade='all, delete-orphan', backref='entry'
     )

@@ -314,6 +314,33 @@ def _warden_kinds(party: Party, entries: list[dict[str, Any]]) -> dict[int, str]
     return {entry['id']: 'note' if entry['category'] == PARTY_NOTE else 'original' for entry in entries}
 
 
+def _note_authors(entries: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
+    """{entry id: {'id', 'name'}} of the party notes a player wrote (#651), so the wiki tells them from the Warden's."""
+    from app.models import User
+
+    ids = [entry['id'] for entry in entries if entry['category'] == PARTY_NOTE]
+    if not ids:
+        return {}
+    rows = (
+        ContentEntry.query.with_entities(ContentEntry.id, User.id, User.username)
+        .join(User, User.id == ContentEntry.created_by)
+        .filter(ContentEntry.id.in_(ids))
+        .all()
+    )
+    return {entry_id: {'id': user_id, 'name': username} for entry_id, user_id, username in rows}
+
+
+def _member_kinds(entries: list[dict[str, Any]], authors: dict[int, dict[str, Any]]) -> dict[int, str]:
+    """A member's buttons: Edit on every party note, and Delete too on the ones they wrote (#651)."""
+    from flask_login import current_user
+
+    return {
+        entry['id']: 'own_note' if authors.get(entry['id'], {}).get('id') == current_user.id else 'member_note'
+        for entry in entries
+        if entry['category'] == PARTY_NOTE
+    }
+
+
 @overload
 def party_context(
     party: Party, entry_id: None = None, owner_view: bool = False, owner_id: int | None = None
@@ -338,6 +365,7 @@ def party_context(
         lambda item: url_for('campaigns.party_map_view', party_id=party.id, map_id=item['map_id']),
     )
     by_id = {entry['id']: entry for entry in entries}
+    authors = _note_authors(entries)
     page_url = lambda target_id=None: (
         url_for('campaigns.party_entry', party_id=party.id, entry_id=target_id)
         if target_id is not None
@@ -355,10 +383,10 @@ def party_context(
         article_count=len(entries),
         owner_view=owner_view,
         # The Warden's buttons per item: note (Edit, Delete), original (Hide).
-        # Members edit the party's notes too (only the Warden deletes them or hides articles).
-        warden_kinds=_warden_kinds(party, entries)
-        if owner_view
-        else {entry['id']: 'member_note' for entry in entries if entry['category'] == PARTY_NOTE},
+        # Members edit the party's notes too, and delete the ones they wrote (only the Warden hides articles).
+        warden_kinds=_warden_kinds(party, entries) if owner_view else _member_kinds(entries, authors),
+        # Who wrote each player's note (#651): its card and page say so.
+        note_authors={entry_id: author['name'] for entry_id, author in authors.items()},
     )
     if entry_id is None:
         # Like a campaign's home: top-level articles by type. No front page: that belongs to the
