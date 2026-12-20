@@ -172,6 +172,9 @@ export function graphFromResult(result, random = Math.random, tables = null, opt
   const distance = (a, b) => (nodes[a].x - nodes[b].x) ** 2 + (nodes[a].y - nodes[b].y) ** 2;
   function add(a, b) {
     let trail = result.fields.trails?.[edges.length % result.fields.trails.length] || '';
+    // The first path leaves location 1, where the party comes in (#650): a forest takes an ordinary trail for it when
+    // one was rolled.
+    if (!edges.length) trail = result.fields.trails?.find((text) => /^\s*standard\b/i.test(text)) || trail;
     if (!trail && tables?.Realm && result.mapKind === 'realm') {
       const fields = tables.Realm.Paths.PathFeatures;
       trail = Object.entries(fields)
@@ -179,9 +182,15 @@ export function graphFromResult(result, random = Math.random, tables = null, opt
         .join('. ');
     }
     // Fallback weights are generator choices, not a rules-table probability.
-    const type = result.fields.trails?.length
+    let type = result.fields.trails?.length
       ? trail.split(',')[0].trim().toLowerCase()
       : ['standard', 'standard', 'standard', 'standard', 'hidden', 'conditional'][Math.floor(random() * 6)];
+    // And it is always an ordinary path, so the way on from the entrance is never only a secret door or a locked
+    // gate. The roll above still happens, so the rest of the map comes out as before.
+    if (!edges.length && type !== 'standard') {
+      type = 'standard';
+      trail = trail.replace(/^\s*(hidden|conditional)\b/i, 'Standard');
+    }
     // A realm's paths say how long they take (#612), as the Player's Guide counts a journey: a route (Road +0,
     // Trail +1, Wilderness +2) and a distance (Short 1, Medium 2, Long 3), from how far apart the points are drawn.
     // Terrain is added when the party travels (app/lib/journeys.py).
