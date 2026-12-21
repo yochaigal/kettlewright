@@ -25,6 +25,14 @@ def notify_roll_history_changed(party: Party) -> None:
         socketio.emit('roll_history_changed', {'party_id': party.id}, room=f'user_{user_id}')
 
 
+def notify_journal_changed(party: Party) -> None:
+    """The party's journal changed (#655): everyone in the party refreshes its Journal tab."""
+    from app import socketio
+
+    for user_id in party_recipient_ids(party):
+        socketio.emit('journal_changed', {'party_id': party.id}, room=f'user_{user_id}')
+
+
 # Observe committed model changes so edits, rest and inventory changes all refresh
 # the party view. Register once at module import, not once per Flask app instance.
 @event.listens_for(Session, 'after_flush')

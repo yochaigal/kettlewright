@@ -1,0 +1,58 @@
+{# The party's journal (#655): what its players and Warden write about its days, for them only. A thread of the party's
+   days, newest first (real dates while its calendar is off); the entries refresh live (party_journal.js). #}
+{% from 'partial/partyview/journal_day.html' import journal_day with context %}
+<div class="party-section party-journal" id="party-journal" data-party-id="{{ party.id }}" data-user-id="{{ current_user.id }}"
+     data-entries-url="{{ url_for('party.journal_entries', party_id=party.id) }}"
+     data-load-error="{{ _('Unable to refresh the journal.') }}" data-save-error="{{ _('Unable to save this entry. Please try again.') }}"
+     data-discard="{{ _('Discard this entry?') }}" data-discard-title="{{ _('Cancel') }}" data-keep="{{ _('Keep writing') }}">
+  <div class="journal-head">
+    <h3 class="party-section-heading">{{ _('Journal') }}</h3>
+    {% include 'partial/partyview/journal_filter.html' %}
+  </div>
+
+  {% set me = journal_voices[0] %}
+  <div class="journal-composer"{% if journal_picked is not none %} data-open{% endif %}>
+    <button type="button" class="journal-compose-start" aria-expanded="false" aria-controls="journal-form">
+      {% if me.portrait %}<img src="{{ me.portrait }}" alt="" class="journal-avatar">{% else %}<span class="journal-avatar is-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if is_owner else 'fa-user' }}"></i></span>{% endif %}
+      <span class="journal-compose-prompt">{{ _('Write in the journal as %(name)s…', name=me.name or current_user.username) }}</span>
+      {% if journal_days %}<span class="journal-compose-when"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> {{ journal_days[0].label }}</span>{% endif %}
+    </button>
+    <form id="journal-form" class="journal-form" hidden hx-post="{{ url_for('party.journal_add', party_id=party.id) }}"
+          hx-target="#journal-entries" hx-swap="innerHTML" hx-include="#journal-state">
+      {{ form.hidden_tag() }}
+      <h4 class="journal-form-title">{{ _('New journal entry') }}</h4>
+      <div class="journal-fields">
+        {% if journal_voices|length > 1 %}
+        <span class="journal-label" id="journal-as-label">{{ _('Writing as') }}</span>
+        <div class="journal-as" role="radiogroup" aria-labelledby="journal-as-label">
+          {% for v in journal_voices %}
+          <label class="journal-chip">
+            <input type="radio" name="as" value="{{ v.key }}"{% if loop.first %} checked{% endif %}>
+            {% if v.portrait %}<img src="{{ v.portrait }}" alt="">{% else %}<span class="journal-chip-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if is_owner else 'fa-user' }}"></i></span>{% endif %}
+            {% if v.name %}{{ v.name }}{% else %}{{ current_user.username }} <span class="journal-ooc">{{ _('out of character') }}</span>{% endif %}
+          </label>
+          {% endfor %}
+        </div>
+        {% else %}<input type="hidden" name="as" value="{{ me.key }}">{% endif %}
+        {{ journal_day(journal_days, 'journal') }}
+      </div>
+      <div data-no-markdown><label class="sr-only" for="journal-title">{{ _('Title') }}</label>
+        <input id="journal-title" class="journal-title-input" type="text" name="title" maxlength="200" placeholder="{{ _('Title (optional)') }}"></div>
+      <label class="sr-only" for="journal-text">{{ _('What happened') }}</label>
+      <textarea id="journal-text" name="text" rows="8" maxlength="20000" required
+                placeholder="{{ _('What happened? Tell it the way your character would.') if me.portrait else _('What happened?') }}"></textarea>
+      <div class="journal-form-foot">
+        <p class="journal-hint"><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ _("Today's date is saved with it. Your draft is kept on this device until you add it.") }}</p>
+        <div class="journal-actions">
+          <button type="button" class="button journal-cancel">{{ _('Cancel') }}</button>
+          <button type="submit" class="button journal-submit"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> {{ _('Add to journal') }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <p class="journal-error" role="status" hidden></p>
+  <div id="journal-entries" class="journal-entries" aria-live="polite">
+    {% include 'partial/partyview/journal_entries.html' %}
+  </div>
+</div>

@@ -37013,3 +37013,165 @@ msgstr "Даёт гексам без местности местность во�
 #. Hex map editor: Fill empty hexes could not load the generator's tables
 msgid "Unable to fill the hexes. Check your connection and retry."
 msgstr "Не удалось заполнить гексы. Проверьте подключение и попробуйте снова."
+
+#. Party page, Journal tab: the composer's day, today
+msgid "today"
+msgstr "сегодня"
+
+#. Party page, Journal tab: the composer's day, yesterday
+msgid "yesterday"
+msgstr "вчера"
+
+#. Calendar page: a day with journal entries
+msgid "%(num)d journal entry"
+msgid_plural "%(num)d journal entries"
+msgstr[0] "%(num)d запись в дневнике"
+msgstr[1] "%(num)d записи в дневнике"
+msgstr[2] "%(num)d записей в дневнике"
+
+#. Calendar page, a day: the journal entries about it
+msgid "Nothing in the journal about this day yet."
+msgstr "В дневнике пока ничего нет об этом дне."
+
+#. Calendar page, a day: the journal entries about it
+msgid "Write about this day in the journal"
+msgstr "Написать об этом дне в дневнике"
+
+#. Party page, Journal tab
+msgid "Unable to refresh the journal."
+msgstr "Не удалось обновить дневник."
+
+#. Party page, Journal tab
+msgid "Unable to save this entry. Please try again."
+msgstr "Не удалось сохранить запись. Попробуйте еще раз."
+
+#. Party page, Journal tab: Cancel with words in the draft
+msgid "Discard this entry?"
+msgstr "Отбросить эту запись?"
+
+#. Party page, Journal tab: Cancel with words in the draft
+msgid "Keep writing"
+msgstr "Продолжить писать"
+
+#. Party page, Journal tab: the closed composer
+msgid "Write in the journal as %(name)s…"
+msgstr "Написать в дневнике от имени %(name)s…"
+
+#. Party page, Journal tab
+msgid "New journal entry"
+msgstr "Новая запись в дневнике"
+
+#. Party page, Journal tab: which of your characters (or yourself)
+msgid "Writing as"
+msgstr "От имени"
+
+#. Party page, Journal tab: an entry by a player as themselves
+msgid "out of character"
+msgstr "вне роли"
+
+#. Party page, Journal tab
+msgid "Title (optional)"
+msgstr "Заголовок (необязательно)"
+
+#. Party page, Journal tab: the text field (screen readers)
+msgid "What happened"
+msgstr "Что произошло"
+
+#. Party page, Journal tab
+msgid "What happened? Tell it the way your character would."
+msgstr "Что произошло? Расскажите так, как рассказал бы ваш персонаж."
+
+#. Party page, Journal tab
+msgid "What happened?"
+msgstr "Что произошло?"
+
+#. Party page, Journal tab
+msgid "Today's date is saved with it. Your draft is kept on this device until you add it."
+msgstr "Сегодняшняя дата сохранится вместе с записью. Черновик хранится на этом устройстве, пока вы его не добавите."
+
+#. Party page, Journal tab
+msgid "Add to journal"
+msgstr "Добавить в дневник"
+
+#. Party page, Journal tab: the in-world day an entry tells of
+msgid "In the world"
+msgstr "В мире игры"
+
+#. Party page, Journal tab: pick a day on the calendar
+msgid "Another day…"
+msgstr "Другой день…"
+
+#. Party page, Journal tab
+msgid "Edit journal entry"
+msgstr "Редактировать запись в дневнике"
+
+#. Party page, Journal tab
+msgid "Save entry"
+msgstr "Сохранить запись"
+
+#. Party page, Journal tab: an entry changed after it was written
+msgid "edited"
+msgstr "изменено"
+
+#. Party page, Journal tab
+msgid "Delete this journal entry? Everyone in the party will lose it."
+msgstr "Удалить эту запись из дневника? Вся группа ее потеряет."
+
+#. Party page, Journal tab
+msgid "Delete entry"
+msgstr "Удалить запись"
+
+#. Party page, Journal tab: a long entry
+msgid "Read more"
+msgstr "Читать дальше"
+
+#. Party page, Journal tab: between two days of entries
+msgid "%(num)d day earlier"
+msgid_plural "%(num)d days earlier"
+msgstr[0] "%(num)d день раньше"
+msgstr[1] "%(num)d дня раньше"
+msgstr[2] "%(num)d дней раньше"
+
+#. Party page, Journal tab
+msgid "Older entries"
+msgstr "Более ранние записи"
+
+#. Party page, Journal tab: the author filter
+msgid "No entries by them yet."
+msgstr "Их записей пока нет."
+
+#. Party page, Journal tab
+msgid "Nothing in the journal yet. After a session, write what happened: the day in the world and today's date are filled in for you."
+msgstr "Дневник пока пуст. После сессии опишите, что произошло: день в мире игры и сегодняшняя дата подставятся сами."
+
+#. Party page, Journal tab: the author filter
+msgid "Show entries by"
+msgstr "Показать записи от"
+
+#. Party page, Journal tab: the author filter
+msgid "Everyone"
+msgstr "Все"
+
+#. Calendar and party journal
+msgid "Today"
+msgstr "Сегодня"
+
+#. Calendar and party journal
+msgid "Month"
+msgstr "Месяц"
+
+#. Calendar and party journal
+msgid "Year"
+msgstr "Год"
+
+#. Calendar and party journal
+msgid "Day"
+msgstr "День"
+
+#. Calendar and party journal: a long entry
+msgid "Show less"
+msgstr "Свернуть"
+
+#. Calendar and party journal
+msgid "%(season)s season"
+msgstr "Сезон: %(season)s"

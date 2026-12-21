@@ -1,0 +1,20 @@
+{# A journal entry (#655) as its writer edits it, in its place in the journal: its title, its words and the day it tells of.
+   Who it was written as stays. Save and Cancel bring back the entries. #}
+{% from 'partial/partyview/journal_day.html' import journal_day with context %}
+{% set entries_url = url_for('party.journal_entries', party_id=party.id) %}
+<form class="journal-form journal-edit" id="journal-entry-{{ entry.id }}"
+      hx-post="{{ url_for('party.journal_edit', party_id=party.id, entry_id=entry.id) }}" hx-target="#journal-entries" hx-swap="innerHTML">
+  {{ form.hidden_tag() }}<input type="hidden" name="limit" value="{{ limit }}"><input type="hidden" name="by" value="{{ by }}">
+  <h4 class="journal-form-title">{{ _('Edit journal entry') }}</h4>
+  {% if days %}<div class="journal-fields">{{ journal_day(days, 'journal-edit-' ~ entry.id) }}</div>{% endif %}
+  <div data-no-markdown><label class="sr-only" for="journal-edit-{{ entry.id }}-title">{{ _('Title') }}</label>
+    <input id="journal-edit-{{ entry.id }}-title" class="journal-title-input" type="text" name="title" maxlength="200" value="{{ entry.title }}" placeholder="{{ _('Title (optional)') }}"></div>
+  <label class="sr-only" for="journal-edit-{{ entry.id }}-text">{{ _('What happened') }}</label>
+  <textarea id="journal-edit-{{ entry.id }}-text" name="text" rows="10" maxlength="20000" required>{{ entry.text }}</textarea>
+  <div class="journal-form-foot">
+    <div class="journal-actions">
+      <button type="button" class="button" hx-get="{{ entries_url }}?limit={{ limit }}{% if by %}&amp;by={{ by }}{% endif %}" hx-target="#journal-entries">{{ _('Cancel') }}</button>
+      <button type="submit" class="button journal-submit">{{ _('Save entry') }}</button>
+    </div>
+  </div>
+</form>

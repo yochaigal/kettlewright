@@ -17,7 +17,7 @@ from .discord import DiscordAccount, DiscordChannel, DiscordInteraction, Discord
 from .globals import db
 from .job import Job
 from .mfa import MFAChallenge, TrustedDevice
-from .party import CalendarNote, Party, Star
+from .party import CalendarNote, JournalEntry, Party, Star
 from .party_map import PartyMap
 from .party_roll import PartyRoll
 from .user import User
@@ -36,6 +36,7 @@ __all__ = [
     'DiscordInteraction',
     'DiscordSelection',
     'Job',
+    'JournalEntry',
     'MFAChallenge',
     'MapEdge',
     'MapNode',

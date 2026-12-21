@@ -118,6 +118,32 @@ class CalendarNote(Model):
     )
 
 
+class JournalEntry(Model):
+    """An entry in the party's journal (#655): what happened, told by a player as one of their characters, as
+    themselves, or by the Warden. day is the party's calendar_day it tells of (Party.calendar_day counts the same way),
+    kept even while the party's calendar is off. character_name keeps the name it was written under, as the roll history
+    does; empty for an entry written as the player (out of character) or as the Warden. An entry outlives its writer's
+    account (user_id NULL) and character (character_id NULL): it is the party's story."""
+
+    __tablename__ = 'journal_entries'
+    id: Mapped[int] = mapped_column(db.Integer, primary_key=True)
+    party_id: Mapped[int] = mapped_column(
+        db.Integer, db.ForeignKey('parties.id', ondelete='CASCADE'), nullable=False, index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'))
+    character_id: Mapped[int | None] = mapped_column(db.Integer, db.ForeignKey('characters.id', ondelete='SET NULL'))
+    character_name: Mapped[str] = mapped_column(db.String(100), nullable=False, default='', server_default='')
+    day: Mapped[int] = mapped_column(db.Integer, nullable=False)
+    title: Mapped[str] = mapped_column(db.String(200), nullable=False, default='', server_default='')
+    text: Mapped[str] = mapped_column(db.Text, nullable=False)
+    created_at: Mapped[datetime | None] = mapped_column(db.DateTime(timezone=True), server_default=func.now())
+    edited_at: Mapped[datetime | None] = mapped_column(db.DateTime(timezone=True))
+    user: Mapped[User | None] = relationship('User')
+    party: Mapped[Party] = relationship(
+        'Party', backref=db.backref('journal_entries', cascade='all, delete-orphan', passive_deletes=True)
+    )
+
+
 class Star(Model):
     """Something someone starred (#476): a bookmark, listed first on their Campaigns page.
 

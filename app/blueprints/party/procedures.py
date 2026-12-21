@@ -145,11 +145,11 @@ def _calendar_day(value: str) -> int | None:
 @party.get('/party/<int:party_id>/calendar')
 @login_required
 def calendar_page(party_id: int) -> ResponseReturnValue:
-    """The party's calendar (#581), a month (or a year) at a time, for its Warden and players: each day's history and
-    notes, today and the days to come. ?year=&month= (or ?page= for a day count) picks the month, ?view=year a year,
+    """The party's calendar (#581), a month (or a year) at a time, for its Warden and players: each day's journal
+    entries (#655), history and notes, today and the days to come. ?year=&month= (or ?page= for a day count) picks the month, ?view=year a year,
     ?day= a day (a calendar_day) to read."""
-    from app.lib import calendar
-    from app.models import CalendarNote
+    from app.lib import calendar, journal
+    from app.models import CalendarNote, Character, JournalEntry
 
     target = _calendar_party(party_id)
     selected = _number('day', signed=True)
@@ -179,6 +179,11 @@ def calendar_page(party_id: int) -> ResponseReturnValue:
         .filter(CalendarNote.party_id == target.id, CalendarNote.day.between(first, last))
         .group_by(CalendarNote.day)
     )
+    written = dict(
+        db.session.query(JournalEntry.day, db.func.count())
+        .filter(JournalEntry.party_id == target.id, JournalEntry.day.between(first, last))
+        .group_by(JournalEntry.day)
+    )
     day: dict[str, Any] | None = None
     if selected is not None:
         day = {
@@ -192,6 +197,10 @@ def calendar_page(party_id: int) -> ResponseReturnValue:
             .limit(100)
             .all(),
         }
+        entries = JournalEntry.query.filter_by(party_id=target.id, day=selected).order_by(JournalEntry.id).all()
+        ids = {e.character_id for e in entries if e.character_id}
+        characters = {c.id: c for c in Character.query.filter(Character.id.in_(ids))} if ids else {}
+        day['journal'] = [journal.show(e, target, current_user.id, characters) for e in entries]
         if calendar.mode(target) == 'system':
             day['when'] = calendar.date(selected)
             day['holidays'] = [
@@ -210,6 +219,7 @@ def calendar_page(party_id: int) -> ResponseReturnValue:
             day=day,
             history=history,
             notes=notes,
+            written=written,
             is_owner=target.owner == current_user.id,
             form=FlaskForm(),
         )
