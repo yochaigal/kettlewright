@@ -10913,7 +10913,7 @@ msgstr ""
 
 #: app/static/json/generators/dungeon-events.json:1
 #: app/static/json/party_events/dungeon-events.json:19
-msgid "Discovery: The party is left alone (and safe) for the time being."
+msgid "Quiet: The party is left alone (and safe) for the time being."
 msgstr ""
 
 #: app/static/json/generators/dungeons.json:1

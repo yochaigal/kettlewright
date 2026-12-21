@@ -9999,7 +9999,7 @@ msgstr ""
 "uma Fadiga ou consumir uma ração."
 
 #: app/static/json/party_events/dungeon-events.json:19
-msgid "Discovery: The party is left alone (and safe) for the time being."
+msgid "Quiet: The party is left alone (and safe) for the time being."
 msgstr "Descoberta: O grupo é deixado sozinho (e seguro) por enquanto."
 
 #: app/static/json/party_events/dungeons.json:6

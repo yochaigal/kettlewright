@@ -16,7 +16,7 @@
       "description": "Exhaustion: The party must rest (triggering another roll on this table), add a Fatigue, or consume a ration."
     },
     {
-      "description": "Discovery: The party is left alone (and safe) for the time being."
+      "description": "Quiet: The party is left alone (and safe) for the time being."
     }
   ]
 }

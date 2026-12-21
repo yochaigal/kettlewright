@@ -10149,7 +10149,7 @@ msgstr ""
 "таблиці), додати Втому або спожити пайок."
 
 #: app/static/json/party_events/dungeon-events.json:19
-msgid "Discovery: The party is left alone (and safe) for the time being."
+msgid "Quiet: The party is left alone (and safe) for the time being."
 msgstr "Знахідка: групу наразі полишено в спокої (і в безпеці)."
 
 #: app/static/json/party_events/dungeons.json:6
