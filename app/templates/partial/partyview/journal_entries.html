@@ -17,8 +17,8 @@
         {% if e.portrait %}<img src="{{ e.portrait }}" alt="" class="journal-avatar">
         {% else %}<span class="journal-avatar is-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if e.warden else 'fa-user' }}"></i></span>{% endif %}
         <div class="journal-entry-who">
-          <strong id="journal-entry-{{ entry.id }}-by">{{ e.name }}</strong>{% if e.ooc %} <span class="journal-ooc">{{ _('out of character') }}</span>{% endif %}
-          <span>{% if e.player and not e.ooc and not e.warden %}{{ e.player }} · {% endif %}{% if entry.created_at %}<time datetime="{{ entry.created_at.isoformat() }}{% if not entry.created_at.tzinfo %}Z{% endif %}" title="{{ entry.created_at|datetimeformat('medium') }}">{{ entry.created_at|dateformat('medium') }}</time>{% endif %}{% if entry.edited_at %} · {{ _('edited') }}{% endif %}</span>
+          <span class="journal-entry-name"><strong id="journal-entry-{{ entry.id }}-by">{{ e.name }}</strong>{% if e.ooc %} <span class="journal-ooc">{{ _('out of character') }}</span>{% endif %}</span>
+          <span class="journal-entry-meta">{% if e.player and not e.ooc and not e.warden %}{{ e.player }} · {% endif %}{% if entry.created_at %}<time datetime="{{ entry.created_at.isoformat() }}{% if not entry.created_at.tzinfo %}Z{% endif %}" title="{{ entry.created_at|datetimeformat('medium') }}">{{ entry.created_at|dateformat('medium') }}</time>{% endif %}{% if entry.edited_at %} · {{ _('edited') }}{% endif %}</span>
         </div>
         {% if e.mine or e.can_delete %}
         <div class="journal-entry-tools">

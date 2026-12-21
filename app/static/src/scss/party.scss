@@ -1017,7 +1017,8 @@ a.party-date:hover, a.party-date:focus-visible { border-color: var(--fg); }
 $journal-accent: #c0612b;
 .party-journal { max-width: 80rem; }
 #journal-tab .journal-new { margin-left: .2rem; padding: 0 .45em; border-radius: 999px; background: $journal-accent; color: #fff;
-  font-size: 1.1rem; font-weight: 700; }
+  font-size: 1.1rem; font-weight: 700;
+  &[hidden] { display: none; } }  // .party-tab-count shows it otherwise.
 .journal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem;
   margin: 0 0 1.2rem;
   .party-section-heading { margin: 0; } }
@@ -1100,8 +1101,8 @@ $journal-accent: #c0612b;
   &:target { border-color: $journal-accent; box-shadow: 0 0 0 3px color-mix(in srgb, #{$journal-accent} 25%, transparent); } }
 .journal-entry-by { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; }
 .journal-entry-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25;
-  strong { font-size: 1.7rem; overflow-wrap: anywhere; }
-  > span { color: $kw-muted; font-size: 1.3rem; } }
+  strong { font-size: 1.7rem; overflow-wrap: anywhere; } }
+.journal-entry-meta { color: $kw-muted; font-size: 1.3rem; }
 .journal-entry-tools { display: flex; align-items: center; gap: .2rem; margin-left: auto; align-self: flex-start; }
 .journal-delete { display: contents; }
 .journal-tool { display: inline-flex; align-items: center; gap: .35rem; width: auto; min-width: 0; max-width: none; min-height: 0;
