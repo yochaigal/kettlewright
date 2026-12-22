@@ -3,12 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateResult, graphFromResult } from '../../app/static/src/js/content_generators.js';
-import { fillHexes, hexRealm, hexTerrain, terrainDie } from '../../app/static/src/js/maps/hex_generator.js';
+import {
+  fillHexes,
+  generateHexMap,
+  hexRealm,
+  hexTerrain,
+  terrainDie,
+} from '../../app/static/src/js/maps/hex_generator.js';
 import {
   TERRAINS,
   defaultGrid,
   distance,
   hexKey,
+  hexLabel,
   keyAt,
   neighbours,
   parseKey,
@@ -156,4 +163,25 @@ test("a translated page's terrains paint the same hexes as their English names",
   assert.deepEqual(fillHexes(grid, translated, rng(7), tables), fillHexes(grid, DICE, rng(7)));
   const draw = (Terrain, from) => hexRealm({ nodes: [] }, { fields: { Terrain } }, grid, rng(3), from).hex_grid;
   assert.deepEqual(draw(translated, tables), draw(DICE, data));
+});
+
+test("the Tools' hex map says which hex each landmark and point is in, with its map already drawn", () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const grid = { ...defaultGrid(), cols: 20, rows: 15 };
+    const result = generateHexMap(data, rng(seed), grid);
+    assert.equal(result.mapKind, 'hex');
+    assert.equal(result.graph.kind, 'hex');
+    const cells = result.graph.hex_grid.cells;
+    assert.equal(Object.keys(cells).length, 300);
+    for (const text of result.fields.Terrain) {
+      const [, label, landmark] = /^(\d{4}) · .*Landmark: (.*)\.$/.exec(text);
+      const key = Object.keys(cells).find((other) => hexLabel(other) === label);
+      assert.ok(cells[key].name, landmark);
+    }
+    assert.equal(result.graph.nodes.length, result.fields.POIs.length);
+    result.graph.nodes.forEach((node, i) => {
+      const start = `${node.number} · ${hexLabel(keyAt(grid, node.x, node.y))} · ${node.title}. `;
+      assert.ok(result.fields.POIs[i].startsWith(start), result.fields.POIs[i]);
+    });
+  }
 });

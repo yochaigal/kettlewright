@@ -6,7 +6,18 @@
 //  3. a river runs from the highest ground (Perilous, else Tough) down and off the map;
 //  4. the Heart is beside the water, and the other points of interest are spread over the land.
 // Pure: no DOM, so node --test checks it (tests/js/hex_generator.test.mjs).
-import { center, distance, hexKey, keysAlong, neighbours, parseKey, spotInHex } from './hexes.js';
+import {
+  center,
+  defaultGrid,
+  distance,
+  hexKey,
+  hexLabel,
+  keysAlong,
+  neighbours,
+  parseKey,
+  spotInHex,
+} from './hexes.js';
+import { generateResult, graphFromResult } from '../content_generators.js';
 import { terrainSource } from '../naming.js';
 
 // Cairn's terrains drawn with the map's eight. The hex's terrain also sets how hard travel is (app/lib/hexes.py):
@@ -121,9 +132,9 @@ export function fillHexes(grid, terrain = [], random = Math.random, tables = {})
   return cells;
 }
 
-// The graph of a generated realm (graphFromResult) as a hex map on this grid: cells painted and named, its points in
-// their hexes, no paths (a hex map's travel is hex by hex).
-export function hexRealm(graph, result, grid, random = Math.random, tables = {}) {
+// Where a generated realm falls on this grid: its cells, painted and named, the hex of each terrain die's landmark and
+// the hex of each point of interest, in the realm's order.
+export function hexLayout(result, grid, random = Math.random, tables = {}, count = result.fields?.POIs?.length || 0) {
   const keys = allKeys(grid);
   const dice = terrainDice(result.fields?.Terrain, tables);
   if (!dice.length) dice.push({ terrain: 'Plains', difficulty: 'Easy', landmark: '', type: 'plains' });
@@ -168,15 +179,49 @@ export function hexRealm(graph, result, grid, random = Math.random, tables = {})
   // 4. The Heart beside the water, the other points spread over the land.
   const land = keys.filter((key) => cells[key].terrain !== 'water');
   const shore = land.filter((key) => neighbours(grid, key).some((next) => cells[next].terrain === 'water'));
-  const taken = [],
-    nodes = graph.nodes.map((node, i) => {
-      const free = (i === 0 && shore.length ? shore : land).filter((key) => !taken.includes(key) && !cells[key].name);
-      const key =
-        i === 0 ? pick(free.length ? free : land, random) : spread(grid, free.length ? free : land, taken, random);
-      taken.push(key);
-      const [x, y] = spotInHex(grid, key);
-      return { ...node, x, y };
-    });
+  const places = [];
+  for (let i = 0; i < count; i++) {
+    const free = (i === 0 && shore.length ? shore : land).filter((key) => !places.includes(key) && !cells[key].name);
+    const from = free.length ? free : land;
+    places.push(i === 0 ? pick(from, random) : spread(grid, from, places, random));
+  }
+  return { cells, landmarks: seeds.map((seed) => seed.key), places };
+}
+
+// The graph of a generated realm (graphFromResult) as a hex map on this grid: cells painted and named, its points in
+// their hexes, no paths (a hex map's travel is hex by hex).
+export function hexRealm(
+  graph,
+  result,
+  grid,
+  random = Math.random,
+  tables = {},
+  layout = hexLayout(result, grid, random, tables, graph.nodes.length),
+) {
+  const nodes = graph.nodes.map((node, i) => {
+    const [x, y] = spotInHex(grid, layout.places[i]);
+    return { ...node, x, y };
+  });
   const children = (graph.children || []).filter((child) => child.category !== 'paths');
-  return { ...graph, kind: 'hex', nodes, edges: [], children, hex_grid: { ...grid, cells } };
+  return { ...graph, kind: 'hex', nodes, edges: [], children, hex_grid: { ...grid, cells: layout.cells } };
+}
+
+// The Tools' Hex map: a realm rolled and laid out on a grid in one go. The result is the realm's, saying which hex each
+// landmark and point of interest is in, with the map already drawn (`graph`), so looking at it, saving it or
+// downloading its picture never rolls it again.
+export function generateHexMap(tables, random = Math.random, grid = defaultGrid(), options = {}) {
+  const realm = generateResult(tables, 'Worldbuilding', 'Realm', random);
+  const layout = hexLayout(realm, grid, random, tables);
+  const graph = hexRealm(graphFromResult(realm, random, tables, options), realm, grid, random, tables, layout);
+  const line = (key, ...texts) => `${hexLabel(key)} · ${texts.join('. ')}`.replace(/\s+/g, ' ').trim();
+  return {
+    ...realm,
+    mapKind: 'hex',
+    fields: {
+      ...realm.fields,
+      Terrain: realm.fields.Terrain.map((text, i) => line(layout.landmarks[i], text)),
+      POIs: realm.fields.POIs.map((text, i) => `${i + 1} · ${line(layout.places[i], realm.poiNames[i], text)}`),
+    },
+    graph,
+  };
 }

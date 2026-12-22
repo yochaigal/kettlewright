@@ -25284,3 +25284,27 @@ msgstr "Estação: %(season)s"
 #. Calendar page and the party page's Change date panel, for the Warden
 msgid "Calendar settings"
 msgstr "Configurações do calendário"
+
+#. Tools and the map pages: a map made of hexes
+msgid "Hex map"
+msgstr "Mapa hexagonal"
+
+#. Tools, Setting tab: what the Hex map tool makes
+msgid "A realm on a grid of hexes: its terrains, a river, landmarks and places to explore."
+msgstr "Um reino em uma grade de hexágonos: seus terrenos, um rio, pontos de referência e lugares para explorar."
+
+#. Tools, Hex map: the size to generate
+msgid "Map size"
+msgstr "Tamanho do mapa"
+
+#. Tools, Hex map: the size to generate
+msgid "Small"
+msgstr "Pequeno"
+
+#. Tools, Hex map: the size to generate
+msgid "Large"
+msgstr "Grande"
+
+#. Tools, a hex map result: save its picture
+msgid "Download image"
+msgstr "Baixar imagem"

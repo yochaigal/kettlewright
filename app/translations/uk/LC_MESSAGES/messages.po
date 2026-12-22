@@ -28232,3 +28232,27 @@ msgstr "Сезон: %(season)s"
 #. Calendar page and the party page's Change date panel, for the Warden
 msgid "Calendar settings"
 msgstr "Налаштування календаря"
+
+#. Tools and the map pages: a map made of hexes
+msgid "Hex map"
+msgstr "Мапа гексів"
+
+#. Tools, Setting tab: what the Hex map tool makes
+msgid "A realm on a grid of hexes: its terrains, a river, landmarks and places to explore."
+msgstr "Володіння на сітці гексів: його місцевості, річка, орієнтири та місця для дослідження."
+
+#. Tools, Hex map: the size to generate
+msgid "Map size"
+msgstr "Розмір мапи"
+
+#. Tools, Hex map: the size to generate
+msgid "Small"
+msgstr "Мала"
+
+#. Tools, Hex map: the size to generate
+msgid "Large"
+msgstr "Велика"
+
+#. Tools, a hex map result: save its picture
+msgid "Download image"
+msgstr "Завантажити зображення"

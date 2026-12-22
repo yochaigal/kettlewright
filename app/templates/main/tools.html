@@ -7,8 +7,8 @@
 'copy': _('Copy text'), 'copied': _('Results copied to clipboard'),
 'copyFailed': _('Could not copy text. Please try again.'),
 'attach': _('Attach to party'), 'copyMarkdown': _('Copy Markdown'), 'addToResults': _('Add to results'),
-'export': _('Export'), 'print': _('Print'),
-'navigation': {'Realm': _('Realm'), 'Factions': _('Factions'), 'People': _('People'), 'Points of interest': _('Points of interest'),
+'export': _('Export'), 'print': _('Print'), 'downloadImage': _('Download image'),
+'navigation': {'Realm': _('Realm'), 'Hex map': _('Hex map'), 'Factions': _('Factions'), 'People': _('People'), 'Points of interest': _('Points of interest'),
   'Dungeons & Forests': _('Dungeons & Forests'), 'Dungeon': _('Dungeon'), 'Forest': _('Forest'), 'Dungeon site': _('Dungeon site'),
   'Characters': _('Characters'), 'Character': _('Character'), 'Bestiary': _('Bestiary'), 'Monster': _('Monster'),
   'Custom monster': _('Custom monster'), 'Events': _('Events'), 'Weather': _('Weather'), 'Season': _('Season'),
@@ -17,6 +17,7 @@
 'terms': generator_labels(),
 'hints': {
   'Worldbuilding:Realm': _('A region: its terrain, places, paths and people.'),
+  'Worldbuilding:Hex Map': _('A realm on a grid of hexes: its terrains, a river, landmarks and places to explore.'),
   'Worldbuilding:Faction': _('A group with its goals, advantages and agenda.'),
   'Worldbuilding:Faction Actions': _('What a faction does next.'),
   'Setting:settlement': _('A village or town, and what is going on there.'),
@@ -132,6 +133,12 @@
           <div id="tools-{{id}}-preview" class="tools-picker-preview" aria-live="polite"></div>
         </section>
         {% endfor %}
+        {# The Hex map tool's size, moved onto its card by tools-navigation.js: columns x rows. #}
+        <div hidden><select id="tools-hex-size" aria-label="{{_('Map size')}}">
+          {% for label, cols, rows in [(_('Small'), 8, 7), (_('Medium'), 12, 10), (_('Large'), 20, 15)] %}
+          <option value="{{cols}}x{{rows}}"{% if loop.index == 2 %} selected{% endif %}>{{label}} ({{cols}} × {{rows}})</option>
+          {% endfor %}
+        </select></div>
         {# The quick character generator is the system's (kettlewright: Cairn's); a system without it has none. #}
         {% include "partial/tools/pcgen.html" ignore missing %}
       </section>
