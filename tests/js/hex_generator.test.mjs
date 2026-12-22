@@ -1,7 +1,7 @@
 // A random hex map (#608): a generated realm (Cairn's Setting Seeds) dropped on a hex grid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { generateResult, graphFromResult } from '../../app/static/src/js/content_generators.js';
 import {
   fillHexes,
@@ -184,4 +184,28 @@ test("the Tools' hex map says which hex each landmark and point is in, with its 
       assert.ok(result.fields.POIs[i].startsWith(start), result.fields.POIs[i]);
     });
   }
+});
+
+// The public API rolls its hex maps on the server (app/lib/hex_generator.py). Both must draw the maps in
+// tests/hex_map.json from the same dice (tests/unit/test_public_api.py). After a change to the generator or its tables:
+// UPDATE_HEX_MAP=1 node --test tests/js/hex_generator.test.mjs
+test('the hex maps of tests/hex_map.json, which the public API draws too', () => {
+  const file = new URL('../hex_map.json', import.meta.url);
+  const maps = [
+    [1, 'flat', 12, 10],
+    [2, 'pointy', 8, 7],
+    [3, 'flat', 6, 6],
+    [11, 'pointy', 15, 9],
+  ].map(([seed, orientation, cols, rows]) => {
+    const { title, category, fields, graph } = generateHexMap(data, rng(seed), {
+      ...defaultGrid(),
+      orientation,
+      cols,
+      rows,
+    });
+    const hexes = Object.fromEntries(Object.entries(graph.hex_grid.cells).map(([key, cell]) => [hexLabel(key), cell]));
+    return { seed, roll: { title, category, fields }, map: { orientation, cols, rows, hexes } };
+  });
+  if (process.env.UPDATE_HEX_MAP) writeFileSync(file, `${JSON.stringify(maps)}\n`);
+  assert.deepEqual(maps, JSON.parse(readFileSync(file)));
 });

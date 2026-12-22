@@ -2,7 +2,8 @@
 
 Mirrors generateResult() in static/src/js/content_generators.js for the simple
 tables, so a roll has the same {title, category, fields} shape in both places.
-Realm, Dungeon, Forest and the other worldbuilding generators stay in the browser.
+A hex map has its own module (hex_generator.py). Realm, Dungeon, Forest and the other worldbuilding generators stay
+in the browser.
 """
 
 from __future__ import annotations
@@ -92,6 +93,14 @@ def _item(source: str, category: str) -> Callable[..., Any]:
     return roll
 
 
+def _hex_map(
+    data: dict[str, Any], rng: ModuleType | Random, params: dict[str, str] | MultiDict[str, Any]
+) -> dict[str, Any]:
+    from app.lib.hex_generator import random_hex_map
+
+    return random_hex_map(data, rng, params)
+
+
 # API name -> (description, roller)
 ROLLS = {
     'dungeon-events': ('Dungeon Events', _event('Dungeon Events')),
@@ -100,6 +109,7 @@ ROLLS = {
     'reaction': ('Reaction Roll (2d6)', _reaction),
     'random-monster': ('Random Monster', _random_monster),
     'custom-monster': ('Custom Monster', _custom_monster),
+    'hex-map': ('Hex map of a realm; optional ?cols=6-40, ?rows=6-40, ?orientation=flat|pointy', _hex_map),
     'relic': ('Relics', _item('Relics', 'relic')),
     'spellbook': ('Spellbooks', _item('Spellbooks', 'spellbook')),
 }

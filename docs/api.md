@@ -54,6 +54,7 @@ curl "https://kettlewright.com/api/v1/characters/random?background=Mountebank"
 | `reaction` | A Reaction Roll (2d6) |
 | `random-monster` | A monster from the random monster table |
 | `custom-monster` | A made-up monster: physique, feature, quirks, weakness, attack, critical damage, ability |
+| `hex-map` | A hex map of a random realm (see below) |
 | `relic` | A relic |
 | `spellbook` | A spellbook |
 
@@ -65,6 +66,43 @@ Each result has the same shape as on the Tools page:
   "category": "weather",
   "fields": {"Season": "Winter", "Type": "Unpleasant", "Effect": "…", "Examples": "…"}
 }
+```
+
+### Hex maps
+
+`GET /api/v1/roll/hex-map` rolls a realm and lays it out on a grid of hexes, like the Hex map tool.
+
+| Parameter | Meaning |
+|---|---|
+| `cols`, `rows` | Optional. The grid's size, 6 to 40 each. 12 by 10 if omitted. |
+| `orientation` | Optional. `flat` (the default) or `pointy` hexes. |
+
+`fields` is the realm (people, resources, a faction, terrains, weather and points of interest). `map` is the map:
+
+```json
+{
+  "orientation": "flat",
+  "cols": 12,
+  "rows": 10,
+  "hexes": {
+    "0101": {"terrain": "forest"},
+    "0304": {"terrain": "mountains", "name": "Titan's Table"}
+  },
+  "points": [
+    {"number": 1, "hex": "0506", "name": "The Ashen Keep", "kind": "settlement", "heart": true, "description": "…"}
+  ]
+}
+```
+
+- A hex is four digits: its column, then its row, from `01`. `flat` grids shift even columns (`02`, `04`…) down half a
+  hex; `pointy` grids shift even rows right.
+- `hexes` has every hex of the grid. `terrain` is one of `plains`, `forest`, `hills`, `mountains`, `swamp`, `water`,
+  `desert` or `tundra`, in English in every language. `name` is the landmark there, if any.
+- `points` are the points of interest. `kind` is `settlement`, `waypoint`, `curiosity`, `lair` or `dungeon`; the first
+  is the realm's Heart.
+
+```sh
+curl "https://kettlewright.com/api/v1/roll/hex-map?cols=20&rows=15"
 ```
 
 ## All tables

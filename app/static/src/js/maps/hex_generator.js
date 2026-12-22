@@ -133,7 +133,8 @@ export function fillHexes(grid, terrain = [], random = Math.random, tables = {})
 }
 
 // Where a generated realm falls on this grid: its cells, painted and named, the hex of each terrain die's landmark and
-// the hex of each point of interest, in the realm's order.
+// the hex of each point of interest, in the realm's order. app/lib/hex_generator.py does the same for the public API,
+// roll for roll (tests/hex_map.json); keep the two in step.
 export function hexLayout(result, grid, random = Math.random, tables = {}, count = result.fields?.POIs?.length || 0) {
   const keys = allKeys(grid);
   const dice = terrainDice(result.fields?.Terrain, tables);
