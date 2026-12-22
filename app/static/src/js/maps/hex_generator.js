@@ -7,6 +7,7 @@
 //  4. the Heart is beside the water, and the other points of interest are spread over the land.
 // Pure: no DOM, so node --test checks it (tests/js/hex_generator.test.mjs).
 import { center, distance, hexKey, keysAlong, neighbours, parseKey, spotInHex } from './hexes.js';
+import { terrainSource } from '../naming.js';
 
 // Cairn's terrains drawn with the map's eight. The hex's terrain also sets how hard travel is (app/lib/hexes.py):
 // plains are Easy, forest, hills, desert, tundra and water Tough, mountains and swamp Perilous.
@@ -31,6 +32,14 @@ export function terrainDie(text) {
   const match = /^\s*(.*?)\.\s*Difficulty:\s*(Easy|Tough|Perilous)\.\s*Landmark:\s*(.*?)\.?\s*$/s.exec(text || '');
   return match ? { terrain: match[1].trim(), difficulty: match[2], landmark: match[3].trim() } : null;
 }
+
+// A realm's Terrain texts as dice, each with the map terrain it paints. In a translated page the terrain's name is
+// translated, so its English source (`tables`' TerrainKeys) says which one it is.
+const terrainDice = (terrain, tables) =>
+  (terrain || [])
+    .map(terrainDie)
+    .filter(Boolean)
+    .map((die) => ({ ...die, type: hexTerrain(terrainSource(tables, die.terrain), die.difficulty) }));
 
 const allKeys = (grid) => {
   const keys = [];
@@ -78,8 +87,8 @@ const REACH = 4;
 // the terrain of the nearest painted hex, give or take a hex, so the zones on the map run on into it. Where empty
 // ground is farther than REACH from them, a new terrain die (a realm's Terrain, as in hexRealm) lands and grows a zone
 // of its own, its landmark naming the hex it landed on. Water does not spread: a river is not a lake. Returns the
-// grid's new cells; names and painted hexes stay as they were.
-export function fillHexes(grid, terrain = [], random = Math.random) {
+// grid's new cells; names and painted hexes stay as they were. `tables`: the generator tables the dice came from.
+export function fillHexes(grid, terrain = [], random = Math.random, tables = {}) {
   const cells = { ...grid.cells },
     keys = allKeys(grid);
   const empty = keys.filter((key) => !cells[key]?.terrain);
@@ -87,7 +96,7 @@ export function fillHexes(grid, terrain = [], random = Math.random) {
   const seeds = keys
     .filter((key) => cells[key]?.terrain && cells[key].terrain !== 'water')
     .map((key) => ({ key, type: cells[key].terrain }));
-  for (const die of terrain.map(terrainDie).filter(Boolean)) {
+  for (const die of terrainDice(terrain, tables)) {
     const key = spread(
       grid,
       empty,
@@ -95,7 +104,7 @@ export function fillHexes(grid, terrain = [], random = Math.random) {
       random,
     );
     const room = Math.min(Infinity, ...seeds.map((seed) => hexDistance(grid, key, seed.key)));
-    if (room > REACH) seeds.push({ key, type: hexTerrain(die.terrain, die.difficulty), landmark: die.landmark });
+    if (room > REACH) seeds.push({ key, type: die.type, landmark: die.landmark });
   }
   if (!seeds.length) seeds.push({ key: empty[0], type: 'plains' }); // Only water on the map, and no dice.
   for (const key of empty) {
@@ -114,10 +123,10 @@ export function fillHexes(grid, terrain = [], random = Math.random) {
 
 // The graph of a generated realm (graphFromResult) as a hex map on this grid: cells painted and named, its points in
 // their hexes, no paths (a hex map's travel is hex by hex).
-export function hexRealm(graph, result, grid, random = Math.random) {
+export function hexRealm(graph, result, grid, random = Math.random, tables = {}) {
   const keys = allKeys(grid);
-  const dice = (result.fields?.Terrain || []).map(terrainDie).filter(Boolean);
-  if (!dice.length) dice.push({ terrain: 'Plains', difficulty: 'Easy', landmark: '' });
+  const dice = terrainDice(result.fields?.Terrain, tables);
+  if (!dice.length) dice.push({ terrain: 'Plains', difficulty: 'Easy', landmark: '', type: 'plains' });
   // 1. The terrain dice land, and each grows into a zone: every hex goes to the nearest die, give or take a hex.
   const seeds = [];
   for (const die of dice)
@@ -129,7 +138,6 @@ export function hexRealm(graph, result, grid, random = Math.random) {
         seeds.map((seed) => seed.key),
         random,
       ),
-      type: hexTerrain(die.terrain, die.difficulty),
     });
   const jitter = new Map(keys.map((key) => [key, seeds.map(() => random() * 1.6)]));
   const cells = {};

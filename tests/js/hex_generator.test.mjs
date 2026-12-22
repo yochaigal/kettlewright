@@ -143,3 +143,17 @@ test('filling an empty hex map rolls its zones from the terrain dice; a full map
   assert.equal(wet['0,0'].terrain, 'water');
   assert.ok(Object.entries(wet).every(([key, cell]) => key === '0,0' || cell.terrain === 'plains'));
 });
+
+test("a translated page's terrains paint the same hexes as their English names", () => {
+  const realm = structuredClone(data.Realm);
+  // As app/lib/translations.py sends them: the names translated, TerrainKeys back to the English ones.
+  const TerrainKeys = { Bosques: 'Forests', Ciénagas: 'Bogs', Prados: 'Meadows' };
+  const tables = { ...data, Realm: { ...realm, Topography: { ...realm.Topography, TerrainKeys } } };
+  const translated = DICE.map((die) =>
+    die.replace('Forests', 'Bosques').replace('Bogs', 'Ciénagas').replace('Meadows', 'Prados'),
+  );
+  const grid = defaultGrid();
+  assert.deepEqual(fillHexes(grid, translated, rng(7), tables), fillHexes(grid, DICE, rng(7)));
+  const draw = (Terrain, from) => hexRealm({ nodes: [] }, { fields: { Terrain } }, grid, rng(3), from).hex_grid;
+  assert.deepEqual(draw(translated, tables), draw(DICE, data));
+});
