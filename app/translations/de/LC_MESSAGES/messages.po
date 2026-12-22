@@ -1332,7 +1332,7 @@ msgstr ""
 
 #: app/static/json/bonds.json:67
 msgid "Journal"
-msgstr ""
+msgstr "Tagebuch"
 
 #: app/static/json/bonds.json:73
 msgid ""
@@ -23811,3 +23811,163 @@ msgstr "Gibt Hexfeldern ohne Gelände das Gelände um sie herum. Bemalte Hexfeld
 #. Hex map editor: Fill empty hexes could not load the generator's tables
 msgid "Unable to fill the hexes. Check your connection and retry."
 msgstr "Die Hexfelder konnten nicht gefüllt werden. Prüfe die Verbindung und versuche es erneut."
+
+#. Party page, Journal tab: the composer's day, today
+msgid "today"
+msgstr "heute"
+
+#. Party page, Journal tab: the composer's day, yesterday
+msgid "yesterday"
+msgstr "gestern"
+
+#. Calendar page: a day with journal entries
+msgid "%(num)d journal entry"
+msgid_plural "%(num)d journal entries"
+msgstr[0] "%(num)d Tagebucheintrag"
+msgstr[1] "%(num)d Tagebucheinträge"
+
+#. Calendar page, a day: the journal entries about it
+msgid "Nothing in the journal about this day yet."
+msgstr "Noch nichts im Tagebuch über diesen Tag."
+
+#. Calendar page, a day: the journal entries about it
+msgid "Write about this day in the journal"
+msgstr "Über diesen Tag ins Tagebuch schreiben"
+
+#. Party page, Journal tab
+msgid "Unable to refresh the journal."
+msgstr "Das Tagebuch konnte nicht aktualisiert werden."
+
+#. Party page, Journal tab
+msgid "Unable to save this entry. Please try again."
+msgstr "Dieser Eintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
+
+#. Party page, Journal tab: Cancel with words in the draft
+msgid "Discard this entry?"
+msgstr "Diesen Eintrag verwerfen?"
+
+#. Party page, Journal tab: Cancel with words in the draft
+msgid "Keep writing"
+msgstr "Weiterschreiben"
+
+#. Party page, Journal tab: the closed composer
+msgid "Write in the journal as %(name)s…"
+msgstr "Als %(name)s ins Tagebuch schreiben…"
+
+#. Party page, Journal tab
+msgid "New journal entry"
+msgstr "Neuer Tagebucheintrag"
+
+#. Party page, Journal tab: which of your characters (or yourself)
+msgid "Writing as"
+msgstr "Schreiben als"
+
+#. Party page, Journal tab: an entry by a player as themselves
+msgid "out of character"
+msgstr "außerhalb der Rolle"
+
+#. Party page, Journal tab
+msgid "Title (optional)"
+msgstr "Titel (optional)"
+
+#. Party page, Journal tab: the text field (screen readers)
+msgid "What happened"
+msgstr "Was geschah"
+
+#. Party page, Journal tab
+msgid "What happened? Tell it the way your character would."
+msgstr "Was ist passiert? Erzähl es so, wie deine Figur es tun würde."
+
+#. Party page, Journal tab
+msgid "What happened?"
+msgstr "Was ist passiert?"
+
+#. Party page, Journal tab
+msgid "Today's date is saved with it. Your draft is kept on this device until you add it."
+msgstr "Das heutige Datum wird mitgespeichert. Dein Entwurf bleibt auf diesem Gerät, bis du ihn hinzufügst."
+
+#. Party page, Journal tab
+msgid "Add to journal"
+msgstr "Zum Tagebuch hinzufügen"
+
+#. Party page, Journal tab: the in-world day an entry tells of
+msgid "In the world"
+msgstr "In der Spielwelt"
+
+#. Party page, Journal tab: pick a day on the calendar
+msgid "Another day…"
+msgstr "Ein anderer Tag…"
+
+#. Party page, Journal tab
+msgid "Edit journal entry"
+msgstr "Tagebucheintrag bearbeiten"
+
+#. Party page, Journal tab
+msgid "Save entry"
+msgstr "Eintrag speichern"
+
+#. Party page, Journal tab: an entry changed after it was written
+msgid "edited"
+msgstr "bearbeitet"
+
+#. Party page, Journal tab
+msgid "Delete this journal entry? Everyone in the party will lose it."
+msgstr "Diesen Tagebucheintrag löschen? Die ganze Gruppe verliert ihn."
+
+#. Party page, Journal tab
+msgid "Delete entry"
+msgstr "Eintrag löschen"
+
+#. Party page, Journal tab: a long entry
+msgid "Read more"
+msgstr "Weiterlesen"
+
+#. Party page, Journal tab: between two days of entries
+msgid "%(num)d day earlier"
+msgid_plural "%(num)d days earlier"
+msgstr[0] "%(num)d Tag früher"
+msgstr[1] "%(num)d Tage früher"
+
+#. Party page, Journal tab
+msgid "Older entries"
+msgstr "Ältere Einträge"
+
+#. Party page, Journal tab: the author filter
+msgid "No entries by them yet."
+msgstr "Noch keine Einträge von ihnen."
+
+#. Party page, Journal tab
+msgid "Nothing in the journal yet. After a session, write what happened: the day in the world and today's date are filled in for you."
+msgstr "Noch nichts im Tagebuch. Schreib nach einer Sitzung auf, was passiert ist: Der Tag in der Spielwelt und das heutige Datum werden für dich eingetragen."
+
+#. Party page, Journal tab: the author filter
+msgid "Show entries by"
+msgstr "Einträge zeigen von"
+
+#. Party page, Journal tab: the author filter
+msgid "Everyone"
+msgstr "Alle"
+
+#. Calendar and party journal
+msgid "Today"
+msgstr "Heute"
+
+#. Calendar and party journal
+msgid "Month"
+msgstr "Monat"
+
+#. Calendar and party journal
+msgid "Year"
+msgstr "Jahr"
+
+#. Calendar and party journal
+msgid "Day"
+msgstr "Tag"
+
+#. Calendar and party journal: a long entry
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+#. Calendar and party journal
+msgid "%(season)s season"
+msgstr "Jahreszeit: %(season)s"

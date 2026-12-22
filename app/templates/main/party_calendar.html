@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
 {# The party's calendar (#581): a month (or a year) at a time, for the Warden and the players. Each day says what
-   happened on it (the roll history since days were counted) and holds the notes anyone in the party leaves on it,
-   past or to come. The Warden can make a day today. #}
+   happened on it (the journal's entries about it, the roll history since days were counted) and holds the notes
+   anyone in the party leaves on it, past or to come. The Warden can make a day today. #}
 {% macro cal_url(target) %}{{ url_for('party.calendar_page', party_id=party.id, **target) }}{% endmacro %}
 {% block content %}
+{% set party_page = url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) %}
 <section class="body-container"><div class="sheet box party-calendar-page">
   <nav class="party-campaign-crumb" aria-label="{{ _('Party') }}">
-    <a href="{{ url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) }}">← {{ party.name|markdown_inline|striptags }}</a>
+    <a href="{{ party_page }}">← {{ party.name|markdown_inline|striptags }}</a>
   </nav>
   <header class="calendar-head">
     <h1 class="title">{{ _('Calendar') }}</h1>
@@ -35,7 +36,8 @@
     </div>
   </div>
 
-  {% macro marks(c) %}{% if notes.get(c.day) %}<span class="calendar-mark is-note" title="{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}</span></span>{% endif %}
+  {% macro marks(c) %}{% if written.get(c.day) %}<span class="calendar-mark is-journal" title="{{ ngettext('%(num)d journal entry', '%(num)d journal entries', written[c.day]) }}"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d journal entry', '%(num)d journal entries', written[c.day]) }}</span></span>{% endif %}
+    {%- if notes.get(c.day) %}<span class="calendar-mark is-note" title="{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}"><i class="fa-solid fa-note-sticky" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d note', '%(num)d notes', notes[c.day]) }}</span></span>{% endif %}
     {%- if history.get(c.day) %}<span class="calendar-mark is-history" title="{{ ngettext('%(num)d history entry', '%(num)d history entries', history[c.day]) }}"><i class="fa-solid fa-scroll" aria-hidden="true"></i><span class="sr-only">{{ ngettext('%(num)d history entry', '%(num)d history entries', history[c.day]) }}</span></span>{% endif %}{% endmacro %}
   {% macro classes(c) %}calendar-cell{% if c.today %} is-today{% endif %}{% if c.future %} is-future{% endif %}{% if day and day.day == c.day %} is-selected{% endif %}{% if c.holidays %} has-holiday{% endif %}{% if c.moon.full %} has-full-moon{% endif %}{% endmacro %}
 
@@ -60,7 +62,7 @@
     <section class="calendar-mini{% if m.leap %} is-leap{% endif %}">
       <h3><a href="{{ cal_url({'year': cal.year, 'month': m.month}) }}">{{ m.name }}</a></h3>
       <div class="calendar-mini-days" style="--calendar-columns: {{ cal.columns }}">
-        {% for c in m.cells %}<a class="{{ classes(c) }}{% if notes.get(c.day) %} has-notes{% endif %}{% if history.get(c.day) %} has-history{% endif %}"
+        {% for c in m.cells %}<a class="{{ classes(c) }}{% if notes.get(c.day) %} has-notes{% endif %}{% if history.get(c.day) %} has-history{% endif %}{% if written.get(c.day) %} has-journal{% endif %}"
           href="{{ cal_url({'day': c.day}) }}#calendar-day" title="{{ c.label }}{% for holiday in c.holidays %} · {{ holiday }}{% endfor %}"
           aria-label="{{ c.label }}"{% if c.today %} aria-current="date"{% endif %}>{{ c.number }}</a>{% endfor %}
       </div>
@@ -71,6 +73,7 @@
   <p class="calendar-legend">
     <span><span class="calendar-key is-today"></span> {{ _('Today') }}</span>
     <span><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{ _('Holiday') }}</span>
+    <span><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> {{ _('Journal') }}</span>
     <span><i class="fa-solid fa-note-sticky" aria-hidden="true"></i> {{ _('Notes') }}</span>
     <span><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{ _('History') }}</span>
   </p>
@@ -93,6 +96,22 @@
     <p class="party-holiday"><span class="party-holiday-name"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> {{ holiday.name }}</span>
       <span class="party-holiday-text">{{ holiday.when }} · {{ holiday.description }}</span></p>
     {% endfor %}
+
+    <h3>{{ _('Journal') }}</h3>
+    {% if day.journal %}
+    <ul class="calendar-journal">
+      {% for e in day.journal %}{% set entry = e.entry %}
+      <li>
+        {% if e.portrait %}<img src="{{ e.portrait }}" alt="" class="journal-avatar">
+        {% else %}<span class="journal-avatar is-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if e.warden else 'fa-user' }}"></i></span>{% endif %}
+        <a href="{{ party_page }}#journal-entry-{{ entry.id }}">{{ entry.title or entry.text|markdown|striptags|truncate(80) }}</a>
+        <span class="calendar-journal-by">{{ e.name }}{% if e.player and not e.ooc and not e.warden %} · {{ e.player }}{% endif %}</span>
+        {% if entry.title %}<p>{{ entry.text|markdown|striptags|truncate(160) }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="calendar-empty">{{ _('Nothing in the journal about this day yet.') }}</p>{% endif %}
+    {% if day.day <= cal.today %}<a class="calendar-journal-write" href="{{ party_page }}?journal_day={{ day.day }}#journal"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> {{ _('Write about this day in the journal') }}</a>{% endif %}
 
     <h3>{{ _('Notes') }}</h3>
     {% if day.notes %}

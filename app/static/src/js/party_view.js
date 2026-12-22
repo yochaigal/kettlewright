@@ -101,15 +101,17 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   function restoreTab() {
-    // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself.
-    const target =
-      location.hash.length > 1
-        ? document.querySelector(`[data-open-on="${CSS.escape(location.hash.slice(1))}"]`)
-        : null;
-    const panel = target?.closest('[role="tabpanel"]')?.id;
+    // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself. A link to
+    // something else in a tab (#journal-entry-12, from the calendar) shows its tab and scrolls to it.
+    const id = location.hash.slice(1);
+    const dialog = id ? document.querySelector(`[data-open-on="${CSS.escape(id)}"]`) : null;
+    const target = dialog || (id ? document.getElementById(id) : null);
+    const panel = target?.closest('[role="tabpanel"]');
     selectTab(
-      tabs.find((tab) => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel : location.hash)) || tabs[0],
+      tabs.find((tab) => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel.id : location.hash)) ||
+        tabs[0],
     );
+    if (target && !dialog && target !== panel) target.scrollIntoView({ block: 'start' });
   }
   if (tabs.length) {
     restoreTab();

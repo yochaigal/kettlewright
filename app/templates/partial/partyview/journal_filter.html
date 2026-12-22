@@ -1,0 +1,15 @@
+{# The journal's author filter (#655): one chip per character or player who has written in it. Sent again (out of band)
+   with every refresh of the entries, since a new author may have joined. #}
+<div class="journal-filter" id="journal-filter" role="group" aria-label="{{ _('Show entries by') }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if journal_authors|length > 1 %}
+  {% set url = url_for('party.journal_entries', party_id=party.id) %}
+  <button type="button" class="journal-chip is-plain" aria-pressed="{{ 'false' if journal.by else 'true' }}"
+          hx-get="{{ url }}" hx-target="#journal-entries">{{ _('Everyone') }}</button>
+  {% for a in journal_authors %}
+  <button type="button" class="journal-chip" aria-pressed="{{ 'true' if journal.by == a.key else 'false' }}"
+          hx-get="{{ url }}?by={{ a.key }}" hx-target="#journal-entries">
+    {% if a.portrait %}<img src="{{ a.portrait }}" alt="">{% else %}<span class="journal-chip-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if a.warden else 'fa-user' }}"></i></span>{% endif %}
+    {{ a.name }}</button>
+  {% endfor %}
+  {% endif %}
+</div>

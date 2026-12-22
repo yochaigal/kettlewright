@@ -36,6 +36,7 @@ from app.lib.travel import travel_choices
 from app.models import Character, Party, PartyRoll, User, db
 from app.socket_events import notify_roll_history_changed, party_recipient_ids
 from kettlewright import system
+from typing import Any
 
 from .common import (
     board_json,
@@ -169,6 +170,22 @@ def get_party_data(
     return party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party
 
 
+def journal_context(target: Party) -> dict[str, Any]:
+    """The Journal tab (#655): its entries, its author filter, and its composer's choices (who to write as, which day)."""
+    from app.lib import journal
+
+    asked = request.args.get('journal_day', '')
+    digits = asked[1:] if asked.startswith('-') else asked
+    picked = int(asked) if digits.isdigit() and len(digits) < 8 else None
+    return {
+        'journal': journal.thread(target, current_user.id),
+        'journal_authors': journal.authors(target),
+        'journal_voices': journal.voices(target, current_user.id),
+        'journal_days': journal.day_choices(target, picked),
+        'journal_picked': picked,
+    }
+
+
 # Route: view party page
 @party.route('/users/<ownername>/parties/<party_url>/', methods=['GET'])
 def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
@@ -219,6 +236,8 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             starred=Star.query.filter_by(user_id=current_user.id, kind='party', target_id=party.id).first() is not None
             if can_view_rolls
             else None,
+            # The party's journal (#655), for its Warden and players: ?journal_day= (from the calendar) picks a day.
+            **(journal_context(party) if can_view_rolls else {}),
         )
     )
     response.headers['Cache-Control'] = 'no-store'

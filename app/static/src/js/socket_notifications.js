@@ -2,6 +2,7 @@ import { refreshPartyContent } from './campaign_live.js';
 import notification from './notification.js';
 import ownRolls from './own_rolls.js';
 import { refreshRollHistory } from './party_roll_history.js';
+import { refreshJournal } from './party_journal.js';
 import { refreshPartyMembers } from './party_members.js';
 import { refreshCharacterStats } from './character_stats.js';
 
@@ -76,6 +77,9 @@ const socketNotificationManager = {
     });
     this.socket.on('roll_history_changed', (data) => {
       refreshRollHistory(data.party_id);
+    });
+    this.socket.on('journal_changed', (data) => {
+      refreshJournal(data.party_id);
     });
     this.socket.on('party_members_changed', (data) => {
       refreshPartyContent(data.party_id);

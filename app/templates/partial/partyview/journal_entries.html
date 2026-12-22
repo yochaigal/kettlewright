@@ -1,0 +1,54 @@
+{# The journal's entries (#655), grouped by the party's day they tell of (by real date while its calendar is off), newest
+   first. Swapped in by htmx after every change, with the author filter out of band. #}
+<div id="journal-state" hidden><input type="hidden" name="limit" value="{{ journal.limit }}"><input type="hidden" name="by" value="{{ journal.by }}"></div>
+{% if journal.groups %}
+<div class="journal-thread">
+  {% for group in journal.groups %}
+  <section class="journal-day{% if group.today %} is-today{% endif %}" aria-labelledby="journal-day-{{ loop.index }}">
+    <div class="journal-day-head">
+      <h4 class="journal-day-title" id="journal-day-{{ loop.index }}">{% if group.day is defined %}<a href="{{ url_for('party.calendar_page', party_id=party.id, day=group.day) }}#calendar-day">{{ group.title }}</a>{% else %}{{ group.title }}{% endif %}</h4>
+      {% if group.today %}<span class="journal-today">{{ _('Today') }}</span>{% endif %}
+      {% if group.season or group.moon %}<span class="journal-day-meta">{% if group.season %}{{ _('%(season)s season', season=group.season) }}{% endif %}{% if group.season and group.moon %} · {% endif %}{% if group.moon %}<i class="fa-solid {{ group.moon.icon }} party-moon{% if group.moon.full %} is-full{% endif %} phase-{{ group.moon.phase }}" aria-hidden="true"></i> {{ group.moon.label }}{% endif %}</span>{% endif %}
+    </div>
+    {% for e in group.entries %}
+    {% set entry = e.entry %}
+    <article class="journal-entry" id="journal-entry-{{ entry.id }}" data-id="{{ entry.id }}"{% if e.mine %} data-mine{% endif %} aria-labelledby="journal-entry-{{ entry.id }}-by">
+      <div class="journal-entry-by">
+        {% if e.portrait %}<img src="{{ e.portrait }}" alt="" class="journal-avatar">
+        {% else %}<span class="journal-avatar is-icon" aria-hidden="true"><i class="fa-solid {{ 'fa-hat-wizard' if e.warden else 'fa-user' }}"></i></span>{% endif %}
+        <div class="journal-entry-who">
+          <span class="journal-entry-name"><strong id="journal-entry-{{ entry.id }}-by">{{ e.name }}</strong>{% if e.ooc %} <span class="journal-ooc">{{ _('out of character') }}</span>{% endif %}</span>
+          <span class="journal-entry-meta">{% if e.player and not e.ooc and not e.warden %}{{ e.player }} · {% endif %}{% if entry.created_at %}<time datetime="{{ entry.created_at.isoformat() }}{% if not entry.created_at.tzinfo %}Z{% endif %}" title="{{ entry.created_at|datetimeformat('medium') }}">{{ entry.created_at|dateformat('medium') }}</time>{% endif %}{% if entry.edited_at %} · {{ _('edited') }}{% endif %}</span>
+        </div>
+        {% if e.mine or e.can_delete %}
+        <div class="journal-entry-tools">
+          {% if e.mine %}<button type="button" class="journal-tool" hx-get="{{ url_for('party.journal_edit_form', party_id=party.id, entry_id=entry.id) }}"
+            hx-include="#journal-state" hx-target="#journal-entry-{{ entry.id }}" hx-swap="outerHTML"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ _('Edit') }}</button>{% endif %}
+          {% if e.can_delete %}<form class="journal-delete" hx-post="{{ url_for('party.journal_delete', party_id=party.id, entry_id=entry.id) }}"
+            hx-target="#journal-entries" hx-include="#journal-state" hx-confirm="{{ _('Delete this journal entry? Everyone in the party will lose it.') }}"
+            data-confirm-title="{{ _('Delete entry') }}" data-confirm-button="{{ _('Delete') }}" data-cancel-button="{{ _('Cancel') }}">
+            {{ form.hidden_tag() }}<button type="submit" class="journal-tool" aria-label="{{ _('Delete entry') }}" title="{{ _('Delete entry') }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if entry.title %}<h5 class="journal-entry-title">{{ entry.title }}</h5>{% endif %}
+      <div class="journal-entry-text rich-content">{{ entry.text|markdown }}</div>
+      <button type="button" class="journal-more" hidden aria-expanded="false" data-more="{{ _('Read more') }}" data-less="{{ _('Show less') }}">{{ _('Read more') }}</button>
+    </article>
+    {% endfor %}
+  </section>
+  {% if group.gap %}<p class="journal-gap">{{ ngettext('%(num)d day earlier', '%(num)d days earlier', group.gap) }}</p>{% endif %}
+  {% endfor %}
+</div>
+{% if journal.more %}
+<div class="journal-older">
+  <button type="button" class="button" hx-get="{{ url_for('party.journal_entries', party_id=party.id) }}?limit={{ journal.limit + 20 }}{% if journal.by %}&amp;by={{ journal.by }}{% endif %}"
+          hx-target="#journal-entries">{{ _('Older entries') }}</button>
+</div>
+{% endif %}
+{% elif journal.by %}
+<p class="journal-empty">{{ _('No entries by them yet.') }}</p>
+{% else %}
+<p class="journal-empty">{{ _('Nothing in the journal yet. After a session, write what happened: the day in the world and today\'s date are filled in for you.') }}</p>
+{% endif %}
+{% if oob %}{% include 'partial/partyview/journal_filter.html' %}{% endif %}

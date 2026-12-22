@@ -94,6 +94,7 @@
       {% if is_owner and has_procedures %}<button type="button" id="procedures-tab" role="tab" aria-selected="false" aria-controls="procedures" tabindex="-1"><i class="fa-solid fa-compass" aria-hidden="true"></i> {{_('Procedures')}}</button>{% endif %}
       {% if is_owner %}<button type="button" id="monsters-tab" role="tab" aria-selected="false" aria-controls="monsters" tabindex="-1"><i class="fa-solid fa-dragon" aria-hidden="true"></i> {{_('Monsters')}}</button>{% endif %}
       {% if jobs is not none %}<button type="button" id="jobs-tab" role="tab" aria-selected="false" aria-controls="jobs" tabindex="-1"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{_('Jobs')}}{% if jobs.posted %} <small class="party-tab-count">{{ jobs.posted|length }}</small>{% endif %}</button>{% endif %}
+      {% if can_view_rolls %}<button type="button" id="journal-tab" role="tab" aria-selected="false" aria-controls="journal" tabindex="-1"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> {{_('Journal')}} <small class="party-tab-count journal-new" hidden></small></button>{% endif %}
       {% if can_view_rolls %}<button type="button" id="roll-history-tab" role="tab" aria-selected="false" aria-controls="roll-history" tabindex="-1"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{_('Roll history')}}</button>{% endif %}
     </div>
     <div id="characters" class="party-tab-panel" role="tabpanel" aria-labelledby="characters-tab">
@@ -171,6 +172,10 @@
     </div>
     {% endif %}
     {% if can_view_rolls %}
+    {# The party's journal (#655): its players' and Warden's account of its days. #}
+    <div id="journal" class="party-tab-panel" role="tabpanel" aria-labelledby="journal-tab" hidden>
+      {% include "partial/partyview/journal.html" %}
+    </div>
     <div id="roll-history" class="party-tab-panel" role="tabpanel" aria-labelledby="roll-history-tab" hidden>
       {% include "partial/partyview/roll_history.html" %}
     </div>

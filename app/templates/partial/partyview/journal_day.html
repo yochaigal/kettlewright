@@ -1,0 +1,28 @@
+{# The day a journal entry tells of (#655): the party's day or the days just before it, or another day picked on the
+   calendar's own controls (as the Warden sets the date). Nothing to pick while the party's calendar is off. #}
+{% macro journal_day(days, prefix) %}
+{% if days %}
+{% set cal = party_calendar(party) %}
+<label class="journal-label" for="{{ prefix }}-day">{{ _('In the world') }}</label>
+<div class="journal-day-pick" data-no-markdown>
+  <select id="{{ prefix }}-day" name="day" class="journal-day-select">
+    {% for d in days %}<option value="{{ d.day }}"{% if d.picked %} selected{% endif %}>{{ d.label }}{% if d.note %} ({{ d.note }}){% endif %}</option>{% endfor %}
+    <option value="other">{{ _('Another day…') }}</option>
+  </select>
+  <span class="journal-day-other" hidden>
+    {% if cal.days %}
+    <label class="sr-only" for="{{ prefix }}-other-number">{{ _('Day') }}</label>
+    <input id="{{ prefix }}-other-number" name="other_number" type="number" min="1" max="999999" value="{{ cal.number }}">
+    {% else %}
+    <label class="sr-only" for="{{ prefix }}-other-day">{{ _('Day') }}</label>
+    <select id="{{ prefix }}-other-day" name="other_day">{% for d in range(1, cal.month_days + 1) %}<option value="{{ d }}"{% if d == cal.when.day %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+    <label class="sr-only" for="{{ prefix }}-other-month">{{ _('Month') }}</label>
+    <select id="{{ prefix }}-other-month" name="other_month">{% for index, month in cal.months %}<option value="{{ index }}"{% if index == cal.when.month %} selected{% endif %}>{{ month }}</option>{% endfor %}
+      {% if cal.leap_name %}<option value="0"{% if cal.when.month == 0 %} selected{% endif %}>{{ cal.leap_name }}</option>{% endif %}</select>
+    <label class="sr-only" for="{{ prefix }}-other-year">{{ _('Year') }}</label>
+    <input id="{{ prefix }}-other-year" name="other_year" type="number" min="{{ cal.first_year }}" max="99999" value="{{ cal.when.year }}">
+    {% endif %}
+  </span>
+</div>
+{% endif %}
+{% endmacro %}
