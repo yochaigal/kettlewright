@@ -863,6 +863,7 @@ button.companion-delete {
   a:hover { text-decoration: underline; }
 }
 .party-campaign-field { margin-top: 1em; }
+#party-calendar-style { scroll-margin-top: 6rem; } // Room for its label: the calendar's settings link lands here.
 
 .party-heading .star-button { margin: 0 0 0 .3em; vertical-align: middle; font-size: .6em; }
 
@@ -924,6 +925,10 @@ a.party-date:hover, a.party-date:focus-visible { border-color: var(--fg); }
     &::-webkit-details-marker { display: none; } &::before, &::after { display: none !important; }
     &:hover, &:focus-visible { color: var(--fg); } }
   &[open] summary { color: var(--fg); } }
+// To the party's edit form, where the Warden picks its calendar: on the calendar page and in the Change date panel.
+.calendar-settings { display: inline-flex; align-items: center; align-self: flex-start; gap: .4rem; color: $kw-muted;
+  font-size: 1.3rem; font-weight: 600; text-decoration: none;
+  &:hover, &:focus-visible { color: var(--fg); text-decoration: underline; } }
 .party-calendar-panel { position: absolute; z-index: 20; top: calc(100% + .4rem); left: 0; display: flex; flex-direction: column;
   gap: .7rem; box-sizing: border-box; width: 34rem; max-width: 100%; padding: 1rem; border: 1px solid $kw-hairline;
   border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, .15); font-size: 1.4rem; color: var(--fg);

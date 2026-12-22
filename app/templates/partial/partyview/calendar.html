@@ -59,6 +59,7 @@
         <input id="calendar-note" name="note" maxlength="200" placeholder="{{ _('Where is the party today?') }}" required>
         <button type="submit" class="button">{{ _('Add to history') }}</button>
       </form>
+      <a class="calendar-settings" href="{{ url_for('party.party_edit', ownername=ownername, party_url=party.party_url) }}#party-calendar-style"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{ _('Calendar settings') }}</a>
     </div>
   </details>
   {% endif %}

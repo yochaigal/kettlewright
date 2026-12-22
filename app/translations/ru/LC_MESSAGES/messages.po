@@ -37175,3 +37175,7 @@ msgstr "Свернуть"
 #. Calendar and party journal
 msgid "%(season)s season"
 msgstr "Сезон: %(season)s"
+
+#. Calendar page and the party page's Change date panel, for the Warden
+msgid "Calendar settings"
+msgstr "Настройки календаря"

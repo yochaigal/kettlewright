@@ -14,6 +14,8 @@
     <p class="calendar-today"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
       {{ _('Today:') }} <a href="{{ cal_url({'day': cal.today}) }}#calendar-day">{{ party_calendar(party).text }}</a>
       {% if cal.calendar_name %}<span class="calendar-system">· {{ cal.calendar_name }}</span>{% endif %}</p>
+    {# Which calendar the party keeps (Vald, a day count or none) is set in the party's edit form. #}
+    {% if is_owner %}<a class="calendar-settings" href="{{ url_for('party.party_edit', ownername=party.owner_username, party_url=party.party_url) }}#party-calendar-style"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{ _('Calendar settings') }}</a>{% endif %}
   </header>
 
   <div class="calendar-toolbar">
