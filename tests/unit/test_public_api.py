@@ -114,6 +114,18 @@ def test_hex_maps_are_the_ones_the_tools_page_draws(app_with_babel):
                 assert text.endswith(point['description'])
 
 
+def test_worldbuilding_rolls_are_the_ones_the_tools_page_makes(app_with_babel):
+    """As for hex maps, with tests/worldbuilding.json, written by tests/js/content_generators.test.mjs."""
+    rolls = json.loads((Path(__file__).parents[1] / 'worldbuilding.json').read_text())
+    assert {expected['table'] for expected in rolls} == {'realm', 'dungeon', 'forest', 'faction', 'npc'}
+    with app_with_babel.test_request_context('/'):
+        data = load_tables()
+        for expected in rolls:
+            rolled = roll(expected['table'], rng=BrowserDice(expected['seed']), data=data)
+            assert rolled == expected['roll'], (expected['table'], expected['seed'])
+            assert list(rolled['fields']) == list(expected['roll']['fields'])  # In the order the page shows them.
+
+
 def test_a_hex_map_of_any_size_puts_its_points_on_land(client):
     for query, size in [('', 120), ('?cols=6&rows=6', 36), ('?cols=40&rows=40&orientation=pointy', 1600)]:
         for _ in range(3):
@@ -147,6 +159,7 @@ def test_a_translated_hex_map_keeps_its_terrains(client):
     """The terrain's name is translated, but the hexes are painted from its English source."""
     from flask_babel import Babel
     from app import get_locale
+    from app.lib.worldbuilding import AGENTS
 
     Babel(client.application, locale_selector=get_locale)
     rolled = {}
@@ -154,6 +167,9 @@ def test_a_translated_hex_map_keeps_its_terrains(client):
         with client.application.test_request_context(f'/?lang={lang}'):
             data = load_tables()
             rolled[lang] = [roll('hex-map', rng=BrowserDice(seed), data=data) for seed in range(1, 6)]
+            # The agents aren't in the tables: their names are translated apart.
+            faction = roll('faction', rng=BrowserDice(1), data=data)['fields']['Agent']
+            assert (faction in AGENTS) == (lang == 'en')
     assert data['Realm']['Topography']['TerrainKeys']['Bosques'] == 'Forests'
     for english, spanish in zip(rolled['en'], rolled['es'], strict=True):
         terrains = [[cell['terrain'] for cell in result['map']['hexes'].values()] for result in (english, spanish)]

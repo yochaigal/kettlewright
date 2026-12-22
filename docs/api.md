@@ -54,6 +54,11 @@ curl "https://kettlewright.com/api/v1/characters/random?background=Mountebank"
 | `reaction` | A Reaction Roll (2d6) |
 | `random-monster` | A monster from the random monster table |
 | `custom-monster` | A made-up monster: physique, feature, quirks, weakness, attack, critical damage, ability |
+| `realm` | A realm: its people, a faction, terrains, weather and points of interest |
+| `dungeon` | A dungeon: its purpose, construction, ruination, faction and rooms |
+| `forest` | A forest: its spirit, places and trails |
+| `faction` | A faction: its type, agent, traits, advantages and agenda |
+| `npc` | An NPC: name, background, virtue, vice, quirk and goal |
 | `hex-map` | A hex map of a random realm (see below) |
 | `relic` | A relic |
 | `spellbook` | A spellbook |
@@ -108,9 +113,9 @@ curl "https://kettlewright.com/api/v1/roll/hex-map?cols=20&rows=15"
 ## All tables
 
 `GET /api/v1/tables` returns every table the Tools page uses, including the
-Realm, Dungeon, Forest, faction, NPC and naming tables. The Realm, Dungeon and
-Forest generators themselves run in the browser and have no endpoint yet, but
-you can roll on these tables in your own code.
+Realm, Dungeon, Forest, faction, NPC and naming tables, to roll on them in
+your own code. The Tools page also draws a realm, a dungeon or a forest as a
+map, in the browser; the API gives only their text. For a map, see `hex-map`.
 
 ## Errors
 

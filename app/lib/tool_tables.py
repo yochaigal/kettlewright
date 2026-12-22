@@ -2,8 +2,8 @@
 
 Mirrors generateResult() in static/src/js/content_generators.js for the simple
 tables, so a roll has the same {title, category, fields} shape in both places.
-A hex map has its own module (hex_generator.py). Realm, Dungeon, Forest and the other worldbuilding generators stay
-in the browser.
+The worldbuilding generators (realm, dungeon, forest, faction, NPC) are in worldbuilding.py and the hex map in
+hex_generator.py.
 """
 
 from __future__ import annotations
@@ -93,6 +93,15 @@ def _item(source: str, category: str) -> Callable[..., Any]:
     return roll
 
 
+def _worldbuilding(name: str) -> Callable[..., Any]:
+    def roll(data: dict[str, Any], rng: ModuleType | Random, params: dict[Any, Any]) -> dict[str, Any]:
+        from app.lib import worldbuilding
+
+        return getattr(worldbuilding, f'random_{name}')(data, rng)
+
+    return roll
+
+
 def _hex_map(
     data: dict[str, Any], rng: ModuleType | Random, params: dict[str, str] | MultiDict[str, Any]
 ) -> dict[str, Any]:
@@ -109,6 +118,11 @@ ROLLS = {
     'reaction': ('Reaction Roll (2d6)', _reaction),
     'random-monster': ('Random Monster', _random_monster),
     'custom-monster': ('Custom Monster', _custom_monster),
+    'realm': ('Realm', _worldbuilding('realm')),
+    'dungeon': ('Dungeon', _worldbuilding('dungeon')),
+    'forest': ('Forest', _worldbuilding('forest')),
+    'faction': ('Faction', _worldbuilding('faction')),
+    'npc': ('NPC', _worldbuilding('npc')),
     'hex-map': ('Hex map of a realm; optional ?cols=6-40, ?rows=6-40, ?orientation=flat|pointy', _hex_map),
     'relic': ('Relics', _item('Relics', 'relic')),
     'spellbook': ('Spellbooks', _item('Spellbooks', 'spellbook')),

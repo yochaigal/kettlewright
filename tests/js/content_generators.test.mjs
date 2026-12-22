@@ -17,7 +17,7 @@ test('setting headings use rolled values and preserve custom names', () => {
     assert.equal(article(category, 'My own name', fields).title, 'My own name');
   }
 });
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import {
   generateResult,
   graphFromResult,
@@ -649,4 +649,26 @@ test('a generated realm path says how many watches it takes (#612)', async () =>
   }
   const dungeon = graphFromResult(generateResult(data, 'Worldbuilding', 'Dungeon', rng(3)), rng(3));
   assert.ok(dungeon.edges.every((edge) => !/Watches:/.test(edge.body))); // Rooms are not a journey.
+});
+
+// The public API rolls these on the server (app/lib/worldbuilding.py). Both must give the results in
+// tests/worldbuilding.json from the same dice (tests/unit/test_public_api.py). After a change to the generators or
+// their tables: UPDATE_WORLDBUILDING=1 node --test tests/js/content_generators.test.mjs
+test('the rolls of tests/worldbuilding.json, which the public API makes too', () => {
+  const file = new URL('../worldbuilding.json', import.meta.url);
+  // The browser's texts keep the line breaks of their templates; a page doesn't show them.
+  const tidy = (value) =>
+    typeof value === 'string'
+      ? value.replace(/\s+/g, ' ').trim()
+      : Array.isArray(value)
+        ? value.map(tidy)
+        : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, tidy(item)]));
+  const rolls = Object.entries({ realm: 'Realm', dungeon: 'Dungeon', forest: 'Forest', faction: 'Faction', npc: 'NPC' })
+    .flatMap(([table, name]) => [1, 2, 3, 4, 5, 6].map((seed) => ({ table, name, seed })))
+    .map(({ table, name, seed }) => {
+      const { title, category, fields } = generateResult(data, 'Worldbuilding', name, rng(seed));
+      return { table, seed, roll: { title, category, fields: tidy(fields) } };
+    });
+  if (process.env.UPDATE_WORLDBUILDING) writeFileSync(file, `${JSON.stringify(rolls)}\n`);
+  assert.deepEqual(rolls, JSON.parse(readFileSync(file)));
 });
