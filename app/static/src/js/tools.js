@@ -6,6 +6,8 @@ import { generateToolResult, initToolsNavigation, appendAreaNavigation } from '.
 import utils, { styledAlert } from './utils.js';
 import { localizeText, resultText } from './content_generators.js';
 import { richContentHTML } from './rich-content.js';
+import { localizeGraph } from './generator-locale.js';
+import { downloadHexMap, hexMapPreview, hexSizeGrid } from './tools-hex-map.js';
 
 window.KW_alert = utils.styledAlert;
 
@@ -60,7 +62,18 @@ function showResult(result, item) {
           window.open('/tools/map/', '_blank');
         }
       : null,
+    extra:
+      result.mapKind === 'hex'
+        ? [
+            {
+              label: labels.downloadImage,
+              icon: 'fa-solid fa-download',
+              onClick: () => downloadHexMap(result.graph, shownTitle),
+            },
+          ]
+        : [],
   });
+  if (result.mapKind === 'hex') entry.body.before(hexMapPreview(result.graph, `${name(item.label)}: ${shownTitle}`));
   appendAreaNavigation(entry.actions, result, navigation, t, data);
 }
 
@@ -70,12 +83,13 @@ const items = initToolsItems(data, labels, results, t, {
     showResult(result, { label: result.category === 'relic' ? 'Relic' : 'Spellbook', category: 'Items' }),
   save: canSave ? saveResult : null,
 });
+const hexSizes = document.getElementById('tools-hex-size');
 const navigation = initToolsNavigation(data, name, {
   panels: { 'Monster picker': monsters.picker, ...items.panels },
-  selects: { background: characters.background },
+  selects: { background: characters.background, hexSize: hexSizes },
   hints: labels.hints,
   intros: labels.intros,
-  mapTables: ['Worldbuilding:Realm', 'Worldbuilding:Dungeon', 'Worldbuilding:Forest'],
+  mapTables: ['Worldbuilding:Realm', 'Worldbuilding:Hex Map', 'Worldbuilding:Dungeon', 'Worldbuilding:Forest'],
   async onRoll(item) {
     const { category, table } = item;
     if (table === 'Random Monster') {
@@ -84,6 +98,12 @@ const navigation = initToolsNavigation(data, name, {
     }
     if (category === 'Character') {
       await characters.roll();
+      return;
+    }
+    if (table === 'Hex Map') {
+      const result = generateToolResult(data, category, table, Math.random, hexSizeGrid(hexSizes?.value));
+      localizeGraph(result.graph);
+      showResult(result, item);
       return;
     }
     let result;

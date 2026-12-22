@@ -469,8 +469,10 @@ export default function pointcrawl() {
       if (this.generating || !this.emptyHexes) return;
       this.generating = true;
       try {
-        const realm = generateResult(await this.loadTables(), 'Worldbuilding', 'Realm', Math.random);
-        this.graph.hex_grid = { ...this.hexGrid, cells: fillHexes(this.hexGrid, realm.fields.Terrain || []) };
+        const tables = await this.loadTables();
+        const realm = generateResult(tables, 'Worldbuilding', 'Realm', Math.random);
+        const cells = fillHexes(this.hexGrid, realm.fields.Terrain || [], Math.random, tables);
+        this.graph.hex_grid = { ...this.hexGrid, cells };
         this.status = '';
       } catch {
         this.status = this.labels.fillError || this.labels.error;
@@ -907,7 +909,7 @@ export default function pointcrawl() {
         forestChance: this.forestChance,
         dungeonChance: this.dungeonChance,
       });
-      this.graph = localizeGraph(hexRealm(graph, result, { ...this.hexGrid, cells: {} }));
+      this.graph = localizeGraph(hexRealm(graph, result, { ...this.hexGrid, cells: {} }, Math.random, tables));
       this.mapTitle = localizeText(result.title.replace(/^Realm:\s*/, ''));
       if (this.$refs.title && !this.$refs.title.value) this.$refs.title.value = this.mapTitle;
       this.selected = '';

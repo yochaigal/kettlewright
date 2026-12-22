@@ -52,7 +52,7 @@ test('every tool rolls usable content', () => {
       const text = resultText(result);
       assert.ok(text.length > 0, tool.label);
       assert.ok(!text.includes('undefined'), tool.label);
-      if (['Dungeon', 'Forest', 'Realm'].includes(table)) assert.ok(result.mapKind);
+      if (['Dungeon', 'Forest', 'Realm', 'Hex Map'].includes(table)) assert.ok(result.mapKind);
     }
   }
 });
@@ -65,7 +65,7 @@ test("five tabs in the rulebooks' order and the quick rolls keep every original 
     (tool.options || [tool.table]).map((table) => `${tool.category}:${table}`),
   );
   const original = {
-    Worldbuilding: ['Dungeon', 'Forest', 'Realm', 'Faction', 'Faction Actions', 'NPC'],
+    Worldbuilding: ['Dungeon', 'Forest', 'Realm', 'Hex Map', 'Faction', 'Faction Actions', 'NPC'],
     Monsters: ['Random Monster', 'Custom Monster', 'Reaction Roll'],
     Events: ['Dungeon Events', 'Wilderness Events'],
     Weather: Object.keys(data.Weather.Types),
@@ -79,6 +79,7 @@ test("five tabs in the rulebooks' order and the quick rolls keep every original 
   const labels = (key) => sections[key].map((section) => [section.label, section.tools.map((tool) => tool.label)]);
   assert.deepEqual(labels('setting'), [
     ['Realm', ['Realm']],
+    ['Hex map', ['Hex map']],
     ['People', ['People']],
     ['Factions', ['Faction', 'Faction Actions']],
     ['Points of interest', ['Settlement', 'Waypoint', 'Curiosity', 'Lair', 'Dungeon site']],
@@ -96,6 +97,7 @@ test('every tool is one Roll button, with a second control only when it needs on
       .map((tool) => [tool.label, tool.browse || tool.option || 'options']),
   );
   assert.deepEqual(extra, {
+    'Hex map': 'hexSize',
     Monster: 'Monster picker',
     Spellbook: 'Spellbook picker',
     Relic: 'Relic picker',
@@ -228,9 +230,9 @@ test('the launcher shows every tool once and only labels groups that need a head
   }
   const shape = (key) =>
     launcherGroups(sections[key]).map((group) => [group.label, group.tools.map((tool) => tool.label)]);
-  // Realm and People have one tool each, so they share a row without a heading.
+  // Realm, Hex map and People have one tool each, so they share a row without a heading.
   assert.deepEqual(shape('setting'), [
-    ['', ['Realm', 'People']],
+    ['', ['Realm', 'Hex map', 'People']],
     ['Factions', ['Faction', 'Faction Actions']],
     ['Points of interest', ['Settlement', 'Waypoint', 'Curiosity', 'Lair', 'Dungeon site']],
   ]);
@@ -287,4 +289,13 @@ test('a relic or spellbook saves as a module item (#476): its tags, uses and cha
   // Every relic in the tables reads back as one item.
   for (const item of data.Relics)
     assert.match(itemMarkdown({ title: item.name, category: 'relic', fields: item }), /^### /);
+});
+
+test("the Hex map tool's size is a grid, or the usual one", async () => {
+  const { hexSizeGrid } = await import('../../app/static/src/js/tools-hex-map.js');
+  const size = (value) => [hexSizeGrid(value).cols, hexSizeGrid(value).rows];
+  assert.deepEqual(size('20x15'), [20, 15]);
+  for (const value of [undefined, '', 'x', '0x5', '99x99', '8']) assert.deepEqual(size(value), [12, 10]);
+  const result = generateToolResult(data, 'Worldbuilding', 'Hex Map', () => 0.4, hexSizeGrid('8x7'));
+  assert.equal(Object.keys(result.graph.hex_grid.cells).length, 56);
 });

@@ -200,13 +200,20 @@ def test_tools_show_any_map_result_as_a_map_without_saving(setup):
     tools = guest.get('/tools/').text
     labels = json.loads(re.search(r'id="tools-content-labels" type="application/json">(.*?)</script>', tools, re.S)[1])
     assert labels['showMap'] == 'Show map' and labels['save'] == 'Save to an adventure'
-    for key in ('Worldbuilding:Realm', 'Worldbuilding:Dungeon', 'Worldbuilding:Forest', 'Setting:dungeon'):
+    for key in (
+        'Worldbuilding:Realm',
+        'Worldbuilding:Hex Map',
+        'Worldbuilding:Dungeon',
+        'Worldbuilding:Forest',
+        'Setting:dungeon',
+    ):
         assert labels['hints'][key]  # Every tile says what it makes.
     assert set(labels['intros']) == {'setting', 'seeds', 'bestiary', 'spellbooks', 'characters'}
     for key in ('setting', 'seeds', 'bestiary', 'spellbooks', 'characters'):
         assert f'data-tool="{key}"' in tools
     assert 'id="generator-tab"' not in tools  # The character is an ordinary tool now.
     assert 'id="tools-quick-rolls"' in tools
+    assert 'id="tools-hex-size"' in tools and labels['downloadImage'] == 'Download image'  # For guests too.
     assert '<h2>Tools</h2>' not in tools and 'tools-island' in tools  # Islands, no page title.
     page = guest.get('/tools/map/')
     assert page.status_code == 200  # No login needed to look.

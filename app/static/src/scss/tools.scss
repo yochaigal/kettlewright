@@ -179,11 +179,11 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
 .tools-sheet .tools-roll {
   flex: 1 0 auto;
   padding: .3rem 1.6rem;
-  // Outlined: nine solid buttons in a row gave the page no hierarchy. It fills on hover, as a primary would.
-  background: transparent;
-  color: var(--fg);
-  &:hover:not(:disabled), &:focus-visible { background: var(--fg); color: var(--bg); }
-  &:active:not(:disabled) { background: transparent; color: var(--fg); }
+  // Solid ink, as a page's main action (_tokens.scss): rolling is what each card is for.
+  background: var(--fg);
+  color: var(--bg);
+  transition: opacity .12s;
+  &:active:not(:disabled) { background: var(--fg); color: var(--bg); opacity: .7; }
 }
 .tools-sheet .tools-browse {
   padding: .6rem 1rem;
@@ -192,7 +192,7 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
 }
 // Touch screens keep :hover after a tap, which would leave the last tool looking selected.
 @media (hover: hover) {
-  .tools-sheet .tools-roll:hover:not(:disabled) { background: transparent; color: var(--fg); }
+  .tools-sheet .tools-roll:hover:not(:disabled, :active) { background: var(--fg); color: var(--bg); opacity: .8; }
   .tools-sheet .tools-browse:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
 }
 .tools-sheet .tools-option {
@@ -334,6 +334,14 @@ $tools-tint: color-mix(in srgb, var(--fg) 4%, var(--bg));
 .tools-result-heading { display: grid; flex: 1; min-width: 0; }
 .tools-result-heading .tools-result-type { margin: 0 0 .2rem; }
 .tools-result-title { font-family: var(--kw-heading-font); font-size: 2.025rem; font-weight: 600; line-height: 1.3; }
+// A hex map's picture, above its text.
+.tools-hex-map {
+  display: block;
+  width: 100%;
+  margin: 0 0 1.6rem;
+  border: 1px solid $tools-line;
+  border-radius: 2px;
+}
 .tools-result-content {
   padding: 1.2rem 1.6rem 1.6rem;
   border-top: 1px solid $tools-line;

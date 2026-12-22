@@ -54,6 +54,12 @@ curl "https://kettlewright.com/api/v1/characters/random?background=Mountebank"
 | `reaction` | A Reaction Roll (2d6) |
 | `random-monster` | A monster from the random monster table |
 | `custom-monster` | A made-up monster: physique, feature, quirks, weakness, attack, critical damage, ability |
+| `realm` | A realm: its people, a faction, terrains, weather and points of interest |
+| `dungeon` | A dungeon: its purpose, construction, ruination, faction and rooms |
+| `forest` | A forest: its spirit, places and trails |
+| `faction` | A faction: its type, agent, traits, advantages and agenda |
+| `npc` | An NPC: name, background, virtue, vice, quirk and goal |
+| `hex-map` | A hex map of a random realm (see below) |
 | `relic` | A relic |
 | `spellbook` | A spellbook |
 
@@ -67,12 +73,49 @@ Each result has the same shape as on the Tools page:
 }
 ```
 
+### Hex maps
+
+`GET /api/v1/roll/hex-map` rolls a realm and lays it out on a grid of hexes, like the Hex map tool.
+
+| Parameter | Meaning |
+|---|---|
+| `cols`, `rows` | Optional. The grid's size, 6 to 40 each. 12 by 10 if omitted. |
+| `orientation` | Optional. `flat` (the default) or `pointy` hexes. |
+
+`fields` is the realm (people, resources, a faction, terrains, weather and points of interest). `map` is the map:
+
+```json
+{
+  "orientation": "flat",
+  "cols": 12,
+  "rows": 10,
+  "hexes": {
+    "0101": {"terrain": "forest"},
+    "0304": {"terrain": "mountains", "name": "Titan's Table"}
+  },
+  "points": [
+    {"number": 1, "hex": "0506", "name": "The Ashen Keep", "kind": "settlement", "heart": true, "description": "…"}
+  ]
+}
+```
+
+- A hex is four digits: its column, then its row, from `01`. `flat` grids shift even columns (`02`, `04`…) down half a
+  hex; `pointy` grids shift even rows right.
+- `hexes` has every hex of the grid. `terrain` is one of `plains`, `forest`, `hills`, `mountains`, `swamp`, `water`,
+  `desert` or `tundra`, in English in every language. `name` is the landmark there, if any.
+- `points` are the points of interest. `kind` is `settlement`, `waypoint`, `curiosity`, `lair` or `dungeon`; the first
+  is the realm's Heart.
+
+```sh
+curl "https://kettlewright.com/api/v1/roll/hex-map?cols=20&rows=15"
+```
+
 ## All tables
 
 `GET /api/v1/tables` returns every table the Tools page uses, including the
-Realm, Dungeon, Forest, faction, NPC and naming tables. The Realm, Dungeon and
-Forest generators themselves run in the browser and have no endpoint yet, but
-you can roll on these tables in your own code.
+Realm, Dungeon, Forest, faction, NPC and naming tables, to roll on them in
+your own code. The Tools page also draws a realm, a dungeon or a forest as a
+map, in the browser; the API gives only their text. For a map, see `hex-map`.
 
 ## Errors
 

@@ -1,14 +1,21 @@
 // A random hex map (#608): a generated realm (Cairn's Setting Seeds) dropped on a hex grid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { generateResult, graphFromResult } from '../../app/static/src/js/content_generators.js';
-import { fillHexes, hexRealm, hexTerrain, terrainDie } from '../../app/static/src/js/maps/hex_generator.js';
+import {
+  fillHexes,
+  generateHexMap,
+  hexRealm,
+  hexTerrain,
+  terrainDie,
+} from '../../app/static/src/js/maps/hex_generator.js';
 import {
   TERRAINS,
   defaultGrid,
   distance,
   hexKey,
+  hexLabel,
   keyAt,
   neighbours,
   parseKey,
@@ -142,4 +149,75 @@ test('filling an empty hex map rolls its zones from the terrain dice; a full map
   const wet = fillHexes({ ...grid, cells: { '0,0': { terrain: 'water' } } }, [], rng(9));
   assert.equal(wet['0,0'].terrain, 'water');
   assert.ok(Object.entries(wet).every(([key, cell]) => key === '0,0' || cell.terrain === 'plains'));
+});
+
+test("a translated page's terrains paint the same hexes as their English names", () => {
+  const realm = structuredClone(data.Realm);
+  // As app/lib/translations.py sends them: the names translated, TerrainKeys back to the English ones.
+  const TerrainKeys = { Bosques: 'Forests', Ciénagas: 'Bogs', Prados: 'Meadows' };
+  const tables = { ...data, Realm: { ...realm, Topography: { ...realm.Topography, TerrainKeys } } };
+  const translated = DICE.map((die) =>
+    die.replace('Forests', 'Bosques').replace('Bogs', 'Ciénagas').replace('Meadows', 'Prados'),
+  );
+  const grid = defaultGrid();
+  assert.deepEqual(fillHexes(grid, translated, rng(7), tables), fillHexes(grid, DICE, rng(7)));
+  const draw = (Terrain, from) => hexRealm({ nodes: [] }, { fields: { Terrain } }, grid, rng(3), from).hex_grid;
+  assert.deepEqual(draw(translated, tables), draw(DICE, data));
+});
+
+test('a realm of nothing but water has its points on islands', () => {
+  const Terrain = ['Coral Reefs. Difficulty: Tough. Landmark: Algae Falls.'];
+  const nodes = [{ is_heart: true }, {}, {}];
+  for (let seed = 1; seed <= 15; seed++) {
+    const { nodes: placed, hex_grid } = hexRealm({ nodes }, { fields: { Terrain } }, defaultGrid(), rng(seed));
+    const hexes = placed.map((node) => keyAt(hex_grid, node.x, node.y));
+    assert.equal(new Set(hexes).size, 3);
+    for (const [key, cell] of Object.entries(hex_grid.cells))
+      assert.equal(cell.terrain, hexes.includes(key) ? 'plains' : 'water');
+  }
+});
+
+test("the Tools' hex map says which hex each landmark and point is in, with its map already drawn", () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const grid = { ...defaultGrid(), cols: 20, rows: 15 };
+    const result = generateHexMap(data, rng(seed), grid);
+    assert.equal(result.mapKind, 'hex');
+    assert.equal(result.graph.kind, 'hex');
+    const cells = result.graph.hex_grid.cells;
+    assert.equal(Object.keys(cells).length, 300);
+    for (const text of result.fields.Terrain) {
+      const [, label, landmark] = /^(\d{4}) · .*Landmark: (.*)\.$/.exec(text);
+      const key = Object.keys(cells).find((other) => hexLabel(other) === label);
+      assert.ok(cells[key].name, landmark);
+    }
+    assert.equal(result.graph.nodes.length, result.fields.POIs.length);
+    result.graph.nodes.forEach((node, i) => {
+      const start = `${node.number} · ${hexLabel(keyAt(grid, node.x, node.y))} · ${node.title}. `;
+      assert.ok(result.fields.POIs[i].startsWith(start), result.fields.POIs[i]);
+    });
+  }
+});
+
+// The public API rolls its hex maps on the server (app/lib/hex_generator.py). Both must draw the maps in
+// tests/hex_map.json from the same dice (tests/unit/test_public_api.py). After a change to the generator or its tables:
+// UPDATE_HEX_MAP=1 node --test tests/js/hex_generator.test.mjs
+test('the hex maps of tests/hex_map.json, which the public API draws too', () => {
+  const file = new URL('../hex_map.json', import.meta.url);
+  const maps = [
+    [1, 'flat', 12, 10],
+    [2, 'pointy', 8, 7],
+    [3, 'flat', 6, 6],
+    [11, 'pointy', 15, 9],
+  ].map(([seed, orientation, cols, rows]) => {
+    const { title, category, fields, graph } = generateHexMap(data, rng(seed), {
+      ...defaultGrid(),
+      orientation,
+      cols,
+      rows,
+    });
+    const hexes = Object.fromEntries(Object.entries(graph.hex_grid.cells).map(([key, cell]) => [hexLabel(key), cell]));
+    return { seed, roll: { title, category, fields }, map: { orientation, cols, rows, hexes } };
+  });
+  if (process.env.UPDATE_HEX_MAP) writeFileSync(file, `${JSON.stringify(maps)}\n`);
+  assert.deepEqual(maps, JSON.parse(readFileSync(file)));
 });

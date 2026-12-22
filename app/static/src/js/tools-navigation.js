@@ -1,6 +1,7 @@
 import { generateResult } from './content_generators.js';
 import { generateSettingArticle } from './setting_articles.js';
 import { terrainSource } from './naming.js';
+import { generateHexMap } from './maps/hex_generator.js';
 
 // A tool is one card with one Roll button. `browse` names a search panel opened by a second button;
 // `option` names a select the page provides (the character's background); `options` are choices made
@@ -16,6 +17,8 @@ export function toolSections() {
   return {
     setting: [
       { label: 'Realm', tools: [tool('Realm', 'Worldbuilding')] },
+      // The same realm, laid out on a grid of hexes for a hexcrawl.
+      { label: 'Hex map', tools: [tool('Hex map', 'Worldbuilding', 'Hex Map', { option: 'hexSize' })] },
       { label: 'People', tools: [tool('People', 'Setting', 'people')] },
       { label: 'Factions', tools: [tool('Faction', 'Worldbuilding'), tool('Faction Actions', 'Worldbuilding')] },
       // Dungeon site is the site alone (what it is and how it looks); the full dungeon is a Dungeon Seed.
@@ -78,7 +81,8 @@ export function rollTable(item, value) {
   return item.options ? (item.options.includes(value) ? value : item.options[0]) : item.table;
 }
 
-export function generateToolResult(data, category, table, random = Math.random) {
+export function generateToolResult(data, category, table, random = Math.random, grid = undefined) {
+  if (table === 'Hex Map') return generateHexMap(data, random, grid);
   return category === 'Setting'
     ? generateSettingArticle(data, table, random, { generateChildren: false, siteOnly: table === 'dungeon' })
     : generateResult(data, category, table, random);
@@ -312,11 +316,13 @@ export function initToolsNavigation(
 // Keep the result intact; shortcuts only select a generator, never reroll it.
 export function appendAreaNavigation(container, result, navigation, t, data = {}) {
   const kinds = new Set();
-  if (result.mapKind === 'realm') {
+  if (result.mapKind === 'realm' || result.mapKind === 'hex') {
     for (const kind of result.poiKinds || []) kinds.add(kind);
     if (
       (result.fields.Terrain || []).some((terrain) =>
-        /forest|woodland|jungle|taiga|mangrove|thicket/i.test(terrainSource(data, terrain.split('. Difficulty:')[0])),
+        /forest|woodland|jungle|taiga|mangrove|thicket/i.test(
+          terrainSource(data, terrain.replace(/^\d{4} · /, '').split('. Difficulty:')[0]),
+        ),
       )
     )
       kinds.add('forest');

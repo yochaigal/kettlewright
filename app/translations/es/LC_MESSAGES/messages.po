@@ -54553,3 +54553,15 @@ msgstr "Todos"
 #. Calendar page and the party page's Change date panel, for the Warden
 msgid "Calendar settings"
 msgstr "Ajustes del calendario"
+
+#. Tools, Setting tab: what the Hex map tool makes
+msgid "A realm on a grid of hexes: its terrains, a river, landmarks and places to explore."
+msgstr "Una región en una cuadrícula de hexágonos: sus terrenos, un río, puntos de referencia y lugares por explorar."
+
+#. Tools, Hex map: the size to generate
+msgid "Map size"
+msgstr "Tamaño del mapa"
+
+#. Tools, a hex map result: save its picture
+msgid "Download image"
+msgstr "Descargar imagen"
