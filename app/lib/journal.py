@@ -73,7 +73,7 @@ def day_choices(party: Party, picked: int | None = None) -> list[dict[str, Any]]
     if calendar.mode(party) == 'off':
         return []
     today = party.calendar_day or 0
-    days = [today - n for n in range(RECENT_DAYS) if today - n >= calendar.first_day()]
+    days = [today - n for n in range(RECENT_DAYS) if today - n >= calendar.earliest(party)]
     if picked is not None and picked not in days:
         days.append(picked)
     notes = {0: _('today'), 1: _('yesterday')}

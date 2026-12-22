@@ -120,6 +120,12 @@ def first_day(data: dict[str, Any] | None = None) -> int:
     return year_start(data, FIRST_YEAR) if data else 0
 
 
+def earliest(party: Party) -> int:
+    """The earliest calendar_day to offer this party: the calendar's first, or Day 1 of a day count (or the party's own
+    day, if the game system's calendar took it back before that, #596)."""
+    return first_day() if mode(party) == 'system' else min(0, party.calendar_day or 0)
+
+
 def date(day: int, data: dict[str, Any] | None = None) -> dict[str, Any]:
     """The date of a party's calendar_day: {'year', 'month' (1-12, or 0 in the leap week), 'day', 'weekday',
     'month_name', 'season', 'holidays', 'moon', 'leap_day'}. Days before the calendar's first are negative (#596).
