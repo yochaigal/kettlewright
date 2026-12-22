@@ -165,6 +165,18 @@ test("a translated page's terrains paint the same hexes as their English names",
   assert.deepEqual(draw(translated, tables), draw(DICE, data));
 });
 
+test('a realm of nothing but water has its points on islands', () => {
+  const Terrain = ['Coral Reefs. Difficulty: Tough. Landmark: Algae Falls.'];
+  const nodes = [{ is_heart: true }, {}, {}];
+  for (let seed = 1; seed <= 15; seed++) {
+    const { nodes: placed, hex_grid } = hexRealm({ nodes }, { fields: { Terrain } }, defaultGrid(), rng(seed));
+    const hexes = placed.map((node) => keyAt(hex_grid, node.x, node.y));
+    assert.equal(new Set(hexes).size, 3);
+    for (const [key, cell] of Object.entries(hex_grid.cells))
+      assert.equal(cell.terrain, hexes.includes(key) ? 'plains' : 'water');
+  }
+});
+
 test("the Tools' hex map says which hex each landmark and point is in, with its map already drawn", () => {
   for (let seed = 1; seed <= 15; seed++) {
     const grid = { ...defaultGrid(), cols: 20, rows: 15 };

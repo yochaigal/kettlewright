@@ -126,6 +126,17 @@ def test_a_hex_map_of_any_size_puts_its_points_on_land(client):
             )
 
 
+def test_a_hex_map_of_nothing_but_water_has_its_points_on_islands():
+    from app.lib.hex_generator import lay_out
+    from app.lib.hexes import default_grid
+
+    reef = {'difficulty': 'Tough', 'landmark': 'Algae Falls', 'terrain': 'water'}
+    for seed in range(1, 16):
+        cells, _landmarks, places = lay_out(default_grid(), [reef], 3, BrowserDice(seed))
+        assert len(set(places)) == 3
+        assert {place for place, cell in cells.items() if cell['terrain'] == 'plains'} == set(places)
+
+
 @pytest.mark.parametrize('query', ['cols=5', 'cols=41', 'rows=lots', 'rows=-8', 'orientation=round'])
 def test_a_hex_map_refuses_a_bad_grid(client, query):
     response = client.get(f'/api/v1/roll/hex-map?{query}')

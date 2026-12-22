@@ -187,7 +187,9 @@ def lay_out(
         if 'name' not in cells[place]:
             cells[place]['terrain'] = 'water'
     # 4. The Heart beside the water, the other points spread over the land.
-    land = [place for place in hexes if cells[place]['terrain'] != 'water']
+    # Reefs and estuaries are water: when every die is one there is no land, and each point is on an island of its own.
+    dry = [place for place in hexes if cells[place]['terrain'] != 'water']
+    land = dry or hexes
     water = {place for place in hexes if cells[place]['terrain'] == 'water'}
     shore = [
         (col, row)
@@ -203,6 +205,9 @@ def lay_out(
         choices = shore if i == 0 and shore else land
         choices = [place for place in choices if place not in places and 'name' not in cells[place]] or land
         places.append(_spread(grid, choices, places, rng) if i else _pick(choices, rng))
+    if not dry:
+        for place in places:
+            cells[place]['terrain'] = 'plains'
     return cells, seeds, places
 
 

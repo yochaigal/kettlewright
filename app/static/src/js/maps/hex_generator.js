@@ -178,7 +178,9 @@ export function hexLayout(result, grid, random = Math.random, tables = {}, count
   const river = riverPath(grid, source, low, random).filter((key) => !cells[key].name);
   for (const key of river) cells[key] = { ...cells[key], terrain: 'water' };
   // 4. The Heart beside the water, the other points spread over the land.
-  const land = keys.filter((key) => cells[key].terrain !== 'water');
+  // Reefs and estuaries are water: when every die is one there is no land, and each point is on an island of its own.
+  const dry = keys.filter((key) => cells[key].terrain !== 'water'),
+    land = dry.length ? dry : keys;
   const shore = land.filter((key) => neighbours(grid, key).some((next) => cells[next].terrain === 'water'));
   const places = [];
   for (let i = 0; i < count; i++) {
@@ -186,6 +188,7 @@ export function hexLayout(result, grid, random = Math.random, tables = {}, count
     const from = free.length ? free : land;
     places.push(i === 0 ? pick(from, random) : spread(grid, from, places, random));
   }
+  if (!dry.length) for (const key of places) cells[key] = { ...cells[key], terrain: 'plains' };
   return { cells, landmarks: seeds.map((seed) => seed.key), places };
 }
 
