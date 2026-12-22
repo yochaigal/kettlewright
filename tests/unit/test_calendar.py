@@ -357,6 +357,15 @@ def test_players_and_the_warden_leave_notes_on_a_day(table):
         assert CalendarNote.query.count() == 0
 
 
+def test_only_the_warden_gets_the_link_to_the_calendar_settings(table):
+    warden, ann = login(table.test_client(), 1), login(table.test_client(), 2)
+    link = 'href="/party/edit/warden/twin-lakes#party-calendar-style"'
+    for path in ('/party/1/calendar', '/users/warden/parties/twin-lakes/'):
+        assert warden.get(path).get_data(as_text=True).count(link) == 1
+        assert link not in ann.get(path).get_data(as_text=True)
+    assert 'id="party-calendar-style"' in warden.get('/party/edit/warden/twin-lakes').get_data(as_text=True)
+
+
 def test_a_day_count_calendar_page_and_none_when_off(table):
     warden = login(table.test_client(), 1)
     warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'days'})

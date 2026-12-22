@@ -3,6 +3,7 @@ it; an entry's writer changes it, its writer or the Warden takes it out; each te
 
 import pytest
 
+from app.lib import journal
 from app.lib.campaign_parties import DEFAULT_CONTAINERS
 from app.models import Character, JournalEntry, Party, User, db
 from tests.helpers import login
@@ -190,6 +191,30 @@ def test_a_day_count_and_no_calendar(table):
     assert [e[3] for e in _entries(table)] == [4, 0]
     shown = ann.get('/party/1/journal').get_data(as_text=True)
     assert 'Day 5' not in shown and '/calendar' not in shown and shown.count('<section class="journal-day') == 1
+
+
+def test_a_day_count_offers_no_day_before_day_1(table):
+    warden, ann, _, _ = _clients(table)
+    warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'days'})
+
+    def offered():
+        with table.test_request_context():
+            return [choice['label'] for choice in journal.day_choices(db.session.get(Party, 1))]
+
+    assert offered() == ['Day 1']
+    warden.post('/party/1/calendar', data={'action': 'set', 'number': '3'})
+    assert offered() == ['Day 3', 'Day 2', 'Day 1']
+    warden.post('/party/1/calendar', data={'action': 'set', 'number': '30'})
+    assert offered() == ['Day 30', 'Day 29', 'Day 28', 'Day 27', 'Day 26', 'Day 25', 'Day 24']
+
+    # A party the Vald calendar took back before its first day (#596): its own day, and an entry on such a day keeps it.
+    with table.app_context():
+        db.session.get(Party, 1).calendar_day = -3
+        db.session.commit()
+    assert offered() == ['Day -2']
+    assert _write(ann, 'Long ago.', 'c1', day='-3').status_code == 200
+    warden.post('/party/1/calendar', data={'action': 'set', 'number': '1'})
+    assert '<option value="-3" selected>' in ann.get('/party/1/journal/1/edit').get_data(as_text=True)
 
 
 def test_the_author_filter_and_older_entries(table):

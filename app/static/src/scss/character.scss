@@ -304,6 +304,7 @@
   border-top: none;
   background-color: color-mix(in lab, var(--bg) 80%, var(--fg));
   position: fixed;
+  z-index: 1; // Over the positioned sections below it, which would take its clicks.
   left: 50%;
   bottom: 0px;
   transform: translateX(-50%);

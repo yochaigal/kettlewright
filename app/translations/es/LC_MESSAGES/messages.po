@@ -54549,3 +54549,7 @@ msgstr "Mostrar entradas de"
 #. Party page, Journal tab: the author filter
 msgid "Everyone"
 msgstr "Todos"
+
+#. Calendar page and the party page's Change date panel, for the Warden
+msgid "Calendar settings"
+msgstr "Ajustes del calendario"

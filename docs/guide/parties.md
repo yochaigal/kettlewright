@@ -57,6 +57,10 @@ Without a destination, Travel just rolls to see if the party gets lost.
 The date at the top shows the day, watch, season and moon. Click it to open the **Calendar**. The Warden
 moves time forward with **Next day**, or picks a date with **Set**.
 
+**Calendar settings** (on the Calendar, and under **Change date**) lets the Warden keep the Vald calendar, use a plain
+day count, or turn the calendar off. The journal follows: with the calendar off, it goes by real dates. When it's off,
+turn it back on from the party's **Edit** page.
+
 ## Wiki and map
 
 - **Wiki**: everything the Warden has revealed to the party, plus the party's own notes.

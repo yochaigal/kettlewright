@@ -2,10 +2,14 @@
 
 import gzip
 
+from itsdangerous import TimestampSigner
+
 GZIP = {'Accept-Encoding': 'gzip, deflate, br'}
 
 
-def test_pages_and_json_are_gzipped_for_browsers_that_accept_it(client):
+def test_pages_and_json_are_gzipped_for_browsers_that_accept_it(client, monkeypatch):
+    # The page's CSRF token is signed with the time, to the second: the same time for both, so the pages are the same.
+    monkeypatch.setattr(TimestampSigner, 'get_timestamp', lambda self: 1_700_000_000)
     plain = client.get('/guide/')
     assert plain.status_code == 200 and 'Content-Encoding' not in plain.headers
     packed = client.get('/guide/', headers=GZIP)
