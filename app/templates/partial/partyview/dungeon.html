@@ -1,9 +1,7 @@
 {% from 'partial/partyview/party_actions.html' import action_dialog, event_bar with context %}
 {% set durl = url_for('party.dungeon_action', party_id=party.id) %}
 {% set drules = 'https://cairnrpg.com/second-edition/players-guide/procedures/' %}
-<section class="party-section wilderness-actions dungeon-actions">
-  <h3 class="party-section-heading">{{_('Dungeon actions')}}</h3>
-  <p class="wilderness-intro">{{_('Each turn, a character moves about 40ft and takes one action. Results are added to the roll history for the whole party.')}}</p>
+<section class="party-section wilderness-actions dungeon-actions" aria-label="{{_('Dungeon actions')}}">
   <div class="wilderness-tiles">
   {% call action_dialog('dungeon', 'search', _('Search'), 'fa-magnifying-glass', _('Search one object or place for treasure, traps or secret doors.'), _('Search'), durl, drules) %}
     <p class="party-modal-hint">{{_('A thorough search of one object or location takes a turn and reveals relevant hidden treasure, traps or secret doors. Larger or complex areas may take several turns.')}}</p>

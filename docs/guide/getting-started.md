@@ -33,7 +33,7 @@ More in [Characters](characters.md) and [Parties](parties.md).
 ## If you're a Warden
 
 1. Go to **Campaigns** › **New campaign**. It comes with a party.
-2. Open the party and give your players its **Join Code**.
+2. Open the party, click **Invite players** and send the code it copies to your players.
 3. Add an adventure from the **Marketplace**, upload one, or write your own.
 4. Reveal things to the party as they find them.
 

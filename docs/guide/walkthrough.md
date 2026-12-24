@@ -36,7 +36,7 @@ More in [Campaigns and adventures](campaigns.md#adventures).
 
 ## 4. Invite your players (Warden)
 
-Open the party and click **Join Code**. Share the code with your players.
+Open the party and click **Invite players**. It copies the join code: share it with your players.
 
 > 🎬 Recording coming soon: finding the join code.
 <!-- recording: videos/join-code.webm -->

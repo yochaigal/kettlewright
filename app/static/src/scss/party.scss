@@ -23,17 +23,6 @@ padding: .75rem 0;
   .party-section-action { position: static; }
 }
 button.party-section-action { display: inline-flex; align-items: center; gap: .6rem; margin: 0; padding: .4rem 1rem; font-size: 1.5rem; min-width: 0; max-width: none; }
-.party-view-controls {
-  display: flex;
-  width: fit-content;
-  margin: .75rem 0 0 auto;
-  border: 1px solid var(--fg);
-  border-radius: 2px;
-  button { margin: 0; padding: .4rem 1rem; border: 0; border-radius: 0; font-size: 1.5rem; }
-  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-  // An independent switch, not a third layout: set it apart.
-  button[data-connected-only] { display: inline-flex; align-items: center; gap: .1rem; border-left: 1px solid var(--fg); }
-}
 .party-section-bar {
   display: flex;
   align-items: center;
@@ -50,42 +39,6 @@ button.party-section-action { display: inline-flex; align-items: center; gap: .6
   font-size: 1.4rem;
   margin: .5rem 0;
   &:empty { display: none; }
-}
-#party-members-content .party-member {
-  box-sizing: border-box;
-  justify-content: flex-start;
-  min-height: 0;
-  height: auto;
-  padding: 1.25rem;
-  gap: 1rem;
-}
-.party-member-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .5rem;
-  min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-  > a { flex-shrink: 0; }
-  small { display: block; }
-}
-.party-member-portrait { width: 100px; height: 100px; object-fit: cover; border-radius: 4px; }
-.party-member-name { font-size: 1.8rem; font-weight: bold; }
-.party-member-background { margin: .25rem 0; font-size: 1.3rem; }
-.party-member-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .75rem;
-  width: 100%;
-  align-items: start;
-}
-.party-member-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  line-height: 1.4;
 }
 .party-stat-label, .quick-stat-form label { font-weight: bold; font-size: 1.3rem; }
 .quick-stat-form {
@@ -108,21 +61,7 @@ button.party-section-action { display: inline-flex; align-items: center; gap: .6
   &[data-edited] input { outline: 2px solid var(--fg); }
 }
 .quick-stat-value { display: flex; align-items: center; justify-content: center; white-space: nowrap; min-height: 2rem; }
-.party-member-slots { margin: 0; font-size: 1.3rem; text-align: center; }
-.party-member-inventory { display: flex; flex-direction: column; align-items: center; gap: .25rem; min-width: 0; }
-.party-member-inventory-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  color: var(--fg);
-  &:hover { background: color-mix(in lab, transparent 90%, var(--fg)); }
-}
-
-// Presence (#424): a dot for players with Kettlewright open (Warden only), and
-// "Connected only" hides the rest of the roster.
+// Presence (#424): a dot for players with Kettlewright open (Warden only).
 .party-presence {
   display: inline-block;
   flex: none;
@@ -135,94 +74,13 @@ button.party-section-action { display: inline-flex; align-items: center; gap: .6
   &.is-online { border-color: #2f8f4e; background: #2f8f4e; }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-// Outranks both layouts' "#party-members-content .party-member { display: … }".
-#party-members.party-connected-only #party-members-content .party-member[data-online="0"] { display: none; }
 .party-presence-summary { margin: .25rem 0 .5rem; font-size: 1.3rem; opacity: .75; }
 
-// Cards follow the character cards: attributes left, resources right.
-#party-members:not(.party-compact) {
-  #party-members-content {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(unquote("min(100%, 280px)"), 1fr));
-  }
-  #party-members-content .party-member {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    margin: 0;
-  }
-  .party-member-stats {
-    grid-template-columns: repeat(2, max-content);
-    grid-template-areas: "str armor" "dex hp" "wil gold";
-    justify-content: center;
-    gap: 1rem 2.5em;
-  }
-  .party-member-stat {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: .3em;
-    &:nth-child(1) { grid-area: hp; }
-    &:nth-child(2) { grid-area: str; }
-    &:nth-child(3) { grid-area: dex; }
-    &:nth-child(4) { grid-area: wil; }
-    &:nth-child(5) { grid-area: armor; }
-    &:nth-child(6) { grid-area: gold; }
-  }
-  .party-stat-label, .quick-stat-form label { font: inherit; }
-  .quick-stat-form {
-    display: flex;
-    align-items: center;
-    gap: .3em;
-    box-shadow: none;
-    font: inherit;
-    input[type="number"] {
-      font-size: inherit !important;
-      font-style: inherit;
-      font-weight: inherit;
-    }
-  }
-}
-
-#party-form.party-view-sheet { max-width: 1100px; padding: 2rem; }
-
-.party-compact {
-  #party-members-content {
-    display: flex;
-    flex-direction: column;
-  }
-  #party-members-content .party-member {
-    display: grid;
-    grid-template-columns: minmax(130px, 1fr) minmax(360px, 2.5fr) 65px;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: .65rem;
-    gap: .75rem;
-    align-items: center;
-  }
-  .party-member-identity { flex-direction: row; text-align: left; }
-  .party-member-portrait { width: 40px; height: 40px; }
-  .party-member-name { font-size: 1.6rem; }
-  .party-member-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; }
-  .party-member-slots { font-size: 1.2rem; }
-}
-@media (max-width: 800px) {
-  .party-compact #party-members-content .party-member { grid-template-columns: 1fr auto; }
-  .party-compact .party-member-stats { grid-row: 2; grid-column: 1 / -1; }
-  .party-compact .party-member-inventory { grid-row: 1; grid-column: 2; }
-}
-@media (max-width: 480px) {
-  .party-compact .party-member-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #party-members-content .party-member { margin: .5rem 0; width: 100%; }
-  #party-members-content { padding-left: 0; padding-right: 0; }
-}
 .party-section {
     margin: 2em 0;
 
 }
-#party-form > .party-section, .party-tab-panel > .party-section { padding: 0; }
 .party-section-heading { margin: 0 0 .5em; }
-.party-tab-panel > .party-section:first-child { margin-top: 1em; }
 .party-material-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 #party-form a.button {
   display: inline-flex;
@@ -256,7 +114,6 @@ button.party-section-action { display: inline-flex; align-items: center; gap: .6
 }
 
 // Wilderness actions: one tile per action, options in a dialog.
-.wilderness-intro { margin: .6rem 0 0; font-size: 1.5rem; opacity: .8; }
 // The party's watch (#604): a line under the intro, not a boxed form.
 form.wilderness-watch { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; max-width: none; margin: .8rem 0 0;
   padding: 0; border: 0; background: none; box-shadow: none; font-size: 1.5rem;
@@ -406,48 +263,6 @@ pointer-events: none;
   
 }
 
-.party-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-.party-heading {
-  flex: 1 1 100%;  // The name and the day on their own; the actions as a toolbar row under them.
-  min-width: 0;
-  overflow-wrap: anywhere;
-  h1 { margin: 0; text-align: left; }
-  p { margin: .5rem 0; }
-}
-.party-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  align-items: center;
-  button { margin: 0; white-space: nowrap; }
-  // Every action the same outlined button: label and icon, or the icon alone (Edit, Roll dice; on phones all).
-  .button {
-    display: inline-flex; align-items: center; justify-content: center; gap: .45em;
-    box-sizing: border-box; min-width: 2.6em; min-height: 2.6em; margin: 0; padding: .35em .75em;
-    border: 1.5px solid var(--fg); border-radius: 2px; background: transparent; color: var(--fg);
-    font-size: 1.6rem; font-weight: 600; line-height: 1.2; text-decoration: none;
-    &:hover { background: var(--fg); color: var(--bg); }
-    .icon-in-button { margin: 0; }
-  }
-  .dice-button { padding: .35em .6em; }
-  .dice-button i { font-size: 1.1em; }
-}
-// Every action keeps its label (phones too): a grid of equal buttons on narrow screens.
-@media (max-width: 600px) {
-  .party-header-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: .4rem; }
-  .party-header-actions .button { padding: .35em .4em; font-size: 1.4rem; min-width: 0; }
-  .party-header-actions .button i { display: none; }  // The words say it; the icons crowded them out.
-}
-
-// The Roll history tab already names this section.
-#roll-history .party-section { margin-top: 1.5rem; }
-#roll-history .party-section-content { padding: 0; }
 .party-roll-controls {
   display: flex;
   flex-wrap: wrap;
@@ -476,11 +291,8 @@ pointer-events: none;
   }
 }
 
-// Party sections: the shared tabs (.kw-tabs, components.scss).
-.party-tab-list { margin: 1.5rem 0 0; }
 .party-tab-panel { min-width: 0; text-align: left; }
 .party-tab-panel[hidden] { display: none; }
-#party-form .party-monster-panel { width: 100%; max-width: none; padding: 0; }
 .monster-preview-portrait { width: 80px; height: 80px; object-fit: contain; float: right; margin: 0 0 1rem 1rem; }
 #monster-preview { display: flow-root; }
 .monster-catalog-form {
@@ -865,13 +677,8 @@ button.companion-delete {
 .party-campaign-field { margin-top: 1em; }
 #party-calendar-style { scroll-margin-top: 6rem; } // Room for its label: the calendar's settings link lands here.
 
-.party-heading .star-button { margin: 0 0 0 .3em; vertical-align: middle; font-size: .6em; }
-
-// A party's picture (#476), beside its name.
+// A party's picture (#476), over its name.
 .party-picture {
-  flex: none;
-  width: 96px;
-  height: 96px;
   object-fit: cover;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--fg) 15%, var(--bg));
@@ -1021,9 +828,6 @@ a.party-date:hover, a.party-date:focus-visible { border-color: var(--fg); }
 // composer waits above it as one dashed line and opens in place. The day's dot is the calendar's Today colour.
 $journal-accent: #c0612b;
 .party-journal { max-width: 80rem; }
-#journal-tab .journal-new { margin-left: .2rem; padding: 0 .45em; border-radius: 999px; background: $journal-accent; color: #fff;
-  font-size: 1.1rem; font-weight: 700;
-  &[hidden] { display: none; } }  // .party-tab-count shows it otherwise.
 .journal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem;
   margin: 0 0 1.2rem;
   .party-section-heading { margin: 0; } }

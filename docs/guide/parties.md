@@ -7,7 +7,7 @@ bar shows all of yours.
 
 ## Join a party
 
-Your Warden gives you the party's **Join Code**. Enter it:
+Your Warden gives you the party's join code. Enter it:
 
 - when you create a character, in **Party Code**, or
 - on your character sheet, with **Join a party**.
@@ -16,20 +16,28 @@ A character can be in one party at a time.
 
 ## The party page
 
-At the top: the party's name, its date, and buttons for **Roll**, **Wiki**, **World Map** and
-**Whiteboard**. The Warden also finds the **Join Code** and **Edit** here.
+On the left: the party's name and date, then its sections, one at a time. Below them, **Wiki**, **World Map** and
+**Whiteboard** open their own pages. On phones the sections are in a bar at the bottom, and **More** opens the rest.
+
+The Warden also has:
+
+- **Roll dice**: opens the dice.
+- **Invite players**: copies the party's join code, to share with the players.
+- **Manage party**: **Backgrounds** (what new characters choose from) and **Edit party**.
 
 ### Characters
 
-Everyone's cards, with stats and conditions. Below them:
+Everyone's cards, with stats and conditions. The Warden can show **Connected only**, or **Collect gold** from several
+characters at once. Below the cards:
 
 - **Hirelings**: hired help. **Add hireling** rolls one.
-- **Storage**: gear the whole party shares.
+- **Shared gear**: what the whole party carries together.
 - **on the ground**: things the party dropped. Anyone can pick them up.
 
-### Procedures
+### Actions
 
-Step-by-step help with the rules. Results go to the party's roll history.
+The Warden's step-by-step help with the rules. Choose **Wilderness** or **Dungeon**, wherever the party is. Results go
+to the party's roll history.
 
 - **Wilderness**: the day has three watches: morning, afternoon and night. Each character takes one
   action per watch: **Travel**, **Explore**, **Gather supplies** or **Make Camp**. Then roll for
@@ -54,12 +62,13 @@ Without a destination, Travel just rolls to see if the party gets lost.
 
 ## The calendar
 
-The date at the top shows the day, watch, season and moon. Click it to open the **Calendar**. The Warden
-moves time forward with **Next day**, or picks a date with **Set**.
+The date under the party's name shows the day, watch and moon. Click it to open the **Calendar**, which also has the
+season and the nights camped. The Warden's pencil beside the date moves time forward with **Next day**, or picks a date
+with **Set**.
 
-**Calendar settings** (on the Calendar, and under **Change date**) lets the Warden keep the Vald calendar, use a plain
+**Calendar settings** (on the Calendar, and under the pencil) lets the Warden keep the Vald calendar, use a plain
 day count, or turn the calendar off. The journal follows: with the calendar off, it goes by real dates. When it's off,
-turn it back on from the party's **Edit** page.
+turn it back on from **Manage party**, **Edit party**.
 
 ## Wiki and map
 

@@ -855,9 +855,6 @@ body.dark-mode .wiki-edit.wiki-danger, body.dark-mode .kw-action.wiki-danger {co
 .import-maps ul, .import-backgrounds-list {padding-left:1.2em;}
 .import-maps small {display:block;color:color-mix(in srgb,var(--fg) 65%,var(--bg));}
 .import-articles-title {margin:1.2em 0 .4em;font-size:1em;}
-.party-section-heading-row {display:flex;align-items:center;justify-content:space-between;gap:.75em;flex-wrap:wrap;}
-.party-section-heading-row .party-section-heading {margin-bottom:0;}
-#party-backgrounds-button {border-radius:2px;}
 
 dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 #backgrounds-dialog .campaign-check {justify-content:flex-start;}
@@ -1290,7 +1287,6 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .job-list li {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .8rem;padding:.5rem 0;border-bottom:1px solid var(--job-line);}
 .job-list li:last-child {border-bottom:0;}
 .job-list-title {font-weight:600;}
-.party-tab-count {display:inline-block;min-width:1.3em;padding:0 .35em;border-radius:999px;background:#c9a227;color:#1b1b1f;font-size:.75em;text-align:center;}
 /* The lobby's list rows (.wiki-audience li: padded, bordered rows of bold links) stay out of a job card's facts. */
 .campaign-wiki .wiki-audience .job-card ul {margin:0;padding:0;border:0;}
 .campaign-wiki .wiki-audience .job-card li {display:list-item;margin:0;padding:0;border:0;gap:0;}

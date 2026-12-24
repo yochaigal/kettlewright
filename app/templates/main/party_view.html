@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% from 'partial/star_button.html' import star_button with context %} {% block content %}
+{% from 'partial/star_button.html' import star_button with context %} {% macro tab(key, icon, label, count=0, first=false) %}
+<button type="button" class="party-nav-item" id="{{ key }}-tab" role="tab" aria-selected="{{ 'true' if first else 'false' }}" aria-controls="{{ key }}" tabindex="{{ 0 if first else -1 }}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i> <span>{{ label }}</span>{% if count %} <small class="party-tab-count">{{ count }}</small>{% endif %}{{ caller() if caller }}</button>
+{% endmacro %}
+{% block content %}
 <script>
   const party_id = `{{party.id}}`;
   const username = `{{username}}`;
@@ -31,156 +34,173 @@
   {% for category, message in notices %}<div class="toast" x-data="{open:true,t:null}" x-show="open" x-transition:leave="toast-leave" x-transition:leave-end="toast-leave-end" x-init="t=setTimeout(()=>open=false,6000)" @mouseenter="clearTimeout(t)" @mouseleave="clearTimeout(t);t=setTimeout(()=>open=false,3000)"><span>{{ message }}</span><button type="button" class="toast-close" aria-label="{{ _('Dismiss') }}" @click="open=false">×</button></div>
   {% endfor %}</div>{% endif %}
   {% endif %} {% endwith %}
-  <div id="party-form" class="sheet box form party-view-sheet">
-    {% if party.campaign and is_owner %}
-    {# Parties live inside campaigns: back to it. Its name stays private to the Warden. #}
-    <nav class="party-campaign-crumb" aria-label="{{ _('Campaign') }}">
-      <a href="{{ url_for('campaigns.lobby', campaign_id=party.campaign_id) }}">← {{ party.campaign.name }}</a>
-    </nav>
-    {% endif %}
-    <div class="party-header">
+  {# A sidebar (who and when, then the sections, one at a time) beside the section on show. On phones the sections are in a
+     bar at the bottom, and the sidebar's list opens from its More. #}
+  {% set has_procedures = game_system.has('dungeon_turns') or game_system.has('wilderness') or game_system.procedures %}
+  <div id="party-form" class="party-page">
+    <div class="party-side">
+      {% if party.campaign and is_owner %}
+      {# Parties live inside campaigns: back to it. Its name stays private to the Warden. #}
+      <nav class="party-campaign-crumb" aria-label="{{ _('Campaign') }}">
+        <a href="{{ url_for('campaigns.lobby', campaign_id=party.campaign_id) }}">← {{ party.campaign.name }}</a>
+      </nav>
+      {% endif %}
       {% if party.image and starred is not none %}
       {# Its picture (#476), set by the Warden on the party's edit form. #}
       <img class="party-picture" src="{{ url_for('campaigns.party_image', party_id=party.id) }}" alt="">
       {% endif %}
-      <div class="party-heading">
-        <h1 class="title level-item">{{ party.name|markdown_inline }}
-          {% if starred is not none %}{{ star_button('party', party.id, starred=starred) }}{% endif %}</h1>
-        {% if is_owner %}<p class="subtitle">{{_("Warden")}}</p>{% endif %}
-        {% include 'partial/partyview/calendar.html' %}
-      </div>
-      <div class="party-header-actions">
-        {% if is_owner %}
-        <button class="button is-light no-margin-top" id="join-code-button" type="button" title="{{_('Join Code')}}">
-          <span>{{_('Join Code')}}</span>
-          <i class="fa-solid fa-link icon-in-button"></i>
-        </button>
-        {% endif %}
-        {% if campaign_enabled %}
-        {# Party notes and everything revealed to the party, in one place (#440). #}
-        <a class="button no-margin-top" id="party-wiki-link" href="{{ url_for('campaigns.party_wiki', party_id=party.id) }}"
-          title="{{ _('Party wiki') }}"><span>{{ _('Wiki') }}</span>
-          <i class="fa-solid fa-book-open icon-in-button" aria-hidden="true"></i></a>
-        {# The party's World Map (#467, #482): its campaign's World Map, under its fog, with its pins. #}
-        <a class="button no-margin-top" id="party-map-link" href="{{ url_for('campaigns.party_maps', party_id=party.id) }}"
-          title="{{ _('World Map') }}"><span>{{ _('World Map') }}</span>
-          <i class="fa-solid fa-map icon-in-button" aria-hidden="true"></i></a>
-        {% endif %}
-        {% if can_view_rolls %}
-        <a class="button no-margin-top" href="{{ url_for('party.shared_map', party_id=party.id) }}"
-          title="{{ _('Whiteboard') }}"><span>{{ _('Whiteboard') }}</span>
-          <i class="fa-solid fa-chalkboard icon-in-button" aria-hidden="true"></i></a>
-        {% endif %}
-        {% if is_owner %}
-        <button class="button dice-button no-margin-top" type="button" title="{{_('Edit party')}}" aria-label="{{_('Edit party')}}"
-          hx-get="/party/edit/{{ownername}}/{{party_url}}" hx-target="body">
-          <span aria-hidden="true">{{ _('Edit') }}</span> <i class="fa-solid fa-pencil icon-in-button" aria-hidden="true"></i>
-        </button>
-        {% endif %}
-        {% if is_owner %}
-        <button class="button dice-button no-margin-top" type="button" id="warden-dice-button"
-          title="{{ _('Roll Dice') }}" aria-label="{{ _('Roll Dice') }}" aria-haspopup="dialog" aria-controls="dice-modal">
-          <span aria-hidden="true">{{ _('Roll') }}</span> <i class="fa-solid fa-dice dice icon-in-button" aria-hidden="true"></i>
-        </button>
-        {% endif %}
-      </div>
-    </div>
-
-    <div>{{ party.description|markdown }}</div>
-    {% if is_owner %}{% include 'partial/partyview/warden_dice.html' %}{% endif %}
-    <div id="party-tabs" class="party-tab-list kw-tabs" role="tablist" aria-label="{{_('Party sections')}}">
-      <button type="button" id="characters-tab" role="tab" aria-selected="true" aria-controls="characters" tabindex="0"><i class="fa-solid fa-users" aria-hidden="true"></i> {{_('Characters')}}</button>
-      {% set has_procedures = game_system.has('dungeon_turns') or game_system.has('wilderness') or game_system.procedures %}
-      {% if is_owner and has_procedures %}<button type="button" id="procedures-tab" role="tab" aria-selected="false" aria-controls="procedures" tabindex="-1"><i class="fa-solid fa-compass" aria-hidden="true"></i> {{_('Procedures')}}</button>{% endif %}
-      {% if is_owner %}<button type="button" id="monsters-tab" role="tab" aria-selected="false" aria-controls="monsters" tabindex="-1"><i class="fa-solid fa-dragon" aria-hidden="true"></i> {{_('Monsters')}}</button>{% endif %}
-      {% if jobs is not none %}<button type="button" id="jobs-tab" role="tab" aria-selected="false" aria-controls="jobs" tabindex="-1"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{_('Jobs')}}{% if jobs.posted %} <small class="party-tab-count">{{ jobs.posted|length }}</small>{% endif %}</button>{% endif %}
-      {% if can_view_rolls %}<button type="button" id="journal-tab" role="tab" aria-selected="false" aria-controls="journal" tabindex="-1"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> {{_('Journal')}} <small class="party-tab-count journal-new" hidden></small></button>{% endif %}
-      {% if can_view_rolls %}<button type="button" id="roll-history-tab" role="tab" aria-selected="false" aria-controls="roll-history" tabindex="-1"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{_('Roll history')}}</button>{% endif %}
-    </div>
-    <div id="characters" class="party-tab-panel" role="tabpanel" aria-labelledby="characters-tab">
-    <div class="party-section">
-      <div class="party-section-heading-row">
-        <h3 class="party-section-heading">{{_('Members')}}</h3>
-        {% if is_owner %}<div class="party-members-actions">
-          {# Collect (#638): the Warden takes an amount from each member picked, for one reason. #}
-          <button type="button" class="button is-small no-margin-top" id="party-collect-button" aria-haspopup="dialog" aria-controls="gold-collect-dialog"
-            hx-get="{{ url_for('party.collect_gold', party_id=party.id) }}" hx-target="#gold-collect-body"
-            onclick="document.getElementById('gold-collect-dialog').showModal()"><i class="fa-solid fa-coins icon-in-button" aria-hidden="true"></i> {{ _('Collect') }}</button>
-          {% if backgrounds %}{# Warden only: what new characters of this party choose from. #}
-          <button type="button" class="button is-small no-margin-top" id="party-backgrounds-button" aria-haspopup="dialog" aria-controls="backgrounds-dialog"
-            onclick="document.getElementById('backgrounds-dialog').showModal()"><i class="fa-solid fa-user-gear icon-in-button" aria-hidden="true"></i> {{ _('Backgrounds') }}</button>
-          {% endif %}
-        </div>{% endif %}
-      </div>
-      {% if backgrounds %}{% include "partial/partyview/backgrounds.html" %}{% endif %}
+      <h1 class="title"><span>{{ party.name|markdown_inline }}</span>
+        {% if starred is not none %}{{ star_button('party', party.id, starred=starred) }}{% endif %}</h1>
+      {% include 'partial/partyview/calendar.html' %}
       {% if is_owner %}
-      <dialog class="create-dialog gold-dialog" id="gold-collect-dialog" aria-labelledby="gold-collect-title">
-        <h2 id="gold-collect-title"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ _('Collect') }}</h2>
-        <div id="gold-collect-body"></div>
-        {{ modal_close() }}
-      </dialog>
+      <button type="button" class="party-roll" id="warden-dice-button" aria-haspopup="dialog" aria-controls="dice-modal"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ _('Roll dice') }}</button>
       {% endif %}
-      <div id="party-members" class="{% if is_owner %}party-compact{% endif %}"
-           data-party-id="{{ party.id }}" data-members-url="{{ url_for('party.members', party_id=party.id) }}"
-           data-save-error="{{_('Unable to save this stat. Please try again.')}}"
-           data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}">
-        <div class="party-view-controls" role="group" aria-label="{{_('Member display')}}">
-          <button type="button" data-party-layout="compact" aria-pressed="{{ 'true' if is_owner else 'false' }}">{{_('Compact')}}</button>
-          <button type="button" data-party-layout="cards" aria-pressed="{{ 'false' if is_owner else 'true' }}">{{_('Cards')}}</button>
-          {% if is_owner %}<button type="button" data-connected-only aria-pressed="false"
-            title="{{_('Show only characters whose players have Kettlewright open')}}"><span class="party-presence is-online" aria-hidden="true"></span> {{_('Connected only')}}</button>{% endif %}
+      <div class="party-nav" id="party-nav">
+        <div id="party-tabs" role="tablist" aria-orientation="vertical" aria-label="{{ _('Party sections') }}">
+          {{ tab('characters', 'fa-users', _('Characters'), first=true) }}
+          {% if is_owner and has_procedures %}{{ tab('procedures', 'fa-compass', _('Actions')) }}{% endif %}
+          {% if is_owner %}{{ tab('monsters', 'fa-dragon', _('Monsters')) }}{% endif %}
+          {% if can_view_rolls %}
+          <div class="party-nav-rule" role="presentation"></div>
+          {% call tab('journal', 'fa-feather-pointed', _('Journal')) %} <small class="party-tab-count journal-new" hidden></small>{% endcall %}
+          {% if jobs is not none %}{{ tab('jobs', 'fa-scroll', _('Jobs'), jobs.posted|length) }}{% endif %}
+          {{ tab('roll-history', 'fa-clock-rotate-left', _('Roll history')) }}
+          {% endif %}
         </div>
-        {% if is_owner %}<p class="party-presence-summary" hidden
-           data-template="{{_('%(connected)s connected · %(hidden)s not connected (hidden)', connected='%(connected)s', hidden='%(hidden)s')}}"></p>{% endif %}
-        <p class="party-members-status quick-stats-status" role="status" aria-live="polite"></p>
-        <div id="party-members-content" class="party-section-content">
-          {% include "partial/partyview/members.html" %}
+        {% if can_view_rolls or is_owner %}
+        <div class="party-nav-rule"></div>
+        {# What opens a page of its own, and the Warden's invitation: boxes, not sections. #}
+        <div class="party-links">
+          {% if campaign_enabled %}
+          {# Party notes and everything revealed to the party, in one place (#440). #}
+          <a id="party-wiki-link" href="{{ url_for('campaigns.party_wiki', party_id=party.id) }}" title="{{ _('Party wiki') }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ _('Wiki') }}</a>
+          {# The party's World Map (#467, #482): its campaign's World Map, under its fog, with its pins. #}
+          <a id="party-map-link" href="{{ url_for('campaigns.party_maps', party_id=party.id) }}"><i class="fa-solid fa-map" aria-hidden="true"></i> {{ _('World Map') }}</a>
+          {% endif %}
+          {% if can_view_rolls %}<a href="{{ url_for('party.shared_map', party_id=party.id) }}"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i> {{ _('Whiteboard') }}</a>{% endif %}
+          {% if is_owner %}<button type="button" id="join-code-button" title="{{ _('Join Code') }}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> {{ _('Invite players') }}</button>{% endif %}
         </div>
+        {% endif %}
+        {% if is_owner %}
+        {# What the Warden sets up now and then, not every session. #}
+        <details class="party-manage">
+          <summary class="party-nav-item"><i class="fa-solid fa-gear" aria-hidden="true"></i> <span>{{ _('Manage party') }}</span><i class="fa-solid fa-chevron-down party-nav-end" aria-hidden="true"></i></summary>
+          <div class="party-manage-list">
+            {% if backgrounds %}{# What new characters of this party choose from. #}
+            <button type="button" class="party-nav-item" id="party-backgrounds-button" aria-haspopup="dialog" aria-controls="backgrounds-dialog"
+              onclick="document.getElementById('backgrounds-dialog').showModal()"><i class="fa-solid fa-user-gear" aria-hidden="true"></i> <span>{{ _('Backgrounds') }}</span></button>
+            {% endif %}
+            <button type="button" class="party-nav-item" id="party-edit-button" hx-get="/party/edit/{{ownername}}/{{party_url}}" hx-target="body"><i class="fa-solid fa-pencil" aria-hidden="true"></i> <span>{{ _('Edit party') }}</span></button>
+          </div>
+        </details>
+        {% endif %}
       </div>
     </div>
 
-    {% include "partial/companions/hirelings.html" %}
-
-
-    <div class="party-section">
-      <h3 class="party-section-heading">{{_('Storage')}}</h3>
-      <div id="inventory-container" class="party-section-content">
-        {# Editors manage storage right here; everyone else sees it read-only. #}
-        <div>{% if is_owner or is_subowner %}{% include "partial/partyedit/inventory.html" %}{% else %}{% include "partial/partyview/inventory.html" %}{% endif %}</div>
-      </div>
-    </div>
-
-
-    </div>
     {% if is_owner %}
-    {# Turn-by-turn procedures, the game system's (kettlewright: Cairn's); results go to the roll history. #}
-    {% if has_procedures %}
-    <div id="procedures" class="party-tab-panel" role="tabpanel" aria-labelledby="procedures-tab" hidden>
-      {% if game_system.has('dungeon_turns') %}{% include "partial/partyview/dungeon.html" %}{% endif %}
-      {% if game_system.has('wilderness') %}{% include "partial/partyview/wilderness.html" %}{% endif %}
-      {% include "partial/partyview/system_procedures.html" %}
-    </div>
-    {% endif %}
-    <div id="monsters" class="party-tab-panel monsters-page monsters-sheet party-monster-panel" role="tabpanel" aria-labelledby="monsters-tab" hidden>
-      <div id="party-monsters">{% with lazy_choices=true %}{% include 'partial/companions/monster_catalog.html' %}{% endwith %}</div>
-    </div>
-    {% endif %}
-    {% if jobs is not none %}
-    {# West Marches jobs (#465): the campaign's job board, for everyone in the party. #}
-    <div id="jobs" class="party-tab-panel party-jobs" role="tabpanel" aria-labelledby="jobs-tab" hidden>
-      {% include "partial/partyview/jobs.html" %}
-    </div>
-    {% endif %}
-    {% if can_view_rolls %}
-    {# The party's journal (#655): its players' and Warden's account of its days. #}
-    <div id="journal" class="party-tab-panel" role="tabpanel" aria-labelledby="journal-tab" hidden>
-      {% include "partial/partyview/journal.html" %}
-    </div>
-    <div id="roll-history" class="party-tab-panel" role="tabpanel" aria-labelledby="roll-history-tab" hidden>
-      {% include "partial/partyview/roll_history.html" %}
-    </div>
+    {% if backgrounds %}{% include "partial/partyview/backgrounds.html" %}{% endif %}
+    <dialog class="create-dialog gold-dialog" id="gold-collect-dialog" aria-labelledby="gold-collect-title">
+      <h2 id="gold-collect-title"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ _('Collect') }}</h2>
+      <div id="gold-collect-body"></div>
+      {{ modal_close() }}
+    </dialog>
+    {% include 'partial/partyview/warden_dice.html' %}
     {% endif %}
 
+    <div class="party-stage">
+      <div id="characters" class="party-tab-panel" role="tabpanel" aria-labelledby="characters-tab">
+        {% if party.description %}<div class="party-about">{{ party.description|markdown }}</div>{% endif %}
+        <div id="party-members" data-party-id="{{ party.id }}" data-members-url="{{ url_for('party.members', party_id=party.id) }}"
+             data-save-error="{{_('Unable to save this stat. Please try again.')}}"
+             data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}">
+          <div class="party-panel-head">
+            <h2>{{ _('Characters') }}</h2>
+            {% if is_owner %}
+            <div class="party-panel-actions">
+              <button type="button" class="party-quiet" data-connected-only aria-pressed="false"
+                title="{{_('Show only characters whose players have Kettlewright open')}}"><span class="party-presence is-online" aria-hidden="true"></span> {{_('Connected only')}}</button>
+              {# Collect (#638): the Warden takes an amount from each member picked, for one reason. #}
+              <button type="button" class="party-quiet" id="party-collect-button" aria-haspopup="dialog" aria-controls="gold-collect-dialog"
+                hx-get="{{ url_for('party.collect_gold', party_id=party.id) }}" hx-target="#gold-collect-body"
+                onclick="document.getElementById('gold-collect-dialog').showModal()"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ _('Collect gold') }}</button>
+            </div>
+            {% endif %}
+          </div>
+          {% if is_owner %}<p class="party-presence-summary" hidden
+             data-template="{{_('%(connected)s connected · %(hidden)s not connected (hidden)', connected='%(connected)s', hidden='%(hidden)s')}}"></p>{% endif %}
+          <p class="party-members-status quick-stats-status" role="status" aria-live="polite"></p>
+          <div id="party-members-content">
+            {% include "partial/partyview/members.html" %}
+          </div>
+        </div>
+
+        {% include "partial/companions/hirelings.html" %}
+
+        <section class="party-section party-gear" aria-labelledby="party-gear-title">
+          <h3 class="party-section-heading" id="party-gear-title">{{ _('Shared gear') }}</h3>
+          <div id="inventory-container" class="party-section-content">
+            {# Editors manage it right here; everyone else sees it read-only. #}
+            <div>{% if is_owner or is_subowner %}{% include "partial/partyedit/inventory.html" %}{% else %}{% include "partial/partyview/inventory.html" %}{% endif %}</div>
+          </div>
+        </section>
+      </div>
+
+      {% if is_owner %}
+      {# Turn-by-turn procedures, the game system's (kettlewright: Cairn's); results go to the roll history. #}
+      {% if has_procedures %}
+      <div id="procedures" class="party-tab-panel" role="tabpanel" aria-labelledby="procedures-tab" hidden>
+        <div class="party-panel-head">
+          <h2>{{ _('Actions') }}</h2>
+          {% if game_system.has('dungeon_turns') and game_system.has('wilderness') %}
+          {# Where the party is decides which actions show; party_page.js remembers it on this device. #}
+          <div class="kw-switch party-place" role="radiogroup" aria-label="{{ _('Where is the party?') }}">
+            <label><input type="radio" name="party-place" value="wilderness" autocomplete="off" checked><span><i class="fa-solid fa-tree" aria-hidden="true"></i> {{ _('Wilderness') }}</span></label>
+            <label><input type="radio" name="party-place" value="dungeon" autocomplete="off"><span><i class="fa-solid fa-dungeon" aria-hidden="true"></i> {{ _('Dungeon') }}</span></label>
+          </div>
+          {% endif %}
+        </div>
+        {% if game_system.has('wilderness') %}{% include "partial/partyview/wilderness.html" %}{% endif %}
+        {% if game_system.has('dungeon_turns') %}{% include "partial/partyview/dungeon.html" %}{% endif %}
+        {% include "partial/partyview/system_procedures.html" %}
+      </div>
+      {% endif %}
+      <div id="monsters" class="party-tab-panel party-monster-panel" role="tabpanel" aria-labelledby="monsters-tab" hidden>
+        <div class="party-panel-head"><h2>{{ _('Monsters') }}</h2></div>
+        <div id="party-monsters">{% with lazy_choices=true %}{% include 'partial/companions/monster_catalog.html' %}{% endwith %}</div>
+      </div>
+      {% endif %}
+      {% if can_view_rolls %}
+      {# The party's journal (#655): its players' and Warden's account of its days. #}
+      <div id="journal" class="party-tab-panel" role="tabpanel" aria-labelledby="journal-tab" hidden>
+        <div class="party-panel-head"><h2>{{ _('Journal') }}</h2></div>
+        {% include "partial/partyview/journal.html" %}
+      </div>
+      {% if jobs is not none %}
+      {# West Marches jobs (#465): the campaign's job board, for everyone in the party. #}
+      <div id="jobs" class="party-tab-panel party-jobs" role="tabpanel" aria-labelledby="jobs-tab" hidden>
+        <div class="party-panel-head"><h2>{{ _('Jobs') }}</h2></div>
+        {% include "partial/partyview/jobs.html" %}
+      </div>
+      {% endif %}
+      <div id="roll-history" class="party-tab-panel" role="tabpanel" aria-labelledby="roll-history-tab" hidden>
+        <div class="party-panel-head"><h2>{{ _('Roll history') }}</h2></div>
+        {% include "partial/partyview/roll_history.html" %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if can_view_rolls or is_owner %}
+    {# Phones: the sections used most, and the sidebar's list under More. #}
+    <nav class="party-bar" aria-label="{{ _('Party sections') }}">
+      <button type="button" data-party-tab="characters-tab"><i class="fa-solid fa-users" aria-hidden="true"></i>{{ _('Characters') }}</button>
+      {% if is_owner and has_procedures %}<button type="button" data-party-tab="procedures-tab"><i class="fa-solid fa-compass" aria-hidden="true"></i>{{ _('Actions') }}</button>{% endif %}
+      {% if can_view_rolls %}
+      <button type="button" data-party-tab="journal-tab"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i>{{ _('Journal') }}<small class="journal-new" hidden></small></button>
+      {% if not is_owner %}<button type="button" data-party-tab="roll-history-tab"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>{{ _('Rolls') }}</button>{% endif %}
+      {% endif %}
+      <button type="button" id="party-more" aria-expanded="false" aria-controls="party-nav"><i class="fa-solid fa-bars" aria-hidden="true"></i>{{ _('More') }}</button>
+    </nav>
+    {% endif %}
   </div>
 </section>
 

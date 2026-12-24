@@ -190,8 +190,14 @@ def test_nights_camped_are_a_tally_and_only_the_warden_changes_the_day(table):
         line = calendar.advance(party, camped=True, rng=random.Random(1))
         assert party.calendar_nights == 8 and line.startswith('Garden Day, 2 Mourning 7728 · Harvest · ')
         db.session.commit()
-    page = login(table.test_client(), 1).get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    warden = login(table.test_client(), 1)
+    page = warden.get('/party/1/calendar').get_data(as_text=True)
     assert '8 nights camped' in page and page.count('class="tally-five"') == 1 and 'tally-3' in page
+    assert 'Harvest season' in page[page.index('class="calendar-today"') : page.index('class="party-tally"')]
+    # The party page keeps the day, the watch and the moon; the rest is in the calendar its date opens.
+    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'Garden Day, 2 Mourning 7728' in page and 'party-watch' in page and 'party-moon' in page
+    assert 'nights camped' not in page and 'Harvest season' not in page
     assert 'Twin Lakes set out 1 year ago today.' in page
     assert login(table.test_client(), 2).post('/party/1/calendar', data={'action': 'next'}).status_code == 403
 

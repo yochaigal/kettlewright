@@ -55,7 +55,8 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
         'src/scss/tools.scss',
         'src/scss/cards.scss',
         'src/scss/adventures.scss',
-        'src/scss/sheet-clean.scss',  # Last: the character sheet and party page's cleaner look.
+        'src/scss/sheet-clean.scss',  # The character sheet's cleaner look.
+        'src/scss/party-page.scss',  # Last: the party page's layout.
         filters='libsass',
         # SCSS must be compiled even when Flask debug mode is enabled.
         debug=False,

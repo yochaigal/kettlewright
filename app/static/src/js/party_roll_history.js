@@ -1,3 +1,4 @@
+import { rollTime } from './party_page.js';
 import { styledConfirm } from './utils.js';
 
 // Fetch authoritative snapshots so reconnects and repeated events cannot duplicate rows.
@@ -5,7 +6,9 @@ const states = new WeakMap();
 
 function localizeTimes(panel) {
   panel.querySelectorAll('time[datetime]').forEach((time) => {
-    time.textContent = new Date(time.dateTime).toLocaleString();
+    const at = new Date(time.dateTime);
+    time.textContent = rollTime(at);
+    time.title = at.toLocaleString();
   });
 }
 

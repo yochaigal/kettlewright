@@ -123,30 +123,6 @@ export function initializePartyMembers() {
   const panel = document.getElementById('party-members');
   if (!panel || panel.dataset.initialized) return;
   panel.dataset.initialized = 'true';
-  const storageKey = `party-layout-${panel.dataset.partyId}`;
-  function setLayout(layout) {
-    panel.classList.toggle('party-compact', layout === 'compact');
-    panel.querySelectorAll('[data-party-layout]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.partyLayout === layout));
-    });
-  }
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved === 'cards' || saved === 'compact') setLayout(saved);
-  } catch (_) {
-    /* Storage is optional. */
-  }
-  panel.querySelectorAll('[data-party-layout]').forEach((button) => {
-    button.addEventListener('click', () => {
-      setLayout(button.dataset.partyLayout);
-      try {
-        localStorage.setItem(storageKey, button.dataset.partyLayout);
-      } catch (_) {
-        /* Optional. */
-      }
-    });
-  });
-
   const toggle = panel.querySelector('[data-connected-only]');
   if (toggle) {
     try {

@@ -65,6 +65,7 @@ export function updateStatElement(existing, incoming) {
       input.value = nextInput.value;
       input.defaultValue = nextInput.value;
       input.max = nextInput.max;
+      existing.style.cssText = incoming.style.cssText; // The HP bar.
       existing.querySelector('.quick-stat-value span').textContent =
         incoming.querySelector('.quick-stat-value span').textContent;
     }

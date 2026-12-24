@@ -1,6 +1,7 @@
 """Dungeon actions (Search, Rest) and Dungeon Events are recorded for the whole party."""
 
 import json
+import re
 from unittest.mock import patch
 
 import pytest
@@ -139,12 +140,15 @@ def test_only_the_warden_takes_dungeon_actions(party, user_id):
         assert PartyRoll.query.count() == 0
 
 
-def test_procedures_tab_holds_dungeon_then_wilderness_for_the_warden_only(party):
+def test_actions_hold_wilderness_and_dungeon_for_the_warden_only(party):
     _, clients = party
     page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
     panel = page.index('id="procedures" class="party-tab-panel"')
     assert 'id="procedures-tab"' in page
-    assert panel < page.index('Dungeon actions') < page.index('Wilderness actions') < page.index('id="monsters"')
+    actions = page[panel : page.index('id="monsters"')]
+    assert actions.index('aria-label="Wilderness actions"') < actions.index('aria-label="Dungeon actions"')
+    # Where the party is decides which show; without a script both do.
+    assert re.findall(r'name="party-place" value="(\w+)"', actions) == ['wilderness', 'dungeon']
     assert page.index('id="characters" class="party-tab-panel"') < panel
     player = clients[3].get('/users/user1/parties/party/').get_data(as_text=True)
-    assert 'Dungeon actions' not in player and 'id="procedures-tab"' not in player
+    assert 'Dungeon actions' not in player and 'id="procedures-tab"' not in player and 'party-place' not in player

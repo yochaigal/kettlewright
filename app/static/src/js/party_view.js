@@ -3,6 +3,7 @@ import utils from './utils.js';
 import dice3d from './dice3d.js';
 import notification from './notification.js';
 import ownRolls from './own_rolls.js';
+import { initializePartyPage, markBar } from './party_page.js';
 import { refreshRollHistory } from './party_roll_history.js';
 
 window.KW_alert = utils.styledAlert;
@@ -91,6 +92,7 @@ window.addEventListener('pageshow', () => {
 });
 
 document.addEventListener('DOMContentLoaded', function () {
+  initializePartyPage();
   const tabs = Array.from(document.querySelectorAll('#party-tabs [role="tab"]'));
   function selectTab(tab) {
     tabs.forEach((item) => {
@@ -99,6 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
       item.tabIndex = selected ? 0 : -1;
       document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
     });
+    markBar(tab.id);
   }
   function restoreTab() {
     // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself. A link to
@@ -123,8 +126,9 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       tab.addEventListener('keydown', (event) => {
         let target;
-        if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
-        if (event.key === 'ArrowLeft') target = tabs[(index + tabs.length - 1) % tabs.length];
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') target = tabs[(index + 1) % tabs.length];
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
+          target = tabs[(index + tabs.length - 1) % tabs.length];
         if (event.key === 'Home') target = tabs[0];
         if (event.key === 'End') target = tabs[tabs.length - 1];
         if (!target) return;

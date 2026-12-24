@@ -2224,7 +2224,7 @@ def test_players_add_party_notes_that_say_who_wrote_them(setup):
 
 
 def test_party_backgrounds_are_set_on_the_party_page(setup):
-    """The Warden sets a party's backgrounds in its Characters section, saved in place; the lobby has none (its
+    """The Warden sets a party's backgrounds under Manage party, saved in place; the lobby has none (its
     Contents lists the modules' backgrounds, not a party's choice)."""
     app, client = setup
     renderable_party_page(app)
@@ -2232,7 +2232,9 @@ def test_party_backgrounds_are_set_on_the_party_page(setup):
     assert 'party-backgrounds' not in lobby and 'Offer the official' not in lobby
     page = client.get('/users/user1/parties/party1/').text
     assert 'id="party-backgrounds-form"' in page and 'Offer the official Cairn backgrounds' in page
-    assert page.index('id="characters"') < page.index('id="party-backgrounds-button"') < page.index('id="procedures"')
+    assert (
+        page.index('class="party-manage"') < page.index('id="party-backgrounds-button"') < page.index('id="characters"')
+    )
     assert page.index('<dialog class="create-dialog backgrounds-dialog"') < page.index('id="party-backgrounds-form"')
     response = client.post('/party/1/backgrounds', data={}, headers={'Accept': 'application/json'})
     assert response.status_code == 200

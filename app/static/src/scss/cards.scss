@@ -92,31 +92,6 @@ body.dark-mode {
 }
 body.dark-mode .character-card-footer .card-delete-character-button { color: $kw-danger-dark; }
 
-// A party member's stats (party page): soft tiles like a character's card; a number the viewer may change
-// reads as a number, with a dashed underline, not as a form field.
-.party-member-portrait { border-radius: 50%; }
-.party-member-stat {
-  box-sizing: border-box;
-  padding: .3em .35em;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
-}
-.party-member-stat .party-stat-label, .party-member-stat .quick-stat-form label {
-  font-size: .72em !important; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--fg) 60%, var(--bg));
-}
-.party-member-stat .quick-stat-value { font-weight: 700; font-variant-numeric: tabular-nums; }
-.party-member-stat .quick-stat-value span { font-weight: 400; font-size: .85em; color: color-mix(in srgb, var(--fg) 60%, var(--bg)); }
-.party-member-stat .quick-stat-form input[type="number"] {
-  width: 2.6ch; min-width: 0; margin: 0; padding: 0 .1em;
-  border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--fg) 40%, var(--bg)); border-radius: 0;
-  background: transparent; color: var(--fg) !important; box-shadow: none;
-  font: inherit; font-weight: 700; text-align: right;
-  -moz-appearance: textfield; appearance: textfield;
-  &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  &:hover, &:focus { border-bottom-style: solid; border-bottom-color: var(--fg); outline: none; }
-}
-
 // HP that counts as 0 beside the stored value a Warden or owner edits (#544).
 .party-stat-warning { display: block; margin-top: .2rem; font-size: 1.1rem; font-weight: 700; color: #c92a2a; text-align: center; }
 body.dark-mode .party-stat-warning { color: #ff8787; }
