@@ -12,8 +12,18 @@
   <header class="calendar-head">
     <h1 class="title">{{ _('Calendar') }}</h1>
     <p class="calendar-today"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
-      {{ _('Today:') }} <a href="{{ cal_url({'day': cal.today}) }}#calendar-day">{{ party_calendar(party).text }}</a>
+      {% set now = party_calendar(party) %}
+      {{ _('Today:') }} <a href="{{ cal_url({'day': cal.today}) }}#calendar-day">{{ now.text }}</a>
+      {% if now.season %}<span class="party-season">· {{ _('%(season)s season', season=now.season) }}</span>{% endif %}
       {% if cal.calendar_name %}<span class="calendar-system">· {{ cal.calendar_name }}</span>{% endif %}</p>
+    {% if now.nights %}
+    {% set shown = [now.nights, 20]|min %}
+    <span class="party-tally">
+      <i class="fa-solid fa-fire-flame-curved" aria-hidden="true"></i>
+      {{ ngettext('%(num)d night camped', '%(num)d nights camped', now.nights) }}
+      <span class="party-tally-marks" aria-hidden="true">{% for _five in range(shown // 5) %}<span class="tally-five"></span>{% endfor %}{% if shown % 5 %}<span class="tally-some tally-{{ shown % 5 }}"></span>{% endif %}</span>
+    </span>
+    {% endif %}
     {# Which calendar the party keeps (Vald, a day count or none) is set in the party's edit form. #}
     {% if is_owner %}<a class="calendar-settings" href="{{ url_for('party.party_edit', ownername=party.owner_username, party_url=party.party_url) }}#party-calendar-style"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{ _('Calendar settings') }}</a>{% endif %}
   </header>

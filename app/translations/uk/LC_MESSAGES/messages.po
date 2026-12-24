@@ -28256,3 +28256,35 @@ msgstr "Велика"
 #. Tools, a hex map result: save its picture
 msgid "Download image"
 msgstr "Завантажити зображення"
+
+#. Party page: the Warden's section with the wilderness and dungeon actions
+msgid "Actions"
+msgstr "Дії"
+
+#. Party page, for the Warden: copies the join code
+msgid "Invite players"
+msgstr "Запросити гравців"
+
+#. Party page, for the Warden: opens Backgrounds and Edit party
+msgid "Manage party"
+msgstr "Керування групою"
+
+#. Party page: the storage the whole party shares
+msgid "Shared gear"
+msgstr "Спільне спорядження"
+
+#. Party page, for the Warden: opens the Collect dialog
+msgid "Collect gold"
+msgstr "Зібрати золото"
+
+#. Party page, Actions: the choice between Wilderness and Dungeon
+msgid "Where is the party?"
+msgstr "Де група?"
+
+#. Party page on phones: opens the list of its sections
+msgid "More"
+msgstr "Ще"
+
+#. Party page on phones: the roll history
+msgid "Rolls"
+msgstr "Кидки"

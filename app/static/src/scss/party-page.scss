@@ -1,0 +1,352 @@
+// The party page: a sidebar (who and when, then the sections) beside the section on show, one at a time. On phones the
+// most used sections are a bar at the bottom, and its More opens the sidebar's list. What the sections hold (journal,
+// jobs, wilderness and dungeon actions, storage) has its own styles in party.scss and inventory.scss; here is their
+// place on this page.
+
+@import 'tokens';
+
+$line: color-mix(in srgb, var(--fg) 16%, transparent);
+$soft: color-mix(in srgb, var(--fg) 5%, transparent);
+$quiet-ink: color-mix(in srgb, var(--fg) 64%, transparent);
+$count-fill: color-mix(in srgb, var(--fg) 14%, var(--bg));
+
+// Words and an icon, no box: what a section can do besides what it shows.
+@mixin quiet-action {
+  display: inline-flex; align-items: center; gap: .5em; width: auto; min-width: 0; min-height: 36px; margin: 0; padding: .3rem .8rem;
+  border: 0 !important; border-radius: 6px; box-shadow: none; font-size: 1.5rem; font-weight: 600;
+  background: transparent !important; color: var(--fg) !important; // Over .kw-add (main.scss): solid ink elsewhere.
+  &:hover:not(:disabled) { background: $soft !important; opacity: 1; }
+  @media (pointer: coarse) { min-height: 44px; }
+}
+
+#party-form.party-page {
+  display: grid; grid-template-columns: 25rem minmax(0, 1fr); gap: 3.2rem; align-items: start;
+  box-sizing: border-box; width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 2.4rem 4rem;
+  border: 0; background: none; box-shadow: none; text-align: left;
+
+  .party-section, .monster-roster { margin: 0; padding: 0; }
+  .party-section-heading { @include kw-label; margin: 0; }
+  .companion-empty { margin: 0 0 .6rem; color: $kw-muted; font-size: .92em; font-style: italic; }
+
+  // ----- Sidebar -----
+  .party-side { position: sticky; top: 1.6rem; }
+  .party-campaign-crumb { margin: 0 0 .4rem; }
+  h1.title {
+    display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0;
+    font-size: 2.2rem; line-height: 1.15; text-align: left; overflow-wrap: anywhere;
+    .star-button { flex: none; margin: 0; font-size: 1.6rem; }
+  }
+  // Its picture and description (#476), if the Warden gave it any.
+  .party-picture { display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1; margin: 0 0 1rem; }
+  .party-about {
+    margin: 0 0 1.4rem; padding: 0 0 1.4rem; border-bottom: 1px solid $line; font-size: 1.6rem; line-height: 1.55;
+    > :first-child { margin-top: 0; }
+    > :last-child { margin-bottom: 0; }
+    > p { max-width: 70ch; }
+  }
+
+  // The day in two lines: the date, then the watch and the moon. The pencil opens the Warden's Change date.
+  .party-calendar { position: relative; margin: .6rem 0 0; font-size: 1.4rem; }
+  .party-calendar-row { position: static; display: block; }
+  .party-cal-item { padding: 0; border: 0; border-radius: 4px; }
+  .party-date {
+    display: flex; flex-wrap: wrap; gap: .1rem 1rem;
+    strong { flex: 1 0 100%; box-sizing: border-box; padding-right: 3.2rem; font-size: 1.5rem; }
+  }
+  a.party-date:hover strong { text-decoration: underline; }
+  .party-calendar-edit > summary {
+    position: absolute; top: -.3rem; right: 0; display: inline-flex; align-items: center; justify-content: center;
+    box-sizing: border-box; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 6px; font-size: 0;
+    i { font-size: 1.3rem; }
+    &:hover { background: $soft !important; }
+  }
+
+  .party-roll { @include kw-button; @include kw-button-primary; width: 100%; margin: 1.4rem 0 0; }
+
+  .party-nav { margin-top: 1.2rem; }
+  .party-nav-rule { height: 1px; margin: .8rem 1rem; background: $line; }
+  .party-nav-item {
+    display: flex; align-items: center; gap: 1rem; box-sizing: border-box; width: 100%; max-width: none; min-width: 0;
+    min-height: 38px; margin: 0; padding: .4rem 1rem; border: 0; border-radius: 6px; box-shadow: none;
+    background: transparent; color: var(--fg); font: inherit; font-size: 1.6rem; font-weight: 400; text-align: left;
+    text-decoration: none; white-space: nowrap; cursor: pointer; list-style: none;
+    &::-webkit-details-marker, &::before, &::after { display: none; }
+    > i:first-child { flex: none; width: 1.4em; font-size: .9em; text-align: center; opacity: .7; }
+    > .party-nav-end { margin-left: auto; font-size: .7em; opacity: .5; }
+    &:hover { background: $soft; color: var(--fg); }
+    &:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+    &[aria-selected=true] {
+      background: var(--fg); color: var(--bg); font-weight: 600;
+      > i:first-child { opacity: 1; }
+      > .party-tab-count { background: color-mix(in srgb, var(--bg) 25%, transparent); color: var(--bg); }
+    }
+    @media (pointer: coarse) { min-height: 44px; }
+  }
+  .party-tab-count {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    min-width: 2rem; height: 2rem; margin: 0 0 0 auto; padding: 0 .5rem; border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 14%, transparent); color: var(--fg); font-size: 1.2rem; line-height: 1;
+    &[hidden] { display: none; }
+  }
+
+  // What opens a page of its own, and the Warden's invitation.
+  .party-links {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem;
+    &:has(button) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    a, button {
+      display: flex; flex-direction: column; align-items: center; gap: .4rem; box-sizing: border-box; width: 100%;
+      min-width: 0; max-width: none; min-height: 0; margin: 0; padding: .9rem .2rem .7rem; border: 1px solid $line;
+      border-radius: 8px; box-shadow: none; background: var(--form-bg); color: var(--fg); font-family: inherit;
+      font-size: 1.25rem; font-weight: 400; line-height: 1.2; text-align: center; text-decoration: none;
+      i { font-size: 1.7rem; opacity: .8; }
+      &:hover { border-color: var(--fg); }
+      &:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    }
+  }
+
+  .party-manage {
+    position: relative; margin: .8rem 0 0; padding: 0; border: 0; background: none; box-shadow: none;
+    &[open] > .party-nav-item { background: $soft; }
+  }
+  .party-manage-list {
+    position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; padding: .6rem; border: 1px solid $line;
+    border-radius: 10px; background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+  }
+
+  // ----- The section on show -----
+  .party-stage {
+    box-sizing: border-box; min-width: 0; min-height: 60vh; padding: 2.2rem 2.8rem 2.8rem; border: 1px solid $line;
+    border-radius: 14px; background: var(--form-bg);
+  }
+  .party-panel-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+    min-height: 4rem; margin-bottom: 1.2rem;
+    h2 { margin: 0; font-size: 2.4rem; font-style: normal; }
+  }
+  .party-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  .party-quiet, #party-hirelings .party-section-action.kw-add, .monster-roster-bar .kw-add, .wilderness-watch .button { @include quiet-action; }
+  // "Connected only" (#424) is on while it is filled.
+  [data-connected-only] {
+    .party-presence { margin: 0; }
+    &[aria-pressed=true] { background: color-mix(in srgb, var(--fg) 12%, transparent) !important; }
+  }
+  .party-presence-summary { margin: -.4rem 0 1rem; }
+
+  // ----- One card for everyone: characters, hirelings and monsters -----
+  #party-members-content, .companion-cards.companion-compact {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(unquote("min(100%, 34rem)"), 1fr)); gap: 1.2rem;
+    margin: 0; padding: 0; border: 0;
+  }
+  .party-member, .companion-compact .companion-card {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 1.2rem 1rem;
+    box-sizing: border-box; width: 100%; max-width: none; height: auto; min-height: 0; margin: 0; padding: 1.4rem 1.6rem;
+    border: 1px solid $line; border-radius: 10px; outline: 0; box-shadow: none; background: var(--bg);
+  }
+  // A player's own characters (those they can edit) come first.
+  .party-member:has(.quick-stat-form) { order: -1; }
+  .party-connected-only .party-member[data-online="0"] { display: none; }
+
+  .party-member-identity, .companion-compact .companion-identity {
+    display: flex; flex-direction: row; align-items: center; gap: 1.2rem; min-width: 0; text-align: left;
+    overflow-wrap: anywhere;
+    > a { flex: none; }
+    small { display: block; }
+  }
+  .party-member-portrait, .companion-compact .companion-card-portrait { display: block; flex: none; width: 52px; height: 52px; margin: 0; border-radius: 50%; object-fit: cover; }
+  .party-member-name, .companion-compact h4 a {
+    color: var(--fg); font-family: inherit; font-size: 1.7rem; font-weight: 700; text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+  .companion-compact h4 { font-family: inherit; }
+  .party-member-background, .companion-compact .companion-identity p { margin: 0; color: $quiet-ink; font-size: 1.3rem; }
+  .party-member .party-presence:not(.is-online) { display: none; }
+
+  // The corner: the bag and its room, or a hireling's pay.
+  .party-member-inventory {
+    grid-row: 1; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; align-self: center; gap: 0;
+    p { margin: 0; color: $quiet-ink; font-size: 1.2rem; white-space: nowrap; }
+  }
+  .party-member-inventory-link {
+    display: flex; align-items: center; justify-content: flex-end; width: 32px; height: 28px; border-radius: 4px; color: var(--fg);
+    &:hover { background: $soft; }
+    svg { width: 20px; height: 20px; }
+  }
+  .companion-compact .companion-hire-cost { grid-row: 1; grid-column: 2; margin: 0; color: $quiet-ink; font-size: 1.2rem; }
+
+  // The numbers: a small label over each. One the viewer may change has a dashed underline.
+  .party-member-stats, .companion-compact .companion-stats {
+    grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-content: stretch;
+    gap: 1rem .4rem; width: 100%; text-align: center;
+  }
+  .party-member-stat, .companion-compact :is(.companion-stat, .companion-stat-form) {
+    display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    font-size: 1.6rem; font-style: normal; text-align: center;
+    form { display: block; margin: 0; padding: 0; background: none; }
+    .party-stat-label, label {
+      display: block; width: 100%; min-width: 0; max-width: none; min-height: 0; margin: 0; padding: 0; color: $quiet-ink;
+      font-size: 1.1rem; font-weight: 700; letter-spacing: .06em; line-height: 1.6; text-align: center; text-transform: uppercase;
+    }
+    .quick-stat-value {
+      display: flex; align-items: baseline; justify-content: center; min-height: 0; font-size: 1.6rem; font-style: normal;
+      font-weight: 700; font-variant-numeric: tabular-nums; line-height: 2.6rem; white-space: nowrap;
+      span { color: $quiet-ink; font-size: 1.4rem; font-weight: 400; }
+    }
+    input[type=number] {
+      width: 2.4rem; min-width: 1.2rem; max-width: 4rem; height: 2.4rem; min-height: 0; margin: 0; padding: 0; border: 0;
+      border-bottom: 1px dashed $quiet-ink; border-radius: 0; background: transparent; box-shadow: none; color: var(--fg);
+      font-size: 1.6rem !important; font-style: normal; font-weight: 700; text-align: center; field-sizing: content;
+      appearance: textfield;
+      &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      &:is(:hover, :focus) { background: $soft; }
+      @supports (field-sizing: content) { width: auto; }
+    }
+    > span:not(.party-stat-label):not(.quick-stat-value):not(.companion-save-status) { display: block; font-weight: 700; line-height: 2.6rem; }
+    .companion-save-status:empty { display: none; }
+  }
+  // HP first, on its own line, with a bar for its share of the maximum (--hp: partial/hp_share.html).
+  .party-member-stat.is-hp, .companion-compact .is-hp {
+    order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem;
+    form { display: contents; }
+    .party-stat-label, label { grid-area: 1 / 1; font-size: 1.3rem; }
+    .quick-stat-value, > span:not(.party-stat-label):not(.companion-save-status) { grid-area: 1 / 3; }
+    .companion-save-status { grid-column: 1 / -1; }
+    &::before { display: none; }
+    &::after {
+      content: ""; grid-area: 1 / 2; display: block; height: 8px; border-radius: 9px;
+      background: linear-gradient(color-mix(in srgb, var(--fg) 55%, transparent) 0 0) 0 / var(--hp, 0%) 100% no-repeat color-mix(in srgb, var(--fg) 12%, transparent);
+    }
+  }
+  .party-stat-warning { grid-column: 1 / -1; font-size: 1.2rem; }
+
+  #party-hirelings, .party-gear {
+    margin-top: 2.8rem;
+    > h3 { display: flex; align-items: center; min-height: 3.6rem; margin-bottom: .4rem; }
+  }
+  // Add hireling sits on the heading's row.
+  #party-hirelings { position: relative; }
+  #party-hirelings .party-section-tools { position: absolute; top: 0; right: 0; margin: 0; }
+
+  // Monsters: Add monsters sits on the heading's row.
+  .monster-roster { position: relative; }
+  .monster-roster-bar { position: absolute; top: -5.2rem; right: 0; margin: 0; }
+  .companion-visibility { display: none; }
+  .companion-compact .companion-monster-notes {
+    margin: 0; padding: 1rem 0 0; border-top: 1px solid $line; font-size: 1.4rem;
+    > p { margin: 0; font-size: 1.5rem; }
+  }
+  .monster-attack-rolls button {
+    min-width: 0; min-height: 32px; padding: .3rem 1rem; border: 1px solid $line; border-radius: 999px; background: none;
+    color: var(--fg); font-size: 1.3rem;
+    &:hover { border-color: var(--fg); }
+  }
+
+  // ----- Shared gear: only what is there; a row's tools wait for the pointer -----
+  #inventory-container {
+    padding: 0;
+    .inventory-footer-buttons .button { @include kw-button(compact); }
+    .inventory-header { padding: .6rem 1rem; border: 0; border-radius: 6px; background: $soft; }
+    .inventory-container-title { font-size: 1.6rem; font-style: normal; }
+    .inventory-item-container { min-height: 4rem; padding: 0 1rem; border-bottom: 1px solid $kw-hairline; font-size: 1.6rem; &:hover { background: $soft; } }
+    .inventory-item-container:has(> .inventory-item-text:empty) { display: none; }
+    .inventory-footer { margin: 1.4rem 0 0; padding: 0; border: 0; }
+    .storage-empty { padding: 1.4rem; }
+    @media (hover: hover) and (pointer: fine) {
+      .inventory-item-button-container { opacity: .35; }
+      .inventory-item-container:is(:hover, :focus-within) .inventory-item-button-container { opacity: 1; }
+    }
+  }
+
+  // ----- Actions: the whole tile is the button; only those for where the party is -----
+  &:has(.party-place input[value=wilderness]:checked) .dungeon-actions,
+  &:has(.party-place input[value=dungeon]:checked) .wilderness-actions:not(.dungeon-actions) { display: none; }
+  .wilderness-watch {
+    display: flex; align-items: center; justify-content: space-between; margin: 0 0 1.2rem; padding: .4rem .6rem .4rem 1.4rem;
+    border-radius: 8px; background: $soft;
+  }
+  .wilderness-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+  .wilderness-actions .wilderness-tile {
+    position: relative; flex-wrap: nowrap; padding: 1.4rem; border: 1px solid $line; border-radius: 10px; box-shadow: none;
+    background: var(--bg);
+    &:has(> .button:hover) { border-color: var(--fg); background: $soft; }
+    &:has(> .button:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
+    > .button { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; margin: 0; opacity: 0; }
+  }
+  .wilderness-tile-text {
+    h4 { font-size: 1.7rem; }
+    p { margin: 0; font-size: 1.35rem; line-height: 1.35; }
+  }
+  .wilderness-event-bar {
+    p { margin-top: .2rem; }
+    gap: .8rem 1.2rem; margin: 1rem 0 0; padding: 1.4rem; border: 1px solid $line; border-radius: 10px; background: var(--bg);
+    .wilderness-choice { font-size: 1.4rem; }
+    > .button { min-height: 36px; padding: .3rem 1.1rem; font-size: 1.5rem; }
+  }
+
+  // ----- Roll history -----
+  #party-roll-history {
+    .party-section-content { padding: 0; }
+    .party-roll-controls { margin: 0 0 .6rem; color: $quiet-ink; font-size: 1.3rem; }
+    li {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.6rem; align-items: baseline; padding: .9rem 0;
+      border-bottom: 1px solid $line; font-size: 1.5rem; line-height: 1.45;
+    }
+    time { color: $quiet-ink; font-size: 1.2rem; white-space: nowrap; }
+  }
+
+  .party-bar { display: none; }
+
+  // ----- Tablets and phones -----
+  @media (max-width: 900px) and (min-width: 701px) {
+    grid-template-columns: 20rem minmax(0, 1fr); gap: 1.6rem; padding: 0 1.2rem 4rem;
+    .party-stage { padding: 1.8rem; }
+  }
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding: 0 1.2rem 9rem;
+    // The name and Roll dice share a line; everything else takes its own.
+    .party-side {
+      position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem;
+      > :not(h1):not(.party-roll) { grid-column: 1 / -1; }
+    }
+    .party-picture { height: 12rem; aspect-ratio: auto; }
+    h1.title { justify-content: flex-start; }
+    .party-roll { grid-column: 2; grid-row: 1; width: auto; min-height: 44px; margin: 0; padding: 0 1.2rem; }
+    .party-side:has(.party-campaign-crumb, .party-picture) .party-roll { grid-row: 2; }
+    .party-side:has(.party-campaign-crumb):has(.party-picture) .party-roll { grid-row: 3; }
+    .party-stage { min-height: 0; padding: 0; border: 0; background: none; }
+    .party-panel-head { min-height: 4.4rem; margin-bottom: .6rem; h2 { font-size: 2.1rem; } }
+    .party-panel-actions { flex: 1 0 100%; justify-content: space-between; margin: 0 -.8rem; }
+    .party-place span { padding: .5rem .9rem; font-size: 1.3rem; }
+    .monster-roster-bar { top: -5rem; }
+    .wilderness-tiles { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+    #party-roll-history li { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+
+    .party-nav {
+      display: none; position: fixed; z-index: 39; inset: auto 0 6.4rem 0; max-height: 75vh; margin: 0; overflow: auto;
+      padding: 1.2rem; border-top: 1px solid $line; border-radius: 16px 16px 0 0; background: var(--bg);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, .2);
+      &.is-open { display: block; }
+    }
+    .party-links:has(button) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .party-manage-list { position: static; padding: 0 0 0 1.6rem; border: 0; box-shadow: none; }
+
+    .party-bar {
+      position: fixed; z-index: 40; inset: auto 0 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+      box-sizing: border-box; width: 100%; max-width: none; height: 6.4rem; margin: 0; padding: 0; border-top: 1px solid $line;
+      background: var(--bg);
+      button {
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+        width: 100%; min-width: 0; max-width: none; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
+        box-shadow: none; background: none; color: $quiet-ink; font-size: 1.2rem; font-weight: 600;
+        i { font-size: 2rem; }
+        &[aria-current], &[aria-expanded=true] { color: var(--fg); box-shadow: inset 0 3px 0 var(--fg); }
+      }
+      .journal-new {
+        position: absolute; top: .6rem; left: calc(50% + .8rem); min-width: 1.7rem; padding: 0 .4rem; box-sizing: border-box;
+        border-radius: 999px; background: $count-fill; color: var(--fg); font-size: 1.05rem; line-height: 1.7rem;
+        &[hidden] { display: none; }
+      }
+      // While the list is open it says where you are.
+      &:has([aria-expanded=true]) [aria-current] { color: $quiet-ink; box-shadow: none; }
+    }
+  }
+}

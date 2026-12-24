@@ -142,9 +142,6 @@ def test_presence_needs_no_database_change():
     assert not {'away', 'present', 'online'} & set(Party.__table__.columns.keys())
 
 
-def test_connected_filter_outranks_both_member_layouts():
-    """The hide rule must beat '.party-compact #party-members-content .party-member { display: grid }'."""
-    scss = (ROOT / 'app/static/src/scss/party.scss').read_text(encoding='utf-8')
-    assert (
-        '#party-members.party-connected-only #party-members-content .party-member[data-online="0"] { display: none; }'
-    ) in scss
+def test_connected_filter_hides_the_rest_of_the_cards():
+    scss = (ROOT / 'app/static/src/scss/party-page.scss').read_text(encoding='utf-8')
+    assert '.party-connected-only .party-member[data-online="0"] { display: none; }' in scss

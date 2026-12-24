@@ -100,23 +100,26 @@ function filtered(panel) {
   return Boolean(panel.querySelector('#journal-state [name="by"]')?.value);
 }
 
-// The tab says how many entries are new since this reader last opened it (not their own); opening it clears that.
+// The tab (and the phone's bar) says how many entries are new since this reader last opened it (not their own);
+// opening it clears that.
 function markNew(panel) {
-  const badge = document.querySelector('#journal-tab .journal-new');
+  const badges = document.querySelectorAll('.journal-new');
   const tab = document.getElementById('journal-tab');
-  if (!badge || !tab || filtered(panel)) return;
+  if (!badges.length || !tab || filtered(panel)) return;
   const entries = entryList(panel);
   const key = keys(panel).seen;
   const stored = load(key);
   const latest = latestId(entries);
   if (stored === null || tab.getAttribute('aria-selected') === 'true') {
     save(key, Math.max(latest, stored || 0));
-    badge.hidden = true;
+    badges.forEach((badge) => (badge.hidden = true));
     return;
   }
   const count = newCount(entries, stored);
-  badge.textContent = count > 19 ? '20+' : String(count);
-  badge.hidden = count === 0;
+  badges.forEach((badge) => {
+    badge.textContent = count > 19 ? '20+' : String(count);
+    badge.hidden = count === 0;
+  });
 }
 
 function decorate(panel) {

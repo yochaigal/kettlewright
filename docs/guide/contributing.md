@@ -39,7 +39,7 @@ it in the app, and the English page until it is translated. Link to other pages 
 ## How we write
 
 - Write for players and Wardens, not developers.
-- Use the names on screen, in bold: **New Character**, **Join Code**.
+- Use the names on screen, in bold: **New Character**, **Invite players**.
 - Keep it short. Say what to click and what happens.
 - Link to another page instead of repeating it.
 - Say when something is only for the Warden.

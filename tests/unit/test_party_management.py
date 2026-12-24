@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.models import Character, Party, PartyRoll, User, db
@@ -70,7 +72,7 @@ def test_delete_requires_owner_post_and_clears_members(party_setup):
         assert PartyRoll.query.count() == 0
 
 
-def test_original_join_code_button_and_warden_label(party_setup):
+def test_the_warden_invites_players_and_manages_the_party(party_setup):
     app, client = party_setup
     login(client, 1)
     page = client.get('/users/warden/parties/party/').get_data(as_text=True)
@@ -79,15 +81,19 @@ def test_original_join_code_button_and_warden_label(party_setup):
     assert 'Warden' in page
     assert page.index('id="inventory-container"') < page.index('id="party-roll-history"')
     # The party's actions say what they do on every screen: no label hidden on phones, no bare icons.
-    actions = page[page.index('class="party-header-actions"') : page.index('id="party-tabs"')]
-    assert 'mobile-hidden' not in actions
-    for label in ('Join Code', 'Edit', 'Roll'):
-        assert f'>{label}</span>' in actions, label
+    side = page[page.index('class="party-side"') : page.index('class="party-stage"')]
+    assert 'mobile-hidden' not in side
+    invite = side.index('id="join-code-button"')
+    assert side.index('Roll dice') < side.index('class="party-links"') < invite < side.index('Invite players')
+    # What is set up now and then waits under Manage party.
+    assert invite < side.index('<details class="party-manage">') < side.index('id="party-edit-button"')
     assert 'Latest 20 rolls' in page
     assert 'id="clear-roll-history"' in page
     login(client, 2)
     page = client.get('/users/warden/parties/party/').get_data(as_text=True)
     assert 'join-secret' not in page
+    for warden_only in ('join-code-button', 'party-manage', 'party-edit-button', 'warden-dice-button'):
+        assert warden_only not in page, warden_only
     assert 'id="party-roll-history"' in page
     assert 'id="clear-roll-history"' not in page
     with app.app_context():
@@ -95,3 +101,41 @@ def test_original_join_code_button_and_warden_label(party_setup):
         db.session.commit()
     page = client.get('/users/warden/parties/party/').get_data(as_text=True)
     assert 'id="party-roll-history"' not in page
+
+
+def test_each_reader_gets_their_own_sections(party_setup):
+    """The sidebar lists the sections; on phones a bar has the most used ones and the rest are under More."""
+    app, client = party_setup
+
+    def sections(user_id):
+        login(client, user_id)
+        page = client.get('/users/warden/parties/party/').get_data(as_text=True)
+        tabs = re.findall(r'class="party-nav-item" id="([\w-]+)-tab" role="tab"', page)
+        panels = re.findall(r'<div id="([\w-]+)" class="party-tab-panel', page)
+        assert sorted(tabs) == sorted(panels)  # Every section has its panel, and the other way round.
+        bar = re.findall(r'data-party-tab="([\w-]+)-tab"', page)
+        assert set(bar) <= set(tabs)
+        return tabs, bar, 'id="party-more"' in page
+
+    tabs, bar, more = sections(1)
+    assert tabs == ['characters', 'procedures', 'monsters', 'journal', 'roll-history']
+    assert bar == ['characters', 'procedures', 'journal'] and more
+    tabs, bar, more = sections(2)
+    assert tabs == ['characters', 'journal', 'roll-history'] and bar == tabs and more
+    with app.app_context():
+        db.session.get(Character, 1).party_id = None
+        db.session.commit()
+    assert sections(2) == (['characters'], [], False)  # An outsider: one section, so no bar.
+
+
+def test_the_description_opens_the_characters_section(party_setup):
+    app, client = party_setup
+    login(client, 1)
+    url = '/users/warden/parties/party/'
+    assert 'class="party-about"' not in client.get(url).get_data(as_text=True)
+    with app.app_context():
+        db.session.get(Party, 1).description = 'They keep the **marsh road** lit.'
+        db.session.commit()
+    page = client.get(url).get_data(as_text=True)
+    characters = page[page.index('<div id="characters"') :]
+    assert characters.index('<strong>marsh road</strong>') < characters.index('id="party-members"')

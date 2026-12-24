@@ -1,3 +1,4 @@
+{% from 'partial/hp_share.html' import hp_share %}
 {% macro cards(creatures, editable_stats=true, compact=false, deletable=false) %}
 <div class="companion-cards{% if compact %} companion-compact{% endif %}">
   {% for c in creatures %}
@@ -10,8 +11,9 @@
     {% if compact %}</div></div>{% endif %}
     <div class="companion-stats">
       {% for stat in game_system.stats %}{% set field, label = stat.key, stat.abbr %}
+      {% set is_hp, hp_bar = (' is-hp', hp_share(c.hp, c.hp_max)) if compact and field == 'hp' else ('', '') %}
       {% if editable_stats and can_manage_companion(c) and c[field] is not none %}
-      <form class="companion-stat-form quick-stat-form" data-error="{{_('Unable to save this stat. Please try again.')}}" data-saved="{{_('Saved')}}" method="post" action="{{ url_for('companions.stat', companion_id=c.id) }}">
+      <form class="companion-stat-form quick-stat-form{{ is_hp }}"{{ hp_bar }} data-error="{{_('Unable to save this stat. Please try again.')}}" data-saved="{{_('Saved')}}" method="post" action="{{ url_for('companions.stat', companion_id=c.id) }}">
         {{ companion_form().hidden_tag() }}
         <input type="hidden" name="stat" value="{{ field }}">
         {% if c.kind == 'monster' and field != 'hp' %}<button type="button" class="party-stat-label" data-monster-roll="{{c.id}}" data-save="{{field}}" data-roll-url="{{url_for('party.shared_map_roll',party_id=c.party_id)}}" title="{{_('Roll dice')}}: {{label}}">{{label}}</button>
@@ -19,7 +21,7 @@
         <div class="quick-stat-value"><input id="companion-{{c.id}}-{{field}}" aria-label="{{c.name}}: {{label}}" type="number" name="value" min="0" max="{{c[field+'_max']}}" value="{{c[field]}}" required><span>/{{c[field+'_max']}}</span></div>
         <span class="companion-save-status" role="status"></span>
       </form>
-      {% else %}<span{% if compact %} class="companion-stat"{% endif %}>{% if compact %}<span class="party-stat-label">{{label}}</span><span>{% else %}{{label}} {% endif %}{{ c[field] if c[field] is not none else '—' }}{% if c[field+'_max'] is not none %}/{{ c[field+'_max'] }}{% endif %}{% if compact %}</span>{% endif %}</span>{% endif %}
+      {% else %}<span{% if compact %} class="companion-stat{{ is_hp }}"{{ hp_bar }}{% endif %}>{% if compact %}<span class="party-stat-label">{{label}}</span><span>{% else %}{{label}} {% endif %}{{ c[field] if c[field] is not none else '—' }}{% if c[field+'_max'] is not none %}/{{ c[field+'_max'] }}{% endif %}{% if compact %}</span>{% endif %}</span>{% endif %}
       {% endfor %}
       {% if compact %}
       <span class="companion-stat"><span class="party-stat-label">{{_('Armor')}}</span><span>{{c.armorValue()}}</span></span>

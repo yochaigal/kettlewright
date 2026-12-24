@@ -1,0 +1,3 @@
+{# HP as a share of its maximum, for the bar on the party page's cards (party-page.scss): a style attribute, or nothing
+   without a maximum. party_page.js moves the bar while the number is edited. #}
+{% macro hp_share(now, maximum) %}{% if maximum %} style="--hp: {{ (100 * ([[now or 0, 0]|max, maximum]|min) / maximum)|round|int }}%"{% endif %}{% endmacro %}

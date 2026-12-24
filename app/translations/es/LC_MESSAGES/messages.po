@@ -54565,3 +54565,31 @@ msgstr "Tamaño del mapa"
 #. Tools, a hex map result: save its picture
 msgid "Download image"
 msgstr "Descargar imagen"
+
+#. Party page: the Warden's section with the wilderness and dungeon actions
+msgid "Actions"
+msgstr "Acciones"
+
+#. Party page, for the Warden: copies the join code
+msgid "Invite players"
+msgstr "Invitar jugadores"
+
+#. Party page, for the Warden: opens Backgrounds and Edit party
+msgid "Manage party"
+msgstr "Gestionar grupo"
+
+#. Party page: the storage the whole party shares
+msgid "Shared gear"
+msgstr "Equipo compartido"
+
+#. Party page, for the Warden: opens the Collect dialog
+msgid "Collect gold"
+msgstr "Cobrar oro"
+
+#. Party page, Actions: the choice between Wilderness and Dungeon
+msgid "Where is the party?"
+msgstr "¿Dónde está el grupo?"
+
+#. Party page on phones: opens the list of its sections
+msgid "More"
+msgstr "Más"

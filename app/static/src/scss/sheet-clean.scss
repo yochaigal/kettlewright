@@ -1,7 +1,6 @@
-// A cleaner character sheet and party page: fewer labels and borders, quiet section labels like the
-// campaign pages, secondary controls on hover (pointer devices) and roomy touch targets (touch devices).
-// Loaded last; everything is scoped to the character page (.view-character-sheet) or the party page
-// (.party-view-sheet), so the Tools preview, companions and print keep their own look.
+// A cleaner character sheet: fewer labels and borders, quiet section labels like the campaign pages, secondary
+// controls on hover (pointer devices) and roomy touch targets (touch devices). Loaded late; everything is scoped to
+// the character page (.view-character-sheet), so the Tools preview, companions and print keep their own look.
 
 @import 'tokens';
 
@@ -115,49 +114,10 @@ $soft-fill: color-mix(in srgb, var(--fg) 5%, transparent);
   #delete-character-button { @include kw-button-danger; }
 }
 
-// ----- Party page -----
-
-.party-view-sheet {
-  .party-section-heading, #party-hirelings > h3 { @include section-label; margin: 0; }
-  .party-section { margin-top: 2.4rem; }
-  .party-section-heading-row { align-items: center; min-height: 3.6rem; margin-bottom: .8rem; }
-
-  // Header actions: compact action buttons, like a campaign's (icons only on phones, as before).
-  .party-header-actions .button, &#party-form .party-header-actions a.button { @include kw-button(compact); }
-
-  // Compact / Cards / Connected only: a light segmented control.
-  .party-view-controls { border-color: $hairline; border-radius: 999px; overflow: hidden; }
-  .party-view-controls button { padding: .3rem 1.1rem; font-size: 1.3rem; }
-  .party-view-controls button[data-connected-only] { border-left-color: $hairline; }
-  // Storage's Marketplace / Item / Container: compact action buttons, as on the sheet.
-  .inventory-footer-buttons .button { @include kw-button(compact); }
-  // Storage starts right under its label, aligned with the other sections.
-  #inventory-container.party-section-content { padding: .4rem 0 0; }
-
-  // Members' Backgrounds and Hirelings' Add hireling sit on their heading's row.
-  #party-backgrounds-button, #party-collect-button, #party-hirelings .party-section-action { @include kw-button(compact); }
-  // The Warden's Collect (#638) and Backgrounds, together at the end of the Members row.
-  .party-members-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
-  #party-hirelings .party-section-action.kw-add { @include kw-button-primary; }
-  #party-hirelings { position: relative; }
-  #party-hirelings > h3 { min-height: 3.6rem; margin-bottom: .8rem; }
-  #party-hirelings .party-section-tools { position: absolute; top: 0; right: 0; margin: 0; }
-  #party-hirelings .party-section-tools .button { margin: 0; }
-
-  // Storage: a light header band, hairline rows; empty slots are faint guides.
-  #inventory-container .inventory-header { border-bottom: 1px solid $hairline; border-radius: 8px 8px 0 0; background: $soft-fill; padding: .6rem .8rem; }
-  #inventory-container .inventory-item-container { border-bottom: 1px solid $hairline; min-height: 3.2rem; padding: 0 .8rem; }
-  #inventory-container .inventory-item-container:has(> .inventory-item-text:empty) { border-bottom-color: color-mix(in srgb, var(--fg) 7%, transparent); }
-  #inventory-container .inventory-item-container:hover:not(:has(> .inventory-item-text:empty)) { background: $soft-fill; }
-}
-
-// No pets / no hirelings yet: a quiet line, like the sheet's other empty sections.
-.view-character-sheet, .party-view-sheet {
+// No pets yet: a quiet line, like the sheet's other empty sections.
+.view-character-sheet {
   .companion-empty { margin: 0 0 .6rem; color: $muted; font-style: italic; font-size: .92em; }
 }
-
-// Monsters tab: no heading (the tab names it); Add monsters at the end of the bar.
-.party-view-sheet .monster-roster-bar { justify-content: flex-end; }
 
 // ----- Character sheet layout: one sheet, grouped -----
 // Stats with Armor and Gold as cards; then what you play with (inventory, pets) beside what you keep in mind

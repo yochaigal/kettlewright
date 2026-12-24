@@ -150,10 +150,23 @@ def test_member_snapshot_and_controls(overview):
         assert response.headers['Cache-Control'] == 'no-store'
         assert response.data.count(b'class="quick-stat-form"') == count
     page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
-    assert 'id="party-members" class="party-compact"' in page
-    assert 'data-party-layout="cards"' in page
+    assert 'data-members-url="/party/1/members"' in page
     edit = clients[1].get('/party/edit/user1/party').get_data(as_text=True)
     assert 'src="/static/images/portraits/default-portrait.webp"' in edit
+
+
+def test_hp_is_drawn_as_a_share_of_its_maximum(overview):
+    app, clients, _ = overview
+    bars = re.compile(r'class="party-member-stat is-hp" style="--hp: (\d+)%"')
+    page = clients[1].get('/party/1/members').get_data(as_text=True)
+    assert bars.findall(page) == ['75', '75']  # 6 of 8. The other stats have no bar.
+    with app.app_context():
+        db.session.get(Character, 1).hp = 0
+        db.session.get(Character, 2).hp_max = 0
+        db.session.commit()
+    page = clients[2].get('/party/1/members').get_data(as_text=True)
+    assert bars.findall(page) == ['0']  # Without a maximum there is no share to draw.
+    assert page.count('class="party-member-stat is-hp"') == 2
 
 
 def test_rest_and_inventory_changes_refresh_overview(overview):

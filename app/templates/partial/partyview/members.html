@@ -1,3 +1,4 @@
+{% from 'partial/hp_share.html' import hp_share %}
 {% for character in characters %}
 {# online is set for the Warden only: who has Kettlewright open right now (#424). #}
 {% set connected = online is defined and online is not none and character.owner in online %}
@@ -23,7 +24,7 @@
        the stored value when edited. #}
     {% set available_hp = character.hpValue()[0] %}
     {% for stat in game_system.stats %}{% set field, label = stat.key, _(stat.abbr) %}
-    <div class="party-member-stat">
+    <div class="party-member-stat{% if field == 'hp' %} is-hp{% endif %}"{% if field == 'hp' %}{{ hp_share(available_hp, character.hp_max) }}{% endif %}>
       {% if current_user.id in (party.owner, character.owner) %}
       {% with stat_id='party-' ~ character.id ~ '-' ~ field,
               stat_action=url_for('party.update_member_stat', party_id=party.id, character_id=character.id) %}

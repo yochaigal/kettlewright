@@ -9,7 +9,7 @@ a step-by-step tour of a game from setup to play.
 | --- | --- |
 | [Getting started](getting-started.md) | Signing up, finding your way around, your first steps |
 | [Characters](characters.md) | Making a character, the sheet, inventory, export and import |
-| [Parties](parties.md) | Joining a party, the party page, procedures, the calendar |
+| [Parties](parties.md) | Joining a party, the party page, its actions, the calendar |
 | [Campaigns and adventures](campaigns.md) | Running a campaign, adventures, articles, revealing things to players |
 | [Maps](maps.md) | Making maps, fog of war, hex travel |
 | [Whiteboard](whiteboard.md) | The shared board: tokens, dice, dungeons and fog |
