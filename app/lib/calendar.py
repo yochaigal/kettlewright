@@ -220,34 +220,36 @@ def describe(when: dict[str, Any]) -> str:
 
 
 def day_line(when: dict[str, Any], weather: str | None = None) -> str:
-    """The roll history's line for a new day: the date, the season, a holiday, the weather."""
+    """The roll history's line for a new day: the date, the season, a holiday, the weather (in the reader's words)."""
     parts = [describe(when), name(when['season'])]
     if when.get('season_begins'):
         parts.append(_('%(season)s season begins', season=name(when['season_begins'])))
     parts += [name(holiday['name']) for holiday in when['holidays']]
     if weather:
-        parts.append(name(weather))
+        parts.append(weather)
     return ' · '.join(part for part in parts if part)
 
 
 def advance(party: Party, camped: bool = False, rng: ModuleType | Random = random) -> str | None:
     """The next day (Make Camp moves it on, whatever the party page shows, so turning the calendar back on finds the
-    party where it is). Returns the history line: the date and the season's weather, rolled, or 'Day 38'; None when
-    the calendar is off."""
+    party where it is). The new day's weather is rolled too, when its season is known (app/lib/weather.py). Returns the
+    history line: the date and the weather, or 'Day 38'; None when the calendar is off."""
+    from app.lib import weather
+
     party.calendar_day = (party.calendar_day or 0) + 1
     party.calendar_watch = 0  # A new day starts in the morning (#604).
     if camped:
         party.calendar_nights = (party.calendar_nights or 0) + 1
     kind = mode(party)
+    weather.roll(party, rng=rng)
+    shown = weather.view(party)
     if kind == 'days':
-        return day_count(party.calendar_day)
+        return ' · '.join([day_count(party.calendar_day)] + ([shown['text']] if shown else []))
     if kind != 'system':
         return None
     data = loaded()
     when = date(party.calendar_day, data)
-    table = (data.get('weather') or {}).get(when['season']) or []
-    weather = table[rng.randint(1, len(table)) - 1] if table else None
-    return day_line(when, weather)
+    return day_line(when, shown['text'] if shown else None)
 
 
 # The three watches of a day (#604), in the Wilderness procedures: each character takes one action per watch.
@@ -338,6 +340,8 @@ def phase(key: str) -> str:
 
 def view(party: Party) -> dict[str, Any] | None:
     """What the party page shows (partial/partyview/calendar.html), in the reader's language; None when it's off."""
+    from app.lib import weather
+
     kind = mode(party)
     if kind == 'off':
         return None
@@ -353,6 +357,7 @@ def view(party: Party) -> dict[str, Any] | None:
             'moon': dict(sky, label=phase(sky['name'])),
             'nights': party.calendar_nights or 0,
             'anniversary': anniversary(party),
+            'weather': weather.view(party),
         }
     data = loaded()
     when = date(party.calendar_day, data)
@@ -368,6 +373,7 @@ def view(party: Party) -> dict[str, Any] | None:
         'moon': dict(when['moon'], label=phase(when['moon']['name'])),
         'nights': party.calendar_nights or 0,
         'anniversary': anniversary(party),
+        'weather': weather.view(party),
         'months': [(index, name(month)) for index, month in enumerate(data['months'], 1)],
         'leap_name': name((data.get('leap') or {}).get('name')),
         'month_days': data['month_days'],

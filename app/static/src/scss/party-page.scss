@@ -263,6 +263,27 @@ $count-fill: color-mix(in srgb, var(--fg) 14%, var(--bg));
     display: flex; align-items: center; justify-content: space-between; margin: 0 0 1.2rem; padding: .4rem .6rem .4rem 1.4rem;
     border-radius: 8px; background: $soft;
   }
+  // The day's weather, a row like the watch's; what it does to a journey is under it. Change opens a small panel.
+  .wilderness-watch:has(+ .wilderness-weather) { margin-bottom: .6rem; }
+  .wilderness-weather { flex-wrap: nowrap; gap: .6rem 1rem; font-size: 1.5rem;
+    .wilderness-watch-now { min-width: 0; }
+    small { display: block; color: $kw-muted; font-size: 1.3rem; line-height: 1.4; }
+  }
+  .weather-change { position: relative; flex: none;
+    > summary { list-style: none; cursor: pointer; white-space: nowrap;
+      &::-webkit-details-marker, &::before, &::after { display: none !important; } }
+  }
+  .weather-panel {
+    position: absolute; z-index: 20; top: calc(100% + .4rem); right: 0; box-sizing: border-box; width: 34rem;
+    max-width: calc(100vw - 4rem); padding: 1rem; border: 1px solid $kw-hairline; border-radius: 8px; background: var(--bg);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .15); font-size: 1.4rem;
+    form { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; max-width: none;
+      margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+    form + form { margin-top: .7rem; }
+    label { grid-column: auto; margin: 0; font-size: inherit; }
+    select { appearance: auto; width: 100%; min-width: 0; margin: 0; padding: .3rem .6rem; font-size: inherit; }
+    .button { justify-content: center; min-width: 8.5rem; font-size: inherit; }
+  }
   .wilderness-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
   .wilderness-actions .wilderness-tile {
     position: relative; flex-wrap: nowrap; padding: 1.4rem; border: 1px solid $line; border-radius: 10px; box-shadow: none;

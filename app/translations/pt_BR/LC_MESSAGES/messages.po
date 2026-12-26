@@ -25340,3 +25340,85 @@ msgstr "Mais"
 #. Party page on phones: the roll history
 msgid "Rolls"
 msgstr "Rolagens"
+
+#. Party page, Actions: the day's weather
+msgid "not rolled yet"
+msgstr "ainda não rolado"
+
+#. Party page, Actions: the day's weather
+msgid "Change weather"
+msgstr "Mudar o clima"
+
+#. Party page, Actions: the day's weather
+msgid "Roll weather"
+msgstr "Rolar o clima"
+
+#. Party page, Actions: the day's weather: choose it instead of rolling
+msgid "Choose"
+msgstr "Escolher"
+
+#. Roll history: the weather the Warden rolled or chose, and what it does
+#, python-format
+msgid "Weather: %(weather)s. %(effect)s"
+msgstr "Clima: %(weather)s. %(effect)s"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Hide articles"
+msgstr "Ocultar artigos"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Search articles"
+msgstr "Buscar artigos"
+
+#. Whiteboard, for the Warden: the articles panel: its search box
+msgid "Search titles and text"
+msgstr "Buscar em títulos e textos"
+
+#. Whiteboard, for the Warden: the articles panel: shows only articles not revealed
+msgid "Only what the party hasn’t seen"
+msgstr "Só o que a equipe não viu"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This party’s campaign has no articles yet."
+msgstr "A campanha desta equipe ainda não tem artigos."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This party is in no campaign, so it has no articles."
+msgstr "Esta equipe não está em nenhuma campanha, então não tem artigos."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Unable to load the articles. Try again."
+msgstr "Não foi possível carregar os artigos. Tente novamente."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Try again"
+msgstr "Tentar novamente"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This article is no longer in the campaign."
+msgstr "Este artigo não está mais na campanha."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Revealed to the party"
+msgstr "Revelado à equipe"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Not revealed to the party"
+msgstr "Não revelado à equipe"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Reveal to the party"
+msgstr "Revelar à equipe"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Hide from the party"
+msgstr "Ocultar da equipe"
+
+#. Whiteboard, for the Warden: the articles panel
+#, python-format
+msgid "Reveal “%(title)s” to the party?"
+msgstr "Revelar “%(title)s” à equipe?"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This article has no text."
+msgstr "Este artigo não tem texto."

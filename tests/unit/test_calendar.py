@@ -230,7 +230,8 @@ def test_the_warden_chooses_a_day_count_or_no_calendar(table):
         == 200
     )
     page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
-    assert 'Day 1' in page and 'Mourning' not in page and 'season' not in page and 'name="number"' in page
+    day = page[page.index('id="party-calendar"') : page.index('id="party-nav"')]
+    assert 'Day 1' in day and 'Mourning' not in page and 'season' not in day and 'name="number"' in day
     assert warden.post('/party/1/calendar', data={'action': 'set', 'number': '37'}).status_code == 302
     assert warden.post('/party/1/calendar', data={'action': 'next'}).status_code == 302
     assert warden.post('/party/1/calendar', data={'action': 'note', 'note': 'At the ford'}).status_code == 302

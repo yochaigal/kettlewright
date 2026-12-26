@@ -28288,3 +28288,85 @@ msgstr "Ще"
 #. Party page on phones: the roll history
 msgid "Rolls"
 msgstr "Кидки"
+
+#. Party page, Actions: the day's weather
+msgid "not rolled yet"
+msgstr "ще не кинуто"
+
+#. Party page, Actions: the day's weather
+msgid "Change weather"
+msgstr "Змінити погоду"
+
+#. Party page, Actions: the day's weather
+msgid "Roll weather"
+msgstr "Кинути на погоду"
+
+#. Party page, Actions: the day's weather: choose it instead of rolling
+msgid "Choose"
+msgstr "Вибрати"
+
+#. Roll history: the weather the Warden rolled or chose, and what it does
+#, python-format
+msgid "Weather: %(weather)s. %(effect)s"
+msgstr "Погода: %(weather)s. %(effect)s"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Hide articles"
+msgstr "Приховати матеріали"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Search articles"
+msgstr "Пошук матеріалів"
+
+#. Whiteboard, for the Warden: the articles panel: its search box
+msgid "Search titles and text"
+msgstr "Шукати в назвах і тексті"
+
+#. Whiteboard, for the Warden: the articles panel: shows only articles not revealed
+msgid "Only what the party hasn’t seen"
+msgstr "Лише те, чого група не бачила"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This party’s campaign has no articles yet."
+msgstr "У кампанії цієї групи ще немає матеріалів."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This party is in no campaign, so it has no articles."
+msgstr "Ця група не належить до кампанії, тому матеріалів немає."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Unable to load the articles. Try again."
+msgstr "Не вдалося завантажити матеріали. Спробуйте ще раз."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Try again"
+msgstr "Спробувати ще раз"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This article is no longer in the campaign."
+msgstr "Цього матеріалу вже немає в кампанії."
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Revealed to the party"
+msgstr "Відкрито групі"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Not revealed to the party"
+msgstr "Не відкрито групі"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Reveal to the party"
+msgstr "Відкрити групі"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "Hide from the party"
+msgstr "Приховати від групи"
+
+#. Whiteboard, for the Warden: the articles panel
+#, python-format
+msgid "Reveal “%(title)s” to the party?"
+msgstr "Відкрити «%(title)s» групі?"
+
+#. Whiteboard, for the Warden: the articles panel
+msgid "This article has no text."
+msgstr "У цьому матеріалі немає тексту."

@@ -1,6 +1,6 @@
 {# The party's day in the game system's calendar (#147): Cairn's Vald calendar. Make Camp quietly moves it on; the
-   Warden can set it, move it on (with the day's weather, in the roll history) or note where the party is. Each item says
-   what it is: the date, the watch, the moon's phase (a full one glows), a holiday and what it is, the party's
+   Warden can set it, move it on (with the day's weather) or note where the party is. Each item says
+   what it is: the date, the watch, the moon's phase (a full one glows), the weather, a holiday and what it is, the party's
    anniversary. The season and the nights camped are in the calendar it opens. Nothing to set up. #}
 {% set cal = party_calendar(party) %}
 {% if cal %}
@@ -13,6 +13,7 @@
       <span class="party-cal-part party-moon-item"{% if cal.moon.full %} title="{{ _('Full moon tonight. Something stirs in the woods.') }}"{% endif %}>
         <i class="fa-solid {{ cal.moon.icon }} party-moon{% if cal.moon.full %} is-full{% endif %} phase-{{ cal.moon.phase }}" aria-hidden="true"></i>
         {{ cal.moon.label }}</span>
+      {% if cal.weather %}<span class="party-cal-part party-weather"{% if cal.weather.effect %} title="{{ cal.weather.effect }}"{% endif %}><i class="fa-solid {{ cal.weather.icon }}" aria-hidden="true"></i> {{ cal.weather.text }}</span>{% endif %}
     {% if can_view_rolls %}</a>{% else %}</span>{% endif %}
     {% if cal.anniversary %}
     <span class="party-cal-item party-anniversary" title="{{ ngettext('%(name)s set out %(num)d year ago today.', '%(name)s set out %(num)d years ago today.', cal.anniversary, name=party.name) }}">

@@ -8,9 +8,37 @@
     <span class="wilderness-watch-now"><i class="fa-solid {{ party_watch.icon }}" aria-hidden="true"></i> {{ _('Now') }}: <strong>{{ party_watch.name }}</strong></span>
     <button type="submit" class="button is-small"><i class="fa-solid fa-forward-step" aria-hidden="true"></i> {{ _('Next watch') }}</button>
   </form>
+  {% if weather_panel %}
+  {# The day's weather: the Vald table on its calendar, the Player's Guide's without it. A new day rolls it; the Warden
+     rolls it again, for another season too, or chooses it. The Guide's effect is said here and in Travel; applying it
+     is the Warden's. #}
+  {% set sky = weather_panel.today %}
+  <div class="wilderness-watch wilderness-weather" id="party-weather">
+    <span class="wilderness-watch-now"><i class="fa-solid {{ sky.icon if sky else 'fa-cloud' }}" aria-hidden="true"></i> {{ _('Weather') }}: <strong>{{ sky.text if sky else _('not rolled yet') }}</strong>
+      {% if sky and sky.effect %}<small>{{ sky.effect }}</small>{% endif %}</span>
+    <details class="weather-change" @click.outside="$el.open = false" x-data>
+      <summary class="button is-small"><i class="fa-solid fa-dice-d6" aria-hidden="true"></i> {{ _('Change weather') if sky else _('Roll weather') }}</summary>
+      <div class="weather-panel">
+        <form method="post" action="{{ url_for('party.party_weather', party_id=party.id) }}" data-submit-once>
+          {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="roll">
+          <label for="weather-season">{{ _('Season') }}</label>
+          <select id="weather-season" name="season">{% for key, name in weather_panel.seasons %}<option value="{{ key }}"{% if key == weather_panel.season %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+          <button type="submit" class="button"><i class="fa-solid fa-dice-d6" aria-hidden="true"></i> {{ _('Roll') }}</button>
+        </form>
+        <form method="post" action="{{ url_for('party.party_weather', party_id=party.id) }}" data-submit-once>
+          {{ roll_form.hidden_tag() }}<input type="hidden" name="action" value="set">
+          <label for="weather-kind">{{ _('Choose') }}</label>
+          <select id="weather-kind" name="kind">{% for key, name in weather_panel.kinds %}<option value="{{ key }}"{% if key == weather_panel.kind %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+          <button type="submit" class="button">{{ _('Set') }}</button>
+        </form>
+      </div>
+    </details>
+  </div>
+  {% endif %}
   <div class="wilderness-tiles">
   {% call action_dialog('wilderness', 'travel', _('Travel'), 'fa-route', _('Move along your route; the party may get lost.'), _('Travel'), wurl, wrules, open_on='travel') %}
     <p class="party-modal-hint">{{_('The party usually travels together, and it spends the watch.')}}</p>
+    {% if weather_panel and weather_panel.today %}<p class="party-modal-hint travel-weather"><i class="fa-solid {{ weather_panel.today.icon }}" aria-hidden="true"></i> {{ _('Weather') }}: <strong>{{ weather_panel.today.text }}</strong>{% if weather_panel.today.effect %} · {{ weather_panel.today.effect }}{% endif %}</p>{% endif %}
     <fieldset><legend>{{_('Travelling')}}</legend><div class="wilderness-choices">
     {% for c in characters if not c.dead %}<label class="wilderness-choice"><input type="checkbox" name="participants" value="{{c.id}}" checked> {{ c.name|markdown_inline }}</label> {% endfor %}
     </div></fieldset>

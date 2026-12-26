@@ -60,6 +60,8 @@ class Party(Model):
     calendar_watch: Mapped[int] = mapped_column(db.Integer, nullable=False, default=0, server_default='0')
     # Which calendar the party page shows (#147): '' the game system's (Cairn: Vald), 'days' a plain day count, 'off'.
     calendar_style: Mapped[str] = mapped_column(db.String(8), nullable=False, default='', server_default='')
+    # The weather of one of its days (app/lib/weather.py): {'day', 'season', 'kind'}. None until one is rolled.
+    weather: Mapped[dict[str, Any] | None] = mapped_column(db.JSON(none_as_null=True), nullable=True)
     # Players may draw the dungeon on the whiteboard (#547) unless the Warden turns it off.
     players_draw_dungeon: Mapped[bool] = mapped_column(
         db.Boolean, nullable=False, default=True, server_default=db.true()

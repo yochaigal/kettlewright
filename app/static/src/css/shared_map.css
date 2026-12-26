@@ -374,3 +374,93 @@ body.dark-mode .board-roll-osd-item { background: #e8e2d3f0; color: #141414; }
 #dungeon-players .tool-check { margin-left: auto; visibility: hidden; }
 #dungeon-players[aria-pressed="true"] .tool-check { visibility: visible; }
 .board-toolbar[hidden] { display: none; }
+
+/* ===== The Warden's articles beside the board (board_docs.js) =====
+   On a wide screen the panel has a column of its own: the board gets narrower and its floating panels stay centred on
+   it. On a smaller one it lies over the board. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.board-docs { --docs-width: 400px; position: absolute; z-index: 7; inset: 0 0 0 auto; display: flex; flex-direction: column;
+  box-sizing: border-box; width: min(var(--docs-width), 100%); border-left: 1px solid var(--board-border);
+  background: var(--board-panel); color: var(--board-text); box-shadow: -4px 0 16px #0002; font-size: 14px; }
+@media (min-width: 1280px) {
+  .board-docs { position: relative; flex: none; inset: auto; box-shadow: none; }
+  body:has(.board-docs:not(.is-user-hidden)) {
+    .board-island { left: calc((100% - 400px) / 2); max-width: calc(100% - 860px); }
+    .board-rolls { left: calc(50% - 200px); max-width: min(920px, calc(100vw - 424px)); }
+    .board-roll-osd { left: calc(50% - 200px); }
+  }
+}
+/* The Warden tools go without their names, right after the board's menu, while the board is this narrow. */
+@media (min-width: 1280px) and (max-width: 1640px) {
+  body:has(.board-docs:not(.is-user-hidden)) .board-island {
+    left: 64px; max-width: none; transform: none;
+    #fog-radius { width: 60px; }
+    .tool-icon:has(.tool-label) { width: 34px; padding: 0; }
+    .tool-label { display: none; }
+  }
+}
+@media (min-width: 1280px) and (max-width: 1400px) {
+  body:has(.board-docs:not(.is-user-hidden)) .board-island .tool-group-label { font-size: 0; gap: 0; }
+}
+.docs-bar { flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--board-border); background: var(--board-bg); }
+.docs-tabs { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: thin; }
+.docs-tab-holder { position: relative; flex: 0 1 auto; min-width: 84px; max-width: 190px; display: flex; }
+.docs-tab { box-sizing: border-box; min-height: 40px; padding: 0 12px; border: 0; border-right: 1px solid var(--board-border); background: none;
+  color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.docs-tab-holder .docs-tab { width: 100%; padding-right: 30px; text-align: left; }
+.docs-tab-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docs-tab:hover { background: color-mix(in srgb, var(--board-active) 50%, transparent); }
+.docs-tab[aria-selected="true"] { background: var(--board-panel); box-shadow: inset 0 2px 0 #8278c8; font-weight: 600; }
+.docs-tab:focus-visible, .docs-tab-close:focus-visible { outline-offset: -2px; }
+.docs-tab-close { position: absolute; top: 50%; right: 5px; width: 22px; height: 22px; padding: 0; transform: translateY(-50%); border: 0;
+  border-radius: 4px; background: none; color: inherit; font-size: 12px; opacity: .55; cursor: pointer; }
+.docs-tab-close:hover { background: var(--board-active); opacity: 1; }
+.docs-bar .board-panel-hide { flex: none; align-self: center; width: 28px; height: 28px; margin: 0 6px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: inherit; opacity: .6; cursor: pointer; }
+.docs-bar .board-panel-hide:hover { background: var(--board-active); opacity: 1; }
+.docs-views { flex: 1; min-height: 0; position: relative; }
+.docs-view { position: absolute; inset: 0; overflow-y: auto; padding: 14px 16px 24px; }
+.docs-view[hidden] { display: none; }
+#board-docs-query { box-sizing: border-box; width: 100%; padding: 9px 12px; border: 1px solid var(--board-border); border-radius: 6px;
+  background: var(--board-bg); color: inherit; font: inherit; }
+.docs-filter { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: 13px; cursor: pointer; }
+.docs-filter input { margin: 0; accent-color: #8278c8; }
+.docs-empty { margin: 12px 0; opacity: .75; }
+.docs-empty:empty { display: none; }
+.docs-section h3 { margin: 16px 0 4px; font-size: 12px; font-weight: 700; opacity: .7; }
+.docs-result { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 2px 8px; box-sizing: border-box;
+  width: 100%; padding: 6px 8px 6px calc(8px + var(--depth, 0) * 14px); border: 0; border-radius: 6px; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
+.docs-result:hover { background: var(--board-active); }
+.docs-result-title { overflow-wrap: anywhere; }
+.docs-result-title i { font-size: 12px; opacity: .7; }
+.docs-result-type { font-size: 12px; opacity: .65; }
+.docs-result-snippet { grid-column: 1 / -1; font-size: 12.5px; line-height: 1.4; opacity: .75; }
+.docs-badge { font-size: 12px; opacity: .5; }
+.docs-badge.is-revealed { color: #2f8a3e; opacity: 1; }
+body.dark-mode .docs-badge.is-revealed { color: #6fcf7d; }
+.docs-article-head h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.docs-article-meta { margin: 4px 0 0; font-size: 13px; }
+.docs-article-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.docs-article-actions > *, .docs-article > button { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px;
+  border: 1px solid var(--board-border); border-radius: 6px; background: var(--board-bg); color: inherit; font: inherit; font-size: 13px;
+  text-decoration: none; cursor: pointer; }
+.docs-article-actions > *:hover, .docs-article > button:hover { border-color: #8278c8; background: var(--board-active); }
+.docs-article-status { margin: 8px 0 0; color: #bd5148; font-size: 13px; }
+.docs-article-status:empty { display: none; }
+.docs-link:focus-visible { outline: 2px solid #8278c8; outline-offset: 2px; }
+/* An article's text, sized for the panel. */
+.docs-article .rich-content { margin-top: 14px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.docs-article .rich-content :is(h1, h2, h3, h4) { margin: 1.2em 0 .4em; font-size: 1.1em; line-height: 1.3; }
+.docs-article .rich-content h2 { font-size: 1.2em; }
+.docs-article .rich-content a { color: inherit; text-underline-offset: 2px; }
+.docs-article .rich-content img { max-width: 100%; height: auto; border-radius: 4px; }
+.docs-article .rich-content :is(ul, ol) { padding-left: 1.4em; }
+.docs-article .rich-content blockquote { margin: 1em 0; padding: 8px 12px; border-radius: 6px; background: var(--board-bg); }
+.docs-article .rich-content table { width: 100%; border-collapse: collapse; font-size: 14px; overflow-wrap: break-word; }
+.docs-article .rich-content :is(th, td) { padding: 5px 8px; border: 1px solid var(--board-border); text-align: left; vertical-align: top; }
+.docs-article .rich-content .is-rolled { background: var(--board-active); }
+.docs-article .table-roll { margin: 10px 0 6px; }
+.docs-article .table-roll-button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--board-border);
+  border-radius: 6px; background: var(--board-bg); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.docs-article .table-roll-button:hover { border-color: #8278c8; background: var(--board-active); }

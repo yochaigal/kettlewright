@@ -82,6 +82,37 @@ def party_watch(party_id: int) -> ResponseReturnValue:
     )
 
 
+@party.post('/party/<int:party_id>/weather')
+@login_required
+def party_weather(party_id: int) -> ResponseReturnValue:
+    """The Warden rolls the weather of the party's day (for the season its calendar is in, or another), or chooses it.
+    It goes to the roll history."""
+    from app.lib import weather
+
+    target = db.get_or_404(Party, party_id)
+    if target.owner != current_user.id:
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    if not weather.seasons(target):
+        abort(404)
+    try:
+        if request.form.get('action') == 'set':
+            weather.set_kind(target, request.form.get('kind', ''))
+        elif weather.roll(target, request.form.get('season') or None) is None:
+            abort(400)  # A day count, and no season chosen.
+    except ValueError:
+        abort(400)
+    result = weather.line(target)
+    db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
+    db.session.commit()
+    notify_roll_history_changed(target)
+    flash(result, 'wilderness')
+    return redirect(
+        url_for('party.party_view', ownername=target.owner_username, party_url=target.party_url) + '#procedures'
+    )
+
+
 @party.post('/party/<int:party_id>/calendar')
 @login_required
 def party_calendar(party_id: int) -> ResponseReturnValue:

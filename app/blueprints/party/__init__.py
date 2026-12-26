@@ -3,7 +3,7 @@
 One blueprint (endpoints stay party.*), its routes split by area. Importing a module registers its routes.
 """
 
-from . import board, journal, page, storage, procedures  # noqa: F401
+from . import articles, board, journal, page, storage, procedures  # noqa: F401
 from .common import party
 
 __all__ = ['party']

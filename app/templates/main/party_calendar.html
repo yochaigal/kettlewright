@@ -16,6 +16,8 @@
       {{ _('Today:') }} <a href="{{ cal_url({'day': cal.today}) }}#calendar-day">{{ now.text }}</a>
       {% if now.season %}<span class="party-season">· {{ _('%(season)s season', season=now.season) }}</span>{% endif %}
       {% if cal.calendar_name %}<span class="calendar-system">· {{ cal.calendar_name }}</span>{% endif %}</p>
+    {% if now.weather %}<p class="calendar-today calendar-weather"><i class="fa-solid {{ now.weather.icon }}" aria-hidden="true"></i>
+      {{ _('Weather') }}: <strong>{{ now.weather.text }}</strong>{% if now.weather.effect %} · {{ now.weather.effect }}{% endif %}</p>{% endif %}
     {% if now.nights %}
     {% set shown = [now.nights, 20]|min %}
     <span class="party-tally">

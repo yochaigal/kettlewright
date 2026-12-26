@@ -50,6 +50,7 @@
     <div class="map-view-controls map-panel-toggles" role="group" aria-label="{{ _('Show') }}">
       <span class="board-bar-label" aria-hidden="true">{{ _('Show') }}</span>
       {% if warden %}<button type="button" id="board-tools-toggle" aria-pressed="true" title="{{ _('Warden tools') }}" aria-label="{{ _('Warden tools') }}"><i class="fa-solid fa-dungeon" aria-hidden="true"></i><span class="board-label">{{ _('Warden tools') }}</span></button>{% endif %}
+      {% if warden and not activity_token %}<button type="button" id="board-docs-toggle" aria-pressed="false" aria-controls="board-docs" title="{{ _('Articles') }}" aria-label="{{ _('Articles') }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span class="board-label">{{ _('Articles') }}</span></button>{% endif %}
       <button type="button" data-canvas-ui="palettes" aria-pressed="true" title="{{ _('Tokens and Library') }}" aria-label="{{ _('Tokens and Library') }}"><i class="fa-solid fa-chess-pawn" aria-hidden="true"></i><span class="board-label">{{ _('Tokens and Library') }}</span></button>
       <button type="button" data-canvas-ui="drawing" aria-pressed="true" title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span class="board-label">{{ _('Drawing') }}</span></button>
       <button type="button" id="board-dice-toggle" aria-pressed="true" title="{{ _('Dice roller') }}" aria-label="{{ _('Dice roller') }}"><i class="fa-solid fa-dice" aria-hidden="true"></i><span class="board-label">{{ _('Dice') }}</span></button>
@@ -127,6 +128,39 @@
     {% endif %}
   </section>
   <div id="editor"></div>
+  {% if warden and not activity_token %}
+  {# The Warden's articles beside the board (board_docs.js): search the campaign, what the party hasn't been shown too,
+     and keep several open in tabs. Not in a Discord Activity: its token opens the board alone (#423). #}
+  <aside id="board-docs" class="board-docs is-user-hidden" aria-label="{{ _('Articles') }}">
+    <div class="docs-bar">
+      <div id="board-docs-tabs" class="docs-tabs" role="tablist" aria-label="{{ _('Articles') }}"></div>
+      <button type="button" id="board-docs-hide" class="board-panel-hide" title="{{ _('Hide articles') }}" aria-label="{{ _('Hide articles') }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div id="board-docs-views" class="docs-views">
+      <div id="board-docs-search" class="docs-view docs-search" role="tabpanel" aria-labelledby="board-docs-tab-search">
+        <label class="sr-only" for="board-docs-query">{{ _('Search articles') }}</label>
+        <input id="board-docs-query" type="search" autocomplete="off" placeholder="{{ _('Search titles and text') }}">
+        <label class="docs-filter"><input id="board-docs-hidden" type="checkbox"> {{ _('Only what the party hasn’t seen') }}</label>
+        <p id="board-docs-status" class="docs-empty" role="status"></p>
+        <div id="board-docs-results"></div>
+      </div>
+    </div>
+  </aside>
+  <script id="board-docs-config" type="application/json">{{ {
+    'partyId': party.id, 'csrfToken': csrf_token,
+    'articlesUrl': url_for('party.shared_map_articles', party_id=party.id),
+    'labels': {
+      'search': _('Search articles'), 'loading': _('Loading…'), 'none': _('No matching articles.'),
+      'empty': _('This party’s campaign has no articles yet.') if party.campaign else _('This party is in no campaign, so it has no articles.'),
+      'failed': _('Unable to load the articles. Try again.'), 'retry': _('Try again'), 'gone': _('This article is no longer in the campaign.'),
+      'revealed': _('Revealed to the party'), 'notRevealed': _('Not revealed to the party'),
+      'reveal': _('Reveal to the party'), 'hide': _('Hide from the party'),
+      'confirmReveal': _('Reveal “%(title)s” to the party?', title='{title}'), 'revealFailed': _('Unable to save. Try again.'),
+      'open': _('Open article'), 'openMap': _('Open map'), 'edit': _('Edit'), 'close': _('Close'), 'roll': _('Roll'),
+      'inside': _('In this article'), 'noText': _('This article has no text.')
+    }
+  }|tojson }}</script>
+  {% endif %}
   </div>
   {# Roll results on screen (#385): yours and everyone's public rolls, over the board for a few seconds. #}
   <div id="board-roll-osd" class="board-roll-osd" role="log" aria-live="polite" aria-label="{{_('Dice results')}}"></div>
@@ -275,6 +309,7 @@
     data-asset-path="/esm/@excalidraw/excalidraw@0.18.0/dist/prod/"></script>
   <script type="module" src="{{ url_for('activity.static', filename='src/js/maps/shared_map.js') }}"></script>
   {% else %}
+  {% if warden %}<script type="module" src="{{ url_for('static', filename='src/js/maps/board_docs.js') }}"></script>{% endif %}
   <script type="module">
     import({{ url_for('static', filename='src/js/maps/shared_map.js')|tojson }}).catch(() => {
       document.getElementById('map-status').textContent = JSON.parse(document.getElementById('shared-map-config').textContent).messages.loadFailed;

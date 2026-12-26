@@ -194,6 +194,7 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
         ownername, party_url
     )
+    from app.lib import weather
     from app.lib.campaign_backgrounds import background_panel
     from app.lib.campaigns import known_entries
     from app.lib.jobs import board
@@ -230,6 +231,8 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             wilderness_mounts=wilderness_mounts(party, characters),
             # The party's watch and its hex maps for Travel (#604).
             party_watch=watch_view(party),
+            # The Warden's controls for the day's weather, beside the watch.
+            weather_panel=weather.panel(party) if is_owner and system().has('wilderness') else None,
             travel_maps=travel_choices(party) if is_owner and system().has('wilderness') else [],
             backgrounds=background_panel(party) if is_owner and campaign_enabled else None,
             # A bookmark (#476) for anyone in the party; None hides the star.
