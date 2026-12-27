@@ -46,6 +46,15 @@ test('party article refresh updates its embedded drawing and clears revoked cont
   assert.deepEqual(children, ['Updated article']);
   assert.equal(events[0].type, 'campaign-refresh');
   assert.deepEqual(events[0].detail.graph, graph);
+  // "On this page" stays as the reader left it (#665).
+  const fresh = { open: false };
+  container.querySelector = (selector) => (selector === '.wiki-toc-top' ? { open: true } : null);
+  page.getElementById = () => ({
+    childNodes: ['Updated article'],
+    querySelector: (selector) => (selector === '.wiki-toc-top' ? fresh : null),
+  });
+  await refreshPartyContent(1);
+  assert.equal(fresh.open, true);
   page.querySelector = () => null;
   await refreshPartyContent(1);
   assert.equal(events.at(-1).type, 'campaign-access-lost');

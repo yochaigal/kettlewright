@@ -70,6 +70,8 @@
 </ul>
 {% endmacro %}
 
+{% macro toc_links() %}<ul>{% for heading in toc %}<li><a href="#{{ heading.anchor }}">{{ heading.title }}</a></li>{% endfor %}</ul>{% endmacro %}
+
 {% macro link_list(heading, items) %}
 {% if items %}
 <section class="wiki-related">
@@ -137,6 +139,14 @@
 
       <div class="wiki-body">
         <div class="wiki-content">
+          {# Where the aside doesn't fit beside the text it goes below it, so "On this page" is up here instead (#665);
+             a long one starts closed. campaigns.css shows one or the other. #}
+          {% if toc|length > 1 %}
+          <details class="wiki-toc-top"{% if toc|length <= 5 %} open{% endif %}>
+            <summary>{{ _('On this page') }} <small>{{ toc|length }}</small></summary>
+            <nav aria-label="{{ _('On this page') }}">{{ toc_links() }}</nav>
+          </details>
+          {% endif %}
           {# The article's own image (#476), apart from its text. #}
           {% if entry.image %}<figure class="wiki-image"><img src="{{ url_for('campaigns.party_entry_image', party_id=party.id, entry_id=entry.id) if party else url_for('campaigns.entry_image', entry_id=entry.id) }}" alt="{{ entry.title|markdown_inline|striptags }}"></figure>{% endif %}
           {# A map read here (#528): its pins are listed once, beside it (the aside's Pins), not under it too. #}
@@ -173,7 +183,7 @@
           {% if toc|length > 1 %}
           <nav class="wiki-toc" aria-label="{{ _('On this page') }}">
             <h2>{{ _('On this page') }}</h2>
-            <ul>{% for heading in toc %}<li><a href="#{{ heading.anchor }}">{{ heading.title }}</a></li>{% endfor %}</ul>
+            {{ toc_links() }}
           </nav>
           {% endif %}
           {{ link_list(_('Links to'), other_links) }}
