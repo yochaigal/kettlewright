@@ -53003,8 +53003,8 @@ msgstr "Un encabezado ### con su título."
 msgid "Below it, its fields as list items: **Pay**, **Quest-giver**, **Destination** and **Travel**. Each is optional."
 msgstr "Debajo, sus campos como elementos de lista: **Pay**, **Quest-giver**, **Destination** y **Travel**. Todos son opcionales."
 
-msgid "The quest-giver and destination are articles of this campaign: write their titles as [[links]]. Taking the job shows them to the party."
-msgstr "Quien lo encarga y el destino son artículos de esta campaña: escribe sus títulos como [[enlaces]]. Al aceptar el trabajo se le muestran al grupo."
+msgid "The quest-giver and destination are a name, or an article of this campaign as a [[link]] with its title. Taking the job shows those articles to the party."
+msgstr "Quien lo encarga y el destino son un nombre, o un artículo de esta campaña como [[enlace]] con su título. Al aceptar el trabajo, esos artículos se le muestran al grupo."
 
 msgid "Then its details (Markdown): what the party is asked to do."
 msgstr "Luego sus detalles (Markdown): lo que se le pide al grupo."
@@ -54675,3 +54675,15 @@ msgstr "¿Revelar «%(title)s» al grupo?"
 #. Whiteboard, for the Warden: the articles panel
 msgid "This article has no text."
 msgstr "Este artículo no tiene texto."
+
+#. Campaigns, job editor: links to articles that do not exist
+msgid "This campaign has no article titled:"
+msgstr "Esta campaña no tiene ningún artículo titulado:"
+
+#. Campaigns, job editor: links to articles that do not exist
+msgid "Create them empty, or take off the [[ ]] to keep just the name. A party that takes the job is shown its articles, empty or not."
+msgstr "Créalos vacíos, o quita los [[ ]] para dejar solo el nombre. Al grupo que acepte el trabajo se le muestran sus artículos, vacíos o no."
+
+#. Campaigns, job editor: links to articles that do not exist
+msgid "Create the articles and save"
+msgstr "Crear los artículos y guardar"

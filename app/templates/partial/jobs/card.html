@@ -2,8 +2,10 @@
    party: the party whose tab it is; known: the ids of the articles that party was shown (its links open them).
    Minimal: its status and pay, its title, one line of facts, its details (three lines, Show more), one main action
    and the rest in a ⋯ menu. Styles: campaigns.css (.job-*); behaviour: partial/jobs/script.html. #}
-{% macro job_link(article, campaign, party, known, warden) -%}
-{% if warden %}<a href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=article.id) }}">{{ article.title|markdown_inline }}</a>
+{# A quest-giver or destination: its article, or just its name when it has none (#667). #}
+{% macro job_link(article, name, campaign, party, known, warden) -%}
+{% if not article %}{{ name|markdown_inline }}
+{%- elif warden %}<a href="{{ url_for('campaigns.wiki', campaign_id=campaign.id, entry_id=article.id) }}">{{ article.title|markdown_inline }}</a>
 {%- elif party and article.id in known %}<a href="{{ url_for('campaigns.party_entry', party_id=party.id, entry_id=article.id) }}">{{ article.title|markdown_inline }}</a>
 {%- else %}{{ article.title|markdown_inline }}{% endif %}
 {%- endmacro %}
@@ -27,10 +29,10 @@
     {% if job.pay %}<span class="job-pay" title="{{ _('Pay') }}"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ job.pay }}</span>{% endif %}
   </div>
   <h4 class="job-title">{{ job.title|markdown_inline }}</h4>
-  {% if job.giver or job.destination or job.travel %}
+  {% if job.giver or job.giver_name or job.destination or job.destination_name or job.travel %}
   <ul class="job-facts">
-    {% if job.giver %}<li title="{{ _('Quest-giver') }}"><i class="fa-solid fa-user-tie" aria-hidden="true"></i><span class="sr-only">{{ _('Quest-giver') }}:</span> {{ job_link(job.giver, campaign, party, known, warden) }}</li>{% endif %}
-    {% if job.destination %}<li title="{{ _('Destination') }}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span class="sr-only">{{ _('Destination') }}:</span> {{ job_link(job.destination, campaign, party, known, warden) }}</li>{% endif %}
+    {% if job.giver or job.giver_name %}<li title="{{ _('Quest-giver') }}"><i class="fa-solid fa-user-tie" aria-hidden="true"></i><span class="sr-only">{{ _('Quest-giver') }}:</span> {{ job_link(job.giver, job.giver_name, campaign, party, known, warden) }}</li>{% endif %}
+    {% if job.destination or job.destination_name %}<li title="{{ _('Destination') }}"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span class="sr-only">{{ _('Destination') }}:</span> {{ job_link(job.destination, job.destination_name, campaign, party, known, warden) }}</li>{% endif %}
     {% if job.travel %}<li class="job-travel" title="{{ pgettext('job', 'Travel') }}"><i class="fa-solid fa-route" aria-hidden="true"></i><span class="sr-only">{{ pgettext('job', 'Travel') }}:</span> {{ job.travel }}</li>{% endif %}
   </ul>
   {% endif %}

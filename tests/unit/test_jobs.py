@@ -106,6 +106,7 @@ def test_a_job_is_markdown_like_items_and_monsters(board):
         'destination': 'Deadmill',
         'travel': 'Half a day north.',
         'details': "Something takes the miller's sheep.",
+        'links': ['giver', 'destination'],
     }
     # Other labels, plain titles, no fields at all.
     other = jobs_from_markdown(
@@ -115,8 +116,9 @@ def test_a_job_is_markdown_like_items_and_monsters(board):
         other['A']['pay'] == 'a horse'
         and other['A']['giver'] == 'Reeve Trellis'
         and other['A']['destination'] == 'Deadmill'
+        and other['A']['links'] == ['destination']
     )
-    assert other['B'] == {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': 'Just go.'}
+    assert other['B'] == {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': 'Just go.', 'links': []}
     with pytest.raises(JobError, match='### heading'):
         jobs_from_markdown('Intro\n### A')
     with pytest.raises(JobError, match='twice'):
@@ -139,11 +141,6 @@ def test_the_warden_writes_edits_and_removes_jobs(board):
             'draft',
             1,
         )
-    # A link to no article is refused.
-    refused = client.post('/campaigns/1/job', data={'action': 'save', 'text': JOB.replace('Deadmill', 'Nowhere')})
-    assert 'no article titled &#34;Nowhere&#34;' in refused.get_data(
-        as_text=True
-    ) or 'no article titled "Nowhere"' in refused.get_data(as_text=True)
     edit = client.get(f'/campaigns/1/job?id={job_id}').get_data(as_text=True)
     assert '- **Quest-giver**: [[Reeve Trellis]]' in edit
     assert (
@@ -159,6 +156,75 @@ def test_the_warden_writes_edits_and_removes_jobs(board):
         assert Job.query.count() == 0
     # Only the Warden.
     assert login(app.test_client(), 2).get('/campaigns/1/job').status_code == 403
+
+
+NAMES = JOB.replace('[[Reeve Trellis]]', 'A frightened farmer').replace('[[Deadmill]]', 'Somewhere north')
+
+
+def test_a_quest_giver_and_destination_can_be_just_names(board):
+    app = board
+    warden, ada = login(app.test_client(), 1), login(app.test_client(), 2)
+    job_id = new_job(app, warden, NAMES)
+    with app.app_context():
+        job = db.session.get(Job, job_id)
+        assert (job.giver, job.destination) == (None, None)
+        assert (job.giver_name, job.destination_name) == ('A frightened farmer', 'Somewhere north')
+        assert ContentEntry.query.count() == 2  # No article is made for a name.
+    edit = warden.get(f'/campaigns/1/job?id={job_id}').get_data(as_text=True)
+    assert '- **Quest-giver**: A frightened farmer\n- **Destination**: Somewhere north' in edit
+    act(warden, job_id, 'post')
+    for page in ('/campaigns/1/', '/campaigns/1/modules/1/'):
+        html = warden.get(page).get_data(as_text=True)
+        assert 'A frightened farmer' in html and 'Somewhere north' in html
+    html = ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    assert 'A frightened farmer' in html and 'Somewhere north' in html
+    # Taking it shows the party no article.
+    assert ada.post(f'/party/1/jobs/{job_id}/take').status_code == 302
+    with app.app_context():
+        assert PartyPresentation.query.count() == 0
+    # A name that is an article's title links to it, accented capitals in any case included.
+    with app.app_context():
+        db.session.add(
+            ContentEntry(id=3, owner_id=1, campaign_id=1, module_id=1, category='npc', title='Ágata', body='')
+        )
+        db.session.commit()
+    job_id = new_job(app, warden, NAMES.replace('A frightened farmer', 'ágata').replace('Somewhere north', 'deadmill'))
+    with app.app_context():
+        job = db.session.get(Job, job_id)
+        assert (job.giver_id, job.destination_id) == (3, 2)
+
+
+def test_links_to_no_article_can_make_empty_ones(board):
+    app = board
+    client = login(app.test_client(), 1)
+    text = JOB.replace('Reeve Trellis', 'Ágata').replace('Deadmill', 'Nowhere')
+    # Refused, with every missing title, the text as it was and a button to make them.
+    refused = client.post('/campaigns/1/job', data={'action': 'save', 'text': text})
+    html = refused.get_data(as_text=True)
+    assert refused.status_code == 200 and 'name="create_articles"' in html and '[[Nowhere]]' in html
+    assert '<strong>Ágata</strong>, <strong>Nowhere</strong>' in html
+    with app.app_context():
+        assert Job.query.count() == 0 and ContentEntry.query.count() == 2
+    data = {'action': 'save', 'text': text, 'create_articles': '1'}
+    assert login(app.test_client(), 2).post('/campaigns/1/job', data=data).status_code == 403
+    assert client.post('/campaigns/1/job', data=data).status_code == 302
+    with app.app_context():
+        job = Job.query.one()
+        for entry, title, category in ((job.giver, 'Ágata', 'npc'), (job.destination, 'Nowhere', 'pois')):
+            assert (entry.title, entry.category, entry.body) == (title, category, '')
+            assert (entry.owner_id, entry.campaign_id, entry.module_id) == (1, 1, 1)
+        giver_id = job.giver_id
+    # One article when both are the same, and none for a title the campaign has.
+    both = JOB.replace('Reeve Trellis', 'The Hermitage').replace('Deadmill', 'the hermitage')
+    client.post('/campaigns/1/job', data={'action': 'save', 'text': both, 'create_articles': '1'})
+    client.post('/campaigns/1/job', data={'action': 'save', 'text': JOB, 'create_articles': '1'})
+    with app.app_context():
+        assert ContentEntry.query.count() == 5
+    # The job keeps its quest-giver's name when the article is deleted.
+    with app.app_context():
+        db.session.delete(db.session.get(ContentEntry, giver_id))
+        db.session.commit()
+    assert 'Ágata' in client.get('/campaigns/1/').get_data(as_text=True)
 
 
 def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
@@ -232,7 +298,7 @@ def test_jobs_come_with_a_module_and_go_with_its_export(board):
     with app.app_context():
         payload = preview_archive(warden.get('/campaigns/1/modules/1/export').data, 1)
         assert payload['errors'] == [] and payload['jobs']['Clear the Old Mill']['giver'] == 'Reeve Trellis'
-        # A job whose article isn't in the module: a warning, and left out unless the campaign has it.
+        # A job whose article isn't in the module: a warning, and just a name unless the campaign has it.
         module = '---\nlayout: default\ntitle: "Bog"\ntype: Module\n---\nA bog.\n'
         jobs = '---\nlayout: default\ntitle: "Missions"\ntype: Jobs\n---\n' + JOB
         staged = preview_files([('module.md', module), ('jobs/missions.md', jobs)])
@@ -244,8 +310,20 @@ def test_jobs_come_with_a_module_and_go_with_its_export(board):
         imported = Job.query.join(Module).filter(Module.title == 'Bog').one()
         # The campaign has both articles, so the links hold; an imported job is a draft.
         assert imported.status == 'draft' and imported.giver.title == 'Reeve Trellis' and imported.destination_id == 2
+        # Names are no problem; a link to an article nobody has stays a name.
+        named = preview_files([('module.md', module), ('jobs/missions.md', jobs.replace(JOB, NAMES))])
+        assert named['errors'] == [] and not any('Job "' in warning for warning in named['warnings'])
+        lost = jobs.replace('Reeve Trellis', 'Nobody').replace('Bog', 'Fen')
+        import_preview(
+            preview_files([('module.md', module.replace('Bog', 'Fen')), ('jobs/missions.md', lost)]),
+            1,
+            into=db.session.get(Campaign, 1),
+        )
+        db.session.commit()
+        kept = Job.query.join(Module).filter(Module.title == 'Fen').one()
+        assert (kept.giver, kept.giver_name) == (None, 'Nobody')
     lobby = warden.get('/campaigns/1/').get_data(as_text=True)
-    assert 'id="jobs"' in lobby and lobby.count('class="job-card is-draft"') == 2
+    assert 'id="jobs"' in lobby and lobby.count('class="job-card is-draft"') == 3
 
 
 def test_the_example_module_has_jobs(board):
@@ -268,3 +346,32 @@ def test_the_migration_adds_and_drops_the_table(tmp_path, monkeypatch):
         assert 'jobs' in inspect(db.engine).get_table_names()
         downgrade(revision='567a01')
         assert 'jobs' not in inspect(db.engine).get_table_names()
+
+
+def test_the_names_migration_fills_them_from_the_articles(tmp_path, monkeypatch):
+    from flask_migrate import downgrade, upgrade
+    from sqlalchemy import inspect, text
+
+    monkeypatch.setenv('SQLALCHEMY_DATABASE_URI', 'sqlite:///' + str(tmp_path / 'names.sqlite'))
+    from app import create_app
+
+    app = create_app()
+    with app.app_context():
+        upgrade(revision='662a01')
+        for statement in (
+            "INSERT INTO users (id, username) VALUES (1, 'user1')",
+            "INSERT INTO campaigns (id, owner_id, name, version) VALUES (1, 1, 'Twin Lakes', 1)",
+            "INSERT INTO modules (id, campaign_id, title, version) VALUES (1, 1, 'Trouble', 1)",
+            'INSERT INTO content_entries (id, owner_id, campaign_id, category, title, body, path_type, reference_key, version)'
+            " VALUES (7, 1, 1, 'npc', 'Reeve Trellis', '', 'standard', 'k', 1)",
+            "INSERT INTO jobs (id, campaign_id, module_id, title, giver_id) VALUES (1, 1, 1, 'Mill', 7)",
+        ):
+            db.session.execute(text(statement))
+        db.session.commit()
+        upgrade(revision='667a01')
+        row = db.session.execute(text('SELECT giver_id, giver_name, destination_name FROM jobs')).one()
+        assert tuple(row) == (7, 'Reeve Trellis', '')
+        db.session.rollback()
+        downgrade(revision='662a01')
+        assert 'giver_name' not in {column['name'] for column in inspect(db.engine).get_columns('jobs')}
+        assert db.session.execute(text('SELECT giver_id FROM jobs')).scalar() == 7
