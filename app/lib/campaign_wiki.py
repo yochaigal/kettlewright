@@ -23,7 +23,7 @@ from flask_babel import _
 
 from app.lib.translations import N_
 
-from app.lib.article_references import bind_references, headings, reference_urls
+from app.lib.article_references import bind_references, headings, warden_reference_urls
 from app.lib.campaigns import article_entries, map_related_ids, material_hierarchy
 from app.lib.content_types import CATEGORIES, CATEGORY_GROUPS, PARTY_NOTE
 from app.models import ContentEntry
@@ -241,7 +241,7 @@ def page_context(
             context['cover_url'] = url_for('campaigns.campaign_cover', campaign_id=campaign.id)
         if intro is not None:
             bindings = bind_references(intro, intro.body, intro.references, entries)
-            context['references'] = reference_urls(intro.body, bindings, by_id, link=link)
+            context['references'] = warden_reference_urls(intro.body, bindings, by_id, campaign, intro.module_id, link)
         return context
     # Resolve links now: an article saved before its target existed has no stored binding.
     all_bindings = {item.id: bind_references(item, item.body, item.references, entries) for item in entries}
@@ -258,7 +258,7 @@ def page_context(
         (section for section in context.get('module_sections') or [] if section['module'].id == entry.module_id), None
     )
     context.update(
-        references=reference_urls(entry.body, bindings, by_id, link=link),
+        references=warden_reference_urls(entry.body, bindings, by_id, campaign, entry.module_id, link),
         toc=headings(entry.body),
         edit_url=url_for('campaigns.edit_entry', entry_id=entry.id),
         **_article_parts(context['hierarchy'], entry.id, by_id, outgoing, incoming),

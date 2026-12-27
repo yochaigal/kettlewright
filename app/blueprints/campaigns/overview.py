@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import posixpath
+
 from flask.typing import ResponseReturnValue
 from flask import (
     abort,
@@ -36,9 +38,10 @@ from app.lib.campaigns import (
     text_value,
     content_value,
 )
-from app.lib.article_references import bind_references, reference_urls, headings, tokens
+from app.lib.article_references import bind_references, headings, tokens, warden_reference_urls
 from app.lib.content_types import PARTY_NOTE
 from app.lib.material_images import image_value
+from app.lib.part_links import part_suggestions
 
 from .common import (
     article,
@@ -66,7 +69,13 @@ def reference_catalog() -> ResponseReturnValue:
         articles=[
             {'id': entry.id, 'title': entry.title, 'path': entry.source_path, 'headings': headings(entry.body)}
             for entry in entries
-        ]
+        ],
+        # Its items and monsters (#670), to link as well.
+        parts=part_suggestions(
+            campaign,
+            [entry.title for entry in entries]
+            + [posixpath.basename(entry.source_path or '').removesuffix('.md') for entry in entries],
+        ),
     )
 
 
@@ -90,7 +99,7 @@ def reference_preview() -> ResponseReturnValue:
     if entry.id:
         # Self-heading links in an unsaved draft use that draft's headings.
         targets[entry.id] = {'body': body, 'reference_key': entry.reference_key}
-    refs = reference_urls(body, bindings, targets)
+    refs = warden_reference_urls(body, bindings, targets, campaign, entry.module_id)
     return jsonify(
         html=str(render_content(body, refs)),
         references=refs,
