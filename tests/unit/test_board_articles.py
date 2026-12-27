@@ -4,7 +4,9 @@ import json
 
 import pytest
 
+from app.lib.board_articles import NOTE, note_text
 from app.lib.campaign_parties import create_campaign, create_party
+from app.lib.rich_content import render_content
 from app.models import Character, ContentEntry, Module, PartyPresentation, User, db
 from tests.helpers import clients_for, login
 
@@ -122,3 +124,26 @@ def test_a_party_without_a_campaign_has_no_articles(board):
     assert warden.get(f'/party/{party_id}/shared-map/articles').get_json() == {'sections': []}
     assert warden.get(f'/party/{party_id}/shared-map/articles/{ids["mill"]}').status_code == 404
     assert 'This party is in no campaign' in warden.get(f'/party/{party_id}/shared-map').get_data(as_text=True)
+
+
+def test_an_article_comes_with_its_text_for_a_note(board):
+    app, ids = board
+    warden = login(app.test_client(), 1)
+    data = warden.get(f'/party/{ids["party"]}/shared-map/articles/{ids["osk"]}').get_json()
+    assert data['note'] == 'He hides a silver key in the flour.'
+    page = warden.get(f'/party/{ids["party"]}/shared-map').get_data(as_text=True)
+    assert (
+        page.count(f'"articlesUrl": "/party/{ids["party"]}/shared-map/articles"') == 2
+    )  # The panel's and the board's.
+    player = login(app.test_client(), 2).get(f'/party/{ids["party"]}/shared-map').get_data(as_text=True)
+    assert '"articlesUrl": null' in player
+
+
+def test_a_notes_text_keeps_its_lines_and_is_cut_at_a_word(app_with_babel):
+    body = '# Traps\n\nMind the *step*.\nIt creaks.\n\n- one\n- two\n\n| d4 | What |\n|---|---|\n| 1 | Rats & mice |'
+    assert note_text(str(render_content(body))) == (
+        'Traps\n\nMind the step.\nIt creaks.\n\n• one\n• two\n\nd4  What\n1  Rats & mice'
+    )
+    long = note_text('<p>' + 'word ' * 500 + '</p>')
+    assert len(long) <= NOTE + 1 and long.endswith('word…')
+    assert note_text('') == ''

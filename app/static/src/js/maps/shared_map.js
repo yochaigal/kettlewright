@@ -10,6 +10,7 @@ import { createDungeonLayer } from './whiteboard_dungeon_layer.js';
 import { FLOOR_COLORS } from './whiteboard_dungeon.js';
 import { setupMapImport } from './whiteboard_import.js';
 import { setupPartyTokens } from './party_tokens.js';
+import { setupBoardNotes } from './board_notes.js';
 import { createLaserSync } from './whiteboard_laser.js';
 import { stateFromUpdate } from './whiteboard_updates.js';
 import { setupBoardControls } from './board_controls.js';
@@ -158,14 +159,17 @@ const laser = createLaserSync({
 editor.addEventListener('pointerleave', () => laser.stop());
 window.addEventListener('blur', () => laser.stop());
 
-const tokens = setupPartyTokens({
+const inserting = {
   editor,
   config,
   getApi: () => api,
   getGeneration: () => generation,
   canInsert: () => config.editing && initialized && !stopped && !importing && !playerPreview,
   beforeInsert: stopBrushes,
-});
+};
+const tokens = setupPartyTokens(inserting);
+// The Warden's articles, dragged from their panel onto the board (#664).
+if (config.articlesUrl) setupBoardNotes(inserting);
 
 const boardControls = setupBoardControls({
   config,

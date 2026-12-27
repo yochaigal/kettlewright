@@ -157,6 +157,7 @@
       'reveal': _('Reveal to the party'), 'hide': _('Hide from the party'),
       'confirmReveal': _('Reveal “%(title)s” to the party?', title='{title}'), 'revealFailed': _('Unable to save. Try again.'),
       'open': _('Open article'), 'openMap': _('Open map'), 'edit': _('Edit'), 'close': _('Close'), 'roll': _('Roll'),
+      'toBoard': _('Add to the board'), 'dragToBoard': _('Drag onto the board to add it as a note'),
       'inside': _('In this article'), 'noText': _('This article has no text.')
     }
   }|tojson }}</script>
@@ -242,6 +243,7 @@
     'visibilityUrl': url_for('party.shared_map_monster_visibility', party_id=party.id, companion_id=0) if warden else none,
     'wardenRollUrl': url_for('party.warden_roll') if warden else none,
     'rollUrl': url_for('party.shared_map_roll', party_id=party.id),
+    'articlesUrl': url_for('party.shared_map_articles', party_id=party.id) if warden and not activity_token else none,
     'monster': _('Monster'),
     'tokensUrl': url_for('party.shared_map_tokens', party_id=party.id),
     'sheetsUrl': url_for('party.shared_map_sheets', party_id=party.id) if activity_token and has_character else none,
@@ -267,6 +269,8 @@
       'tokensEmpty': _('No characters in this party yet.'),
       'tokensFailed': _('Unable to load party tokens. Close and try again.'),
       'tokenFallback': _('Portrait unavailable. Using initials.'),
+      'noteHidden': _('The party hasn’t seen “%(title)s”, and everyone can read a note on the board. Add it?', title='{title}'),
+      'noteFailed': _('Unable to add the article. Try again.'),
       'saved': _('Saved'), 'live': _('Live'), 'saving': _('Saving…'),
       'offline': _('Unable to check for updates. Retrying…'),
       'failed': _('Unable to save. Your changes are still here; retrying…'),

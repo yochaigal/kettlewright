@@ -24463,3 +24463,20 @@ msgstr "Odkryć „%(title)s” drużynie?"
 #. Whiteboard, for the Warden: the articles panel
 msgid "This article has no text."
 msgstr "Ten artykuł nie ma treści."
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Add to the board"
+msgstr "Dodaj do tablicy"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Drag onto the board to add it as a note"
+msgstr "Przeciągnij na tablicę, aby dodać jako notatkę"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+#, python-format
+msgid "The party hasn’t seen “%(title)s”, and everyone can read a note on the board. Add it?"
+msgstr "Drużyna nie widziała jeszcze „%(title)s”, a notatkę na tablicy może przeczytać każdy. Dodać?"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Unable to add the article. Try again."
+msgstr "Nie udało się dodać artykułu. Spróbuj ponownie."
