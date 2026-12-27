@@ -8,6 +8,9 @@
 2. Pick a username, email and password. Some sites also ask for a **Signup Code**; ask whoever runs the site.
 3. Confirm your email with the link we send you. You can log in after that.
 
+**Keep me logged in for 30 days**, on the login page, saves you logging in every day. Leave it off on a computer
+you share.
+
 No email? Use **Resend Confirmation** on the login page. Forgot your password? Use **Reset Password**.
 
 ## Find your way around

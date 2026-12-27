@@ -28,8 +28,8 @@ msgid "Password"
 msgstr "Contraseña"
 
 #: app/forms.py:14 app/forms.py:15
-msgid "Keep me logged in"
-msgstr "Mantener la sesión"
+msgid "Keep me logged in for 30 days"
+msgstr "Mantener la sesión durante 30 días"
 
 #: app/forms.py:15 app/forms.py:16 app/templates/auth/discord.html:35
 msgid "Login"

@@ -34,7 +34,8 @@ class LoginForm(FlaskForm):
         _l('Email'), validators=[DataRequired(), Length(1, 64), Email()], render_kw={"placeholder": "email"}
     )
     password = PasswordField(_l('Password'), validators=[DataRequired()], render_kw={"placeholder": "password"})
-    remember_me = BooleanField(_l('Keep me logged in'))
+    # As long as REMEMBER_COOKIE_DURATION (app/config.py).
+    remember_me = BooleanField(_l('Keep me logged in for 30 days'))
     submit = SubmitField(_l('Login'))
 
 

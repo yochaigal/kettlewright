@@ -37,6 +37,8 @@ def from_env(environ: Mapping[str, str] = os.environ) -> dict[str, Any]:
         SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_SECURE=secure,
         SESSION_COOKIE_HTTPONLY=True,
+        # Keep me logged in, on the login page (#663); its label says the days.
+        REMEMBER_COOKIE_DURATION=timedelta(days=30),
         REMEMBER_COOKIE_SAMESITE='Lax',
         REMEMBER_COOKIE_SECURE=secure,
         REMEMBER_COOKIE_HTTPONLY=True,

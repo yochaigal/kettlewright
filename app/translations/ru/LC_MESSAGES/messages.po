@@ -31,8 +31,8 @@ msgid "Password"
 msgstr "Пароль"
 
 #: app/forms.py:14
-msgid "Keep me logged in"
-msgstr "Запомнить меня"
+msgid "Keep me logged in for 30 days"
+msgstr "Запомнить меня на 30 дней"
 
 #: app/forms.py:15
 msgid "Login"

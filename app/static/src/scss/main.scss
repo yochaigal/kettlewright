@@ -720,6 +720,11 @@ button,
 }
 
 
+.login-remember {
+  display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; cursor: pointer;
+  input { width: auto; margin: 0; }
+}
+
 .forgot-password-link {
   margin-top: 1em;
   display: inline-block;
