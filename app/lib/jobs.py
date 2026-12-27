@@ -11,11 +11,12 @@ title, then its fields as list items, then its details.
 
     Something has been taking the miller's sheep. Find out what, and stop it.
 
-The quest-giver and destination are articles of the campaign ([[links]], by title). A module may bring its jobs as
-type: Jobs files; they arrive as drafts. The Warden posts a job on the board every party of the campaign sees; a
-player takes it for their party (or the Warden assigns it). Taking it shows the party its quest-giver and destination.
-The Warden can release it back to the board, or mark it done (its pay goes to the party's Stash) or failed. Each step
-is a line in the party's roll history.
+The quest-giver and destination are a name, or an article of the campaign as a [[link]], by title (#667). A name that
+is an article's title links to it too. A module may bring its jobs as type: Jobs files; they arrive as drafts. The
+Warden posts a job on the board every party of the campaign sees; a player takes it for their party (or the Warden
+assigns it). Taking it shows the party its quest-giver's and destination's articles, if it has them. The Warden can
+release it back to the board, or mark it done (its pay goes to the party's Stash) or failed. Each step is a line in
+the party's roll history.
 """
 
 from __future__ import annotations
@@ -50,6 +51,8 @@ FIELDS = {
     'travel': 'travel',
 }
 FIELD = re.compile(r'^\s*[-*+]\s+\*\*([^*:]+?)\s*:?\*\*\s*:?\s*(.*)$')
+LINKED = ('giver', 'destination')  # The fields that may name an article.
+STUB_CATEGORY = {'giver': 'npc', 'destination': 'pois'}  # What an article made for one of them is.
 LINK = re.compile(r'^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$')
 
 # What "New job" starts from: a complete, valid example to change.
@@ -67,31 +70,40 @@ class JobError(ValueError):
     pass
 
 
+class MissingArticles(JobError):
+    """A job links to articles the campaign doesn't have (their titles, in order)."""
+
+    def __init__(self, titles: list[str]) -> None:
+        super().__init__(', '.join(titles))
+        self.titles = titles
+
+
 # ----- Markdown: the editor, Jobs files and export -----
 
 
-def _target(value: str) -> str:
-    """A [[link]] (or a plain title) as the title it names; '' for none."""
+def _target(value: str) -> tuple[str, bool]:
+    """A quest-giver or destination as (the name it gives, whether it was written as a [[link]]); '' for none."""
     value = (value or '').strip()
     match = LINK.match(value)
-    return (match[1] if match else value).strip()
+    return (match[1] if match else value).strip(), match is not None
 
 
-def jobs_from_markdown(body: str, where: str = 'Jobs') -> dict[str, dict[str, str]]:
+def jobs_from_markdown(body: str, where: str = 'Jobs') -> dict[str, dict[str, Any]]:
     """Jobs from a Jobs file's body (after any front matter): {title: job}, in order, where a job is {pay, giver,
-    destination, travel, details} and giver and destination are article titles. Raises JobError."""
+    destination, travel, details, links}: giver and destination are names, and links says which of the two were
+    written as [[links]] to an article. Raises JobError."""
     lines = (body or '').replace('\r\n', '\n').replace('\r', '\n').split('\n')
     starts = [i for i, line in enumerate(lines) if re.match(r'^###\s+(?!#)\S', line)]
     if any(line.strip() for line in lines[: starts[0] if starts else len(lines)]):
         raise JobError(f'{where}: each job starts with a ### heading with its title.')
-    found = {}
+    found: dict[str, dict[str, Any]] = {}
     for n, start in enumerate(starts):
         title = re.sub(r'^###\s+', '', lines[start]).strip()
         if len(title) > 200:
             raise JobError(f'{where}: a job title is at most 200 characters.')
         if title in found:
             raise JobError(f'{where}: job "{title}" is defined twice.')
-        job = {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': ''}
+        job: dict[str, Any] = {'pay': '', 'giver': '', 'destination': '', 'travel': '', 'details': '', 'links': []}
         block = lines[start + 1 : starts[n + 1] if n + 1 < len(starts) else len(lines)]
         i = 0
         while i < len(block):  # Its fields come first; the first other line starts its details.
@@ -102,16 +114,22 @@ def jobs_from_markdown(body: str, where: str = 'Jobs') -> dict[str, dict[str, st
             if not match or match[1].strip().casefold() not in FIELDS:
                 break
             key = FIELDS[match[1].strip().casefold()]
-            job[key] = _target(match[2]) if key in ('giver', 'destination') else match[2].strip()
+            if key in LINKED:
+                job[key], linked = _target(match[2])
+                job['links'] = [other for other in job['links'] if other != key] + ([key] if linked else [])
+            else:
+                job[key] = match[2].strip()
             i += 1
         job['details'] = '\n'.join(block[i:]).strip()
         if len(job['pay']) > 200 or len(job['travel']) > 500:
             raise JobError(f'{where}: "{title}": its pay is at most 200 characters, its travel 500.')
+        if any(len(job[key]) > 200 for key in LINKED):
+            raise JobError(f'{where}: "{title}": its quest-giver and destination are at most 200 characters.')
         found[title] = job
     return found
 
 
-def parse_job_text(text: str) -> tuple[str, dict[str, str]]:
+def parse_job_text(text: str) -> tuple[str, dict[str, Any]]:
     """One job written in the editor: (title, job). Raises JobError."""
     found = jobs_from_markdown(text)
     if len(found) != 1:
@@ -124,8 +142,8 @@ def job_markdown(job: Job) -> str:
     lines = [f'### {job.title}']
     for label, value in (
         ('Pay', job.pay),
-        ('Quest-giver', f'[[{job.giver.title}]]' if job.giver else ''),
-        ('Destination', f'[[{job.destination.title}]]' if job.destination else ''),
+        ('Quest-giver', f'[[{job.giver.title}]]' if job.giver else job.giver_name),
+        ('Destination', f'[[{job.destination.title}]]' if job.destination else job.destination_name),
         ('Travel', job.travel),
     ):
         if value:
@@ -158,31 +176,61 @@ def find_article(
     for entry in extra:
         if (entry.title or '').strip().casefold() == key:
             return entry
-    query = ContentEntry.query.filter(
-        ContentEntry.campaign_id == campaign.id,
-        db.func.lower(ContentEntry.title) == key,
-        ContentEntry.category != 'map_note',
+    # Compared here, not in the query: SQLite's lower() leaves accented capitals as they are (Ágata, Éowyn).
+    rows = (
+        db.session.query(ContentEntry.id, ContentEntry.title, ContentEntry.module_id)
+        .filter(ContentEntry.campaign_id == campaign.id, ContentEntry.category != 'map_note')
+        .order_by(ContentEntry.id)
     )
-    found = query.order_by(ContentEntry.id).all()
-    return next((entry for entry in found if module is not None and entry.module_id == module.id), None) or (
-        found[0] if found else None
+    found = [(entry_id, module_id) for entry_id, name, module_id in rows if (name or '').strip().casefold() == key]
+    if not found:
+        return None
+    own = next((entry_id for entry_id, module_id in found if module is not None and module_id == module.id), None)
+    return db.session.get(ContentEntry, own if own is not None else found[0][0])
+
+
+def add_stub(job: Job, field: str, title: str) -> ContentEntry:
+    """An empty article for a job's quest-giver or destination, in the job's module (#667). The caller commits."""
+    entry = ContentEntry(
+        owner_id=job.campaign.owner_id,
+        campaign=job.campaign,
+        module=job.module,
+        title=title,
+        category=STUB_CATEGORY[field],
+        body='',
     )
+    db.session.add(entry)
+    return entry
 
 
 def apply_job(
-    job: Job, data: dict[str, str], campaign: Campaign, module: Module, strict: bool = True, extra: tuple[Any, ...] = ()
-) -> list[Any]:
-    """Fill a job row from parsed Markdown. A quest-giver or destination that names no article is an error (strict,
-    the editor) or left out (an import, which says so in its warnings). Returns the titles left out."""
-    missing = []
+    job: Job,
+    data: dict[str, Any],
+    campaign: Campaign,
+    module: Module,
+    strict: bool = True,
+    extra: tuple[Any, ...] = (),
+    create: bool = False,
+) -> list[str]:
+    """Fill a job row from parsed Markdown. A quest-giver or destination is kept as a name, and linked to the article
+    of that title if there is one. A [[link]] to no article makes an empty one (create), is an error (strict, the
+    editor: MissingArticles) or stays a name (an import, which says so in its warnings). Returns those titles."""
     job.pay, job.travel, job.details = data['pay'], data['travel'], data['details']
-    for field, key in (('giver', 'giver'), ('destination', 'destination')):
-        article = find_article(campaign, data[key], module, extra) if data[key] else None
-        if data[key] and article is None:
-            if strict:
-                raise JobError(f'There is no article titled "{data[key]}" in this campaign for its {key}.')
-            missing.append(data[key])
+    missing: list[str] = []
+    made: tuple[Any, ...] = ()
+    for field in LINKED:
+        name = data[field]
+        article = find_article(campaign, name, module, extra + made) if name else None
+        if article is None and field in data.get('links', ()):
+            if create:
+                article = add_stub(job, field, name)
+                made += (article,)
+            elif name not in missing:
+                missing.append(name)
         setattr(job, field, article)
+        setattr(job, f'{field}_name', name)
+    if missing and strict:
+        raise MissingArticles(missing)
     return missing
 
 
@@ -194,7 +242,7 @@ def add_jobs(module: Module, jobs: dict[str, dict[str, Any]], extra: tuple[Any, 
     for title, data in jobs.items():
         job = Job(campaign=module.campaign, module=module, title=title, status='draft')
         missing = apply_job(job, data, module.campaign, module, strict=False, extra=extra)
-        warnings += [f'{title}: no article titled "{name}"; left out.' for name in missing]
+        warnings += [f'{title}: no article titled "{name}"; kept as a name.' for name in missing]
         db.session.add(job)
     return warnings
 

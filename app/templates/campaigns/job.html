@@ -5,8 +5,15 @@
 {% block workspace %}
 <nav class="campaign-breadcrumb" aria-label="{{ _('Breadcrumb') }}"><a href="{{ back_url }}">← {{ campaign.name }}</a></nav>
 {{ page_header(_('Edit job') if job else _('New job')) }}
-{% if error %}<p class="import-error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" class="campaign-page-form background-editor" data-no-markdown>{{ token() }}
+{% if missing %}
+{# [[links]] to no article (#667): make them, or write plain names. The button sends the job's form below. #}
+<div class="import-error" role="alert">
+<p>{{ _('This campaign has no article titled:') }} {% for title in missing %}<strong>{{ title }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+<p>{{ _('Create them empty, or take off the [[ ]] to keep just the name. A party that takes the job is shown its articles, empty or not.') }}</p>
+<div class="campaign-actions"><button type="submit" form="job-form" name="create_articles" value="1">{{ _('Create the articles and save') }}</button></div>
+</div>
+{% elif error %}<p class="import-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" id="job-form" class="campaign-page-form background-editor" data-no-markdown>{{ token() }}
 <input type="hidden" name="action" value="save"><input type="hidden" name="next" value="{{ next }}">
 {% if job %}<input type="hidden" name="id" value="{{ job.id }}">
 {% elif modules|length > 1 %}

@@ -1,7 +1,8 @@
 """A campaign's jobs (#465): West Marches missions the Warden posts and a party takes.
 
 A job belongs to one of the campaign's modules, as its articles do (a module may bring jobs: type: Jobs files). Its
-quest-giver and destination are articles of the campaign; taking the job shows them to the party. Its status runs
+quest-giver and destination are names, linked to the campaign's article of that title if there is one (#667); taking
+the job shows those articles to the party. Its status runs
 draft (the Warden's alone) → posted (on every party's board) → taken (by one party) → done or failed.
 """
 
@@ -40,6 +41,9 @@ class Job(Model):
     destination_id: Mapped[int | None] = mapped_column(
         db.Integer, db.ForeignKey('content_entries.id', ondelete='SET NULL'), nullable=True
     )
+    # Their names as written (#667): what a job without the article shows, or whose article was deleted.
+    giver_name: Mapped[str] = mapped_column(db.String(200), nullable=False, default='', server_default='')
+    destination_name: Mapped[str] = mapped_column(db.String(200), nullable=False, default='', server_default='')
     status: Mapped[str] = mapped_column(db.String(10), nullable=False, default='draft', server_default='draft')
     party_id: Mapped[int | None] = mapped_column(
         db.Integer, db.ForeignKey('parties.id', ondelete='SET NULL'), nullable=True, index=True

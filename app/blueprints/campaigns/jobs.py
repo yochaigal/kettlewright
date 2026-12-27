@@ -58,7 +58,7 @@ def jobs_back(campaign: Campaign | None, party: Party | None = None) -> str:
 @campaigns.route('/campaigns/<int:campaign_id>/job', methods=['GET', 'POST'])
 def job_editor(campaign_id: int) -> ResponseReturnValue:
     """Write a job (Markdown) in one of the campaign's modules, edit one (?id=), or remove one (#465)."""
-    from app.lib.jobs import JobError, apply_job, job_markdown, job_template, parse_job_text
+    from app.lib.jobs import JobError, MissingArticles, apply_job, job_markdown, job_template, parse_job_text
     from app.lib.modules import default_module
     from app.models import Job
 
@@ -70,7 +70,7 @@ def job_editor(campaign_id: int) -> ResponseReturnValue:
         if job and request.values.get('next') == 'module'
         else url_for('campaigns.lobby', campaign_id=campaign.id) + '#jobs'
     )
-    error, text = None, None
+    error, text, missing = None, None, []
     if request.method == 'POST':
         action = request.form.get('action')
         if action == 'remove' and job is not None:
@@ -94,9 +94,11 @@ def job_editor(campaign_id: int) -> ResponseReturnValue:
                 job = Job(campaign=campaign, module=module, status='draft')
                 db.session.add(job)
             job.title = title
-            apply_job(job, data, campaign, job.module)
+            # Create the articles and save (#667): the links to no article get an empty one each.
+            apply_job(job, data, campaign, job.module, create=request.form.get('create_articles') == '1')
         except JobError as exc:
             error = str(exc)
+            missing = exc.titles if isinstance(exc, MissingArticles) else []
             db.session.rollback()
             job = campaign_job(campaign, integer(request.values['id'])) if request.values.get('id') else None
         if error is None:
@@ -110,6 +112,7 @@ def job_editor(campaign_id: int) -> ResponseReturnValue:
         job=job,
         text=text,
         error=error,
+        missing=missing,
         modules=modules,
         module_id=request.values.get('module_id', ''),
         back_url=back_url,

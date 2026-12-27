@@ -477,15 +477,15 @@ def preview_files(entries: Any, owner_id: int | None = None) -> dict[str, Any]:
         (row['title'], row['body']) for row in rows if row['category'] not in ('campaign', 'map')
     ).items():
         monsters.setdefault(title, monster)
-    # A job's quest-giver and destination are articles: one this module doesn't have is left out, unless the campaign
-    # it joins has an article of that title.
+    # A job's quest-giver or destination written as a [[link]] to an article this module doesn't have stays a name,
+    # unless the campaign it joins has an article of that title.
     imported_titles = {row['title'].casefold() for row in rows}
     for title, job in jobs.items():
         for key, label in (('giver', 'quest-giver'), ('destination', 'destination')):
-            if job[key] and job[key].casefold() not in imported_titles:
+            if key in job['links'] and job[key].casefold() not in imported_titles:
                 warnings.append(
                     f'Job "{title}": no article titled "{job[key]}" in this adventure for its {label}; '
-                    'it is left out unless the campaign has one.'
+                    'it is kept as a name unless the campaign has one.'
                 )
     if not rows and not backgrounds and not items and not monsters and not jobs and not errors:
         errors.append('No Markdown files found.')
