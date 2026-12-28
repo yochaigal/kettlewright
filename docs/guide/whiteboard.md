@@ -27,6 +27,8 @@ At the top of the board:
 - **Articles**: your campaign's articles beside the board. Search their titles and text, or tick **Only what
   the party hasn't seen**. Each one opens in its own tab, and the tabs stay for next time. **Reveal to the
   party** shows it to them; **Hide from the party** takes it back. Only you see this panel.
+  Drag an article onto the board, or use **Add to the board**, to put a copy of its text there as a note.
+  Everyone can read a note, so the board asks first when the party hasn't seen the article.
 - **Lock map** keeps the map in place while tokens move.
 
 Fog only hides things on screen, so keep real secrets off the board.

@@ -3,6 +3,8 @@ to search and to read beside the board. Only the party's Warden gets any of this
 
 from __future__ import annotations
 
+import re
+from html.parser import HTMLParser
 from typing import Any, TYPE_CHECKING
 
 from flask import url_for
@@ -17,7 +19,52 @@ if TYPE_CHECKING:
     from app.models.party import Party
 
 MAX_RESULTS = 60
+NOTE = 700  # Characters of an article's text on a note.
 SNIPPET = 140  # Characters of an article's text around what was searched.
+
+
+class _NoteText(HTMLParser):
+    """The words of rendered rich content, a line for each paragraph, item and table row."""
+
+    BLOCKS = {'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'ul', 'ol', 'table', 'hr'}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.text = ''
+        self.items = 0  # The list items it is in: their paragraphs stay on the item's line.
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == 'li':
+            self.items += 1
+            self.text += '\n• '
+        elif tag in ('br', 'tr'):
+            self.text += '\n'
+        elif tag in ('td', 'th'):
+            self.text += '  '
+        elif tag in self.BLOCKS and not self.items:
+            self.text += '\n\n'
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == 'li':
+            self.items -= 1
+        elif tag in self.BLOCKS and not self.items:
+            self.text += '\n\n'
+
+    def handle_data(self, data: str) -> None:
+        self.text += re.sub(r'\s+', ' ', data)
+
+
+def note_text(html: str) -> str:
+    """An article's text for a note on the board (#664), which has no formatting. A long one is cut at a word."""
+    parser = _NoteText()
+    parser.feed(html)
+    parser.close()
+    lines = '\n'.join(re.sub(r' {2,}', '  ', line.strip()) for line in parser.text.split('\n'))
+    text = re.sub(r'\n{3,}', '\n\n', lines).strip()
+    if len(text) <= NOTE:
+        return text
+    cut = text[:NOTE]
+    return (cut[: max(cut.rfind(' '), cut.rfind('\n'))] if re.search(r'\s', cut) else cut).rstrip() + '…'
 
 
 def revealed_ids(party: Party) -> set[int]:
@@ -117,10 +164,12 @@ def article(party: Party, entry: ContentEntry) -> dict[str, Any]:
         raise ValueError('This party is in no campaign.')
     context = page_context(party.campaign, entry)
     shown = revealed_ids(party)
+    html = str(render_content(entry.body, context['references']))
     return row(
         entry,
         shown,
-        html=str(render_content(entry.body, context['references'])),
+        html=html,
+        note=note_text(html),
         inside=[row(child, shown) for child in context['children']],
         url=url_for('campaigns.wiki', campaign_id=entry.campaign_id, entry_id=entry.id),
         edit_url=url_for('campaigns.map_edit', map_id=entry.pointcrawl.id)

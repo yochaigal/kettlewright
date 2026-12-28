@@ -13,6 +13,8 @@
     <div class="field">
       <div class="control">{{ form.password(class_="input") }}</div>
     </div>
+    {# #663: this browser stays logged in after the day's session ends. #}
+    <label class="login-remember">{{ form.remember_me() }} <span>{{ form.remember_me.label.text }}</span></label>
     {{ form.submit(class="button is-info") }} {% if form.errors %}
     <div class="notification is-danger" style="margin-top: 1em">
       {% for field, errors in form.errors.items() %} {% for error in errors %}

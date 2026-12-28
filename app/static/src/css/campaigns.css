@@ -392,6 +392,12 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .wiki-map-pins small {font-weight:400;letter-spacing:0;}
 .wiki-toc a {color:inherit;}
 .wiki-toc a[aria-current] {font-weight:700;text-decoration-thickness:2px;}
+/* The same list above the text (#665), where the aside goes below it (max-width:1100px). */
+.wiki-toc-top {display:none;margin:0 0 1.5em;padding:.2em 1em;border:1px solid var(--wiki-line);border-radius:8px;background:var(--wiki-soft);}
+.wiki-toc-top summary {padding:.6em 0;font-weight:700;cursor:pointer;}
+.wiki-toc-top summary small {margin-left:.35em;font-weight:400;color:var(--wiki-muted);}
+.wiki-toc-top ul {margin:0 0 .6em;padding:0;list-style:none;}
+.wiki-toc-top a {display:block;padding:.35em 0;color:inherit;overflow-wrap:anywhere;}
 .wiki-related {margin-top:2em;}
 .wiki-related > ul li {margin:.35em 0;}
 .wiki-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:.75em;margin:0;padding:0;list-style:none;}
@@ -415,6 +421,8 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 @media (max-width:1100px) {
   .wiki-body {grid-template-columns:minmax(0,1fr);}
   .wiki-aside {position:static;order:2;padding-top:1.5em;border-top:1px solid var(--wiki-line);}
+  .wiki-toc-top {display:block;}
+  .wiki-toc, .wiki-aside:not(:has(> :not(.wiki-toc))) {display:none;}
 }
 @media (max-width:760px) {
   .campaign-wiki .wiki-menu-toggle {display:inline-flex;}

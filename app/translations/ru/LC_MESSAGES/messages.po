@@ -31,8 +31,8 @@ msgid "Password"
 msgstr "Пароль"
 
 #: app/forms.py:14
-msgid "Keep me logged in"
-msgstr "Запомнить меня"
+msgid "Keep me logged in for 30 days"
+msgstr "Запомнить меня на 30 дней"
 
 #: app/forms.py:15
 msgid "Login"
@@ -37317,3 +37317,20 @@ msgstr "Открыть «%(title)s» группе?"
 #. Whiteboard, for the Warden: the articles panel
 msgid "This article has no text."
 msgstr "В этом материале нет текста."
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Add to the board"
+msgstr "Добавить на доску"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Drag onto the board to add it as a note"
+msgstr "Перетащите на доску, чтобы добавить как заметку"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+#, python-format
+msgid "The party hasn’t seen “%(title)s”, and everyone can read a note on the board. Add it?"
+msgstr "Группа ещё не видела «%(title)s», а заметку на доске могут прочитать все. Добавить?"
+
+#. Whiteboard, for the Warden: an article put on the board as a note (#664)
+msgid "Unable to add the article. Try again."
+msgstr "Не удалось добавить материал. Попробуйте ещё раз."

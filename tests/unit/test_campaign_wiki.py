@@ -98,6 +98,22 @@ def test_article_page_links_breadcrumbs_and_backlinks(setup):
     assert 'Links to' in relic_page and f'href="/campaigns/1/wiki/{guild}/"' in relic_page
 
 
+def test_contents_are_above_the_text_too_and_a_long_list_starts_closed(setup):
+    """#665: on a narrow screen the aside goes below the article, so the list is also before its text."""
+    app, client = setup
+    guild, mira, *_ = build(app, client)
+    long = create_entry(
+        client, category='lore', title='Long', body='\n\n'.join(f'## Part {n}\n\nText.' for n in range(6))
+    )
+    page = wiki(client, guild).get_data(as_text=True).partition('<div class="wiki-content">')[2]
+    assert (
+        page.index('<details class="wiki-toc-top" open>') < page.index('Bellmakers.') < page.index('class="wiki-toc"')
+    )
+    assert page.count('<a href="#kw-h-members">Members</a>') == 2
+    assert '<details class="wiki-toc-top">' in wiki(client, long).get_data(as_text=True)
+    assert 'wiki-toc-top' not in wiki(client, mira).get_data(as_text=True)
+
+
 def test_empty_article_offers_to_edit(setup):
     app, client = setup
     entry = create_entry(client, title='Blank', body='')

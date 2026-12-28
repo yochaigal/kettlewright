@@ -36,6 +36,10 @@ The Warden can toggle monster stats with the eye beside them. Revealing requires
 
 **Party**, after the back-to-party arrow, opens the main party page beside the map for both roles, with the normal server-enforced permissions. Its highlight is active only while the panel is open. Theme, Fit map and Load map follow as a group of icons with tooltips. **Roll Dice** uses the shared player/Warden modal; Warden special rolls and the default-private public-roll opt-in are preserved. **Public roll** starts off each time the board opens; once switched on it stays on whichever token is selected, and the roller and dice-modal switches are one setting. A private roll still refreshes the Warden's own roll history (#399). History remains on the party page.
 
+## Articles as notes
+
+The Warden drags an article from the **Articles** panel (the list, its tab, its heading, or a link to it) onto the board, or uses **Add to the board** in it, for touch and the keyboard (#664). It becomes a note: an ordinary rectangle with the article's title and the first 700 characters of its text, without formatting. It is a copy, with no link back to the article. The drawing goes whole to every player's browser, so a note can't be hidden from them; the board asks before it adds an article the party hasn't been shown.
+
 ## Load map
 
 **Load map** is turned off for now (#438): there are no campaign maps worth loading yet. Set `WHITEBOARD_LOAD_MAP=true` in the environment to show it again; the routes below stay in place, for the Warden only.

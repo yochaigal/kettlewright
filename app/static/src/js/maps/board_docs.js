@@ -5,6 +5,7 @@ import { hideablePanel } from './board_panels.js';
 import { enhanceTables } from '../table_rolls.js';
 
 export const MAX_TABS = 12;
+const ARTICLE_TYPE = 'application/x-kettlewright-article'; // As in board_notes.js, which needs Excalidraw.
 const SEARCH = 'search';
 
 // ----- The tabs, as plain data: {open: [{id, title}], active: id or 'search'} -----
@@ -116,6 +117,8 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
     const button = make('button', 'docs-result');
     button.type = 'button';
     button.dataset.open = item.id;
+    button.draggable = true;
+    button.title = labels.dragToBoard;
     button.style.setProperty('--depth', Math.min(item.depth || 0, 5));
     const title = make('span', 'docs-result-title', item.title);
     if (item.map) title.prepend(icon('fa-map'), ' ');
@@ -197,6 +200,22 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
     return button;
   }
 
+  // On the board as a note (board_notes.js, #664), as dragging the article there does.
+  function boardButton(article) {
+    const button = make('button', 'docs-to-board');
+    button.type = 'button';
+    button.title = labels.dragToBoard;
+    button.append(icon('fa-note-sticky'), ` ${labels.toBoard}`);
+    button.addEventListener('click', () => {
+      const added = () => {
+        // On a phone the panel covers the board: step aside to show the note.
+        if (panel.offsetWidth >= document.documentElement.clientWidth) panel.querySelector('#board-docs-hide').click();
+      };
+      document.dispatchEvent(new CustomEvent('kw-board-note', { detail: { id: article.id, added } }));
+    });
+    return button;
+  }
+
   function outside(href, name, text) {
     const link = make('a', 'docs-link');
     link.href = href;
@@ -208,11 +227,15 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
 
   function drawArticle(view, article) {
     const head = make('header', 'docs-article-head');
+    head.dataset.drag = article.id;
+    head.draggable = true;
+    head.title = labels.dragToBoard;
     const meta = make('p', 'docs-article-meta');
     meta.append(badge(article), ` ${article.type}`);
     head.append(make('h2', '', article.title), meta);
     const actions = make('div', 'docs-article-actions');
     actions.append(
+      boardButton(article),
       revealButton(article),
       outside(article.url, article.map ? 'fa-map' : 'fa-book-open', article.map ? labels.openMap : labels.open),
       outside(article.edit_url, 'fa-pen', labels.edit),
@@ -280,6 +303,7 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
       button.type = 'button';
       button.id = `board-docs-tab-${id}`;
       button.dataset.tab = id;
+      button.draggable = id !== SEARCH;
       button.title = title;
       button.setAttribute('role', 'tab');
       button.setAttribute('aria-selected', String(state.active === id));
@@ -352,6 +376,18 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
     else if (event.key === 'Delete' && state.active !== SEARCH) change(closeTab(state, state.active), { focus: true });
     else return;
     event.preventDefault();
+  });
+
+  // Drag an article onto the board (#664): from the list, its tab, its heading, or a link to it in another's text.
+  panel.addEventListener('dragstart', (event) => {
+    const source = event.target.closest?.('[data-open], [data-drag], [data-tab], .rich-content a[href]');
+    if (!source) return;
+    const { open, drag, tab } = source.dataset;
+    const id = open || drag || tab ? Number(open || drag || tab) : linkedArticle(source.href, location.origin);
+    if (!id) return;
+    event.dataTransfer.clearData(); // A link's address, which Excalidraw would take.
+    event.dataTransfer.setData(ARTICLE_TYPE, String(id));
+    event.dataTransfer.effectAllowed = 'copy';
   });
 
   // Results, the articles inside one, and links in the text open as tabs. A modified click still opens the page.

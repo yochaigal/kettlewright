@@ -27,6 +27,10 @@ export async function refreshPartyContent(partyId = null) {
         const container = document.getElementById('party-content-results'),
           updated = page.getElementById('party-content-results');
         if (container && updated) {
+          // "On this page" above the text (#665) stays as the reader left it.
+          const contents = container.querySelector?.('.wiki-toc-top'),
+            newContents = updated.querySelector?.('.wiki-toc-top');
+          if (contents && newContents) newContents.open = contents.open;
           container.replaceChildren(...updated.childNodes);
           // A new cover gets the same portrait framing as on page load.
           const covers = container.querySelectorAll?.('img[data-cover]') ?? [];
