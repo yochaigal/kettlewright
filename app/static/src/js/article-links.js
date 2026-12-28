@@ -3,7 +3,10 @@ import { Marked } from '../../vendor/markdown/marked.js';
 export const articleURL = (value) =>
   /^(?:\/materials\/[1-9]\d*\/edit|\/party\/[1-9]\d*\/materials\/[1-9]\d*)(?:#kw-h-[\w\p{L}\p{N}-]+)?$/u.test(
     value || '',
-  );
+  ) || partURL(value);
+// An item's or monster's card in its module's wiki (#670): the Warden's pages only.
+export const partURL = (value) =>
+  /^\/campaigns\/[1-9]\d*\/modules\/[1-9]\d*\/wiki\/#(?:item|monster)-[a-z0-9-]+$/.test(value || '');
 export const linkKey = (value) => {
   try {
     return decodeURIComponent(value).trim();
@@ -42,7 +45,7 @@ export function renderArticleMarkdown(value, references = {}) {
             type: 'wikiLink',
             raw: match[0],
             target: linkKey(target),
-            label: labels.join('|').trim() || target.trim(),
+            label: labels.join('|').trim() || target.trim().replace(/^(?:item|monster):(?=\S)/, ''),
           };
         },
         renderer(token) {
@@ -138,7 +141,10 @@ export function wikiQuery(value, caret) {
   return { start: caret - match[0].length, end: caret, query: match[1] };
 }
 
-export function linkSuggestions(query, articles) {
+const LIMIT = 12,
+  PARTS = 4;
+// The [[ list: articles, then the campaign's items and monsters (#670), which keep a few places of their own.
+export function linkSuggestions(query, articles, parts = []) {
   const [name, ...fragments] = query.split('#');
   const heading = fragments.length ? fragments.join('#') : undefined;
   const lower = name.toLocaleLowerCase();
@@ -155,14 +161,20 @@ export function linkSuggestions(query, articles) {
         target: `${name}#${item.path || item.title}`,
       }));
   }
-  return articles
+  const found = parts.filter((part) => `${part.kind}:${part.title}`.toLocaleLowerCase().includes(lower));
+  const listed = articles
     .filter((item) => (item.title + ' ' + item.path).toLocaleLowerCase().includes(lower))
-    .slice(0, 12)
+    .slice(0, LIMIT - Math.min(found.length, PARTS))
     .map((item) => {
       const duplicate = articles.filter((other) => other.title === item.title).length > 1;
       const target = duplicate && item.path ? item.path : item.title;
       return { label: item.title, path: item.path || '', target };
     });
+  return listed.concat(
+    found
+      .slice(0, LIMIT - listed.length)
+      .map((part) => ({ label: part.title, path: part.detail, target: part.target })),
+  );
 }
 
 let completionId = 0;
@@ -305,7 +317,7 @@ export function setupLinkCompletion(field, context) {
       if (!pending || pending.key !== key) {
         const promise = fetch(url, { cache: 'no-store' })
           .then((response) => (response.ok ? response.json() : Promise.reject()))
-          .then((data) => ({ key, items: data.articles }));
+          .then((data) => ({ key, items: data.articles, parts: data.parts }));
         pending = { key, promise };
       }
       try {
@@ -320,7 +332,7 @@ export function setupLinkCompletion(field, context) {
       hide();
       return;
     }
-    const suggestions = linkSuggestions(query.query, articles.items);
+    const suggestions = linkSuggestions(query.query, articles.items, articles.parts);
     menu.replaceChildren();
     selected = 0;
     for (const item of suggestions) {

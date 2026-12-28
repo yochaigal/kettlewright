@@ -24187,10 +24187,10 @@ msgstr "Попередній перегляд"
 #: app/templates/campaigns/forms.html:26
 msgid ""
 "Markdown supported. Use the toolbar or type formatting directly. Type [[ to "
-"link an article."
+"link an article, item or monster."
 msgstr ""
 "Підтримується Markdown. Використовуйте панель інструментів або вводьте "
-"розмітку вручну. Введіть [[ для посилання на матеріал."
+"розмітку вручну. Введіть [[ для посилання на матеріал, предмет або монстра."
 
 #: app/templates/campaigns/forms.html:27
 msgid ""
