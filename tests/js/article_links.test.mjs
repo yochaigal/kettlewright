@@ -62,3 +62,29 @@ test('completion supports paths for duplicate titles and heading choices', () =>
   assert.equal(wikiQuery('`[[Vill', 7), null);
   assert.equal(wikiQuery('```md\n[[Vill', 12), null);
 });
+test('links to items and monsters go to their card in the module wiki (#670)', () => {
+  const sieve = '/campaigns/1/modules/2/wiki/#item-mud-sieve';
+  assert.equal(articleURL(sieve), true);
+  assert.equal(articleURL('/campaigns/1/modules/2/wiki/#other'), false);
+  assert.equal(articleURL(sieve + '" onclick="x'), false);
+  const html = renderArticleMarkdown('[[item:Mud Sieve]] [[monster:Blood Olm]] [[Item: a list]]', {
+    'item:Mud Sieve': sieve,
+  });
+  assert.match(
+    html,
+    /<a href="\/campaigns\/1\/modules\/2\/wiki\/#item-mud-sieve">Mud Sieve<\/a> Blood Olm Item: a list/,
+  );
+});
+test('completion lists items and monsters after the articles, with places of their own', () => {
+  const articles = Array.from({ length: 20 }, (_, i) => ({ title: `Mud room ${i}`, path: '', headings: [] }));
+  const parts = [
+    { kind: 'item', title: 'Mud Sieve', detail: 'Item · Caves', target: 'Mud Sieve' },
+    { kind: 'monster', title: 'Blood Olm', detail: 'Monster', target: 'monster:Blood Olm|Blood Olm' },
+  ];
+  const found = linkSuggestions('mud', articles, parts);
+  assert.equal(found.length, 12);
+  assert.deepEqual(found[11], { label: 'Mud Sieve', path: 'Item · Caves', target: 'Mud Sieve' });
+  assert.equal(linkSuggestions('olm', articles, parts)[0].target, 'monster:Blood Olm|Blood Olm');
+  assert.equal(linkSuggestions('monster:', articles, parts).length, 1);
+  assert.equal(linkSuggestions('mud', articles).length, 12);
+});

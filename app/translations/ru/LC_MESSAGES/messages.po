@@ -23074,10 +23074,10 @@ msgstr "Предпросмотр"
 #: app/templates/campaigns/forms.html:26
 msgid ""
 "Markdown supported. Use the toolbar or type formatting directly. Type [[ to "
-"link an article."
+"link an article, item or monster."
 msgstr ""
 "Поддерживается Markdown. Используйте панель инструментов или вводите "
-"разметку вручную. Введите [[ для ссылки на материал."
+"разметку вручную. Введите [[ для ссылки на материал, предмет или монстра."
 
 #: app/templates/campaigns/forms.html:27
 msgid ""

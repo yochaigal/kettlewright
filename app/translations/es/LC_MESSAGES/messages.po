@@ -41241,10 +41241,10 @@ msgstr "Eliminar artículo…"
 #: app/templates/campaigns/forms.html:26
 msgid ""
 "Markdown supported. Use the toolbar or type formatting directly. Type [[ "
-"to link an article."
+"to link an article, item or monster."
 msgstr ""
 "Compatible con Markdown. Usa la barra de herramientas o escribe el "
-"formato directamente. Escribe [[ para enlazar un artículo."
+"formato directamente. Escribe [[ para enlazar un artículo, objeto o monstruo."
 
 #: app/templates/campaigns/forms.html:27
 msgid ""
@@ -54687,3 +54687,7 @@ msgstr "Créalos vacíos, o quita los [[ ]] para dejar solo el nombre. Al grupo 
 #. Campaigns, job editor: links to articles that do not exist
 msgid "Create the articles and save"
 msgstr "Crear los artículos y guardar"
+
+#. Format guide, Articles: links to items and monsters
+msgid "An adventure's items and monsters link the same way, for the Warden: [[Mud Sieve]] opens the item, to send it to a party, and players read just its name. If an article has the same title, write [[item:Mud Sieve]] or [[monster:Blood Olm]]."
+msgstr "Los objetos y monstruos de una aventura se enlazan igual, para el Guardián: [[Mud Sieve]] abre el objeto, para enviárselo a un grupo, y los jugadores leen solo su nombre. Si un artículo tiene el mismo título, escribe [[item:Mud Sieve]] o [[monster:Blood Olm]]."

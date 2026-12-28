@@ -16,10 +16,12 @@ from sqlalchemy.orm import Session
 
 from app.models import db, ContentEntry, PartyPresentation
 from app.lib.content_types import PARTY_NOTE
+from app.lib.part_links import part_urls, split_kind
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from mistune import Markdown
+    from app.models.campaign import Campaign
 
 
 def destination(value: str) -> str:
@@ -71,7 +73,10 @@ def wiki_plugin(md: Markdown) -> None:
         raw = match.group(0)[2:-2]
         target, label = (re.split(r'\\?\|', raw, maxsplit=1) + [''])[:2]
         state.append_token(
-            {'type': 'wiki_link', 'attrs': {'target': destination(target), 'label': label.strip() or target.strip()}}
+            {
+                'type': 'wiki_link',
+                'attrs': {'target': destination(target), 'label': label.strip() or split_kind(target.strip())[1]},
+            }
         )
         return match.end()
 
@@ -300,7 +305,24 @@ def private_reference_urls(entry: ContentEntry) -> dict[str, str]:
         .all()
     )
     bindings = bind_references(entry, entry.body, entry.references, candidates)
-    return reference_urls(entry.body, bindings, {item.id: item for item in candidates})
+    return warden_reference_urls(
+        entry.body, bindings, {item.id: item for item in candidates}, entry.campaign, entry.module_id
+    )
+
+
+def warden_reference_urls(
+    body: str,
+    bindings: dict[str, str],
+    entries: dict[int, Any],
+    campaign: Campaign | None,
+    module_id: int | None = None,
+    link: Callable[..., Any] | None = None,
+) -> dict[str, str]:
+    """reference_urls for the Warden's own pages: a link to no article opens the item or monster of that name (#670)."""
+    urls = reference_urls(body, bindings, entries, link=link)
+    # A link bound to an article is that article's, even when its heading is gone.
+    names = [token for token in tokens(body) if token not in urls and token not in (bindings or {})]
+    return part_urls(campaign, names, module_id) | urls
 
 
 def prepare_archive_references(payload: dict[str, Any]) -> None:
@@ -330,6 +352,8 @@ def prepare_archive_references(payload: dict[str, Any]) -> None:
         return i if rows[i]['category'] == 'campaign' else None
 
     by_id = {article.id: article for article in articles}
+    # Its links to its own items and monsters work too (#670).
+    parts = {k: {name.casefold() for name in payload.get(f'{k}s') or {}} for k in ('item', 'monster')}
     explicit: dict[int, dict[str, str]] = {}
     for link in payload.get('reference_bindings', []):
         explicit.setdefault(link['source'], {})[link['token']] = str(link['target'])
@@ -339,7 +363,8 @@ def prepare_archive_references(payload: dict[str, Any]) -> None:
         rows[article.id]['references'] = {token: int(target) for token, target in bound.items()}
         urls = reference_urls(article.body, bound, by_id)
         for token in tokens(article.body):
-            if token not in urls:
+            kind, name = split_kind(token)
+            if token not in urls and not any(name.casefold() in parts[k] for k in ([kind] if kind else parts)):
                 payload['warnings'].append(
                     f'{rows[article.id]["file"]}: unresolved article link "{token}"; it will remain plain text.'
                 )

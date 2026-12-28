@@ -129,7 +129,9 @@ def internal_article_url(value: str) -> bool:
         re.fullmatch(
             r'(?:/materials/[1-9]\d*/edit|/party/[1-9]\d*/materials/[1-9]\d*'
             r'|/campaigns/[1-9]\d*(?:/modules/[1-9]\d*)?/wiki/[1-9]\d*/|/materials/wiki/[1-9]\d*/)'
-            r'(?:#kw-h-[\w-]+)?',
+            r'(?:#kw-h-[\w-]+)?'
+            # An item's or monster's card in its module's wiki (#670).
+            r'|/campaigns/[1-9]\d*/modules/[1-9]\d*/wiki/#(?:item|monster)-[a-z0-9-]+',
             value,
         )
     )
