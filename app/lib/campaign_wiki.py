@@ -24,7 +24,7 @@ from flask_babel import _
 from app.lib.translations import N_
 
 from app.lib.article_references import bind_references, headings, warden_reference_urls
-from app.lib.campaigns import article_entries, map_related_ids, material_hierarchy
+from app.lib.campaigns import article_entries, map_related_ids, material_hierarchy, preload_entries
 from app.lib.content_types import CATEGORIES, CATEGORY_GROUPS, PARTY_NOTE
 from app.models import ContentEntry
 
@@ -178,6 +178,7 @@ def page_context(
         entries = unfiled_entries(owner_id)
         page_url = lambda entry_id=None: url_for('campaigns.unfiled_wiki', entry_id=entry_id)
         home = dict(home_title=_('Unfiled articles'), home_edit_url=url_for('campaigns.library'))
+    preload_entries(entries)
     by_id = {item.id: item for item in entries}
     link = lambda target_id: page_url(target_id)
     context: dict[str, Any] = dict(

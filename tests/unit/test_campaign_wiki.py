@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+from sqlalchemy import event
 
 from app.models import Campaign, ContentEntry, ContentLink, db
 from tests.unit.test_campaigns import create_entry, create_map, login, map_entry_id, reveal, setup  # noqa: F401
@@ -653,3 +654,25 @@ def test_heading_links_in_the_text_open_the_wiki_page_at_the_heading(setup):
     text = text[: text.index('</div>')]
     assert re.search(rf'<a [^>]*href="/campaigns/1/wiki/{guild}/#kw-h-history"', text)
     assert 'Nowhere' in text and 'href="/campaigns/1/wiki/"' not in text  # Unresolved stays plain text.
+
+
+def test_the_wiki_asks_the_database_no_more_for_more_articles(setup):
+    app, client = setup
+
+    def queries():
+        statements = []
+        with app.app_context():
+            engine = db.engine
+        count = lambda connection, cursor, statement, *rest: statements.append(statement)
+        event.listen(engine, 'before_cursor_execute', count)
+        try:
+            assert wiki(client).status_code == 200
+        finally:
+            event.remove(engine, 'before_cursor_execute', count)
+        return len(statements)
+
+    build(app, client)
+    few = queries()
+    for number in range(12):
+        create_entry(client, category='npc', title=f'Villager {number}')
+    assert queries() == few
