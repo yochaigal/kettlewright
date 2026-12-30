@@ -130,6 +130,11 @@ def create_app() -> Flask:
             return {'reason': 'csrf', 'message': error.description}, 400, {'Cache-Control': 'no-store'}
         return error.description or '', 400
 
+    # The 403, 404 and 500 pages. Blueprints' own handlers (the API's) and CSRFError's come first.
+    from app.errors import init_errors
+
+    init_errors(app)
+
     # blueprint for auth routes
     from app.blueprints import auth as auth_blueprint
 

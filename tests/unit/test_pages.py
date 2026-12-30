@@ -1,10 +1,13 @@
-"""What every page shares: its own title."""
+"""What every page shares: its own title and the error pages (app/errors.py)."""
 
 import pytest
+from flask import abort
 
 from app import db
 from app.models import Character, User
 from tests.helpers import login
+
+BROWSER = {'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'}
 
 
 @pytest.fixture
@@ -21,6 +24,58 @@ def player(app_with_babel):
 def title(response):
     html = response.get_data(as_text=True)
     return html[html.index('<title>') + 7 : html.index('</title>')]
+
+
+def test_a_missing_page_keeps_the_top_bar_and_offers_a_way_on(player):
+    client = player.test_client()
+    page = client.get('/nowhere', headers=BROWSER)
+    html = page.get_data(as_text=True)
+    assert page.status_code == 404
+    assert title(page) == 'Page not found · Kettlewright'
+    assert 'id="navbar"' in html
+    assert 'href="/login"' in html[html.index('error-page') :]
+    login(client, 1)
+    html = client.get('/nowhere', headers=BROWSER).get_data(as_text=True)
+    assert 'href="/users/ann/characters/"' in html[html.index('error-page') :]
+
+
+def test_an_error_page_loads_its_modules_once(player):
+    """Its import map names each module's version, as on any other page: without it, a module runs twice."""
+    html = player.test_client().get('/nowhere', headers=BROWSER).get_data(as_text=True)
+    assert '/static/src/js/alpine/index.js?v=' in html[html.index('type="importmap"') : html.index('modulepreload')]
+
+
+@pytest.mark.parametrize('headers', [{}, {'Accept': '*/*'}, {**BROWSER, 'HX-Request': 'true'}])
+def test_scripts_keep_the_plain_answer(player, headers):
+    page = player.test_client().get('/nowhere', headers=headers)
+    assert page.status_code == 404
+    assert 'id="navbar"' not in page.get_data(as_text=True)
+
+
+def test_the_api_keeps_its_own_errors(player):
+    page = player.test_client().get('/api/v1/nowhere', headers=BROWSER)
+    assert page.status_code == 404
+    assert page.is_json
+
+
+def test_a_refusal_shows_its_reason_and_a_crash_shows_nothing_of_it(fresh_app):
+    def refuse():
+        abort(403, 'Only on <Tuesdays>.')
+
+    def crash():
+        raise RuntimeError('secret detail')
+
+    fresh_app.add_url_rule('/refuse', view_func=refuse)
+    fresh_app.add_url_rule('/crash', view_func=crash)
+    fresh_app.config['PROPAGATE_EXCEPTIONS'] = False
+    client = fresh_app.test_client()
+    page = client.get('/refuse', headers=BROWSER)
+    assert page.status_code == 403
+    assert 'Only on &lt;Tuesdays&gt;.' in page.get_data(as_text=True)
+    page = client.get('/crash', headers=BROWSER)
+    assert page.status_code == 500
+    assert title(page) == 'Something went wrong · Kettlewright'
+    assert 'secret detail' not in page.get_data(as_text=True)
 
 
 def test_pages_name_themselves_in_the_title(player):

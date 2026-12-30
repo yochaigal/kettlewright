@@ -54708,3 +54708,39 @@ msgstr "Crear los artículos y guardar"
 #. Format guide, Articles: links to items and monsters
 msgid "An adventure's items and monsters link the same way, for the Warden: [[Mud Sieve]] opens the item, to send it to a party, and players read just its name. If an article has the same title, write [[item:Mud Sieve]] or [[monster:Blood Olm]]."
 msgstr "Los objetos y monstruos de una aventura se enlazan igual, para el Guardián: [[Mud Sieve]] abre el objeto, para enviárselo a un grupo, y los jugadores leen solo su nombre. Si un artículo tiene el mismo título, escribe [[item:Mud Sieve]] o [[monster:Blood Olm]]."
+
+#. Error page, 403
+msgid "You can't open this page"
+msgstr "No puedes abrir esta página"
+
+#. Error page, 403
+msgid "It belongs to someone else, or only its Warden can open it."
+msgstr "Es de otra persona, o solo puede abrirla su Guardián."
+
+#. Error page, 404
+msgid "Page not found"
+msgstr "Página no encontrada"
+
+#. Error page, 404
+msgid "The link may be wrong, or what it showed was deleted."
+msgstr "Puede que el enlace esté mal, o que se haya borrado lo que mostraba."
+
+#. Error page, 500
+msgid "Something went wrong"
+msgstr "Algo ha fallado"
+
+#. Error page, 500
+msgid "The mistake is ours, not yours. Try again in a moment."
+msgstr "El fallo es nuestro, no tuyo. Inténtalo de nuevo en un momento."
+
+#. Error page, buttons
+msgid "Go to your characters"
+msgstr "Ir a tus personajes"
+
+#. Error page, buttons
+msgid "Go to your parties"
+msgstr "Ir a tus grupos"
+
+#. Error page, buttons
+msgid "Go to the home page"
+msgstr "Ir a la página de inicio"

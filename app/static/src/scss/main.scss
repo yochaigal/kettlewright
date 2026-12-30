@@ -1173,8 +1173,14 @@ html[lang="ru"] .font-sample[data-font="classic"], html[lang="uk"] .font-sample[
 // The public home page (main/home.html).
 .home-page .home-intro h1 { font-size: 2.25em; margin-bottom: .25em; }
 .home-page .home-lede { font-size: 1.15em; }
-.home-page .home-actions { display: flex; flex-wrap: wrap; gap: .75em; margin-top: 1em;
+:is(.home-page, .error-page) .home-actions { display: flex; flex-wrap: wrap; gap: .75em; margin-top: 1em;
   .button { @include kw-button; text-decoration: none; } .home-signup { @include kw-button-primary; } }
+
+// 403, 404 and 500 (error.html): the code small above what happened.
+.error-page { padding-top: 4em;
+  h1 { margin: 0 0 .3em; }
+  .home-actions { margin-top: 2em; }
+  .error-page-code { @include kw-label; margin: 0 0 .6em; } }
 
 // The user guide (#602): docs/guide/*.md, a page at a time.
 .guide-page .guide-breadcrumb { margin-bottom: 1em; opacity: .8; }
