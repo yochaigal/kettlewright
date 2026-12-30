@@ -5,13 +5,13 @@
     {% with edition='barebones' %}{% include "partial/charcreo/edition_tabs.html" %}{% endwith %}
     <div class="create-header">
         <div>
-            <button class="button is-link purple" id="roll-all" type="button" style="margin-right: 8px"
+            <button class="button is-link purple" id="roll-all" type="button"
                 hx-post="/charcreo/barebones/roll/all" hx-include="#barebones-form" hx-target="#barebones-form"
                 hx-swap="outerHTML">
                 {{_('Roll All')}}
                 <i class="fa-solid fa-dice icon-in-button"></i>
             </button>
-            <button class="button is-link blue" id="roll-remaining" type="button" style="margin-right: 8px"
+            <button class="button is-link blue" id="roll-remaining" type="button"
                 hx-post="/charcreo/barebones/roll/remaining" hx-include="#barebones-form" hx-target="#barebones-form"
                 hx-swap="outerHTML">
                 {{_('Roll Remaining')}}
