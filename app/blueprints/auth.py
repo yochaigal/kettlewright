@@ -224,6 +224,7 @@ def signup() -> ResponseReturnValue:
 
         # create a new user with the form data and hash the password
         new_user = User(email=form.email.data, username=form.user_name.data, password=form.password.data)
+        new_user.end_sessions()  # Those of a deleted account whose number it gets.
 
         db.session.add(new_user)
         db.session.commit()
@@ -345,6 +346,8 @@ def change_password() -> ResponseReturnValue:
         if current_user.verify_password(form.old_password.data):
             current_user.password = form.password.data
             db.session.commit()
+            # Every other session has ended; this browser stays logged in, for as long as it had asked to.
+            login_user(current_user._get_current_object(), remember='remember_token' in request.cookies)
             flash('Your password has been updated.', 'success')
             return redirect(url_for('auth.account'))
         else:

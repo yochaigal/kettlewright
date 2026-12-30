@@ -104,8 +104,7 @@ def create_app() -> Flask:
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
-        # since the user_id is the primary key
-        return db.session.get(User, int(user_id))
+        return User.from_session(user_id)
 
     # The whiteboard inside a Discord Activity has no cookie session; its requests carry a token (#423).
     from app.lib.activity import load_request_user

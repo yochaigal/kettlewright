@@ -6,7 +6,7 @@ Click **account** in the top bar.
 
 ## Sign-in
 
-- **Change Email** and **Change Password**.
+- **Change Email** and **Change Password**. A new password logs you out on every other device.
 - **Sign-in verification (MFA)** adds a code when you sign in, by email or from an authenticator app.
 - **Link Google** lets you sign in with Google, where the site offers it.
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, NoReturn
 
@@ -36,6 +37,9 @@ class User(UserMixin, Model):
     # The Google account linked for "Sign in with Google": its stable id (`sub`), and its email to show.
     google_sub: Mapped[str | None] = mapped_column(db.String(255), unique=True, nullable=True)
     google_email: Mapped[str | None] = mapped_column(db.String(255), nullable=True)
+    # What the account's sessions and "keep me logged in" cookies carry beside its id (get_id). A new one ends them.
+    # NULL, for accounts older than this that haven't changed their password since: the id alone.
+    session_key: Mapped[str | None] = mapped_column(db.String(32), nullable=True)
     confirmed: Mapped[bool | None] = mapped_column(db.Boolean, default=False)
     characters: Mapped[list[Character]] = relationship(
         'Character', backref='character_owner', cascade='all, delete-orphan'
@@ -61,7 +65,23 @@ class User(UserMixin, Model):
 
     @password.setter
     def password(self, password: str) -> None:
+        if self.password_hash is not None:
+            self.end_sessions()
         self.password_hash = generate_password_hash(password, method='scrypt')
+
+    def end_sessions(self) -> None:
+        """Log the account out everywhere, once this is saved. The caller logs its own browser in again."""
+        self.session_key = secrets.token_hex(8)
+
+    def get_id(self) -> str:
+        return f'{self.id}.{self.session_key}' if self.session_key else str(self.id)
+
+    @staticmethod
+    def from_session(session_id: str) -> User | None:
+        """The account a session or cookie is for (get_id), if it hasn't been ended."""
+        user_id = session_id.partition('.')[0]
+        user = db.session.get(User, int(user_id)) if user_id.isdecimal() else None
+        return user if user is not None and user.get_id() == session_id else None
 
     def verify_password(self, password: str) -> bool:
         # A row without a hash has no password to match (werkzeug raises on None).
