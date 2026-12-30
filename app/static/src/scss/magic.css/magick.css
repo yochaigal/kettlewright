@@ -275,7 +275,7 @@ header nav ul li a:hover::before {
     1) Add some indentation to the list items.
     2) Add a margin to the top and bottom of the list.
 */
-:where(main ol, main ul) {
+:where(main:not(.site-main) ol, main:not(.site-main) ul) {
     margin-inline-start: 0; /* 1 */
     padding-inline-start: 3rem; /* 1 */
     margin: 0.8rem 0; /* 2 */

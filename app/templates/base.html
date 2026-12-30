@@ -130,7 +130,8 @@
 
   {% include "nav.html" %}
 
-  {% block content %} {% endblock %}
+  {# The page itself, which a screen reader can jump to. A page with a <main> of its own fills this block instead. #}
+  {% block page %}<main class="site-main">{% block content %} {% endblock %}</main>{% endblock %}
 
   {# 3D dice for rolls the server made before a redirect, and for htmx rolls (app/lib/dice_feedback.py). #}
   {% set dice3d_pending = pending_dice() %}

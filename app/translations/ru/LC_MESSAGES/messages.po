@@ -37350,3 +37350,7 @@ msgstr "Впервые здесь?"
 #. Sign up, under the form: before the Login link
 msgid "Already have an account?"
 msgstr "Уже есть аккаунт?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Поменять местами эти два атрибута"

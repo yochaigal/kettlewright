@@ -1322,7 +1322,7 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .campaign-contents .contents-filter {display:inline-flex;align-items:center;gap:.5em;margin:0 0 0 auto;font-size:.9em;font-weight:400;}
 .campaign-contents .contents-filter select, .campaign-contents .contents-new select {min-height:36px;margin:0;max-width:16em;}
 .campaign-contents .contents-tabs {margin:0 0 1em;}
-.campaign-contents .contents-count {font-weight:400;opacity:.65;}
+.campaign-contents .contents-count {font-weight:400;}
 .campaign-contents .contents-panel-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em 1em;margin:0 0 1em;}
 .campaign-contents .contents-panel-head .import-hint {flex:1 1 20em;margin:0;}
 .campaign-contents .contents-new {display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5em;margin:0 0 0 auto;}

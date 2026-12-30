@@ -25455,3 +25455,7 @@ msgstr "Primeira vez aqui?"
 #. Sign up, under the form: before the Login link
 msgid "Already have an account?"
 msgstr "Já tem uma conta?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Trocar estes dois atributos"

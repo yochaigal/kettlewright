@@ -414,6 +414,9 @@ button,
   .sheet { padding: 1.25em 1em; border: 0; border-radius: 0; }
 }
 
+// The page's <main> (base.html) only marks it: the theme would make it a narrow column (and indent its lists: magick.css).
+.site-main { position: static; max-width: none; margin: 0; padding: 0; }
+
 .body-container {
   display: flex;
   flex-direction: column;

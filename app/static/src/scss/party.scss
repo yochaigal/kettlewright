@@ -781,7 +781,7 @@ a.party-date:hover, a.party-date:focus-visible { border-color: var(--fg); }
   .has-full-moon & { color: #c9a227; opacity: 1; } }
 .calendar-cell-weekday, .calendar-season { color: $kw-muted; font-style: italic; }
 .calendar-holiday { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; i { color: #c9a227; } }
-.calendar-today-tag { align-self: flex-start; padding: 0 .5rem; border-radius: 999px; background: #c0612b; color: #fff;
+.calendar-today-tag { align-self: flex-start; padding: 0 .5rem; border-radius: 999px; background: #b05524; color: #fff;
   font-size: 1.1rem; font-weight: 700; }
 .calendar-marks { display: flex; gap: .5rem; margin-top: auto; color: $kw-muted; }
 .calendar-mark.is-note { color: #c0612b; }

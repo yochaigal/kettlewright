@@ -6,9 +6,9 @@
         <span class="attribute-roll-font">{{_('(' ~ stat.dice ~ ')')}}</span>
         <span class="number-field">
             {{ form[stat.key + '_max'](class='input number-input create-attribute-field center-input', size=1, type='number',
-            id=stat.key ~ "-max-field") }}
+            id=stat.key ~ "-max-field", aria_label=_(stat.name)) }}
         </span>
-        <button class="roll button dice-button" type="button" hx-post="/charcreo/attr-roll/{{ stat.abbr|lower }}"
+        <button class="roll button dice-button" type="button" aria-label="{{ _('Roll') }}: {{ _(stat.name) }}" hx-post="/charcreo/attr-roll/{{ stat.abbr|lower }}"
             hx-target="#attrs-container"  hx-swap="innerHTML">
             <i class="fa-solid fa-dice dice"></i>
         </button>
@@ -16,17 +16,17 @@
     {% endfor %}
 </div>
 <div id="swap-container">
-    <select class="" name="swap_attribute_1">
+    <select class="" name="swap_attribute_1" aria-label="{{ _('Swap once...') }}">
         <option>{{_('Swap once...')}}</option>
         {% for stat in game_system.attributes %}<option value="{{ stat.abbr|lower }}">{{_(stat.name)}}</option>
         {% endfor %}
     </select>
 
-    <button class="button" type="button" id="swap-button" hx-post="/charcreo/attr-swap" hx-target="#attrs-container"  hx-swap="innerHTML">
+    <button class="button" type="button" id="swap-button" aria-label="{{ _('Swap these two attributes') }}" title="{{ _('Swap these two attributes') }}" hx-post="/charcreo/attr-swap" hx-target="#attrs-container"  hx-swap="innerHTML">
         <i class="fa-solid fa-right-left icon-in-button"></i>
     </button>
 
-    <select class="" name="swap_attribute_2">
+    <select class="" name="swap_attribute_2" aria-label="{{ _('Swap once...') }}">
         <option>{{_('Swap once...')}}</option>
         {% for stat in game_system.attributes %}<option value="{{ stat.abbr|lower }}">{{_(stat.name)}}</option>
         {% endfor %}
@@ -38,9 +38,9 @@
     <span class="attribute-roll-font">{{_('(' ~ game_system.hit_points.dice ~ ')')}}</span>
     <span class="column number-field">
         {{ form.hp_max(class='input number-input create-attribute-field center-input', size=1, type='number',
-        id="hp-max-field") }}
+        id="hp-max-field", aria_label=_(game_system.hit_points.abbr)) }}
     </span>
-    <button class="roll button dice-button" type="button" hx-post="/charcreo/attr-roll/hp" hx-target="#attrs-container"  hx-swap="innerHTML">
+    <button class="roll button dice-button" type="button" aria-label="{{ _('Roll') }}: {{ _(game_system.hit_points.abbr) }}" hx-post="/charcreo/attr-roll/hp" hx-target="#attrs-container"  hx-swap="innerHTML">
         <i class="fa-solid fa-dice dice"></i>
     </button>
 </div>

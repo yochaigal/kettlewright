@@ -28403,3 +28403,7 @@ msgstr "Вперше тут?"
 #. Sign up, under the form: before the Login link
 msgid "Already have an account?"
 msgstr "Вже маєте обліковий запис?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Поміняти місцями ці два атрибути"

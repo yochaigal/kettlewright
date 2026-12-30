@@ -24146,3 +24146,7 @@ msgstr "Neu hier?"
 #. Sign up, under the form: before the Login link
 msgid "Already have an account?"
 msgstr "Schon ein Konto?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Diese beiden Attribute tauschen"

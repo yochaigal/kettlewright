@@ -1,5 +1,7 @@
 """What every page shares: its own title, the error pages (app/errors.py) and what an empty one says."""
 
+import re
+
 import pytest
 from flask import abort
 
@@ -95,6 +97,32 @@ def test_a_player_without_parties_is_told_how_to_join_one(player):
     assert 'Have a join code from your Warden?' in html
     assert 'href="/new_character/"' in html
     assert 'href="/users/ann/characters/"' in html
+
+
+def test_every_page_has_one_main_landmark(player):
+    client = player.test_client()
+    login(client, 1)
+    paths = ['/', '/login', '/account', '/account/discord', '/users/ann/characters/ada/', '/campaigns/?view=parties']
+    for path in paths:
+        page = client.get(path, follow_redirects=True)
+        assert (path, page.status_code) == (path, 200)
+        assert (path, page.get_data(as_text=True).count('<main')) == (path, 1)
+
+
+@pytest.mark.parametrize('path', ['/new_character/', '/new_character/barebones/'])
+def test_dice_and_fields_say_what_they_are_when_creating_a_character(player, path):
+    client = player.test_client()
+    login(client, 1)
+    html = client.get(path).get_data(as_text=True)
+    dice = re.findall(r'<button class="roll button dice-button"[^>]*>', html)
+    assert len(dice) >= 7
+    names = [re.search(r'aria-label="([^"]+)"', button) for button in dice]
+    assert all(names)
+    assert 'Roll: Strength' in [name[1] for name in names]
+    for tag in re.findall(
+        r'<(?:input|select)[^>]* name="(?:strength(?:_max)?|hp(?:_max)?|age|swap_attribute_1)"[^>]*>', html
+    ):
+        assert 'aria-label="' in tag, tag
 
 
 @pytest.mark.parametrize(
