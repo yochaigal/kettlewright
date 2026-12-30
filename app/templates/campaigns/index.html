@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Parties') if view == 'parties' else _('Campaigns') }}{% endblock %}
 {% from 'campaigns/forms.html' import token with context %}
 {% from 'partial/star_button.html' import star_button with context %}
 {% block workspace %}
@@ -138,7 +139,13 @@
 </section>
 {% endif %}{% endset %}
 {# The active one first: Your parties, unless none of them has players yet and you play in someone else's. #}
-{% if not running and not playing %}<p class="gallery-empty">{{ _('No parties yet. A campaign starts with one.') }}</p>{# New party is the button at the top. #}
+{% if not running and not playing %}{# The two ways to a party: a player joins one with its code, a Warden starts one with New party (at the top). #}
+<div class="gallery-empty parties-empty">
+  <p>{{ _('No parties yet. A campaign starts with one.') }}</p>
+  <p>{{ _('Have a join code from your Warden? Enter it when you create your character, or on the sheet of one you have, with Join a party.') }}</p>
+  <p class="kw-actions"><a class="kw-action" href="{{ url_for('main.new_character') }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('New Character') }}</a>
+    <a class="kw-action" href="{{ url_for('main.characters', username=current_user.username) }}"><i class="fa-solid fa-user" aria-hidden="true"></i> {{ _('Your characters') }}</a></p>
+</div>
 {% elif running|selectattr('roster')|list or not playing %}{{ running_island }}{{ playing_island }}
 {% else %}{{ playing_island }}{{ running_island }}{% endif %}
 {% else %}

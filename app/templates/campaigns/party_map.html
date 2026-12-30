@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ row.title|markdown_inline|striptags }} · {{ party.name|markdown_inline|striptags }}{% endblock %}
 {# A party's map (#467): what it was shown of a map, under its fog, with its pins.
    Members place pins (party notes); the Warden also uncovers the fog for this party. #}
 {% from 'campaigns/wiki_sidebar.html' import wiki_sidebar with context %}

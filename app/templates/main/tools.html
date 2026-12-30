@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Tools') }}{% endblock %}
+{% block content %}
 <script>const data = JSON.parse({{ events_data | tojson }});</script>
 {# hints: one line per table, what it makes; keyed category:table (two tables are called Dungeon). #}
 <script id="tools-content-labels" type="application/json">{{ {

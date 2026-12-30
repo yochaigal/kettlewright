@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% block content %}
+{% block title %}{{ party.name|markdown_inline|striptags }} — {{ _('on the ground') }}{% endblock %}
+{% block page %}
 <main class="body-container ground-page">
   <h1>{{ party.name }} — {{ _('on the ground') }}</h1>
   <div id="inventory-container">{% include 'partial/partyview/ground.html' %}</div>

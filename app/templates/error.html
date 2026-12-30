@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# 403, 404 and 500, for a browser opening a page (app/errors.py): what happened, and a way on. #}
+{% set heading = {403: _("You can't open this page"), 404: _('Page not found'), 500: _('Something went wrong')}[code] %}
+{% set text = {
+  403: _("It belongs to someone else, or only its Warden can open it."),
+  404: _('The link may be wrong, or what it showed was deleted.'),
+  500: _('The mistake is ours, not yours. Try again in a moment.')}[code] %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="body-container error-page">
+  <div class="about-text-container">
+    <p class="error-page-code" aria-hidden="true">{{ code }}</p>
+    <h1>{{ heading }}</h1>
+    <p>{{ reason or text }}</p>
+    <p class="home-actions">
+      {% if current_user.is_authenticated %}
+      <a class="button home-signup" href="{{ url_for('main.characters', username=current_user.username) }}">{{ _('Go to your characters') }}</a>
+      <a class="button" href="{{ url_for('campaigns.index', view='parties') }}">{{ _('Go to your parties') }}</a>
+      {% else %}
+      <a class="button home-signup" href="{{ url_for('main.index') }}">{{ _('Go to the home page') }}</a>
+      <a class="button" href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
+      {% endif %}
+    </p>
+  </div>
+</section>
+{% endblock %}

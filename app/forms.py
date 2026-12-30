@@ -30,10 +30,8 @@ if TYPE_CHECKING:
 
 
 class LoginForm(FlaskForm):
-    email = StringField(
-        _l('Email'), validators=[DataRequired(), Length(1, 64), Email()], render_kw={"placeholder": "email"}
-    )
-    password = PasswordField(_l('Password'), validators=[DataRequired()], render_kw={"placeholder": "password"})
+    email = StringField(_l('Email'), validators=[DataRequired(), Length(1, 64), Email()])
+    password = PasswordField(_l('Password'), validators=[DataRequired()])
     # As long as REMEMBER_COOKIE_DURATION (app/config.py).
     remember_me = BooleanField(_l('Keep me logged in for 30 days'))
     submit = SubmitField(_l('Login'))
@@ -43,11 +41,8 @@ class RegistrationForm(FlaskForm):
     email = StringField(
         _l('Email'),
         validators=[DataRequired(), Length(1, 64), Email(message=_l('Invalid email address'))],
-        render_kw={"placeholder": _l("email")},
     )
 
-    # user_name = StringField('Username', validators=[DataRequired(), Length(
-    #     1, 64)], render_kw={"placeholder": "username"})
     user_name = StringField(
         _l('Username'),
         validators=[
@@ -55,7 +50,6 @@ class RegistrationForm(FlaskForm):
             Length(1, 64),
             Regexp('^[A-Za-z][A-Za-z0-9_.]*$', 0, 'Usernames must have only letters, numbers, dots or underscores'),
         ],
-        render_kw={"placeholder": _l("username")},
     )
     password = PasswordField(
         _l('Password'),
@@ -64,14 +58,9 @@ class RegistrationForm(FlaskForm):
             Length(8, 64, message=_l('Password must be between 8 and 64 characters')),
             EqualTo('password2', message=_l('Passwords must match')),
         ],
-        render_kw={"placeholder": _l("password")},
     )
-    password2 = PasswordField(
-        _l('Confirm password'), validators=[DataRequired()], render_kw={"placeholder": _l("confirm password")}
-    )
-    signup_code = StringField(
-        _l('Signup Code'), validators=[DataRequired()], render_kw={"placeholder": _l("signup code")}
-    )
+    password2 = PasswordField(_l('Confirm password'), validators=[DataRequired()])
+    signup_code = StringField(_l('Signup Code'), validators=[DataRequired()])
     submit = SubmitField(_l('Sign Up'))
     captcha_token = HiddenField('captcha_token')
 
@@ -89,9 +78,7 @@ class RegistrationForm(FlaskForm):
 
 
 class PasswordResetRequestForm(FlaskForm):
-    email = StringField(
-        _l('Email'), validators=[DataRequired(), Length(1, 64), Email()], render_kw={"placeholder": "email"}
-    )
+    email = StringField(_l('Email'), validators=[DataRequired(), Length(1, 64), Email()])
     submit = SubmitField(_l('Reset Password'))
 
 
@@ -99,11 +86,8 @@ class PasswordResetForm(FlaskForm):
     password = PasswordField(
         _l('New Password'),
         validators=[DataRequired(), EqualTo('password2', message=_l('Passwords must match'))],
-        render_kw={"placeholder": _l("password")},
     )
-    password2 = PasswordField(
-        _l('Confirm password'), validators=[DataRequired()], render_kw={"placeholder": _l("confirm password")}
-    )
+    password2 = PasswordField(_l('Confirm password'), validators=[DataRequired()])
     submit = SubmitField(_l('Reset Password'))
 
 
@@ -111,43 +95,35 @@ class ResendConfirmationForm(FlaskForm):
     email = StringField(
         _l('Email'),
         validators=[DataRequired(), Length(1, 64), Email(message=_l('Invalid email address'))],
-        render_kw={"placeholder": _l("email")},
     )
     submit = SubmitField(_l('Resend Confirmation'))
 
 
 class EmailUpdateForm(FlaskForm):
-    password = PasswordField(_l('Password'), validators=[DataRequired()], render_kw={"placeholder": _l("password")})
+    password = PasswordField(_l('Password'), validators=[DataRequired()])
     email = StringField(
-        _l('Email'),
+        _l('New email'),
         validators=[
             DataRequired(),
             Length(1, 64),
             Email(),
             EqualTo('email2', message=_l('Email addresses must match')),
         ],
-        render_kw={"placeholder": _l("new email")},
     )
     email2 = StringField(
-        _l('Email'),
+        _l('Confirm new email'),
         validators=[DataRequired(), Length(1, 64), Email()],
-        render_kw={"placeholder": _l("confirm new email")},
     )
     submit1 = SubmitField(_l('Change'))
 
 
 class PasswordUpdateForm(FlaskForm):
-    old_password = PasswordField(
-        _l('Current Password'), validators=[DataRequired()], render_kw={"placeholder": _l("current password")}
-    )
+    old_password = PasswordField(_l('Current Password'), validators=[DataRequired()])
     password = PasswordField(
         _l('New password'),
         validators=[DataRequired(), EqualTo('password2', message=_l('Passwords must match'))],
-        render_kw={"placeholder": _l("new password")},
     )
-    password2 = PasswordField(
-        _l('Confirm new password'), validators=[DataRequired()], render_kw={"placeholder": _l("confirm new password")}
-    )
+    password2 = PasswordField(_l('Confirm new password'), validators=[DataRequired()])
     submit2 = SubmitField(_l('Change'))
 
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}{% if not index %}{{ page.title }} · {% endif %}{{ _('Guide') }}{% endblock %}
 {% block content %}
 {# A page of the user guide (#602), from docs/guide/ in the repository: see app/lib/guide.py. #}
 <section class="body-container guide-page">

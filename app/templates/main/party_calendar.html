@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ _('Calendar') }} · {{ party.name|markdown_inline|striptags }}{% endblock %}
 {# The party's calendar (#581): a month (or a year) at a time, for the Warden and the players. Each day says what
    happened on it (the journal's entries about it, the roll history since days were counted) and holds the notes
    anyone in the party leaves on it, past or to come. The Warden can make a day today. #}

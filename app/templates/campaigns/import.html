@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Save a Tools result') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, category, rich_editor, page_header with context %}
 {% block workspace %}
 {% call page_header(_('Save a Tools result')) %}<button type="submit" form="tools-import-form">{{ _('Save') }}</button>{% endcall %}

@@ -24480,3 +24480,23 @@ msgstr "Drużyna nie widziała jeszcze „%(title)s”, a notatkę na tablicy mo
 #. Whiteboard, for the Warden: an article put on the board as a note (#664)
 msgid "Unable to add the article. Try again."
 msgstr "Nie udało się dodać artykułu. Spróbuj ponownie."
+
+#. Change email, a field
+msgid "New email"
+msgstr "Nowy adres email"
+
+#. Change email, a field
+msgid "Confirm new email"
+msgstr "Potwierdź nowy adres email"
+
+#. Login, under the form: before the Sign Up link
+msgid "New here?"
+msgstr "Pierwszy raz tutaj?"
+
+#. Sign up, under the form: before the Login link
+msgid "Already have an account?"
+msgstr "Masz już konto?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Zamień te dwa atrybuty"

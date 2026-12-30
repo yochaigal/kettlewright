@@ -281,7 +281,7 @@ $count-fill: color-mix(in srgb, var(--fg) 14%, var(--bg));
       margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
     form + form { margin-top: .7rem; }
     label { grid-column: auto; margin: 0; font-size: inherit; }
-    select { appearance: auto; width: 100%; min-width: 0; margin: 0; padding: .3rem .6rem; font-size: inherit; }
+    select { width: 100%; min-width: 0; margin: 0; padding: .3rem 2em .3rem .6rem; font-size: inherit; }
     .button { justify-content: center; min-width: 8.5rem; font-size: inherit; }
   }
   .wilderness-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }

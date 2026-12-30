@@ -9,10 +9,14 @@
     padding: 0px 1em;
 }
 
+.create-header, .create-header > div { display: flex; flex-wrap: wrap; gap: .5em; }
+
+// On a phone the three buttons share a row, where the language's words let them.
 @media (max-width: 460px) {
-    .create-header {
-        flex-direction: column;
-        align-items: flex-start;
+    .create-header { justify-content: flex-start; }
+    #create-body-container .create-header .button {
+        margin: 0; padding: .4em .6em; font-size: 1.45rem;
+        .icon-in-button { margin-left: .4em; font-size: 1em; }
     }
 }
 
@@ -341,6 +345,7 @@ html:has(#barebones-form) {
   .create-party-row .button { margin: 0; }
   .help { margin: .25em 0 0; font-size: .85em; opacity: .75; }
   .help.is-danger { opacity: 1; }
+  @media (max-width: 460px) { width: calc(100% - 2em); }  // Off the screen's edges.
 }
 
 // A new character for a game system without creation pages of its own (kettlewright, #487): app/templates/plain.

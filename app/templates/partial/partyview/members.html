@@ -4,7 +4,7 @@
 {% set connected = online is defined and online is not none and character.owner in online %}
 <article class="party-member card" data-character-id="{{ character.id }}"{% if online is defined and online is not none %} data-online="{{ '1' if connected else '0' }}"{% endif %}>
   <div class="party-member-identity">
-    <a href="/users/{{ character.owner_username }}/characters/{{ character.url_name }}/">
+    <a href="/users/{{ character.owner_username }}/characters/{{ character.url_name }}/" aria-label="{{ character.name|markdown_inline|striptags }}">
       <img src="{{ character.image_url if character.custom_image else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')) }}"
            alt="" class="party-member-portrait" draggable="true" data-party-actor="{{character.id}}" />
     </a>

@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Submissions') }}{% endblock %}
+{% block content %}
 {# The adventures offered to the database (#559), for the team: users named in ADMIN_USERNAMES. New ones first. #}
 <div class="body-container adventures-page">
   <header class="adventures-header">

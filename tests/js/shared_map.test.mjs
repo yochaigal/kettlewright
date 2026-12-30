@@ -118,6 +118,7 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
       querySelectorAll: (selector) => (selector === '[data-fog-tool], [data-dungeon-tool]' ? [brush.button] : []),
     },
     window: {
+      matchMedia: () => ({ matches: true }), // The device is dark.
       addEventListener(name, fn) {
         windowHandlers[name] = fn;
       },
@@ -235,6 +236,9 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
     stored,
     uiHandlers,
     brush,
+    get appState() {
+      return appState;
+    },
     get props() {
       return props;
     },
@@ -573,6 +577,11 @@ test('theme changes persist locally and do not trigger scene saves', async () =>
   assert.equal(state.requests.length, 0);
   state.windowHandlers.storage({ key: 'darkMode', newValue: 'false' });
   await state.timers();
+  assert.equal(state.appState.theme, 'light');
+  // The choice is gone: back to what the device uses.
+  state.windowHandlers.storage({ key: 'darkMode', newValue: null });
+  await state.timers();
+  assert.equal(state.appState.theme, 'dark');
   assert.equal(state.requests.length, 0);
 });
 

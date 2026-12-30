@@ -1,4 +1,7 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Log in') }}{% endblock %}
+{% from 'auth/field.html' import labelled %}
+{% block content %}
 
 <div class="body-container auth-container">
   <div class="kettlewright-logo-container">
@@ -7,12 +10,8 @@
   <form class="auth-card" method="POST">
     {{ form.hidden_tag() }}
     <!-- <h3 class="auth-title">Login</h3> -->
-    <div class="field">
-      <div class="control">{{ form.email(class_="input") }}</div>
-    </div>
-    <div class="field">
-      <div class="control">{{ form.password(class_="input") }}</div>
-    </div>
+    {{ labelled(form.email, 'username') }}
+    {{ labelled(form.password, 'current-password') }}
     {# #663: this browser stays logged in after the day's session ends. #}
     <label class="login-remember">{{ form.remember_me() }} <span>{{ form.remember_me.label.text }}</span></label>
     {{ form.submit(class="button is-info") }} {% if form.errors %}
@@ -29,6 +28,7 @@
     <div>
       <a href="/reset" class="alert-link forgot-password-link">{{_('Forgot Password?')}}</a>
     </div>
+    <p class="auth-other">{{ _('New here?') }} <a href="{{ url_for('auth.signup') }}">{{ _('Sign Up') }}</a></p>
   </form>
   {% if google %}
   {# For an account that linked Google from its account page. #}

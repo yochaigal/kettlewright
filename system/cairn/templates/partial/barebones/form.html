@@ -1,5 +1,5 @@
-{% macro dice(field, title='') -%}
-<button class="roll button dice-button" type="button" title="{{ title }}"
+{% macro dice(field, title) -%}
+<button class="roll button dice-button" type="button" title="{{ title }}" aria-label="{{ title }}"
     hx-post="/charcreo/barebones/roll/{{ field }}" hx-target="#barebones-form" hx-swap="outerHTML">
     <i class="fa-solid fa-dice dice"></i>
 </button>
@@ -45,7 +45,7 @@
             <span class="attribute-roll-font">({{_('2d20+10')}})</span>
             <span class="number-field">
                 <input class="input number-input create-attribute-field center-input" type="number" name="age"
-                    id="barebones-age" min="0" value="{{ state.age if state.age is not none else '' }}" />
+                    id="barebones-age" aria-label="{{ _('Age') }}" min="0" value="{{ state.age if state.age is not none else '' }}" />
             </span>
             {{ dice('age', _('Roll age')) }}
         </div>
@@ -63,9 +63,9 @@
                 <span class="attribute-roll-font">{{_('(3d6)')}}</span>
                 <span class="number-field">
                     <input class="input number-input create-attribute-field center-input" type="number" min="0"
-                        name="{{ field }}" id="barebones-{{ field }}" value="{{ state[field] if state[field] is not none else '' }}" />
+                        name="{{ field }}" id="barebones-{{ field }}" aria-label="{{ _(stat.name) }}" value="{{ state[field] if state[field] is not none else '' }}" />
                 </span>
-                {{ dice(key) }}
+                {{ dice(key, _('Roll') ~ ': ' ~ _(stat.name)) }}
             </div>
             {% endfor %}
         </div>
@@ -78,7 +78,7 @@
                 <option value="wil">{{_('Willpower')}}</option>
             </select>
             {% if n == 1 %}
-            <button class="button" type="button" id="swap-button" hx-post="/charcreo/barebones/swap">
+            <button class="button" type="button" id="swap-button" aria-label="{{ _('Swap these two attributes') }}" title="{{ _('Swap these two attributes') }}" hx-post="/charcreo/barebones/swap">
                 <i class="fa-solid fa-right-left icon-in-button"></i>
             </button>
             {% endif %}
@@ -89,9 +89,9 @@
             <span class="attribute-roll-font">{{_('(d6)')}}</span>
             <span class="column number-field">
                 <input class="input number-input create-attribute-field center-input" type="number" min="0" name="hp"
-                    id="barebones-hp" value="{{ state.hp if state.hp is not none else '' }}" />
+                    id="barebones-hp" aria-label="{{ _('HP') }}" value="{{ state.hp if state.hp is not none else '' }}" />
             </span>
-            {{ dice('hp') }}
+            {{ dice('hp', _('Roll') ~ ': ' ~ _('HP')) }}
         </div>
     </div>
 
@@ -186,9 +186,9 @@
                 <span class="attribute-roll-font">({{_('3d6')}})</span>
                 <span class="number-field">
                     <input class="input number-input create-attribute-field center-input" type="number" min="0"
-                        name="gold" id="barebones-gold" value="{{ state.gold if state.gold is not none else '' }}" />
+                        name="gold" id="barebones-gold" aria-label="{{ _('Gold') }}" value="{{ state.gold if state.gold is not none else '' }}" />
                 </span>
-                {{ dice('gold') }}
+                {{ dice('gold', _('Roll') ~ ': ' ~ _('Gold')) }}
             </div>
         </div>
         <p class="{% if slots > 10 %}red-text{% endif %}" id="barebones-slots">{{_('Slots')}}: {{ slots }}/10</p>

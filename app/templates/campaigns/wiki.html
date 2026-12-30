@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{% if entry %}{{ (entry.title or _('Untitled private original'))|markdown_inline|striptags }} · {% endif %}{{ home_title|markdown_inline|striptags }}{% endblock %}
 {% from 'campaigns/forms.html' import reveal_dialog with context %}
 {% from 'partial/star_button.html' import star_button with context %}
 {% from 'campaigns/item_send_dialog.html' import send_item_dialog with context %}

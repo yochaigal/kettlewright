@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('World Map') }} · {{ party.name|markdown_inline|striptags }}{% endblock %}
 {% from 'campaigns/forms.html' import token with context %}
 {# The party page's World Map button (#482) when it does not open the World Map straight away: the maps the party
    was shown and, for the Warden, how to get the campaign a World Map (create, choose, or reveal it to this party). #}

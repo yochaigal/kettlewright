@@ -353,7 +353,7 @@
   &.slot-drop-target { outline: 2px solid var(--fg); outline-offset: -2px; background: color-mix(in srgb, var(--fg) 10%, var(--bg)); }
   &.slot-picked { opacity: .45; }
 }
-.slot-number { position: absolute; bottom: 4px; right: 7px; font-size: 10px; opacity: .4; pointer-events: none; }
+.slot-number { position: absolute; bottom: 4px; right: 7px; font-size: 10px; opacity: .65; pointer-events: none; }
 .slot-hand-label {
   position: absolute;
   top: -8px;

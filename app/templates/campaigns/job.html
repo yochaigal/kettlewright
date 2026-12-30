@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Edit job') if job else _('New job') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {% from 'campaigns/format_help.html' import guide_link, job_help with context %}
 {# Write or edit one job of the campaign's job board (#465), in Markdown, as items and monsters are. #}
