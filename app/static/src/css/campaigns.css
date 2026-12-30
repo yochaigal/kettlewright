@@ -1041,6 +1041,7 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
   border-radius:2px;background-color:var(--bg);color:var(--fg);font:inherit;}
 /* No campaigns yet: a quiet line under the islands (New campaign is the button at the top). */
 .campaign-workspace .campaign-gallery-page .gallery-empty {margin:1.75em .25em;color:color-mix(in srgb,var(--fg) 62%,var(--bg));font-style:italic;font-size:.95em;}
+.campaign-workspace .parties-empty .kw-action {font-style:normal;}
 
 /* Roll on a table (#508): a Roll button above any table keyed by a die; the result is a notification, the rolled row is marked. */
 .rich-content .table-roll {display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em;margin:.75em 0 .35em;}

@@ -1,4 +1,4 @@
-"""What every page shares: its own title and the error pages (app/errors.py)."""
+"""What every page shares: its own title, the error pages (app/errors.py) and what an empty one says."""
 
 import pytest
 from flask import abort
@@ -85,3 +85,13 @@ def test_pages_name_themselves_in_the_title(player):
     login(client, 1)
     assert title(client.get('/campaigns/?view=parties')) == 'Parties · Kettlewright'
     assert title(client.get('/campaigns/?view=campaigns')) == 'Campaigns · Kettlewright'
+
+
+def test_a_player_without_parties_is_told_how_to_join_one(player):
+    client = player.test_client()
+    login(client, 1)
+    html = client.get('/campaigns/?view=parties').get_data(as_text=True)
+    html = html[html.index('parties-empty') :]
+    assert 'Have a join code from your Warden?' in html
+    assert 'href="/new_character/"' in html
+    assert 'href="/users/ann/characters/"' in html

@@ -54709,6 +54709,14 @@ msgstr "Crear los artículos y guardar"
 msgid "An adventure's items and monsters link the same way, for the Warden: [[Mud Sieve]] opens the item, to send it to a party, and players read just its name. If an article has the same title, write [[item:Mud Sieve]] or [[monster:Blood Olm]]."
 msgstr "Los objetos y monstruos de una aventura se enlazan igual, para el Guardián: [[Mud Sieve]] abre el objeto, para enviárselo a un grupo, y los jugadores leen solo su nombre. Si un artículo tiene el mismo título, escribe [[item:Mud Sieve]] o [[monster:Blood Olm]]."
 
+#. Parties, with none yet
+msgid "Have a join code from your Warden? Enter it when you create your character, or on the sheet of one you have, with Join a party."
+msgstr "¿Tienes un código de acceso de tu Guardián? Escríbelo al crear tu personaje, o en la hoja de uno que ya tengas, con Unirse a un grupo."
+
+#. Parties, with none yet: a link
+msgid "Your characters"
+msgstr "Tus personajes"
+
 #. Error page, 403
 msgid "You can't open this page"
 msgstr "No puedes abrir esta página"
