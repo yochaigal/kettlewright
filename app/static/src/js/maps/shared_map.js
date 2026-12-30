@@ -75,8 +75,11 @@ let socketUpdates = [];
 let waitingForImages = false,
   refusedBecause = '',
   csrfRenewals = 0;
+// What was chosen in Appearance or, until then, what the device uses (as in board_theme.js).
+const themeFor = (chosen) =>
+  (chosen === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : chosen === 'true') ? 'dark' : 'light';
 try {
-  theme = localStorage.getItem('darkMode') === 'true' ? 'dark' : 'light';
+  theme = themeFor(localStorage.getItem('darkMode'));
 } catch (_) {
   /* storage blocked */
 }
@@ -766,7 +769,7 @@ window.addEventListener('online', () => {
   scheduleFog();
 });
 window.addEventListener('storage', (event) => {
-  if (event.key === 'darkMode') setTheme(event.newValue === 'true' ? 'dark' : 'light', false);
+  if (event.key === 'darkMode') setTheme(themeFor(event.newValue), false);
 });
 window.addEventListener('beforeunload', (event) => {
   if (pending || saving || waitingForImages || fogQueue.length || fogSaving || importing) {

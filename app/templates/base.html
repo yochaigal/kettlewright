@@ -119,7 +119,9 @@
 <body>
   <script>
     (function () {
-      const isDarkMode = localStorage.getItem("darkMode") === "true";
+      // What was chosen in Appearance or, until then, what the device uses. Same in maps/board_theme.js.
+      const chosen = localStorage.getItem("darkMode");
+      const isDarkMode = chosen === null ? matchMedia("(prefers-color-scheme: dark)").matches : chosen === "true";
       const isNotPrintPage = !window.location.href.endsWith("/print/");
       if (isDarkMode && isNotPrintPage) {
         document.body.classList.add("dark-mode");
