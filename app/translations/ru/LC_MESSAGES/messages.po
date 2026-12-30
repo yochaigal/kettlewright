@@ -37334,3 +37334,19 @@ msgstr "Группа ещё не видела «%(title)s», а заметку �
 #. Whiteboard, for the Warden: an article put on the board as a note (#664)
 msgid "Unable to add the article. Try again."
 msgstr "Не удалось добавить материал. Попробуйте ещё раз."
+
+#. Change email, a field
+msgid "New email"
+msgstr "Новая эл. почта"
+
+#. Change email, a field
+msgid "Confirm new email"
+msgstr "Подтвердите новую эл. почту"
+
+#. Login, under the form: before the Sign Up link
+msgid "New here?"
+msgstr "Впервые здесь?"
+
+#. Sign up, under the form: before the Login link
+msgid "Already have an account?"
+msgstr "Уже есть аккаунт?"

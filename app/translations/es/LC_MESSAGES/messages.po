@@ -54752,3 +54752,19 @@ msgstr "Ir a tus grupos"
 #. Error page, buttons
 msgid "Go to the home page"
 msgstr "Ir a la página de inicio"
+
+#. Change email, a field
+msgid "New email"
+msgstr "Correo nuevo"
+
+#. Change email, a field
+msgid "Confirm new email"
+msgstr "Confirmar correo nuevo"
+
+#. Login, under the form: before the Sign Up link
+msgid "New here?"
+msgstr "¿Es tu primera vez aquí?"
+
+#. Sign up, under the form: before the Login link
+msgid "Already have an account?"
+msgstr "¿Ya tienes una cuenta?"

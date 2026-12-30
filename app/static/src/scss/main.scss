@@ -314,6 +314,9 @@ button,
   width: 100%;
 }
 
+.auth-card .auth-label { display: block; margin: 0; font-weight: 600; }
+.auth-card .auth-other { margin: 1em 0 0; }
+
 // The settings page's further sections (#583): close below the first card.
 .auth-card.mfa-more { padding-top: 0; padding-bottom: 2em; h2 { font-size: 1.4em; } }
 

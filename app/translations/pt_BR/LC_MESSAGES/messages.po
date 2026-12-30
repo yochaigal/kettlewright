@@ -25439,3 +25439,19 @@ msgstr "A equipe ainda não viu “%(title)s”, e todos podem ler uma nota no q
 #. Whiteboard, for the Warden: an article put on the board as a note (#664)
 msgid "Unable to add the article. Try again."
 msgstr "Não foi possível adicionar o artigo. Tente novamente."
+
+#. Change email, a field
+msgid "New email"
+msgstr "Novo e-mail"
+
+#. Change email, a field
+msgid "Confirm new email"
+msgstr "Confirmar novo e-mail"
+
+#. Login, under the form: before the Sign Up link
+msgid "New here?"
+msgstr "Primeira vez aqui?"
+
+#. Sign up, under the form: before the Login link
+msgid "Already have an account?"
+msgstr "Já tem uma conta?"

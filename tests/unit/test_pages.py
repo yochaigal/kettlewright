@@ -95,3 +95,20 @@ def test_a_player_without_parties_is_told_how_to_join_one(player):
     assert 'Have a join code from your Warden?' in html
     assert 'href="/new_character/"' in html
     assert 'href="/users/ann/characters/"' in html
+
+
+@pytest.mark.parametrize(
+    ('path', 'fields', 'other'),
+    [
+        ('/login', ['email', 'password'], '/signup'),
+        ('/signup', ['email', 'user_name', 'password', 'password2'], '/login'),
+        ('/reset', ['email'], None),
+    ],
+)
+def test_sign_in_forms_name_their_fields_and_link_to_each_other(app_with_babel, path, fields, other):
+    html = app_with_babel.test_client().get(path).get_data(as_text=True)
+    form = html[html.index('auth-card') :]
+    for field in fields:
+        assert f'<label class="auth-label" for="{field}">' in form
+    if other:
+        assert f'href="{other}"' in form[: form.index('</form>')]
