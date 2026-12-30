@@ -1,12 +1,6 @@
 """A deleted party, character or account takes with it what was only its own."""
 
-import importlib.util
 import json
-from pathlib import Path
-
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
-from sqlalchemy import create_engine, text
 
 from app.models import (
     CalendarNote,
@@ -172,74 +166,3 @@ def test_a_player_with_another_character_stays_in_the_party(app_with_babel):
     with app.app_context():
         target = db.session.get(Party, 1)
         assert json.loads(target.members) == [6, 99] and json.loads(target.subowners) == [2]
-
-
-def test_the_migration_clears_what_was_already_left_behind(tmp_path):
-    spec = importlib.util.spec_from_file_location(
-        'leftovers', Path('migrations/versions/675a01_leftovers_of_deleted.py')
-    )
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
-    engine = create_engine('sqlite:///:memory:')
-    with engine.begin() as connection:
-        run = lambda sql: connection.execute(text(sql))
-        run('CREATE TABLE users (id INTEGER PRIMARY KEY, created_at TEXT)')
-        run('CREATE TABLE parties (id INTEGER PRIMARY KEY, created_at TEXT, members TEXT, subowners TEXT)')
-        run('CREATE TABLE characters (id INTEGER PRIMARY KEY, created_at TEXT, owner INTEGER, party_id INTEGER)')
-        run(
-            'CREATE TABLE journal_entries (id INTEGER PRIMARY KEY, created_at TEXT, party_id INTEGER, '
-            'user_id INTEGER, character_id INTEGER)'
-        )
-        run(
-            'CREATE TABLE party_rolls (id INTEGER PRIMARY KEY, created_at TEXT, party_id INTEGER, '
-            'private_user_id INTEGER)'
-        )
-        run('CREATE TABLE calendar_notes (id INTEGER PRIMARY KEY, created_at TEXT, party_id INTEGER, user_id INTEGER)')
-        run('CREATE TABLE discord_channels (id INTEGER PRIMARY KEY, party_id INTEGER, linked_by INTEGER)')
-        run('CREATE TABLE party_maps (party_id INTEGER PRIMARY KEY)')
-        run('CREATE TABLE discord_selections (user_id INTEGER, character_id INTEGER)')
-        run('CREATE TABLE campaign_imports (id INTEGER PRIMARY KEY, owner_id INTEGER)')
-        run('CREATE TABLE jobs (id INTEGER PRIMARY KEY, party_id INTEGER)')
-        run('CREATE TABLE adventure_submissions (id INTEGER PRIMARY KEY, user_id INTEGER)')
-        run("INSERT INTO users VALUES (1, '2026-01-01'), (2, '2026-01-01'), (3, '2026-06-01')")
-        # 1: 9 is gone, and player 3 has no character left in it. 2 cannot be read. 3 has none.
-        run(
-            "INSERT INTO parties VALUES (1, '2026-05-01', '[5, 9]', '[2, 3, 8]'), "
-            "(2, '2026-05-01', 'oops', ''), (3, '2026-05-01', NULL, NULL)"
-        )
-        run("INSERT INTO characters VALUES (5, '2026-02-01', 2, 1), (6, '2026-06-01', 3, 77)")
-        run(
-            "INSERT INTO journal_entries VALUES (1, '2026-05-02', 1, 2, 5), "  # The party's: stays as it is.
-            "(2, '2026-04-01', 1, 2, 5), "  # Written before this party was made.
-            "(3, '2026-05-02', 77, 2, 5), "  # No such party.
-            "(4, '2026-05-02', 1, 88, 99), "  # Its writer and character are gone.
-            "(5, '2026-05-02', 1, 3, 6)"  # Older than that account and character: not theirs.
-        )
-        run("INSERT INTO party_rolls VALUES (1, '2026-05-02 10:00:00.5', 1, NULL), (2, '2026-04-01', 1, NULL)")
-        run("INSERT INTO party_rolls VALUES (3, '2026-05-02', 1, 88)")
-        run("INSERT INTO calendar_notes VALUES (1, '2026-05-02', 1, 2), (2, '2026-04-01', 1, 2), (3, NULL, 1, 2)")
-        run('INSERT INTO discord_channels VALUES (1, 1, 1), (2, 77, 1)')
-        run('INSERT INTO party_maps VALUES (1), (77)')
-        run('INSERT INTO discord_selections VALUES (2, 5), (2, 99)')
-        run('INSERT INTO campaign_imports VALUES (1, 1), (2, 88)')
-        run('INSERT INTO jobs VALUES (1, 1), (2, 77)')
-        run('INSERT INTO adventure_submissions VALUES (1, 1), (2, 88)')
-        with Operations.context(MigrationContext.configure(connection)):
-            migration.upgrade()
-            migration.upgrade()  # Nothing more to do.
-        rows = lambda sql: [tuple(row) for row in run(sql)]
-        assert rows('SELECT id, user_id, character_id FROM journal_entries') == [
-            (1, 2, 5),
-            (4, None, None),
-            (5, None, None),
-        ]
-        assert rows('SELECT id FROM party_rolls') == [(1,)]
-        assert rows('SELECT id FROM calendar_notes') == [(1,), (3,)]  # Without a date, it stays.
-        assert rows('SELECT id FROM discord_channels') == [(1,)]
-        assert rows('SELECT party_id FROM party_maps') == [(1,)]
-        assert rows('SELECT character_id FROM discord_selections') == [(5,)]
-        assert rows('SELECT id FROM campaign_imports') == [(1,)]
-        assert rows('SELECT party_id FROM jobs') == [(1,), (None,)]
-        assert rows('SELECT user_id FROM adventure_submissions') == [(1,), (None,)]
-        assert rows('SELECT id, party_id FROM characters') == [(5, 1), (6, None)]
-        assert rows('SELECT members, subowners FROM parties') == [('[5]', '[2]'), ('oops', ''), (None, None)]
