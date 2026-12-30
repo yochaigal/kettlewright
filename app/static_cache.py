@@ -139,6 +139,15 @@ def init_static_cache(app: Flask) -> None:
     remember = not app.debug
     built: dict[tuple[str, str], str] = {}
 
+    def is_versioned(filename: str) -> bool:
+        """Modules in the graph, the libraries every page runs as plain scripts (vendor/….min.js), and what isn't
+        a script."""
+        return (
+            not filename.endswith(('.js', '.mjs'))
+            or filename in graph.static
+            or (filename.startswith('vendor/') and filename.endswith('.min.js'))
+        )
+
     def url_for(endpoint: str, **values: Any) -> str:
         if endpoint != 'static' or 'v' in values:
             return app.url_for(endpoint, **values)
@@ -146,9 +155,7 @@ def init_static_cache(app: Flask) -> None:
         key = (request.script_root, filename) if remember and len(values) == 1 and request else None
         if key and (url := built.get(key)):
             return url
-        if (not filename.endswith(('.js', '.mjs')) or filename in graph.static) and (
-            version := static_version(folder, filename)
-        ):
+        if is_versioned(filename) and (version := static_version(folder, filename)):
             values['v'] = version
         url = app.url_for(endpoint, **values)
         if key:
@@ -166,9 +173,7 @@ def init_static_cache(app: Flask) -> None:
             and (asked := request.args.get('v'))
         ):
             filename = (request.view_args or {}).get('filename', '')
-            if (not filename.endswith(('.js', '.mjs')) or filename in graph.static) and asked == static_version(
-                folder, filename
-            ):
+            if is_versioned(filename) and asked == static_version(folder, filename):
                 response.headers['Cache-Control'] = CACHE_CONTROL
         return response
 

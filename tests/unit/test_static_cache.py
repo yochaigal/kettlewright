@@ -128,3 +128,14 @@ def test_current_module_versions_are_cached_and_pages_without_a_map_are_left_alo
     ):
         with app.test_request_context():
             assert link_modules(Response(html, mimetype='text/html')).get_data(as_text=True) == html
+
+
+def test_the_scripts_every_page_runs_come_from_the_site_itself(client):
+    """A script from another site could do anything the person logged in can."""
+    html = client.get('/login').get_data(as_text=True)
+    scripts = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', html)
+    assert scripts and all(src.startswith('/static/') for src in scripts), scripts
+    for name in ('htmx/htmx.min.js', 'socket.io-client/socket.io.min.js', 'sweetalert2/sweetalert2.all.min.js'):
+        assert any(src.startswith(f'/static/vendor/{name}?v=') for src in scripts), name
+        assert client.get(f'/static/vendor/{name}').mimetype == 'text/javascript'
+    assert '"/static/vendor/alpinejs/module.esm.min.js?v=' in html
