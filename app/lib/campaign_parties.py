@@ -15,7 +15,7 @@ import os
 from flask import url_for
 from slugify import slugify
 
-from app.models import db, Character, Party, PartyRoll, PartyMap
+from app.models import db, Character, Party
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -89,9 +89,7 @@ def delete_party(party: Party) -> None:
     for character in Character.query.filter_by(party_id=party.id).all():
         character.party_id = None
         character.party_code = None
-    PartyRoll.query.filter_by(party_id=party.id).delete(synchronize_session=False)
-    PartyMap.query.filter_by(party_id=party.id).delete(synchronize_session=False)
-    delete_party_notes(party.id)
+    delete_party_notes(party.id)  # The rest that is only the party's goes with it: app/models/leftovers.py.
     db.session.delete(party)
 
 

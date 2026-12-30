@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <title>Flask-SocketIO Example</title>
     <!-- Include the Socket.IO client library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='vendor/socket.io-client/socket.io.min.js') }}"></script>
   </head>
   <body>
     <h1>Flask-SocketIO Example</h1>

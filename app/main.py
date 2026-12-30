@@ -29,12 +29,12 @@ from app.lib.data import (
 )
 from app.lib.inventory import Inventory
 from app.lib.paths import character_portrait_link
-import sys
 import json
 from flask_htmx import HTMX
 from flask_babel import _
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
+from app.lib.party_utils import remove_character_from_party
 import datetime
 from typing import TYPE_CHECKING
 
@@ -278,18 +278,11 @@ def new_from_json() -> ResponseReturnValue:
             link_mounts(character)
             db.session.commit()
 
-            print('submitted', file=sys.stderr)
-            print(form.items.data, file=sys.stderr)
-
             return redirect(url_for('main.character', username=current_user.username, url_name=url_name))
 
         else:
-            print('not submitted', file=sys.stderr)
-            error_messages = []
-            for field, errors in form.errors.items():
-                for error in errors:
-                    error_messages.append(f"{field}: {error}")
-            print(" ".join(error_messages), file=sys.stderr)
+            # The fields only: what is wrong with them can quote what the player wrote.
+            current_app.logger.info('Character import refused: %s', ', '.join(map(str, form.errors)))
     else:
         return redirect(url_for('main.index'))
     return render_import_page(form=form)
@@ -355,7 +348,6 @@ def character(username: str, url_name: str) -> ResponseReturnValue:
         owner_username = db.session.get_one(User, party.owner).username
         party_url = f'users/{owner_username}/parties/{party.party_url}/'
         party_description = party.description
-        print('party:', party_name, party_url, party_description, file=sys.stderr)
     else:
         party_name = None
         party_url = None
@@ -445,14 +437,7 @@ def delete(character_id: int) -> ResponseReturnValue:
         flash('You do not have permission to delete this character.', 'error')
         return redirect(url_for('main.characters', username=current_user.username))
 
-    # remove character from party if in one
-    if character.party_id:
-        party = db.session.get(Party, character.party_id)
-        party_members = [] if party is None or party.members is None else json.loads(party.members)
-        if party is not None and character.id in party_members:
-            party_members.remove(character.id)
-            party.members = json.dumps(party_members)
-
+    remove_character_from_party(character)
     db.session.delete(character)
     db.session.commit()
 
@@ -551,8 +536,11 @@ def tools_map_tables() -> ResponseReturnValue:
 
 @main.route('/reload-page')
 def reload_page() -> ResponseReturnValue:
+    from app.blueprints.auth import safe_next
+
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = request.args.get("link")
+    # Pages of this site only.
+    response.headers["HX-Redirect"] = safe_next(request.args.get("link")) or url_for('main.index')
     return response
 
 
@@ -561,11 +549,21 @@ def reload_page() -> ResponseReturnValue:
 
 @main.route('/select-language')
 def select_language() -> ResponseReturnValue:
+    from urllib.parse import urlsplit
+
+    from app import SUPPORTED_LOCALES
+    from app.blueprints.auth import safe_next
+
     response = make_response("Setting language")
     lang = request.args.get('lang')
-    if lang != None and lang != "":
+    if lang in SUPPORTED_LOCALES:
         expire_date = datetime.datetime.now()
         expire_date = expire_date + datetime.timedelta(days=180)
         response.set_cookie("kw_lang", lang, expires=expire_date)
-    response.headers["HX-Redirect"] = request.headers['Referer']
+    # Back to the page it was chosen on. Some browsers and extensions don't say which: then the home page.
+    try:
+        page = urlsplit(request.headers.get('Referer', ''))._replace(scheme='', netloc='', fragment='').geturl()
+    except ValueError:
+        page = None
+    response.headers["HX-Redirect"] = safe_next(page) or url_for('main.index')
     return response

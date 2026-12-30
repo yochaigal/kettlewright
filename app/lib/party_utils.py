@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from flask import current_app
 from app.models import db, User, Character, Party
 import json
 from typing import Any
@@ -23,7 +24,8 @@ def save_party_subowners(party: Party, party_subowners: list[int | None]) -> Non
 
 
 def get_user_characters_in_party(party_members: list[Any], user_id: int | None) -> list[Any]:
-    return [member for member in party_members if db.session.get_one(Character, member).owner == user_id]
+    owned = db.session.query(Character.id).filter(Character.id.in_(party_members), Character.owner == user_id)
+    return [character_id for (character_id,) in owned]
 
 
 # Add character to party (assuming party_id in charater is already set)
@@ -32,7 +34,9 @@ def add_character_to_party(character: Character) -> None:
         return
     party = Party.query.filter_by(id=character.party_id).first()
     if party == None:
-        print("party with the id ", character.party_id, "not found")
+        current_app.logger.warning(
+            'Character %s is in party %s, which does not exist', character.id, character.party_id
+        )
         return
     party_members = load_party_members(party)
     if character.id not in party_members:
@@ -51,7 +55,9 @@ def remove_character_from_party(character: Character) -> None:
         return
     party = Party.query.filter_by(id=character.party_id).first()
     if party == None:
-        print("party with the id ", character.party_id, "not found")
+        current_app.logger.warning(
+            'Character %s is in party %s, which does not exist', character.id, character.party_id
+        )
         return
     party_members = load_party_members(party)
     party_subowners = load_party_subowners(party)

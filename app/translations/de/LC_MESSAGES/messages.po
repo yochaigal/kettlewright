@@ -19745,6 +19745,10 @@ msgstr "Falsches Passwort."
 msgid "Code expired or too many attempts. Please start again."
 msgstr "Code abgelaufen oder zu viele Versuche. Bitte beginne erneut."
 
+#. Login, after ten wrong passwords for one account
+msgid "Too many tries. Wait ten minutes, or reset your password."
+msgstr "Zu viele Versuche. Warte zehn Minuten oder setze dein Passwort zurück."
+
 #. Application interface
 msgid "Email verification enabled."
 msgstr "E-Mail-Bestätigung aktiviert."

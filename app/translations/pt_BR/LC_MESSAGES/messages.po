@@ -20946,6 +20946,10 @@ msgstr "Senha incorreta."
 msgid "Code expired or too many attempts. Please start again."
 msgstr "Código expirado ou excesso de tentativas. Comece novamente."
 
+#. Login, after ten wrong passwords for one account
+msgid "Too many tries. Wait ten minutes, or reset your password."
+msgstr "Muitas tentativas. Aguarde dez minutos ou redefina sua senha."
+
 #. Application interface
 msgid "Email verification enabled."
 msgstr "Verificação por e-mail ativada."

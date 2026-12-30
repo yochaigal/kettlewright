@@ -362,9 +362,7 @@ def charcreo_portrait_save() -> ResponseReturnValue:
     portrait_src = "default-portrait.webp"
     custom_image = "false"
     if custom_url != None and custom_url != "":
-        if not is_url_image(custom_url):
-            print("Bad image url!!!", custom_url)
-        else:
+        if is_url_image(custom_url):
             portrait_src = custom_url
             custom_image = "true"
     elif selected_portrait != "" and selected_portrait != None:

@@ -22,6 +22,8 @@ from .party_map import PartyMap
 from .party_roll import PartyRoll
 from .user import User
 
+from . import leftovers  # noqa: F401 (registers what happens when a party, character or account is deleted)
+
 __all__ = [
     'AdventureSubmission',
     'CalendarNote',

@@ -102,6 +102,16 @@ def test_discord_launch_opens_the_activity_page(activity):
     assert home.status_code == 200 and 'activity/launch.js' not in home.get_data(as_text=True)
 
 
+def test_discord_may_frame_the_activity_and_nobody_the_site(activity):
+    app = activity[0] if isinstance(activity, tuple) else activity
+    client = app.test_client()
+    ticket = issue(app, 'ticket')
+    for page in ('/?frame_id=f&instance_id=i', '/activity', f'/activity/board/1?ticket={ticket}'):
+        response = client.get(page)
+        assert response.status_code == 200 and 'X-Frame-Options' not in response.headers, page
+    assert client.get('/').headers['X-Frame-Options'] == 'SAMEORIGIN'
+
+
 def test_activity_is_off_without_discord(app):
     assert app.test_client().get('/activity').status_code == 404
     assert app.test_client().post('/activity/token', json={}).status_code == 404

@@ -1,4 +1,4 @@
-import Alpine from 'https://cdn.jsdelivr.net/npm/alpinejs@3.17.4/dist/module.esm.js';
+import Alpine from '../../../vendor/alpinejs/module.esm.min.js';
 import itemEditor from './components/item-editor.js';
 import collapseSection from './components/collapse-section.js';
 import pointcrawl from './components/pointcrawl.js';

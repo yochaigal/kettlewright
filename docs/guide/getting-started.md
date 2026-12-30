@@ -12,6 +12,7 @@
 you share.
 
 No email? Use **Resend Confirmation** on the login page. Forgot your password? Use **Reset Password**.
+After ten wrong passwords in a row, login makes you wait ten minutes.
 
 ## Find your way around
 
