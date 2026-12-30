@@ -14,6 +14,9 @@ import {
   inHex,
   keyAt,
   keysAlong,
+  nameLines,
+  paintMarks,
+  placeLabels,
   paintGrid,
   remapPoint,
   spotInHex,
@@ -182,19 +185,20 @@ test('the hexes next to one are its six neighbours, fewer at the edge', () => {
   }
 });
 
-test("a hex's name is drawn over the hexes around it, so they do not cut it off", (t) => {
-  // What drawing needs of a browser, recording the calls.
-  const recorder = (calls) =>
-    new Proxy(
-      { getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }) },
-      {
-        get: (obj, key) => obj[key] || ((...args) => calls.push([key, ...args])),
-        set(obj, key, value) {
-          obj[key] = value;
-          return true;
-        },
+// What drawing needs of a browser, recording the calls.
+const recorder = (calls) =>
+  new Proxy(
+    { getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), measureText: (text) => ({ width: text.length * 7 }) },
+    {
+      get: (obj, key) => obj[key] || ((...args) => calls.push([key, ...args])),
+      set(obj, key, value) {
+        obj[key] = value;
+        return true;
       },
-    );
+    },
+  );
+
+test("a hex's name is drawn over the hexes around it, so they do not cut it off", (t) => {
   globalThis.Path2D = class {
     moveTo() {}
     lineTo() {}
@@ -217,8 +221,45 @@ test("a hex's name is drawn over the hexes around it, so they do not cut it off"
     paintGrid(recorder(calls), 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } });
     const name = calls.findIndex((call) => call[0] === 'fillText' && call[1] === 'Mirror Tarn');
     assert.ok(name > 0);
-    assert.equal(calls.filter((call) => call[0] === 'fill' && call.length === 1).length, 16); // Every hex's paper.
+    assert.equal(calls.filter((call) => call[0] === 'fill' && call.length === 1).length, 17); // Every hex's paper, and the name's.
     assert.equal(calls.filter((call) => call[0] === 'drawImage').length, 1); // The one terrain.
     assert.ok(calls.every((call, i) => !['fill', 'drawImage'].includes(call[0]) || i < name));
   }
+});
+
+test('a long name takes two lines of about the same width, and only then is it cut short', () => {
+  const measure = (text) => text.length;
+  assert.deepEqual(nameLines('Old Wood', 12, measure), ['Old Wood']);
+  assert.deepEqual(nameLines('The Illuminated Circle', 16, measure), ['The Illuminated', 'Circle']);
+  assert.deepEqual(nameLines('Bridge of the Three Sleeping Giants', 12, measure), ['Bridge of t…', 'Sleeping Gi…']);
+  assert.deepEqual(nameLines('Frostspineholm', 10, measure), ['Frostspin…']);
+});
+
+test('labels keep off pins and one another, and stay on the map', () => {
+  const size = 60,
+    label = { width: 100, height: 30 },
+    bounds = [0, 0, 600, 600];
+  const at = (labels, avoid = []) => placeLabels(labels, size, avoid, bounds);
+  // At the foot of its hex; over its head when a pin is at its foot.
+  assert.deepEqual(at([{ x: 300, y: 300, ...label }], [[300, 300]])[0], [250, 321.6]);
+  assert.ok(at([{ x: 300, y: 300, ...label }], [[300, 340]])[0][1] + label.height < 300);
+  const [[x0, y0], [x1, y1]] = at([
+    { x: 300, y: 300, ...label },
+    { x: 330, y: 310, ...label },
+  ]);
+  assert.ok(Math.abs(x0 - x1) >= label.width || Math.abs(y0 - y1) >= label.height);
+  assert.deepEqual(at([{ x: 10, y: 590, ...label }])[0], [0, 570]);
+});
+
+test("a covered hex's name is not written for players, not even over the hexes around it", () => {
+  const grid = { ...defaultGrid(), cells: { '1,1': { name: 'Mirror Tarn' }, '4,4': { name: 'Old Wood' } } };
+  const fog = { enabled: true, base: 'covered', strokes: [{ type: 'reveal_hex', hexes: ['4,4'] }] };
+  const written = (options) => {
+    const calls = [];
+    paintMarks(recorder(calls), 900, 900, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } }, options);
+    return calls.filter((call) => call[0] === 'fillText').map((call) => call[1]);
+  };
+  assert.deepEqual(written({ names: true, hidden: (key) => hexCovered(fog, grid, key) }), ['Old Wood']);
+  assert.deepEqual(written({ names: true }), ['Mirror Tarn', 'Old Wood']);
+  assert.deepEqual(written({}), []);
 });

@@ -21,7 +21,14 @@ export function drawHexMap(canvas, graph, width, { dark = false, ratio = 1 } = {
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   const ctx = canvas.getContext('2d');
-  paintGrid(ctx, width, height, grid, { scrollX: margin, scrollY: margin, zoom: { value: zoom } }, { dark, ratio });
+  paintGrid(
+    ctx,
+    width,
+    height,
+    grid,
+    { scrollX: margin, scrollY: margin, zoom: { value: zoom } },
+    { dark, ratio, avoid: graph.nodes.map((node) => [node.x, node.y]) },
+  );
   // A pin keeps its size on screen, but never outgrows its hex.
   const radius = Math.min(grid.size * 0.5, Math.max(grid.size * 0.3, 9 / zoom));
   ctx.textAlign = 'center';
