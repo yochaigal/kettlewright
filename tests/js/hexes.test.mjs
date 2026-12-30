@@ -182,11 +182,11 @@ test('the hexes next to one are its six neighbours, fewer at the edge', () => {
   }
 });
 
-test("a hex's name is drawn over the hexes around it, so they do not cut it off", () => {
-  for (const orientation of ['flat', 'pointy']) {
-    const calls = [];
-    const ctx = new Proxy(
-      {},
+test("a hex's name is drawn over the hexes around it, so they do not cut it off", (t) => {
+  // What drawing needs of a browser, recording the calls.
+  const recorder = (calls) =>
+    new Proxy(
+      { getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }) },
       {
         get: (obj, key) => obj[key] || ((...args) => calls.push([key, ...args])),
         set(obj, key, value) {
@@ -195,6 +195,18 @@ test("a hex's name is drawn over the hexes around it, so they do not cut it off"
         },
       },
     );
+  globalThis.Path2D = class {
+    moveTo() {}
+    lineTo() {}
+    closePath() {}
+  };
+  globalThis.document = { createElement: () => ({ getContext: () => recorder([]) }) };
+  t.after(() => {
+    delete globalThis.Path2D;
+    delete globalThis.document;
+  });
+  for (const orientation of ['flat', 'pointy']) {
+    const calls = [];
     const grid = {
       ...defaultGrid(),
       orientation,
@@ -202,10 +214,11 @@ test("a hex's name is drawn over the hexes around it, so they do not cut it off"
       rows: 4,
       cells: { '1,1': { terrain: 'forest', name: 'Mirror Tarn' } },
     };
-    paintGrid(ctx, 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } });
+    paintGrid(recorder(calls), 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } });
     const name = calls.findIndex((call) => call[0] === 'fillText' && call[1] === 'Mirror Tarn');
     assert.ok(name > 0);
-    assert.equal(calls.filter((call) => call[0] === 'fill').length, 16); // Every hex, the named one's neighbours too.
-    assert.ok(calls.every((call, i) => call[0] !== 'fill' || i < name));
+    assert.equal(calls.filter((call) => call[0] === 'fill' && call.length === 1).length, 16); // Every hex's paper.
+    assert.equal(calls.filter((call) => call[0] === 'drawImage').length, 1); // The one terrain.
+    assert.ok(calls.every((call, i) => !['fill', 'drawImage'].includes(call[0]) || i < name));
   }
 });

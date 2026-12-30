@@ -24,7 +24,7 @@ NAME_LIMIT = 80
 KEY = re.compile(r'^(\d{1,2}),(\d{1,2})$')
 LOG_LIMIT = 200  # A party's travel log keeps its most recent moves.
 
-# Fill and outline of each terrain on the whiteboard (whiteboard_snapshot); the map draws them in hexes.js.
+# Fill of each terrain on the whiteboard (snapshot_shapes), the same as on the map (TERRAIN_PAPER in hexes.js).
 TERRAIN_COLORS = {
     'plains': '#e9f2c9',
     'forest': '#b7d9a8',
