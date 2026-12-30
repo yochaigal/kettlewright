@@ -34,6 +34,7 @@ EDITIONS = (EDITION_SECOND, EDITION_BAREBONES)
 
 class Character(SystemStats, Model):
     __tablename__ = 'characters'
+    __table_args__ = (db.Index('ix_characters_owner_url_name', 'owner', 'url_name'),)
 
     id: Mapped[int] = mapped_column(db.Integer, primary_key=True)
     url_name: Mapped[str | None] = mapped_column(db.String(100))
@@ -84,7 +85,7 @@ class Character(SystemStats, Model):
     system_choices: Mapped[str] = mapped_column(db.Text, nullable=False, default='{}', server_default='{}')
     sheet_lists: Mapped[str] = mapped_column(db.Text, nullable=False, default='{}', server_default='{}')
     party_code: Mapped[str | None] = mapped_column(db.String(64))
-    party_id: Mapped[int | None] = mapped_column(db.Integer)
+    party_id: Mapped[int | None] = mapped_column(db.Integer, index=True)
     edition: Mapped[str] = mapped_column(
         db.String(16), nullable=False, default=EDITION_SECOND, server_default=EDITION_SECOND
     )

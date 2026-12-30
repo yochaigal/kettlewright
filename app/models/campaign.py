@@ -250,14 +250,14 @@ class MapNode(Model):
         db.Integer, db.ForeignKey('pointcrawl_maps.id', ondelete='CASCADE'), nullable=False, index=True
     )
     entry_id: Mapped[int] = mapped_column(
-        db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False
+        db.Integer, db.ForeignKey('content_entries.id', ondelete='CASCADE'), nullable=False, index=True
     )
     number: Mapped[int] = mapped_column(db.Integer, nullable=False)
     x: Mapped[float] = mapped_column(db.Float, nullable=False)
     y: Mapped[float] = mapped_column(db.Float, nullable=False)
     geometry: Mapped[Any | None] = mapped_column(db.JSON, nullable=True)
     nested_map_id: Mapped[int | None] = mapped_column(
-        db.Integer, db.ForeignKey('pointcrawl_maps.id', ondelete='SET NULL')
+        db.Integer, db.ForeignKey('pointcrawl_maps.id', ondelete='SET NULL'), index=True
     )
     # A pin revealed with its map (#482): parties shown the map are shown this point too. New pins start with it on.
     reveal: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=False, server_default=db.false())
