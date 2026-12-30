@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ character.name|markdown_inline|striptags }}{% endblock %}
+{% block content %}
 <div class="body-container character-print-page" style="margin-top: 0px">
   <div class="view-character-sheet" style="padding-top: 0px">
     <div style="display: flex; flex-direction: row; gap: 1em; margin-bottom: 1em">

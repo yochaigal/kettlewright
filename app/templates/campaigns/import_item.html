@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Save an item to an adventure') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {# Save a Tools relic or spellbook (#476) as an item of a module. Tools leaves it in sessionStorage. #}
 {% block workspace %}

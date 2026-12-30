@@ -1,15 +1,17 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('New Character') }}{% endblock %}
+{% block content %}
 <script src="{{ url_for('static', filename='src/js/character_create.js') }}" type="module"></script>
 <div class="body-container" id="create-body-container">
     {% with edition='2e' %}{% include "partial/charcreo/edition_tabs.html" %}{% endwith %}
     <div class="create-header">
         <div>
-            <button class="button is-link purple" id="roll-all" type="button" style="margin-right: 8px"
+            <button class="button is-link purple" id="roll-all" type="button"
                 hx-get="/charcreo/roll-all" hx-include="#party-code-field" hx-target="#character-form" hx-swap="outerHTML">
                 {{_('Roll All')}}
                 <i class="fa-solid fa-dice icon-in-button"></i>
             </button>
-            <button class="button is-link blue" id="roll-remaining" type="button" style="margin-right: 8px">
+            <button class="button is-link blue" id="roll-remaining" type="button">
                 {{_('Roll Remaining')}}
                 <i class="fa-solid fa-dice icon-in-button"></i> </button>
         </div>
@@ -53,7 +55,7 @@
         <div class="create-traits-outer-container">
             <div class="justify-left">
                 <h2 class="title script-font">{{_('Traits')}}</h2>
-                <button class="roll button dice-button" type="button" hx-post="/charcreo/trait-roll"
+                <button class="roll button dice-button" type="button" aria-label="{{ _('Roll') }}: {{ _('Traits') }}" hx-post="/charcreo/trait-roll"
                     hx-target="#traits-container" hx-swap="innerHTML">
                     <i class="fa-solid fa-dice dice"></i>
                 </button>

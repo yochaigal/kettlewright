@@ -1,0 +1,7 @@
+{# A field of the sign-in forms, under its name. autocomplete tells the browser's password manager what goes in it. #}
+{% macro labelled(field, autocomplete=None) %}
+<div class="field">
+  {{ field.label(class='auth-label') }}
+  <div class="control">{{ field(class='input', autocomplete=autocomplete) if autocomplete else field(class='input') }}</div>
+</div>
+{% endmacro %}

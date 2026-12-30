@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{% if entry and entry.title %}{{ entry.title|markdown_inline|striptags }} · {% endif %}{{ _('Edit article') if entry else _('New article') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, category, rich_editor, page_header, modal, modal_footer, reveal_dialog with context %}
 {% from 'partial/image_field.html' import image_field with context %}
 {% block workspace %}

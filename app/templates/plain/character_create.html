@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('New character') }}{% endblock %}
+{% block content %}
 {# A new character for a game system without creation pages of its own (kettlewright, #487): a name, a background
    and the system's stats, rolled by its rules (GameSystem.new_character). Roll again reloads the page. #}
 <div class="body-container plain-create">

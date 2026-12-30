@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from flask import Flask, Response
 
 CACHE_CONTROL = 'public, max-age=31536000, immutable'
+# Whole pages: the usual ones, and the error pages (app/errors.py).
+PAGE_STATUSES = (200, 403, 404, 500)
 _VERSIONS: dict[str, tuple[int, int, str]] = {}
 
 
@@ -197,7 +199,7 @@ def init_static_cache(app: Flask) -> None:
     @app.after_request
     def link_modules(response: Response) -> Response:
         if (
-            response.status_code != 200
+            response.status_code not in PAGE_STATUSES
             or response.mimetype != 'text/html'
             or response.direct_passthrough
             or response.is_streamed

@@ -21,7 +21,7 @@
               intsum(custom_fields.get('bonus_gold_bond_2', '0'))}} 
             {% endif %}
         </p>
-        <button class="roll button dice-button" type="button" hx-post="/charcreo/gold-roll"
+        <button class="roll button dice-button" type="button" aria-label="{{ _('Roll') }}: {{ _('Gold') }}" hx-post="/charcreo/gold-roll"
             hx-target="#items-container"  hx-swap="innerHTML">
             <i class="fa-solid fa-dice dice"></i>
         </button>

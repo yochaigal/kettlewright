@@ -4,7 +4,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kettlewright</title>
+  {# Each page names itself first (block title), so browser tabs, history and bookmarks can be told apart. #}
+  {% set page_title %}{% block title %}{% endblock %}{% endset %}
+  <title>{% if page_title|trim %}{{ page_title|trim }} · {% endif %}Kettlewright</title>
   {# CSRF: csrf.js sends this token with every HTMX request and same-origin fetch that changes something. #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="{{ url_for('static', filename='src/js/csrf.js') }}"></script>
@@ -115,7 +117,9 @@
 <body>
   <script>
     (function () {
-      const isDarkMode = localStorage.getItem("darkMode") === "true";
+      // What was chosen in Appearance or, until then, what the device uses. Same in maps/board_theme.js.
+      const chosen = localStorage.getItem("darkMode");
+      const isDarkMode = chosen === null ? matchMedia("(prefers-color-scheme: dark)").matches : chosen === "true";
       const isNotPrintPage = !window.location.href.endsWith("/print/");
       if (isDarkMode && isNotPrintPage) {
         document.body.classList.add("dark-mode");
@@ -126,7 +130,8 @@
 
   {% include "nav.html" %}
 
-  {% block content %} {% endblock %}
+  {# The page itself, which a screen reader can jump to. A page with a <main> of its own fills this block instead. #}
+  {% block page %}<main class="site-main">{% block content %} {% endblock %}</main>{% endblock %}
 
   {# 3D dice for rolls the server made before a redirect, and for htmx rolls (app/lib/dice_feedback.py). #}
   {% set dice3d_pending = pending_dice() %}

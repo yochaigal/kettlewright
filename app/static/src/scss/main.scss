@@ -137,6 +137,31 @@ select:focus {
   padding: .5em;
 }
 
+// What you type is the page's ink, not the theme's blue. Dark mode has its own, above.
+:root {
+  --form-fg: #0e0e0e;
+  --form-fg-placeholder: #0e0e0e9a;
+}
+
+// The theme takes the browser's arrow off a select (magick.css, appearance: none), which left it looking like a text
+// field: this is its arrow, and the page's ink instead of the theme's blue. A rule that sets a select's background
+// uses background-color, and one that sets its padding leaves room on the right, so the arrow stays.
+:root {
+  --kw-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+body.dark-mode {
+  --kw-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+select:not([multiple]):not([size]) {
+  padding-right: 2em;
+  background-image: var(--kw-select-arrow);
+  background-repeat: no-repeat;
+  background-position: right .7em center;
+  background-size: .75em;
+  color: var(--fg);
+  text-overflow: ellipsis;
+}
+
 // Use Font Awesome for every disclosure, including native details elements.
 details > summary {
   position: relative;
@@ -295,6 +320,9 @@ button,
   width: 100%;
 }
 
+.auth-card .auth-label { display: block; margin: 0; font-weight: 600; }
+.auth-card .auth-other { margin: 1em 0 0; }
+
 // The settings page's further sections (#583): close below the first card.
 .auth-card.mfa-more { padding-top: 0; padding-bottom: 2em; h2 { font-size: 1.4em; } }
 
@@ -385,6 +413,9 @@ button,
   // On a phone the sheet is the page: no frame, the width of the screen.
   .sheet { padding: 1.25em 1em; border: 0; border-radius: 0; }
 }
+
+// The page's <main> (base.html) only marks it: the theme would make it a narrow column (and indent its lists: magick.css).
+.site-main { position: static; max-width: none; margin: 0; padding: 0; }
 
 .body-container {
   display: flex;
@@ -1154,8 +1185,14 @@ html[lang="ru"] .font-sample[data-font="classic"], html[lang="uk"] .font-sample[
 // The public home page (main/home.html).
 .home-page .home-intro h1 { font-size: 2.25em; margin-bottom: .25em; }
 .home-page .home-lede { font-size: 1.15em; }
-.home-page .home-actions { display: flex; flex-wrap: wrap; gap: .75em; margin-top: 1em;
+:is(.home-page, .error-page) .home-actions { display: flex; flex-wrap: wrap; gap: .75em; margin-top: 1em;
   .button { @include kw-button; text-decoration: none; } .home-signup { @include kw-button-primary; } }
+
+// 403, 404 and 500 (error.html): the code small above what happened.
+.error-page { padding-top: 4em;
+  h1 { margin: 0 0 .3em; }
+  .home-actions { margin-top: 2em; }
+  .error-page-code { @include kw-label; margin: 0 0 .6em; } }
 
 // The user guide (#602): docs/guide/*.md, a page at a time.
 .guide-page .guide-breadcrumb { margin-bottom: 1em; opacity: .8; }

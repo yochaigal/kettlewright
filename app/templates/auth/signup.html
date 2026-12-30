@@ -1,4 +1,7 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Sign up') }}{% endblock %}
+{% from 'auth/field.html' import labelled %}
+{% block content %}
 
 {% if use_captcha %}
 <script>
@@ -21,26 +24,16 @@
     {{ form.captcha_token(id="captcha_token") }}
 
     <!-- <h3 class="auth-title">Sign Up</h3> -->
-    <div class="field">
-      <div class="control">{{ form.email(class="input") }}</div>
-    </div>
+    {{ labelled(form.email, 'email') }}
 
-    <div class="field">
-      <div class="control">{{ form.user_name(class="input") }}</div>
-    </div>
+    {{ labelled(form.user_name, 'nickname') }}
 
-    <div class="field">
-      <div class="control">{{ form.password(class="input") }}</div>
-    </div>
+    {{ labelled(form.password, 'new-password') }}
 
-    <div class="field">
-      <div class="control">{{ form.password2(class="input") }}</div>
-    </div>
+    {{ labelled(form.password2, 'new-password') }}
 
     {% if require_signup_code %}
-    <div class="field">
-      <div class="control">{{ form.signup_code(class="input") }}</div>
-    </div>
+    {{ labelled(form.signup_code, 'off') }}
     {% endif %} 
     
     {# Terms of Service and Privacy Policy (#455) #}
@@ -48,7 +41,7 @@
 
     {% if use_captcha %}
       <button class="button is-block is-info is-fullwidth" onClick="captchaSubmit()" type="button">
-        Sign Up
+        {{ _('Sign Up') }}
       </button>
     {% else %}
       {{ form.submit(class="button is-block is-info is-fullwidth")}} 
@@ -72,8 +65,7 @@
     {% endif %} 
     {% endfor %}
 
-    <p></p>
-    
+    <p class="auth-other">{{ _('Already have an account?') }} <a href="{{ url_for('auth.login') }}">{{ _('Login') }}</a></p>
   </form>
 </div>
 

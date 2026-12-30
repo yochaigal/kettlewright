@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ campaign.name }}{% endblock %}
 {# The campaign lobby, for its Warden: its name, its parties and its modules.
    A module's card opens it for editing; Read opens it as a wiki. #}
 {% macro article_title(item) %}{{ (item.title or _('Untitled private original'))|markdown_inline }}{% endmacro %}

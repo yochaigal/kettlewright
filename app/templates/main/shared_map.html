@@ -10,7 +10,7 @@
   {% set esm = '/esm' if activity_token else 'https://esm.sh' %}
   <link rel="stylesheet" href="{{ cdnjs }}/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="{{ esm }}/@excalidraw/excalidraw@0.18.0/dist/prod/index.css">
-  <title>{{ party.name }}</title>
+  <title>{{ _('Whiteboard') }} · {{ party.name }} · Kettlewright</title>
   {% assets "board_modals" %}<link rel="stylesheet" href="{{ ASSET_URL }}">{% endassets %}
   <link rel="stylesheet" href="{{ url_for('static', filename='src/css/shared_map.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='src/css/canvas_ui.css') }}">

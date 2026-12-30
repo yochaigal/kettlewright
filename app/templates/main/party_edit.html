@@ -1,5 +1,7 @@
 {% from 'partial/image_field.html' import image_field with context %}
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Edit party') }} · {{ party.name|markdown_inline|striptags }}{% endblock %}
+{% block content %}
 
 <script src="{{ url_for('static', filename='src/js/party_edit.js') }}" defer type="module"></script>
 <section class="body-container">

@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('World Map') }} · {{ campaign.name }}{% endblock %}
 {# A campaign's World Map button when it has none yet (#609): how to get one. With one, the button opens it. #}
 {% block workspace %}
 <div class="campaign-wiki party-map-page party-world-map">

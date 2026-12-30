@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('New World Map') if becomes_world else _('New map') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, rich_editor, page_header with context %}
 {% block workspace %}
 {# Only a random module (or the Tools) generates a map: then its kind comes from there. Otherwise a map is just a map. #}

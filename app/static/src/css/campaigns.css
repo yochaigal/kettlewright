@@ -498,7 +498,8 @@ aside:where(.campaign-wiki *), article:where(.campaign-wiki *), header:where(.ca
 .create-dialog .create-random-options .campaign-check {display:flex;align-items:center;gap:.5em;margin:0;cursor:pointer;}
 .create-dialog .create-random-percent {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75em 1em;}
 .create-dialog .create-random-options label:not(.campaign-check) {display:flex;flex-direction:column;gap:.3em;margin:0;}
-.create-dialog .create-random-options :is(select, input[type=number]) {width:100%;max-width:none;box-sizing:border-box;margin:0;padding:.45em .6em;border:1px solid var(--fg);border-radius:2px;background:var(--bg);color:var(--fg);font:inherit;}
+.create-dialog .create-random-options :is(select, input[type=number]) {width:100%;max-width:none;box-sizing:border-box;margin:0;padding:.45em .6em;border:1px solid var(--fg);border-radius:2px;background-color:var(--bg);color:var(--fg);font:inherit;}
+.create-dialog .create-random-options select:not([multiple]) {padding-right:2em;}
 .create-dialog .create-random-options .import-hint {margin:0;font-size:.88em;}
 .create-dialog button.primary:disabled {opacity:.6;cursor:progress;}
 @media (max-width:480px) {.create-dialog .create-random-options, .create-dialog .create-random-percent {grid-template-columns:1fr;}}
@@ -1037,9 +1038,10 @@ dialog#backgrounds-dialog {width:min(560px,calc(100vw - 32px));max-width:none;}
 :is(.campaigns-island, .starred-island) .island-head h2::before {content:none;}
 .campaign-workspace .party-overview .unassigned-add {align-self:flex-start;margin-top:.45em;} /* A chip: components.scss. */
 .create-dialog label select {display:block;width:100%;box-sizing:border-box;margin:.4em 0 0;padding:.5em .6em;border:1px solid var(--fg);
-  border-radius:2px;background:var(--bg);color:var(--fg);font:inherit;}
+  border-radius:2px;background-color:var(--bg);color:var(--fg);font:inherit;}
 /* No campaigns yet: a quiet line under the islands (New campaign is the button at the top). */
 .campaign-workspace .campaign-gallery-page .gallery-empty {margin:1.75em .25em;color:color-mix(in srgb,var(--fg) 62%,var(--bg));font-style:italic;font-size:.95em;}
+.campaign-workspace .parties-empty .kw-action {font-style:normal;}
 
 /* Roll on a table (#508): a Roll button above any table keyed by a die; the result is a notification, the rolled row is marked. */
 .rich-content .table-roll {display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em;margin:.75em 0 .35em;}
@@ -1320,7 +1322,7 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .campaign-contents .contents-filter {display:inline-flex;align-items:center;gap:.5em;margin:0 0 0 auto;font-size:.9em;font-weight:400;}
 .campaign-contents .contents-filter select, .campaign-contents .contents-new select {min-height:36px;margin:0;max-width:16em;}
 .campaign-contents .contents-tabs {margin:0 0 1em;}
-.campaign-contents .contents-count {font-weight:400;opacity:.65;}
+.campaign-contents .contents-count {font-weight:400;}
 .campaign-contents .contents-panel-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em 1em;margin:0 0 1em;}
 .campaign-contents .contents-panel-head .import-hint {flex:1 1 20em;margin:0;}
 .campaign-contents .contents-new {display:inline-flex;flex-wrap:wrap;align-items:center;gap:.5em;margin:0 0 0 auto;}

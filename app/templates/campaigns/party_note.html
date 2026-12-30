@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Edit party note') }}{% endblock %}
 {% from 'campaigns/forms.html' import page_header, token with context %}
 {# Edit a party note: every member can; the party sees the change straight away. The Warden deletes any note, a
    player the notes they wrote (#651). #}

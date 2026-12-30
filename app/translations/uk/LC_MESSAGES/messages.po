@@ -28391,3 +28391,23 @@ msgstr "Група ще не бачила «%(title)s», а нотатку на 
 #. Whiteboard, for the Warden: an article put on the board as a note (#664)
 msgid "Unable to add the article. Try again."
 msgstr "Не вдалося додати матеріал. Спробуйте ще раз."
+
+#. Change email, a field
+msgid "New email"
+msgstr "Нова електронна пошта"
+
+#. Change email, a field
+msgid "Confirm new email"
+msgstr "Підтвердьте нову електронну пошту"
+
+#. Login, under the form: before the Sign Up link
+msgid "New here?"
+msgstr "Вперше тут?"
+
+#. Sign up, under the form: before the Login link
+msgid "Already have an account?"
+msgstr "Вже маєте обліковий запис?"
+
+#. Creating a character: the button between two attributes, for screen readers
+msgid "Swap these two attributes"
+msgstr "Поміняти місцями ці два атрибути"
