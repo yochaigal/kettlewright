@@ -2,10 +2,10 @@
 // A hex is named "c,r" (column, row, from 0) and shown as four digits ("0304", from 01). Flat-top grids shift odd
 // columns down half a hex; pointy-top grids shift odd rows right. The first hex's corner is at (0, 0) of the drawing.
 // The same maths is in app/lib/hexes.py; keep the two in step.
-import { drawEdge, drawTerrain } from './hex_ink.js';
+import { drawEdge } from './hex_edge.js';
 
 export const TERRAINS = ['plains', 'forest', 'hills', 'mountains', 'swamp', 'water', 'desert', 'tundra'];
-// The paper of each terrain (light and dark theme), under its drawing (hex_ink.js): colour is never the only cue.
+// The colour of each terrain (light and dark theme), which is all a hex shows of it. The swatches in campaigns.css match.
 export const TERRAIN_PAPER = {
   plains: { light: '#e9f2c9', dark: '#3b4527' },
   forest: { light: '#b7d9a8', dark: '#24442a' },
@@ -235,7 +235,7 @@ export function placeLabels(labels, size, avoid, [left, top, right, bottom]) {
   });
 }
 
-// The hexes' names, each on a small paper label, so that they stand out from the terrain drawn behind them. At least
+// The hexes' names, each on a small paper label, so that they stand out from the terrain's colour. At least
 // 12px on screen: on a small map a label is wider than its hex. ctx is already in the drawing's units.
 // hidden: whether a hex's name is kept from who is looking.
 function paintNames(ctx, width, height, grid, view, { dark, avoid = [], hidden = () => false }) {
@@ -329,7 +329,7 @@ export function paintGrid(
       hexes.push({ key, col, row, terrain, paper, points: corners(grid, col, row), middle: center(grid, col, row) });
     }
   }
-  // First the paper, then the hexes' sides, then what is in them: a side is shared, and no hex paints over it.
+  // First the paper, then the hexes' sides, so that no hex paints over a side it shares, then the numbers.
   for (const { points, paper } of hexes) {
     ctx.beginPath();
     points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -362,16 +362,13 @@ export function paintGrid(
     ctx.lineWidth = 0.9 / zoom;
     ctx.stroke();
   });
-  for (const { key, col, row, terrain, paper, middle } of hexes) {
-    const [x, y] = middle;
-    if (terrain) drawTerrain(ctx, terrain, col, row, middle, grid.size, { ink, paper, thin });
-    if (legible) {
-      ctx.fillStyle = dark ? '#9a9aa6' : '#6b665a';
-      ctx.font = `${grid.size * 0.2}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(hexLabel(key), x, y - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
-    }
+  if (legible) {
+    ctx.fillStyle = dark ? '#9a9aa6' : '#6b665a';
+    ctx.font = `${grid.size * 0.2}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const { key, middle } of hexes)
+      ctx.fillText(hexLabel(key), middle[0], middle[1] - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
   }
   // The names go on last: on top of the hexes around them, they are read whole.
   if (names) paintNames(ctx, width, height, grid, view, { dark, avoid });

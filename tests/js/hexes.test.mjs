@@ -20,6 +20,8 @@ import {
   paintGrid,
   remapPoint,
   spotInHex,
+  TERRAINS,
+  TERRAIN_PAPER,
 } from '../../app/static/src/js/maps/hexes.js';
 import { travelEntries } from '../../app/static/src/js/alpine/components/party-map.js';
 
@@ -188,7 +190,7 @@ test('the hexes next to one are its six neighbours, fewer at the edge', () => {
 // What drawing needs of a browser, recording the calls.
 const recorder = (calls) =>
   new Proxy(
-    { getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }), measureText: (text) => ({ width: text.length * 7 }) },
+    { measureText: (text) => ({ width: text.length * 7 }) },
     {
       get: (obj, key) => obj[key] || ((...args) => calls.push([key, ...args])),
       set(obj, key, value) {
@@ -198,17 +200,14 @@ const recorder = (calls) =>
     },
   );
 
-test("a hex's name is drawn over the hexes around it, so they do not cut it off", (t) => {
-  globalThis.Path2D = class {
-    moveTo() {}
-    lineTo() {}
-    closePath() {}
-  };
-  globalThis.document = { createElement: () => ({ getContext: () => recorder([]) }) };
-  t.after(() => {
-    delete globalThis.Path2D;
-    delete globalThis.document;
-  });
+// The hexes' sides are drawn with canvas paths.
+globalThis.Path2D = class {
+  moveTo() {}
+  lineTo() {}
+  closePath() {}
+};
+
+test("a hex's name is drawn over the hexes around it, so they do not cut it off", () => {
   for (const orientation of ['flat', 'pointy']) {
     const calls = [];
     const grid = {
@@ -222,9 +221,33 @@ test("a hex's name is drawn over the hexes around it, so they do not cut it off"
     const name = calls.findIndex((call) => call[0] === 'fillText' && call[1] === 'Mirror Tarn');
     assert.ok(name > 0);
     assert.equal(calls.filter((call) => call[0] === 'fill' && call.length === 1).length, 17); // Every hex's paper, and the name's.
-    assert.equal(calls.filter((call) => call[0] === 'drawImage').length, 1); // The one terrain.
-    assert.ok(calls.every((call, i) => !['fill', 'drawImage'].includes(call[0]) || i < name));
+    assert.ok(calls.every((call, i) => call[0] !== 'fill' || i < name));
   }
+});
+
+test("a terrain is only its hex's colour, on the map and on its button", () => {
+  const css = readFileSync(new URL('../../app/static/src/css/campaigns.css', import.meta.url), 'utf8');
+  const painted = (cells, dark) => {
+    const calls = [],
+      fills = [];
+    const ctx = recorder(calls);
+    ctx.fill = (path) => path || fills.push(ctx.fillStyle); // Not the sides, which fill a path.
+    const grid = { ...defaultGrid(), cols: 3, rows: 3, cells };
+    paintGrid(ctx, 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } }, { dark });
+    return { fills, calls: calls.map(([name]) => name) };
+  };
+  for (const terrain of TERRAINS)
+    for (const dark of [false, true]) {
+      const bare = painted({}, dark),
+        one = painted({ '1,1': { terrain } }, dark),
+        colour = TERRAIN_PAPER[terrain][dark ? 'dark' : 'light'];
+      assert.deepEqual(one.calls, bare.calls); // Nothing more is drawn in it.
+      assert.deepEqual(
+        one.fills.filter((fill, i) => fill !== bare.fills[i]),
+        [colour],
+      );
+      assert.ok(css.includes(`${dark ? 'body.dark-mode ' : ''}[data-terrain="${terrain}"] {--terrain:${colour};}`));
+    }
 });
 
 test('a long name takes two lines of about the same width, and only then is it cut short', () => {

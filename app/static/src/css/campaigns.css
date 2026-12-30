@@ -1168,19 +1168,20 @@ body.dark-mode .map-bar .map-bar-button.is-primary {background-color:var(--fg) !
 .map-bar .map-bar-show .map-bar-button[aria-pressed="false"] {opacity:.65;}
 .map-bar-show-label {padding:0 .5em 0 .6em;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.55;}
 .map-bar-divider {align-self:stretch;width:1px;margin:4px 2px;background:color-mix(in srgb,var(--fg) 18%,var(--bg));}
-/* A hex map (#520): the terrain row (a small drawing of each terrain, named beside it where there is room), the grid's
-   settings in a small panel, and the chosen hex beside the map. The drawings are simpler than the map's
-   (maps/hex_ink.js), to be read this small; they take the text's colour. */
+/* A hex map (#520): the terrain row (a hex of each terrain's colour, named beside it where there is room), the grid's
+   settings in a small panel, and the chosen hex beside the map. The colours are the map's (maps/hexes.js TERRAIN_PAPER),
+   inside a line in the text's colour: some are almost the page's own. */
 .hex-icon {width:1em;height:1em;fill:currentColor;vertical-align:-.125em;}
-.hex-swatch {display:inline-block;flex:none;width:22px;height:22px;background:currentColor;mask:var(--drawing) center/contain no-repeat;}
-[data-terrain="plains"] {--drawing:url("/static/icons/terrain/plains.svg");}
-[data-terrain="forest"] {--drawing:url("/static/icons/terrain/forest.svg");}
-[data-terrain="hills"] {--drawing:url("/static/icons/terrain/hills.svg");}
-[data-terrain="mountains"] {--drawing:url("/static/icons/terrain/mountains.svg");}
-[data-terrain="swamp"] {--drawing:url("/static/icons/terrain/swamp.svg");}
-[data-terrain="water"] {--drawing:url("/static/icons/terrain/water.svg");}
-[data-terrain="desert"] {--drawing:url("/static/icons/terrain/desert.svg");}
-[data-terrain="tundra"] {--drawing:url("/static/icons/terrain/tundra.svg");}
+.hex-swatch {display:inline-block;position:relative;flex:none;width:20px;height:17px;background:currentColor;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);}
+.hex-swatch::before {content:"";position:absolute;inset:1.25px;background:var(--terrain);clip-path:inherit;}
+[data-terrain="plains"] {--terrain:#e9f2c9;} body.dark-mode [data-terrain="plains"] {--terrain:#3b4527;}
+[data-terrain="forest"] {--terrain:#b7d9a8;} body.dark-mode [data-terrain="forest"] {--terrain:#24442a;}
+[data-terrain="hills"] {--terrain:#e6d3a3;} body.dark-mode [data-terrain="hills"] {--terrain:#4a3f24;}
+[data-terrain="mountains"] {--terrain:#cfc6bd;} body.dark-mode [data-terrain="mountains"] {--terrain:#3f3a36;}
+[data-terrain="swamp"] {--terrain:#bfd3b8;} body.dark-mode [data-terrain="swamp"] {--terrain:#2d3d33;}
+[data-terrain="water"] {--terrain:#b9dcf2;} body.dark-mode [data-terrain="water"] {--terrain:#1f3a52;}
+[data-terrain="desert"] {--terrain:#f4e3b5;} body.dark-mode [data-terrain="desert"] {--terrain:#544522;}
+[data-terrain="tundra"] {--terrain:#e6eef2;} body.dark-mode [data-terrain="tundra"] {--terrain:#38434a;}
 .map-bar .hex-terrain:has(> .map-bar-label) {padding:0 .6em;}
 .map-bar .hex-terrain .sr-only, .map-bar-hex strong .sr-only {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 @media (min-width:601px) {.map-bar .hex-terrain .sr-only {display:none;}}
