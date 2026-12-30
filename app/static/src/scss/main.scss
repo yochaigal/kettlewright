@@ -137,6 +137,12 @@ select:focus {
   padding: .5em;
 }
 
+// What you type is the page's ink, not the theme's blue. Dark mode has its own, above.
+:root {
+  --form-fg: #0e0e0e;
+  --form-fg-placeholder: #0e0e0e9a;
+}
+
 // The theme takes the browser's arrow off a select (magick.css, appearance: none), which left it looking like a text
 // field: this is its arrow, and the page's ink instead of the theme's blue. A rule that sets a select's background
 // uses background-color, and one that sets its padding leaves room on the right, so the arrow stays.
