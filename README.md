@@ -72,6 +72,8 @@ To copy the database from the container volume:
 
 ## Updating Kettlewright Manually
 
+Copy the database first (above): an update can change it, and that isn't undone by going back.
+
 1. First, stop the container:
 
        docker stop [container/label]
@@ -87,6 +89,14 @@ To copy the database from the container volume:
 4. Start a new container using the latest image:
 
        docker run -d --name kettlewright --env-file ~/docker/kettlewright/.env -v kettlewright_db:/app/instance -p 8000:8000 --restart always yochaigal/kettlewright
+
+### Going back to an earlier version
+
+Each version is also published under its commit's full id, as `yochaigal/kettlewright:[commit]`. Stop and remove the container as above, then start that image, adding `-e SKIP_MIGRATIONS=1`:
+
+       docker run -d --name kettlewright --env-file ~/docker/kettlewright/.env -e SKIP_MIGRATIONS=1 -v kettlewright_db:/app/instance -p 8000:8000 --restart always yochaigal/kettlewright:[commit]
+
+The database keeps the newer version's changes, which the earlier one doesn't know: without `SKIP_MIGRATIONS` it would not start. If it doesn't work well with them, restore a copy of the database made before the update.
 
 ## Using a redis server
 
