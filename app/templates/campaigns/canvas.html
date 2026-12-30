@@ -5,7 +5,7 @@
    shown or hidden from it (pressed = shown); an image map has no drawing tools, and a map being read only zoom. #}
 {# The map's Pins sit beside it (Discord feedback: they were under it, a scroll away); a phone stacks them under it. #}
 {% set pins_beside = not sketch and not pins_in_aside %}
-{# A hex map's terrains (#520), each with its symbol on the map: colour is never the only cue. #}
+{# A hex map's terrains (#520). The map shows only their colour, so the buttons and the chosen hex name them. #}
 {% set terrain_names = {'plains': _('Plains'), 'forest': _('Forest'), 'hills': _('Hills'), 'mountains': _('Mountains'),
   'swamp': _('Swamp'), 'water': _('Water'), 'desert': _('Desert'), 'tundra': _('Tundra')} %}
 {% if pins_beside %}<div class="map-layout"><div class="map-main">{% endif %}
