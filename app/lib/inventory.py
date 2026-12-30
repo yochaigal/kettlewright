@@ -817,7 +817,6 @@ class Inventory:
         if not ground_action:
             self.require_regular_container(item['location'])
         if prop not in item:
-            print("cannot find", prop, "in item", item["name"])
             return None
         val = item[prop]
         if action == "plus":
@@ -950,6 +949,3 @@ class Inventory:
 
     def compute_armor(self) -> int:
         return system().armor_value(self.get_items_for_container(0, False))
-
-    def print(self) -> None:
-        print(self.containers)

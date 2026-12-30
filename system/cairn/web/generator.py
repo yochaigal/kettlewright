@@ -139,7 +139,6 @@ def character_clear() -> ResponseReturnValue:
 def character_print() -> ResponseReturnValue:
     data = request.form
     if not data or "json_data" not in data or data['json_data'] == None or data['json_data'] == '':
-        print('No character data', data)
         return make_response('')
     character = parse_character(json.loads(data['json_data']))
     inventory = Inventory(character)

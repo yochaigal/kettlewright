@@ -29,7 +29,6 @@ from app.lib.data import (
 )
 from app.lib.inventory import Inventory
 from app.lib.paths import character_portrait_link
-import sys
 import json
 from flask_htmx import HTMX
 from flask_babel import _
@@ -279,18 +278,11 @@ def new_from_json() -> ResponseReturnValue:
             link_mounts(character)
             db.session.commit()
 
-            print('submitted', file=sys.stderr)
-            print(form.items.data, file=sys.stderr)
-
             return redirect(url_for('main.character', username=current_user.username, url_name=url_name))
 
         else:
-            print('not submitted', file=sys.stderr)
-            error_messages = []
-            for field, errors in form.errors.items():
-                for error in errors:
-                    error_messages.append(f"{field}: {error}")
-            print(" ".join(error_messages), file=sys.stderr)
+            # The fields only: what is wrong with them can quote what the player wrote.
+            current_app.logger.info('Character import refused: %s', ', '.join(map(str, form.errors)))
     else:
         return redirect(url_for('main.index'))
     return render_import_page(form=form)
@@ -356,7 +348,6 @@ def character(username: str, url_name: str) -> ResponseReturnValue:
         owner_username = db.session.get_one(User, party.owner).username
         party_url = f'users/{owner_username}/parties/{party.party_url}/'
         party_description = party.description
-        print('party:', party_name, party_url, party_description, file=sys.stderr)
     else:
         party_name = None
         party_url = None
