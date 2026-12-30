@@ -2,19 +2,22 @@
 // A hex is named "c,r" (column, row, from 0) and shown as four digits ("0304", from 01). Flat-top grids shift odd
 // columns down half a hex; pointy-top grids shift odd rows right. The first hex's corner is at (0, 0) of the drawing.
 // The same maths is in app/lib/hexes.py; keep the two in step.
+import { drawEdge, drawTerrain } from './hex_ink.js';
 
 export const TERRAINS = ['plains', 'forest', 'hills', 'mountains', 'swamp', 'water', 'desert', 'tundra'];
-// Fill (light and dark theme) and the ink of its symbol. Every terrain has a symbol: colour is never the only cue.
-export const TERRAIN_STYLES = {
-  plains: { fill: '#e9f2c9', dark: '#3b4527', ink: '#6f8a2e' },
-  forest: { fill: '#b7d9a8', dark: '#24442a', ink: '#2b6d3d' },
-  hills: { fill: '#e6d3a3', dark: '#4a3f24', ink: '#8a6a2a' },
-  mountains: { fill: '#cfc6bd', dark: '#3f3a36', ink: '#5f554c' },
-  swamp: { fill: '#bfd3b8', dark: '#2d3d33', ink: '#4b6b4f' },
-  water: { fill: '#b9dcf2', dark: '#1f3a52', ink: '#1971c2' },
-  desert: { fill: '#f4e3b5', dark: '#544522', ink: '#b0852c' },
-  tundra: { fill: '#e6eef2', dark: '#38434a', ink: '#6c8796' },
+// The paper of each terrain (light and dark theme), under its drawing (hex_ink.js): colour is never the only cue.
+export const TERRAIN_PAPER = {
+  plains: { light: '#e9f2c9', dark: '#3b4527' },
+  forest: { light: '#b7d9a8', dark: '#24442a' },
+  hills: { light: '#e6d3a3', dark: '#4a3f24' },
+  mountains: { light: '#cfc6bd', dark: '#3f3a36' },
+  swamp: { light: '#bfd3b8', dark: '#2d3d33' },
+  water: { light: '#b9dcf2', dark: '#1f3a52' },
+  desert: { light: '#f4e3b5', dark: '#544522' },
+  tundra: { light: '#e6eef2', dark: '#38434a' },
 };
+const BLANK = { light: '#fbf9f3', dark: '#1d1d23' }; // A hex without terrain, and a name's label.
+const INK = { light: '#1f1c18', dark: '#dcd8cd' };
 export const HEX_SIZES = [30, 200];
 export const MAX_SIDE = 40;
 
@@ -180,91 +183,121 @@ export function traceHexes(ctx, grid, keys) {
   }
 }
 
-// A terrain's symbol, drawn in ink at the hex centre; s is the hex size.
-function symbol(ctx, terrain, x, y, s) {
-  const u = s / 6;
-  ctx.beginPath();
-  if (terrain === 'forest') {
-    for (const [dx, dy] of [
-      [-1.4, 0.5],
-      [1.4, 0.5],
-      [0, -0.6],
-    ]) {
-      ctx.moveTo(x + dx * u - u, y + dy * u + u);
-      ctx.lineTo(x + dx * u, y + dy * u - u);
-      ctx.lineTo(x + dx * u + u, y + dy * u + u);
-      ctx.closePath();
-      ctx.moveTo(x + dx * u, y + dy * u + u);
-      ctx.lineTo(x + dx * u, y + dy * u + 1.6 * u);
-    }
-  } else if (terrain === 'hills') {
-    for (const dx of [-1.1, 1.1]) {
-      ctx.moveTo(x + dx * u - 1.2 * u, y + 0.6 * u);
-      ctx.quadraticCurveTo(x + dx * u, y - 1.4 * u, x + dx * u + 1.2 * u, y + 0.6 * u);
-    }
-  } else if (terrain === 'mountains') {
-    ctx.moveTo(x - 2.4 * u, y + 1.2 * u);
-    ctx.lineTo(x - 0.8 * u, y - 1.4 * u);
-    ctx.lineTo(x + 0.2 * u, y + 0.2 * u);
-    ctx.lineTo(x + 1 * u, y - 0.8 * u);
-    ctx.lineTo(x + 2.4 * u, y + 1.2 * u);
-  } else if (terrain === 'swamp') {
-    ctx.moveTo(x - 2 * u, y + u);
-    ctx.lineTo(x + 2 * u, y + u);
-    for (const dx of [-1, 0, 1]) {
-      ctx.moveTo(x + dx * u, y + u);
-      ctx.lineTo(x + dx * u, y - 0.6 * u);
-    }
-    ctx.moveTo(x - 1.6 * u, y + u);
-    ctx.lineTo(x - 1.9 * u, y);
-    ctx.moveTo(x + 1.6 * u, y + u);
-    ctx.lineTo(x + 1.9 * u, y);
-  } else if (terrain === 'water') {
-    for (const dy of [-0.6, 0.6]) {
-      ctx.moveTo(x - 2 * u, y + dy * u);
-      ctx.bezierCurveTo(x - u, y + dy * u - 0.8 * u, x, y + dy * u + 0.8 * u, x + u, y + dy * u);
-      ctx.quadraticCurveTo(x + 1.5 * u, y + dy * u - 0.5 * u, x + 2 * u, y + dy * u);
-    }
-  } else if (terrain === 'desert') {
-    for (const [dx, dy] of [
-      [-1.4, 0.6],
-      [0, -0.6],
-      [1.4, 0.6],
-      [-0.7, -1.6],
-      [0.7, 1.6],
-      [-2, -0.6],
-      [2, -0.6],
-    ]) {
-      ctx.moveTo(x + dx * u + 0.25 * u, y + dy * u);
-      ctx.arc(x + dx * u, y + dy * u, 0.25 * u, 0, Math.PI * 2);
-    }
-  } else if (terrain === 'tundra') {
-    for (let i = 0; i < 3; i++) {
-      const angle = (i * Math.PI) / 3 + Math.PI / 2;
-      ctx.moveTo(x - 1.4 * u * Math.cos(angle), y - 1.4 * u * Math.sin(angle));
-      ctx.lineTo(x + 1.4 * u * Math.cos(angle), y + 1.4 * u * Math.sin(angle));
-    }
-  } else if (terrain === 'plains') {
-    for (const [dx, dy] of [
-      [-1.3, 0.4],
-      [0.2, -0.6],
-      [1.4, 0.6],
-    ]) {
-      ctx.moveTo(x + dx * u - 0.4 * u, y + dy * u + 0.6 * u);
-      ctx.lineTo(x + dx * u - 0.6 * u, y + dy * u - 0.3 * u);
-      ctx.moveTo(x + dx * u, y + dy * u + 0.6 * u);
-      ctx.lineTo(x + dx * u, y + dy * u - 0.6 * u);
-      ctx.moveTo(x + dx * u + 0.4 * u, y + dy * u + 0.6 * u);
-      ctx.lineTo(x + dx * u + 0.6 * u, y + dy * u - 0.3 * u);
-    }
+// A name in one line or, when it is too wide, two of about the same width; what still does not fit ends in "…".
+// measure: the width of a text.
+export function nameLines(name, width, measure) {
+  if (measure(name) <= width) return [name];
+  const words = name.split(' ');
+  let lines = [name];
+  for (let i = 1; i < words.length; i++) {
+    const split = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const widest = (texts) => Math.max(...texts.map(measure));
+    if (widest(split) < widest(lines)) lines = split;
   }
-  ctx.stroke();
-  if (terrain === 'desert') ctx.fill();
+  return lines.map((line) => {
+    if (measure(line) <= width) return line;
+    let end = line.length;
+    while (end > 1 && measure(`${line.slice(0, end)}…`) > width) end--;
+    return `${line.slice(0, end).trimEnd()}…`;
+  });
+}
+
+// Where each name's label goes, in order: at the foot of its hex or, when that is taken, over its head or beside it.
+// Labels keep off one another and off the points to avoid (pins, the party), and stay on the map. When every place is
+// taken, the one with the least under it. labels: [{x, y, width, height}], x and y their hex's centre. Returns each
+// label's [left, top].
+export function placeLabels(labels, size, avoid, [left, top, right, bottom]) {
+  const reach = size * 0.24,
+    taken = avoid.map(([x, y]) => [x - reach, y - reach, x + reach, y + reach]);
+  const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+  return labels.map(({ x, y, width, height }) => {
+    const places = [
+      [x - width / 2, Math.max(y + size * 0.84 - height, y + size * 0.36)],
+      [x - width / 2, y - size * 0.36 - height],
+      [x + size * 0.36, y - height / 2],
+      [x - size * 0.36 - width, y - height / 2],
+    ].map(([l, t]) => [clamp(l, left, right - width), clamp(t, top, bottom - height)]);
+    let best = null;
+    for (const [l, t] of places) {
+      const under = taken.reduce(
+        (sum, [x0, y0, x1, y1]) =>
+          sum +
+          Math.max(0, Math.min(l + width, x1) - Math.max(l, x0)) *
+            Math.max(0, Math.min(t + height, y1) - Math.max(t, y0)),
+        0,
+      );
+      if (!best || under < best.under) best = { under, place: [l, t] };
+      if (!under) break;
+    }
+    const [l, t] = best.place;
+    taken.push([l, t, l + width, t + height]);
+    return best.place;
+  });
+}
+
+// The hexes' names, each on a small paper label, so that they stand out from the terrain drawn behind them. At least
+// 12px on screen: on a small map a label is wider than its hex. ctx is already in the drawing's units.
+// hidden: whether a hex's name is kept from who is looking.
+function paintNames(ctx, width, height, grid, view, { dark, avoid = [], hidden = () => false }) {
+  const zoom = view.zoom.value,
+    size = grid.size;
+  if (size * zoom < 14) return;
+  const theme = dark ? 'dark' : 'light',
+    font = Math.max(size * 0.23, 12 / zoom),
+    pad = font * 0.35,
+    leading = font * 1.12,
+    room = 4 * size; // Names just out of view count too, so that labels do not jump about as the map moves.
+  ctx.font = `700 ${font}px system-ui, sans-serif`;
+  const measure = (text) => ctx.measureText(text).width;
+  const labels = [];
+  for (const [key, cell] of Object.entries(grid.cells || {})) {
+    const place = cell.name && parseKey(key);
+    if (!place || !inside(grid, ...place) || hidden(key)) continue;
+    const [x, y] = center(grid, ...place),
+      sx = x + view.scrollX,
+      sy = y + view.scrollY;
+    if (sx < -room || sy < -room || sx > width / zoom + room || sy > height / zoom + room) continue;
+    const lines = nameLines(cell.name, Math.max(size * 1.7, 72 / zoom), measure);
+    labels.push({
+      x,
+      y,
+      lines,
+      width: Math.max(...lines.map(measure)) + 2 * pad,
+      height: lines.length * leading + pad * 0.9,
+    });
+  }
+  const skew = font * 0.09; // Cut by hand: no two corners quite square.
+  ctx.lineWidth = Math.max(font * 0.09, 1 / zoom);
+  ctx.lineJoin = 'round';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  placeLabels(labels, size, avoid, gridBounds(grid)).forEach(([left, top], i) => {
+    const { lines, width: wide, height: high } = labels[i];
+    ctx.beginPath();
+    ctx.moveTo(left, top + skew);
+    ctx.lineTo(left + wide - skew, top - skew);
+    ctx.lineTo(left + wide + skew, top + high - skew);
+    ctx.lineTo(left + skew, top + high + skew);
+    ctx.closePath();
+    ctx.fillStyle = BLANK[theme];
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle = INK[theme];
+    ctx.stroke();
+    lines.forEach((line, n) => ctx.fillText(line, left + wide / 2, top + pad * 0.5 + leading * (n + 0.52)));
+  });
 }
 
 // The grid itself, under the drawing: the paper around it, each hex in its terrain, numbers once they are legible.
 // view: the editor's {scrollX, scrollY, zoom}. paint: hexes being painted ({key: terrain or null}).
-export function paintGrid(ctx, width, height, grid, view, { dark = false, paint = null, ratio = 1 } = {}) {
+// names: off when paintMarks writes them. avoid: points ([x, y]) their labels keep off.
+export function paintGrid(
+  ctx,
+  width,
+  height,
+  grid,
+  view,
+  { dark = false, paint = null, ratio = 1, names = true, avoid = [] } = {},
+) {
   const zoom = view.zoom.value;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = dark ? '#121216' : '#e7e3d8';
@@ -277,70 +310,95 @@ export function paintGrid(ctx, width, height, grid, view, { dark = false, paint 
     bottom = top + height / zoom + 2 * grid.size;
   const [c0, r0] = hexAt({ ...grid, orientation: grid.orientation }, left, top),
     [c1, r1] = hexAt(grid, right, bottom);
-  const lineWidth = 1 / zoom,
-    legible = grid.size * zoom >= 26,
-    named = grid.size * zoom >= 14;
-  // A hex's name stays readable when zoomed out: at least 11px on screen, never wider than its hex.
-  const nameSize = Math.min(grid.size * 0.42, Math.max(grid.size * 0.22, 11 / zoom));
-  const names = [];
+  const legible = grid.size * zoom >= 26;
+  const theme = dark ? 'dark' : 'light',
+    ink = INK[theme],
+    pencil = dark ? '#4a4a55' : '#bdb8ab';
+  // A pen stroke is about 1/25 of a hex: on a small map it is drawn wider, so that it still shows.
+  const thin = Math.max(0, 0.9 / (grid.size * zoom) - 0.03);
+  const terrainAt = (key) => {
+    const terrain = paint && key in paint ? paint[key] : grid.cells?.[key]?.terrain;
+    return TERRAINS.includes(terrain) ? terrain : '';
+  };
+  const hexes = [];
   for (let row = Math.max(0, Math.min(r0, r1) - 1); row <= Math.min(grid.rows - 1, Math.max(r0, r1) + 1); row++) {
     for (let col = Math.max(0, Math.min(c0, c1) - 1); col <= Math.min(grid.cols - 1, Math.max(c0, c1) + 1); col++) {
       const key = hexKey(col, row),
-        cell = grid.cells?.[key] || {};
-      const terrain = paint && key in paint ? paint[key] : cell.terrain,
-        style = TERRAIN_STYLES[terrain];
-      ctx.beginPath();
-      corners(grid, col, row).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fillStyle = style ? (dark ? style.dark : style.fill) : dark ? '#1d1d23' : '#fbf9f3';
-      ctx.fill();
-      ctx.strokeStyle = dark ? '#4a4a55' : '#a8a293';
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-      const [x, y] = center(grid, col, row);
-      if (style) {
-        ctx.strokeStyle = ctx.fillStyle = dark ? style.fill : style.ink;
-        ctx.lineWidth = Math.max(lineWidth, grid.size / 40);
-        ctx.lineCap = ctx.lineJoin = 'round';
-        symbol(ctx, terrain, x, y, grid.size);
-      }
-      if (legible) {
-        ctx.fillStyle = dark ? '#9a9aa6' : '#6b665a';
-        ctx.font = `${grid.size * 0.2}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(hexLabel(key), x, y - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
-      }
-      if (named && cell.name) names.push([cell.name, x, y, style]);
+        terrain = terrainAt(key),
+        paper = (TERRAIN_PAPER[terrain] || BLANK)[theme];
+      hexes.push({ key, col, row, terrain, paper, points: corners(grid, col, row), middle: center(grid, col, row) });
     }
   }
-  // The names go on last. One near the foot of its hex, where the hex narrows, runs over the neighbours below, and
-  // those are drawn after it: on top of them, it is read whole.
-  ctx.font = `600 ${nameSize}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3 / zoom;
-  for (const [text, x, y, style] of names) {
-    // On a halo of the hex's own colour, so it reads over the terrain symbol and the neighbours' lines.
-    const name = text.length > 18 ? `${text.slice(0, 17)}…` : text;
-    ctx.strokeStyle = style ? (dark ? style.dark : style.fill) : dark ? '#1d1d23' : '#fbf9f3';
-    ctx.strokeText(name, x, y + grid.size * 0.82, grid.size * 1.7);
-    ctx.fillStyle = dark ? '#f1f3f5' : '#1f1e1b';
-    ctx.fillText(name, x, y + grid.size * 0.82, grid.size * 1.7);
+  // First the paper, then the hexes' sides, then what is in them: a side is shared, and no hex paints over it.
+  for (const { points, paper } of hexes) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = paper;
+    ctx.fill();
   }
+  // Far out the pen's wobble is too small to see: plain lines, all at once.
+  const sketched = grid.size * zoom >= 20,
+    sides = [[], []];
+  for (const { col, row, terrain, points, middle } of hexes) {
+    points.forEach((from, side) => {
+      const to = points[(side + 1) % 6];
+      const [c, r] = hexAt(grid, from[0] + to[0] - middle[0], from[1] + to[1] - middle[1]);
+      const shared = inside(grid, c, r);
+      if (shared && side > 2) return; // The hex on the other side draws it.
+      // Inked around painted hexes; the bare grid is only pencilled in.
+      const inked = terrain || (shared && terrainAt(hexKey(c, r)));
+      if (sketched) drawEdge(ctx, col, row, side, from, to, { ink: inked ? ink : pencil, thin });
+      else sides[inked ? 1 : 0].push([from, to]);
+    });
+  }
+  sides.forEach((lines, inked) => {
+    ctx.beginPath();
+    for (const [from, to] of lines) {
+      ctx.moveTo(...from);
+      ctx.lineTo(...to);
+    }
+    ctx.strokeStyle = inked ? ink : pencil;
+    ctx.lineWidth = 0.9 / zoom;
+    ctx.stroke();
+  });
+  for (const { key, col, row, terrain, paper, middle } of hexes) {
+    const [x, y] = middle;
+    if (terrain) drawTerrain(ctx, terrain, col, row, middle, grid.size, { ink, paper, thin });
+    if (legible) {
+      ctx.fillStyle = dark ? '#9a9aa6' : '#6b665a';
+      ctx.font = `${grid.size * 0.2}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(hexLabel(key), x, y - grid.size * (grid.orientation === 'flat' ? 0.78 : 0.82));
+    }
+  }
+  // The names go on last: on top of the hexes around them, they are read whole.
+  if (names) paintNames(ctx, width, height, grid, view, { dark, avoid });
 }
 
 // Over the drawing (and the fog): the hex under the pointer, the chosen hex and the party.
 // outlines: the grid's lines, faint, so the hexes under the fog can still be told apart and chosen.
 // reach: the hexes the party can go to next, marked in its colour.
+// names: the hexes' names over the fog, so it neither dims nor cuts them; hidden(key) keeps back a covered hex's.
 export function paintMarks(
   ctx,
   width,
   height,
   grid,
   view,
-  { hover = '', selected = '', party = '', dark = false, ratio = 1, outlines = false, reach = [] } = {},
+  {
+    hover = '',
+    selected = '',
+    party = '',
+    dark = false,
+    ratio = 1,
+    outlines = false,
+    reach = [],
+    names = false,
+    avoid = [],
+    hidden,
+  } = {},
 ) {
   const zoom = view.zoom.value;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -388,6 +446,7 @@ export function paintMarks(
   }
   if (hover && hover !== selected) outline(hover, dark ? '#ced4da' : '#495057', 2, [6, 4]);
   if (selected) outline(selected, '#e67700', 4);
+  if (names) paintNames(ctx, width, height, grid, view, { dark, avoid, hidden });
   const place = parseKey(party);
   if (place && inside(grid, ...place)) {
     // The party: a banner on a ring, the same size on screen at every zoom (but never larger than its hex).

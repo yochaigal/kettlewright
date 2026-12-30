@@ -1,6 +1,6 @@
 // A hex map's grid in the map iframe (#520): one canvas under Excalidraw's drawing (the hexes and their terrain),
 // one over it and over the fog (the hex under the pointer, the chosen hex, the party, and painting terrain).
-import { keyAt, keysAlong, paintGrid, paintMarks } from './hexes.js';
+import { center, hexCovered, keyAt, keysAlong, paintGrid, paintMarks, parseKey } from './hexes.js';
 
 export function createHexLayer({ editor, getApi, onPaint }) {
   const under = document.createElement('canvas'),
@@ -8,7 +8,17 @@ export function createHexLayer({ editor, getApi, onPaint }) {
   under.className = 'hex-grid';
   over.className = 'hex-marks';
   for (const canvas of [under, over]) canvas.setAttribute('aria-hidden', 'true');
-  let state = { grid: null, dark: false, selected: '', party: '', outlines: false, reach: [] },
+  let state = {
+      grid: null,
+      dark: false,
+      selected: '',
+      party: '',
+      outlines: false,
+      reach: [],
+      avoid: [],
+      fog: null,
+      seesAll: true,
+    },
     tool = null,
     hover = '';
   let painting = null,
@@ -40,10 +50,16 @@ export function createHexLayer({ editor, getApi, onPaint }) {
     size(under, rect, ratio);
     size(over, rect, ratio);
     over.style.pointerEvents = tool !== null ? 'auto' : 'none';
+    // Where there is fog, the names go over it, but not a covered hex's: its label could stick out into the next hex.
+    const foggy = Boolean(state.fog?.enabled),
+      party = parseKey(state.party),
+      avoid = party ? [...state.avoid, center(state.grid, ...party)] : state.avoid;
     paintGrid(under.getContext('2d'), rect.width, rect.height, state.grid, view, {
       dark: state.dark,
       ratio,
       paint: painting?.cells,
+      names: !foggy,
+      avoid,
     });
     paintMarks(over.getContext('2d'), rect.width, rect.height, state.grid, view, {
       hover,
@@ -53,6 +69,9 @@ export function createHexLayer({ editor, getApi, onPaint }) {
       ratio,
       outlines: state.outlines,
       reach: state.reach,
+      names: foggy,
+      avoid,
+      hidden: (key) => !state.seesAll && hexCovered(state.fog, state.grid, key),
     });
   }
   function redraw() {

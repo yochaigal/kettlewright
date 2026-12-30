@@ -51,6 +51,7 @@ let waterTarget = null,
   brushStartIds = null;
 // Party map view only: the party's fog (Warden uncovers it) and pins (click to place one).
 let fogLayer = null,
+  fogPreview = false, // The Warden sees the fog as the players do.
   picking = false;
 // A hex map (#520): its grid under the drawing, and the marks over it (maps/hex_layer.js).
 let hexLayer = null;
@@ -130,6 +131,11 @@ function syncHexes() {
     party: state.party || '',
     outlines: partyMap && Boolean(state.fog.enabled),
     reach: partyMap && state.party ? neighbours(state.graph.hex_grid, state.party) : [],
+    avoid: [...state.graph.nodes, ...(state.pins || [])]
+      .filter((pin) => Number.isFinite(pin.x) && Number.isFinite(pin.y))
+      .map((pin) => [pin.x, pin.y]),
+    fog: partyMap ? state.fog : null,
+    seesAll: Boolean(state.fogWarden) && !fogPreview,
   });
   hexLayer.setTool(state.editing && typeof state.hexTool === 'string' ? state.hexTool : null);
 }
@@ -517,7 +523,9 @@ window.addEventListener('message', (event) => {
     fogLayer.setTool(message.tool || '');
     if (message.radius) fogLayer.setRadius(message.radius);
   } else if (message.type === 'fog-preview' && fogLayer) {
-    fogLayer.setPreview(Boolean(message.value));
+    fogPreview = Boolean(message.value);
+    fogLayer.setPreview(fogPreview);
+    syncHexes();
   } else if (message.type === 'clear') {
     disposed = true;
     render(null, document.getElementById('editor'));
