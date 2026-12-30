@@ -200,6 +200,13 @@ const recorder = (calls) =>
     },
   );
 
+// The hexes' sides are drawn with canvas paths.
+globalThis.Path2D = class {
+  moveTo() {}
+  lineTo() {}
+  closePath() {}
+};
+
 test("a hex's name is drawn over the hexes around it, so they do not cut it off", () => {
   for (const orientation of ['flat', 'pointy']) {
     const calls = [];
@@ -224,7 +231,7 @@ test("a terrain is only its hex's colour, on the map and on its button", () => {
     const calls = [],
       fills = [];
     const ctx = recorder(calls);
-    ctx.fill = () => fills.push(ctx.fillStyle);
+    ctx.fill = (path) => path || fills.push(ctx.fillStyle); // Not the sides, which fill a path.
     const grid = { ...defaultGrid(), cols: 3, rows: 3, cells };
     paintGrid(ctx, 400, 400, grid, { scrollX: 0, scrollY: 0, zoom: { value: 1 } }, { dark });
     return { fills, calls: calls.map(([name]) => name) };
