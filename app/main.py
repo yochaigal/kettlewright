@@ -536,8 +536,11 @@ def tools_map_tables() -> ResponseReturnValue:
 
 @main.route('/reload-page')
 def reload_page() -> ResponseReturnValue:
+    from app.blueprints.auth import safe_next
+
     response = make_response("Redirecting")
-    response.headers["HX-Redirect"] = request.args.get("link")
+    # Pages of this site only.
+    response.headers["HX-Redirect"] = safe_next(request.args.get("link")) or url_for('main.index')
     return response
 
 
@@ -546,11 +549,21 @@ def reload_page() -> ResponseReturnValue:
 
 @main.route('/select-language')
 def select_language() -> ResponseReturnValue:
+    from urllib.parse import urlsplit
+
+    from app import SUPPORTED_LOCALES
+    from app.blueprints.auth import safe_next
+
     response = make_response("Setting language")
     lang = request.args.get('lang')
-    if lang != None and lang != "":
+    if lang in SUPPORTED_LOCALES:
         expire_date = datetime.datetime.now()
         expire_date = expire_date + datetime.timedelta(days=180)
         response.set_cookie("kw_lang", lang, expires=expire_date)
-    response.headers["HX-Redirect"] = request.headers['Referer']
+    # Back to the page it was chosen on. Some browsers and extensions don't say which: then the home page.
+    try:
+        page = urlsplit(request.headers.get('Referer', ''))._replace(scheme='', netloc='', fragment='').geturl()
+    except ValueError:
+        page = None
+    response.headers["HX-Redirect"] = safe_next(page) or url_for('main.index')
     return response
