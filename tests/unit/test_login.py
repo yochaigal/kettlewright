@@ -1,9 +1,14 @@
 """The login page: Keep me logged in for 30 days (#663)."""
 
+import importlib.util
 import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import create_engine, text
 from werkzeug.http import parse_date
 
 from app.models import User, db
@@ -56,3 +61,31 @@ def test_left_alone_the_login_ends_with_the_session(site):
     assert client.get_cookie(COOKIE) is None and client.get('/account').status_code == 200
     end_session(client)
     assert client.get('/account').status_code == 302
+
+
+def test_a_new_email_with_capitals_still_logs_in(site):
+    client = site.test_client()
+    sign_in(client)
+    form = dict(password='password123', email='Ann.New@Example.com', email2='Ann.New@Example.com', submit1='y')
+    assert client.post('/change_email', data=form).location == '/account'
+    with site.app_context():
+        assert db.session.get(User, 1).email == 'ann.new@example.com'
+    again = site.test_client()
+    data = dict(email='Ann.New@Example.com', password='password123')
+    assert again.post('/login', data=data).location == '/users/ann/characters/'
+
+
+def test_the_migration_lowers_the_emails_that_had_capitals():
+    path = Path('migrations/versions/675a02_lowercase_emails.py')
+    spec = importlib.util.spec_from_file_location('lowercase_emails', path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = create_engine('sqlite:///:memory:')
+    with engine.begin() as connection:
+        connection.execute(text('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE)'))
+        rows = "(1, 'Ann@Example.com'), (2, 'bob@example.com'), (3, 'Bob@example.com'), (4, NULL), (5, 'CARA@x.com')"
+        connection.execute(text(f'INSERT INTO users VALUES {rows}'))
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+        emails = connection.execute(text('SELECT email FROM users ORDER BY id')).scalars().all()
+    assert emails == ['ann@example.com', 'bob@example.com', 'Bob@example.com', None, 'cara@x.com']

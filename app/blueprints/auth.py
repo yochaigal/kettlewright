@@ -335,7 +335,7 @@ def change_email() -> ResponseReturnValue:
                 flash('Email address already exists', 'error')
                 return redirect(url_for('auth.change_email'))
             else:
-                current_user.email = form.email.data
+                current_user.email = form.email.data.lower()  # As login looks it up.
                 db.session.commit()
                 flash('Your email address has been updated.', 'success')
                 return redirect(url_for('auth.account'))
