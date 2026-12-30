@@ -65,6 +65,7 @@ def launch() -> ResponseReturnValue:
 
     if not enabled():
         abort(404)
+    g.framed_by_discord = True
     return _no_store(
         make_response(render_template('activity/launch.html', client_id=current_app.config['DISCORD_APPLICATION_ID']))
     )
@@ -133,6 +134,7 @@ def board(party_id: int) -> ResponseReturnValue:
     claims = g.get('activity')
     if not claims or claims['p'] != party_id:
         abort(403)
+    g.framed_by_discord = True
     session_token = tokens.issue('session', claims['u'], claims['p'], claims['d'], claims['c'])
     response = shared_map_page(party_id, activity_token=session_token)
     response.headers['Referrer-Policy'] = 'no-referrer'
