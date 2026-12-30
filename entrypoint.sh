@@ -1,10 +1,7 @@
 #!/bin/sh
 
-# Run database migrations. If one fails, stop here: the site would run on a database it doesn't match.
-# SKIP_MIGRATIONS=1 is for going back to an earlier version, which doesn't know the database's newer ones.
-if [ "$SKIP_MIGRATIONS" != "1" ]; then
-    flask db upgrade || exit 1
-fi
+# Run database migrations
+flask db upgrade
 
 # Set the number of workers (default to 1 if not set)
 WORKERS=${WORKERS:-1}

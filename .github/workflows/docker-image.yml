@@ -46,10 +46,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           push: ${{ github.event_name != 'pull_request' }}
-          # Also by commit, to go back to any version by hand (README, "Going back to an earlier version").
-          tags: |
-            yochaigal/kettlewright:latest
-            yochaigal/kettlewright:${{ github.event.workflow_run.head_sha || github.sha }}
+          tags: yochaigal/kettlewright:latest
 
       - name: Deploy Container to DigitalOcean via SSH
         if: github.event_name != 'pull_request'
@@ -63,64 +60,25 @@ jobs:
             set -e
             CONTAINER_NAME="kettlewright"
             IMAGE_NAME="yochaigal/kettlewright:latest"
-            PREVIOUS="kettlewright:previous"
-
-            # start IMAGE [docker run options]
-            start() {
-                image="$1"
-                shift
-                docker run -d \
-                  --name "$CONTAINER_NAME" \
-                  --network kettlewright-net \
-                  --env-file ~/docker/kettlewright/.env \
-                  -v kettlewright_db:/app/instance \
-                  -p 8000:8000 \
-                  --restart always \
-                  "$@" "$image"
-            }
-
-            # The login page answers. It waits for the migrations: at least a minute and a half.
-            healthy() {
-                for attempt in $(seq 45); do
-                    sleep 2
-                    if docker exec "$CONTAINER_NAME" python -c \
-                        "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/login', timeout=5)" \
-                        2>/dev/null; then
-                        return 0
-                    fi
-                done
-                return 1
-            }
 
             echo "--> Pulling latest image..."
             docker pull "$IMAGE_NAME"
 
-            HAS_PREVIOUS=""
             if [ "$(docker ps -aq -f name=^/${CONTAINER_NAME}$)" ]; then
                 echo "--> Stopping and removing old container..."
-                docker tag "$(docker inspect -f '{{.Image}}' "$CONTAINER_NAME")" "$PREVIOUS"
-                HAS_PREVIOUS="yes"
                 docker stop "$CONTAINER_NAME"
                 docker rm "$CONTAINER_NAME"
             fi
 
             echo "--> Starting updated container..."
-            if start "$IMAGE_NAME" && healthy; then
-                echo "--> It answers. Cleaning unused images..."
-                docker image prune -f
-                exit 0
-            fi
+            docker run -d \
+              --name "$CONTAINER_NAME" \
+              --network kettlewright-net \
+              --env-file ~/docker/kettlewright/.env \
+              -v kettlewright_db:/app/instance \
+              -p 8000:8000 \
+              --restart always \
+              "$IMAGE_NAME"
 
-            # Its log stays on the server: this one is public.
-            echo "--> The new version does not answer. See: docker logs ${CONTAINER_NAME}-failed"
-            docker rm -f "${CONTAINER_NAME}-failed" >/dev/null 2>&1 || true
-            docker update --restart no "$CONTAINER_NAME" || true
-            docker stop "$CONTAINER_NAME" || true
-            docker rename "$CONTAINER_NAME" "${CONTAINER_NAME}-failed" || true
-            if [ "$HAS_PREVIOUS" ]; then
-                echo "--> Going back to the previous version..."
-                # The database may already have the new version's migrations, which the previous one doesn't know.
-                start "$PREVIOUS" -e SKIP_MIGRATIONS=1
-                if healthy; then echo "--> The previous version answers."; fi
-            fi
-            exit 1
+            echo "--> Cleaning unused images..."
+            docker image prune -f
