@@ -311,14 +311,14 @@ def password_reset_request() -> ResponseReturnValue:
 def password_reset(token: str) -> ResponseReturnValue:
     if not current_user.is_anonymous:
         return redirect(url_for('main.index'))
+    if User.from_reset_token(token) is None:
+        flash('This link has expired or was already used. Ask for a new one.', 'error')
+        return redirect(url_for('auth.password_reset_request'))
     form = PasswordResetForm()
-    if form.validate_on_submit():
-        if User.reset_password(token, form.password.data):
-            db.session.commit()
-            flash('Your password has been updated.', 'success')
-            return redirect(url_for('auth.login'))
-        else:
-            return redirect(url_for('main.index'))
+    if form.validate_on_submit() and User.reset_password(token, form.password.data):
+        db.session.commit()
+        flash('Your password has been updated.', 'success')
+        return redirect(url_for('auth.login'))
     return render_template('auth/reset_password.html', form=form)
 
 

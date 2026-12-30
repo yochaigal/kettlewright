@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, NoReturn
 
 from flask import current_app
 from flask_login import UserMixin
-from itsdangerous import URLSafeTimedSerializer as Serializer
+from itsdangerous import BadData, URLSafeTimedSerializer as Serializer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -72,17 +72,29 @@ class User(UserMixin, Model):
         return s.dumps({'confirm': self.id})
 
     def generate_reset_token(self) -> str:
+        from app.lib.mfa import binding
+
         s = Serializer(current_app.config['SECRET_KEY'])
-        return s.dumps({'reset': self.id})
+        return s.dumps({'reset': self.id, 'binding': binding(self)})
+
+    @staticmethod
+    def from_reset_token(token: str) -> User | None:
+        """The account a reset link is for. It works for an hour and once: it is bound to the password it replaces."""
+        from app.lib.mfa import binding
+
+        s = Serializer(current_app.config['SECRET_KEY'])
+        try:
+            data = s.loads(token, max_age=3600)
+        except BadData:
+            return None
+        if not isinstance(data, dict) or not isinstance(data.get('reset'), int):
+            return None
+        user = db.session.get(User, data['reset'])
+        return user if user is not None and data.get('binding') == binding(user) else None
 
     @staticmethod
     def reset_password(token: str, new_password: str) -> bool:
-        s = Serializer(current_app.config['SECRET_KEY'])
-        try:
-            data = s.loads(token.encode('utf-8'))
-        except Exception:
-            return False
-        user = db.session.get(User, data["reset"]) if isinstance(data, dict) and data.get("reset") is not None else None
+        user = User.from_reset_token(token)
         if user is None:
             return False
         user.password = new_password
