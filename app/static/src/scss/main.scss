@@ -137,6 +137,25 @@ select:focus {
   padding: .5em;
 }
 
+// The theme takes the browser's arrow off a select (magick.css, appearance: none), which left it looking like a text
+// field: this is its arrow, and the page's ink instead of the theme's blue. A rule that sets a select's background
+// uses background-color, and one that sets its padding leaves room on the right, so the arrow stays.
+:root {
+  --kw-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+body.dark-mode {
+  --kw-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+select:not([multiple]):not([size]) {
+  padding-right: 2em;
+  background-image: var(--kw-select-arrow);
+  background-repeat: no-repeat;
+  background-position: right .7em center;
+  background-size: .75em;
+  color: var(--fg);
+  text-overflow: ellipsis;
+}
+
 // Use Font Awesome for every disclosure, including native details elements.
 details > summary {
   position: relative;

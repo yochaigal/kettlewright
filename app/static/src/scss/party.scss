@@ -229,6 +229,7 @@ body.dark-mode .wilderness-tile { box-shadow: 0 0 4px 0 rgba(255, 255, 255, .15)
       background-color: var(--bg);
       &:focus { margin: 0 0 1.6rem; border: 1px solid var(--fg); outline: 1px solid var(--fg); }
     }
+    > select { padding-right: 2em; }  // Room for its arrow.
   }
   .party-modal-hint { margin: 0 0 1.6rem; font-size: 1.5rem; opacity: .8; }
   .party-modal-body > .party-modal-hint:last-child { margin-bottom: 0; }
