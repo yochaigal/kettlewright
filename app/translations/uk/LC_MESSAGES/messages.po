@@ -23067,6 +23067,10 @@ msgstr "Неправильний пароль."
 msgid "Code expired or too many attempts. Please start again."
 msgstr "Термін дії коду минув або спроби вичерпано. Почніть знову."
 
+#. Login, after ten wrong passwords for one account
+msgid "Too many tries. Wait ten minutes, or reset your password."
+msgstr "Забагато спроб. Зачекайте десять хвилин або скиньте пароль."
+
 #: app/blueprints/auth.py:402
 msgid "Email verification enabled."
 msgstr "Підтвердження електронною поштою ввімкнено."

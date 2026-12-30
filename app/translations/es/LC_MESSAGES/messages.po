@@ -27584,6 +27584,10 @@ msgstr "Contraseña incorrecta."
 msgid "Code expired or too many attempts. Please start again."
 msgstr "Código caducado o demasiados intentos. Vuelve a empezar."
 
+#. Login, after ten wrong passwords for one account
+msgid "Too many tries. Wait ten minutes, or reset your password."
+msgstr "Demasiados intentos. Espera diez minutos o restablece tu contraseña."
+
 #: app/blueprints/auth.py:402
 msgid "Email verification enabled."
 msgstr "Verificación por correo activada."

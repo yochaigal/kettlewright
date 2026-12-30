@@ -20114,6 +20114,10 @@ msgstr "Nieprawidłowe hasło."
 msgid "Code expired or too many attempts. Please start again."
 msgstr "Kod wygasł lub przekroczono liczbę prób. Zacznij ponownie."
 
+#. Login, after ten wrong passwords for one account
+msgid "Too many tries. Wait ten minutes, or reset your password."
+msgstr "Zbyt wiele prób. Odczekaj dziesięć minut lub zresetuj hasło."
+
 #. Application interface
 msgid "Email verification enabled."
 msgstr "Weryfikacja e-mail włączona."

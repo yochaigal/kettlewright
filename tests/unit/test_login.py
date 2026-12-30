@@ -89,3 +89,41 @@ def test_the_migration_lowers_the_emails_that_had_capitals():
             migration.upgrade()
         emails = connection.execute(text('SELECT email FROM users ORDER BY id')).scalars().all()
     assert emails == ['ann@example.com', 'bob@example.com', 'Bob@example.com', None, 'cara@x.com']
+
+
+def test_ten_wrong_passwords_and_the_account_waits(site):
+    client = site.test_client()
+    wrong = dict(email='Ann@example.com', password='nope')
+    assert [client.post('/login', data=wrong).status_code for _ in range(10)] == [200] * 10
+    refused = sign_in(client)  # Even the right one.
+    assert refused.status_code == 429 and 'Too many tries' in refused.get_data(as_text=True)
+    # Another account doesn't wait, and one that doesn't exist answers the same.
+    nobody = dict(email='nobody@example.com', password='nope')
+    assert [client.post('/login', data=nobody).status_code for _ in range(11)] == [200] * 10 + [429]
+
+
+def test_after_resetting_the_password_the_account_no_longer_waits(site):
+    client = site.test_client()
+    for _ in range(11):
+        client.post('/login', data=dict(email='ann@example.com', password='nope'))
+    with site.app_context():
+        token = db.session.get(User, 1).generate_reset_token()
+    client.post(f'/reset/{token}', data=dict(password='password456', password2='password456'))
+    assert client.post('/login', data=dict(email='ann@example.com', password='password456')).status_code == 302
+
+
+def test_logging_in_starts_the_count_again(site):
+    for _ in range(3):
+        client = site.test_client()
+        for _ in range(9):
+            client.post('/login', data=dict(email='ann@example.com', password='nope'))
+        assert sign_in(client).status_code == 302
+
+
+def test_login_works_while_the_limiter_is_down(site, monkeypatch):
+    def down(*args):
+        raise ConnectionError('Redis is away')
+
+    monkeypatch.setattr(site.extensions['login_limiter'], 'allow', down)
+    monkeypatch.setattr(site.extensions['login_limiter'], 'forget', down)
+    assert sign_in(site.test_client()).status_code == 302

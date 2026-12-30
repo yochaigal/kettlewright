@@ -9,6 +9,7 @@ from flask_login import login_user, login_required, fresh_login_required, confir
 from flask_wtf import FlaskForm
 from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
 from app.lib.mfa import (
+    digest,
     issue_challenge,
     issue_app_challenge,
     pending_challenge,
@@ -24,6 +25,7 @@ from app.lib.mfa import (
     app_link,
     qr_svg,
 )
+from app.lib.socket_rate_limit import SocketRateLimiter
 from app.models import db, User
 from app.forms import (
     LoginForm,
@@ -42,6 +44,7 @@ import requests
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from flask.sansio.blueprints import BlueprintSetupState
     from werkzeug.wrappers import Response as WerkzeugResponse
 
 auth = Blueprint('auth', __name__)
@@ -50,6 +53,37 @@ require_signup_code = os.environ.get('REQUIRE_SIGNUP_CODE', 'False').lower() == 
 signup_code = os.environ.get('SIGNUP_CODE', 'default')
 
 # __________ User Login and Logout __________
+
+# Tries at one account's password before it waits. By account, not by address: behind the site's proxy every visitor
+# has the same one.
+LOGIN_TRIES, LOGIN_WINDOW = 10, 600
+
+
+@auth.record_once
+def init_login_limiter(state: BlueprintSetupState) -> None:
+    state.app.extensions['login_limiter'] = SocketRateLimiter(state.app.config.get('REDIS_URL'))
+
+
+def tries_key(email: str, user: User | None) -> str:
+    """By its password too, so a reset one starts a new count."""
+    return digest(f'login:{email}:{user.password_hash if user else ""}')
+
+
+def may_try_password(email: str, user: User | None) -> bool:
+    """Counts a try at this email's password, whether or not it has an account (so the answer doesn't tell)."""
+    try:
+        limiter = current_app.extensions['login_limiter']
+        return limiter.allow(tries_key(email, user), 'login', LOGIN_TRIES, LOGIN_WINDOW)
+    except Exception:  # Redis is away: people can still log in.
+        current_app.logger.exception('Login limiter unavailable')
+        return True
+
+
+def forget_password_tries(email: str, user: User) -> None:
+    try:
+        current_app.extensions['login_limiter'].forget(tries_key(email, user), 'login')
+    except Exception:
+        current_app.logger.exception('Login limiter unavailable')
 
 
 @auth.route('/login', methods=['GET', 'POST'])
@@ -60,7 +94,11 @@ def login() -> ResponseReturnValue:
 
     form = LoginForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data.lower()).first()
+        email = form.email.data.lower()
+        user = User.query.filter_by(email=email).first()
+        if not may_try_password(email, user):
+            flash(_('Too many tries. Wait ten minutes, or reset your password.'), 'error')
+            return _login_page(form), 429
         if user is not None and user.confirmed == 0:
             flash(
                 Markup(
@@ -69,6 +107,7 @@ def login() -> ResponseReturnValue:
                 'error',
             )
         elif user is not None and user.verify_password(form.password.data):
+            forget_password_tries(email, user)
             if user.confirmed:
                 session.pop('mfa_pending', None)
                 # A computer the user trusts skips the code (#583).

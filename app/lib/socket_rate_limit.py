@@ -27,6 +27,15 @@ class SocketRateLimiter:
 
             self.redis = Redis.from_url(redis_url, socket_connect_timeout=1, socket_timeout=1)
 
+    def forget(self, user_id: int | str, event: str) -> None:
+        """Start the count again before its time is up."""
+        key = f'kettlewright:socket-limit:{user_id}:{event}'
+        if self.redis is not None:
+            self.redis.delete(key)
+            return
+        with self.lock:
+            self.windows.pop(key, None)
+
     def allow(self, user_id: int | str, event: str, limit: int, seconds: int) -> bool:
         key = f'kettlewright:socket-limit:{user_id}:{event}'
         if self.redis is not None:
