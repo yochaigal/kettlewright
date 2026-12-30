@@ -18,5 +18,6 @@ Click **account** in the top bar.
 
 ## Delete your account
 
-**Delete Account** removes your account for good. Export any characters you want to keep first (see
+**Delete Account** removes your account for good, with your characters and the parties you run. What you wrote in
+other parties' journals stays in them. Export any characters you want to keep first (see
 [Export](characters.md#export-print-and-import)).

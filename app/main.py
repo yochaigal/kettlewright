@@ -35,6 +35,7 @@ from flask_htmx import HTMX
 from flask_babel import _
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
+from app.lib.party_utils import remove_character_from_party
 import datetime
 from typing import TYPE_CHECKING
 
@@ -445,14 +446,7 @@ def delete(character_id: int) -> ResponseReturnValue:
         flash('You do not have permission to delete this character.', 'error')
         return redirect(url_for('main.characters', username=current_user.username))
 
-    # remove character from party if in one
-    if character.party_id:
-        party = db.session.get(Party, character.party_id)
-        party_members = [] if party is None or party.members is None else json.loads(party.members)
-        if party is not None and character.id in party_members:
-            party_members.remove(character.id)
-            party.members = json.dumps(party_members)
-
+    remove_character_from_party(character)
     db.session.delete(character)
     db.session.commit()
 

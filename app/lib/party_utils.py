@@ -23,7 +23,8 @@ def save_party_subowners(party: Party, party_subowners: list[int | None]) -> Non
 
 
 def get_user_characters_in_party(party_members: list[Any], user_id: int | None) -> list[Any]:
-    return [member for member in party_members if db.session.get_one(Character, member).owner == user_id]
+    owned = db.session.query(Character.id).filter(Character.id.in_(party_members), Character.owner == user_id)
+    return [character_id for (character_id,) in owned]
 
 
 # Add character to party (assuming party_id in charater is already set)
