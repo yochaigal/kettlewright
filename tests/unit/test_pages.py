@@ -1,5 +1,6 @@
 """What every page shares: its own title, the error pages (app/errors.py) and what an empty one says."""
 
+import json
 import re
 
 import pytest
@@ -123,6 +124,13 @@ def test_dice_and_fields_say_what_they_are_when_creating_a_character(player, pat
         r'<(?:input|select)[^>]* name="(?:strength(?:_max)?|hp(?:_max)?|age|swap_attribute_1)"[^>]*>', html
     ):
         assert 'aria-label="' in tag, tag
+
+
+def test_the_app_icons_of_the_manifest_exist(client):
+    manifest = json.loads(client.get('/static/icons/site.webmanifest').data)
+    assert {icon['purpose'] for icon in manifest['icons']} == {'any', 'maskable'}
+    for icon in manifest['icons']:
+        assert client.get('/static/icons/' + icon['src']).status_code == 200
 
 
 @pytest.mark.parametrize(
