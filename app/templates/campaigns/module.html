@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ module.title }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header, modal, modal_footer with context %}
 {% from 'campaigns/material_tree.html' import material_children, tree_toolbar with context %}
 {% from 'campaigns/item_send_dialog.html' import send_item_dialog with context %}

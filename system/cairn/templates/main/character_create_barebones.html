@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('New Character') }}{% endblock %}
+{% block content %}
 <div class="body-container barebones-create" id="create-body-container">
     {% with edition='barebones' %}{% include "partial/charcreo/edition_tabs.html" %}{% endwith %}
     <div class="create-header">

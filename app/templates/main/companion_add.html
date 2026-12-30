@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ _('Add hireling') if kind == 'hireling' else _('Add pet') }}{% endblock %}
 {% block content %}
 <section class="body-container"><div class="sheet companion-sheet">
   <h1>{{_('Add hireling') if kind == 'hireling' else _('Add pet')}}</h1>

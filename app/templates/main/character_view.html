@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ character.name|markdown_inline|striptags }}{% endblock %}
+{% block content %}
 {% from "partial/charview/inline_macros.html" import edit_attrs with context %}
 <script>
   const party = `{{party}}`;

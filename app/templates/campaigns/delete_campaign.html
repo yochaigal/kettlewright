@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Delete campaign?') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {% block workspace %}
 {{ page_header(_('Delete campaign?')) }}

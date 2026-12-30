@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Characters') }}{% endblock %}
+{% block content %}
 <script src="{{ url_for('static', filename='src/js/characters.js') }}" type="module"></script>
 <script src="{{ url_for('static', filename='src/js/new_from_json.js') }}" type="module"></script>
 

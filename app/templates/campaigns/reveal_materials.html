@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Reveal %(count)s articles', count=entries|length) }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {% block workspace %}
 {% call page_header(_('Reveal %(count)s articles', count=entries|length)) %}

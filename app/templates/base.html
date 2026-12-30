@@ -4,7 +4,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kettlewright</title>
+  {# Each page names itself first (block title), so browser tabs, history and bookmarks can be told apart. #}
+  {% set page_title %}{% block title %}{% endblock %}{% endset %}
+  <title>{% if page_title|trim %}{{ page_title|trim }} · {% endif %}Kettlewright</title>
   {# CSRF: csrf.js sends this token with every HTMX request and same-origin fetch that changes something. #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="{{ url_for('static', filename='src/js/csrf.js') }}"></script>

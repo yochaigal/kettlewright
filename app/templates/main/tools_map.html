@@ -1,4 +1,6 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %}
+{% block title %}{{ _('Map') }}{% endblock %}
+{% block content %}
 {# A Tools result shown as a complete map (#473), before saving anything: the Tools page hands it over in the
    browser. Anyone can look; a signed-in Warden saves it to a module from here. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='src/css/campaigns.css') }}">

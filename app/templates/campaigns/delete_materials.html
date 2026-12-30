@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Delete map') if map_alone else _('Delete articles') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header with context %}
 {% block workspace %}
 {% if map_alone %}

@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{% if entry.title %}{{ entry.title|markdown_inline|striptags }} · {% endif %}{{ _('Edit map') }}{% endblock %}
 {% from 'campaigns/forms.html' import token, page_header, modal, modal_footer, reveal_dialog with context %}
 {# A map: its title, its drawing and its pins (each with a map note). No types, no hierarchy. #}
 {% block workspace %}

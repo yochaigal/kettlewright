@@ -1,4 +1,5 @@
 {% extends 'campaigns/layout.html' %}
+{% block title %}{{ _('Parties') if view == 'parties' else _('Campaigns') }}{% endblock %}
 {% from 'campaigns/forms.html' import token with context %}
 {% from 'partial/star_button.html' import star_button with context %}
 {% block workspace %}
