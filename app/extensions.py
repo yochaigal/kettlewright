@@ -6,17 +6,20 @@ from __future__ import annotations
 import os
 import uuid
 from functools import cached_property
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from flask_babel import Babel, Domain, _get_current_context
 from flask_login import LoginManager
 from flask_mail import Mail
-from flask_migrate import Migrate
 from flask_socketio import SocketIO
 from flask_wtf.csrf import CSRFProtect
 from socketio import PubSubManager
+from werkzeug.local import LocalProxy
 
 from app.models import db
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 
 class PageDomain(Domain):
@@ -58,8 +61,23 @@ babel = PageBabel()
 csrf = CSRFProtectJSON()
 login_manager = LoginManager()
 mail = Mail()
-migrate = Migrate()
 socketio = SocketIO()
+
+
+def init_migrations(app: Flask) -> None:
+    """`flask db ...` for the `flask` command. A server doesn't load Flask-Migrate, which brings Alembic: about 10 MB it
+    would keep for nothing. Anything else that asks for it (a test's upgrade()) loads it then."""
+
+    def load() -> Any:
+        from flask_migrate import Migrate
+
+        Migrate(app, db)  # Puts its settings in the place of the stand-in below.
+        return app.extensions['migrate']
+
+    if os.environ.get('FLASK_RUN_FROM_CLI') == 'true':  # Set by the `flask` command.
+        load()
+    else:
+        app.extensions['migrate'] = LocalProxy(load)
 
 
 def new_message_queue_id() -> None:
@@ -76,4 +94,4 @@ def new_message_queue_id() -> None:
 
 os.register_at_fork(after_in_child=new_message_queue_id)
 
-__all__ = ['babel', 'csrf', 'db', 'login_manager', 'mail', 'migrate', 'socketio']
+__all__ = ['babel', 'csrf', 'db', 'login_manager', 'mail', 'socketio']

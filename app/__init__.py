@@ -18,7 +18,7 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 
 from app import config
-from app.extensions import babel, csrf, db, login_manager, mail, migrate, socketio
+from app.extensions import babel, csrf, db, init_migrations, login_manager, mail, socketio
 from app.lib.parse_json import consolidate_json_files
 from app.lib.translations import translate_term
 from app.sqlite import use_wal
@@ -86,7 +86,7 @@ def create_app() -> Flask:
     db.init_app(app)
     with app.app_context():
         use_wal(db.engine)
-    migrate.init_app(app, db)
+    init_migrations(app)
 
     login_manager.login_view = 'auth.login'
     login_manager.refresh_view = 'auth.reauthenticate'
