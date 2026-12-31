@@ -757,13 +757,13 @@ def test_player_mutation_publishes_only_after_outer_commit(game, monkeypatch):
     def capture(event, *args, **kwargs):
         if event == 'party_members_changed':
             assert not db.session().in_nested_transaction()
-            emitted.append(event)
+            emitted.append(sorted(kwargs['to']))
 
     monkeypatch.setattr(socketio, 'emit', capture)
     command(game, 'stat', stat='hp', value=-1, interaction_id='88006')
-    assert len(emitted) == 3
+    assert len(emitted) == 1 and len(emitted[0]) == 3  # One message, for the Warden and both players.
     command(game, 'stat', stat='hp', value=-1, interaction_id='88006')
-    assert len(emitted) == 3
+    assert len(emitted) == 1
     emitted.clear()
     command(game, 'fatigue', amount=9)
     emitted.clear()

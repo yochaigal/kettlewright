@@ -3,10 +3,11 @@ from typing import Any, cast
 
 from flask import current_app
 from flask_login import current_user
-from flask_socketio import SocketIO, emit, join_room
+from flask_socketio import emit, join_room
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
+from app.extensions import LiveSocketIO
 from app.models import Character, Companion, Party, db
 from app.lib.socket_rate_limit import SocketRateLimiter
 
@@ -21,16 +22,14 @@ def party_recipient_ids(party: Party) -> set[int | None]:
 def notify_roll_history_changed(party: Party) -> None:
     from app import socketio
 
-    for user_id in party_recipient_ids(party):
-        socketio.emit('roll_history_changed', {'party_id': party.id}, room=f'user_{user_id}')
+    socketio.tell(party_recipient_ids(party), 'roll_history_changed', {'party_id': party.id})
 
 
 def notify_journal_changed(party: Party) -> None:
     """The party's journal changed (#655): everyone in the party refreshes its Journal tab."""
     from app import socketio
 
-    for user_id in party_recipient_ids(party):
-        socketio.emit('journal_changed', {'party_id': party.id}, room=f'user_{user_id}')
+    socketio.tell(party_recipient_ids(party), 'journal_changed', {'party_id': party.id})
 
 
 def record_party_change(
@@ -90,19 +89,17 @@ def publish_party_changes(session: Session) -> None:
         # went (what a reader may see can depend on that, not on a character's HP).
         characters, moved = changes[party_id]
         update = {'party_id': party_id, 'characters': sorted(characters), 'members': moved}
-        for user_id in recipients:
-            try:
-                socketio.emit('party_members_changed', update, room=f'user_{user_id}')
-            except Exception:
-                # The data is already committed; a temporary transport failure
-                # must not turn a successful save into an HTTP error.
-                current_app.logger.exception('Unable to publish party update')
+        try:
+            socketio.tell(recipients, 'party_members_changed', update)
+        except Exception:
+            # The data is already committed; a temporary transport failure
+            # must not turn a successful save into an HTTP error.
+            current_app.logger.exception('Unable to publish party update')
     for party_id, recipients in session.info.pop('actor_update_recipients', {}).items():
-        for user_id in recipients:
-            try:
-                socketio.emit('party_actors_changed', {'party_id': party_id}, room=f'user_{user_id}')
-            except Exception:
-                current_app.logger.exception('Unable to publish party update')
+        try:
+            socketio.tell(recipients, 'party_actors_changed', {'party_id': party_id})
+        except Exception:
+            current_app.logger.exception('Unable to publish party update')
 
 
 @event.listens_for(Session, 'after_rollback')
@@ -114,7 +111,7 @@ def discard_party_changes(session: Session) -> None:
     session.info.pop('actor_update_recipients', None)
 
 
-def register_socket_events(socketio: SocketIO, redis_url: str | None = None) -> None:
+def register_socket_events(socketio: LiveSocketIO, redis_url: str | None = None) -> None:
     limiter = SocketRateLimiter(redis_url)
 
     def allow_event(event: str) -> bool:
@@ -248,8 +245,7 @@ def register_socket_events(socketio: SocketIO, redis_url: str | None = None) -> 
             'button': button,
             'username': current_user.username,
         }
-        for user_id in recipients:
-            socketio.emit('whiteboard_laser', payload, room=f'user_{user_id}', skip_sid=cast(Any, request).sid)
+        socketio.tell(recipients, 'whiteboard_laser', payload, skip_sid=cast(Any, request).sid)
 
     @socketio.on('roll_dice')
     def handle_roll_dice(data: object) -> dict[str, Any] | None:

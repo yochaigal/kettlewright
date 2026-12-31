@@ -672,7 +672,7 @@ def test_socket_notifications_have_no_content(setup, monkeypatch):
     entry_id = create_entry(client)
     assert not calls
     reveal(client, entry_id)
-    assert {kw['room'] for event, payload, kw in calls} == {'user_1', 'user_2'}
+    assert [sorted(kw['to']) for event, payload, kw in calls] == [['user_1', 'user_2']]  # One message for all.
     assert all(event == 'campaign_content_changed' and payload == {'party_id': 1} for event, payload, kw in calls)
 
 

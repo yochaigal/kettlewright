@@ -96,11 +96,10 @@ def _board_write(target: Party, row: PartyMap | None, conditions: dict[str, int]
         'fog_version': saved.fog_version,
         'update': board_update(previous, state),
     }
-    for user_id in party_recipient_ids(target):
-        try:
-            socketio.emit('shared_map_changed', event, room=f'user_{user_id}')
-        except Exception:
-            current_app.logger.exception('Unable to publish whiteboard update')
+    try:
+        socketio.tell(party_recipient_ids(target), 'shared_map_changed', event)
+    except Exception:
+        current_app.logger.exception('Unable to publish whiteboard update')
     return True
 
 
@@ -364,11 +363,10 @@ def shared_map_monster_visibility(party_id: int, companion_id: int) -> ResponseR
 
         from app import socketio
 
-        for user_id in party_recipient_ids(target):
-            try:
-                socketio.emit('party_actors_changed', {'party_id': target.id}, room=f'user_{user_id}')
-            except Exception:
-                current_app.logger.exception('Unable to publish monster visibility change')
+        try:
+            socketio.tell(party_recipient_ids(target), 'party_actors_changed', {'party_id': target.id})
+        except Exception:
+            current_app.logger.exception('Unable to publish monster visibility change')
     return board_json({'id': c.id, 'name': c.name, 'shared': c.shared, 'public_notes': c.public_notes})
 
 
@@ -663,11 +661,10 @@ def shared_map_dungeon_drawing(party_id: int) -> ResponseReturnValue:
     db.session.commit()
     from app import socketio
 
-    for user_id in party_recipient_ids(target):
-        try:
-            socketio.emit('board_dungeon_drawing', {'party_id': target.id, 'allowed': allowed}, room=f'user_{user_id}')
-        except Exception:
-            current_app.logger.exception('Unable to publish dungeon drawing')
+    try:
+        socketio.tell(party_recipient_ids(target), 'board_dungeon_drawing', {'party_id': target.id, 'allowed': allowed})
+    except Exception:
+        current_app.logger.exception('Unable to publish dungeon drawing')
     return board_json({'allowed': allowed})
 
 

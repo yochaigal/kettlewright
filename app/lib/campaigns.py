@@ -597,11 +597,10 @@ def notify_parties(party_ids: set[int] | list[int]) -> None:
         party = db.session.get(Party, party_id)
         if party is None:
             continue
-        for user_id in party_recipient_ids(party):
-            try:
-                socketio.emit('campaign_content_changed', {'party_id': party.id}, room=f'user_{user_id}')
-            except Exception:
-                current_app.logger.exception('Unable to notify party about published content')
+        try:
+            socketio.tell(party_recipient_ids(party), 'campaign_content_changed', {'party_id': party.id})
+        except Exception:
+            current_app.logger.exception('Unable to notify party about published content')
 
 
 def entry_audiences(entry: ContentEntry) -> set[int]:

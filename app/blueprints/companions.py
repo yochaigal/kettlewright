@@ -172,8 +172,7 @@ def monster_state(companion_id: int) -> ResponseReturnValue:
     from app.socket_events import party_recipient_ids
 
     party = db.session.get_one(Party, party_id)
-    for user_id in party_recipient_ids(party):
-        socketio.emit('party_actors_changed', {'party_id': party_id}, room=f'user_{user_id}')
+    socketio.tell(party_recipient_ids(party), 'party_actors_changed', {'party_id': party_id})
     return redirect(
         url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) + '#monsters'
     )

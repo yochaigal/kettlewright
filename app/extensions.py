@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from collections.abc import Iterable
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
@@ -57,11 +58,19 @@ class CSRFProtectJSON(CSRFProtect):
         return token if isinstance(token, str) else None
 
 
+class LiveSocketIO(SocketIO):
+    def tell(self, user_ids: Iterable[int | None], event: str, data: Any, **kwargs: Any) -> None:
+        """The same news for several users, on every page each has open: one message, written once for all of them."""
+        rooms = [f'user_{user_id}' for user_id in user_ids if user_id is not None]
+        if rooms:
+            self.emit(event, data, to=rooms, **kwargs)
+
+
 babel = PageBabel()
 csrf = CSRFProtectJSON()
 login_manager = LoginManager()
 mail = Mail()
-socketio = SocketIO()
+socketio = LiveSocketIO()
 
 
 def init_migrations(app: Flask) -> None:
