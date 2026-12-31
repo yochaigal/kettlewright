@@ -64,8 +64,7 @@ pid = os.fork()
 if pid == 0:
     os.write(write, socketio.server.manager.host_id.encode())
     os._exit(0)
-os.waitpid(pid, 0)
-worker = os.read(read, 64).decode()
+worker = os.read(read, 64).decode()  # Waits for the child; gevent's own waitpid can miss one that ended at once.
 assert worker and worker != master, (master, worker)
 print('worker queue id OK')
 ''',
