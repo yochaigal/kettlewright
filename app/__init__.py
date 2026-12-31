@@ -68,6 +68,10 @@ def consolidate_content() -> None:
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    if not app.debug:
+        from app.templating import PageEnvironment
+
+        app.jinja_environment = PageEnvironment  # ty: ignore[invalid-assignment]
     # Registered first, so it runs after every other after_request hook and sees the final body.
     from app.compression import init_compression
 
