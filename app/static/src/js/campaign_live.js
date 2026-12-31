@@ -1,8 +1,7 @@
+import { connection } from './live_connection.js';
+
 let refreshing = false;
 let pending = false;
-
-// Set by socket_notifications.js: while the socket is connected, changes to the content arrive as events.
-export const connection = { live: false };
 
 function lost(response) {
   return [403, 404].includes(response.status) || response.redirected;
@@ -82,7 +81,7 @@ export async function checkPartyContent() {
   }
 }
 
-window.addEventListener('focus', () => refreshPartyContent());
+window.addEventListener('focus', () => connection.live || refreshPartyContent());
 setInterval(() => {
   if (!document.hidden) checkPartyContent();
 }, 30000);

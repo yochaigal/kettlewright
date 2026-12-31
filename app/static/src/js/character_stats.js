@@ -22,8 +22,10 @@ function updateButtons(panel) {
 
 /** Whether a party's change (party_members_changed) may be about the sheet on this page: it names the characters. */
 export function changesCharacter(data, panel = document.getElementById('character-quick-stats')) {
-  const id = panel?.dataset.characterId; // A pet's or hireling's sheet has none, and always asks.
-  return Boolean(panel) && (!id || !data.characters || data.characters.map(String).includes(id));
+  if (!panel) return false;
+  const id = panel.dataset.characterId;
+  // A pet's or hireling's sheet has none: what changes in it is told apart (party_actors_changed), but not who left.
+  return id ? !data.characters || data.characters.map(String).includes(id) : data.members !== false;
 }
 
 export async function refreshCharacterStats(partyId = null) {
@@ -89,6 +91,13 @@ export async function refreshCharacterStats(partyId = null) {
   } finally {
     state.loading = false;
   }
+}
+
+/** A pet's, hireling's or monster's sheet, when those of its party change (party_actors_changed). */
+export function refreshCompanionStats(partyId) {
+  const panel = document.getElementById('character-quick-stats');
+  if (!panel || panel.dataset.characterId) return undefined;
+  return refreshCharacterStats(panel.dataset.partyId === 'None' ? null : partyId); // A hireling's pet doesn't say its party.
 }
 
 export function initializeCharacterStats() {
@@ -203,5 +212,4 @@ export function initializeCharacterStats() {
     refreshCharacterStats();
   });
   updateButtons(panel);
-  refreshCharacterStats();
 }

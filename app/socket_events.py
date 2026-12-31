@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.extensions import LiveSocketIO
 from app.models import Character, Companion, Party, db
+from app.lib import revisions
 from app.lib.socket_rate_limit import SocketRateLimiter
 
 
@@ -53,11 +54,15 @@ def collect_party_changes(session: Session, flush_context: Any) -> None:
             moved = obj in session.new or obj in session.deleted or party_id.has_changes()
             for changed in {obj.party_id, *party_id.deleted}:
                 record_party_change(parties, changed, {obj.id}, moved)
+            session.info.setdefault('changed_owners', set()).add(obj.owner)
         elif isinstance(obj, Party) and inspect(obj).attrs.members.history.has_changes():
             record_party_change(parties, obj.id, set(), True)
-        elif isinstance(obj, Companion) and obj.party_id:
-            # A monster's or hireling's HP or name changed (#375): the whiteboard's tokens refresh.
-            actor_ids.add(obj.party_id)
+        elif isinstance(obj, Companion):
+            # A monster's, hireling's or pet's HP or name changed (#375): its sheet and the whiteboard's tokens refresh.
+            if obj.party_id:
+                actor_ids.add(obj.party_id)
+            else:
+                session.info.setdefault('changed_pets', set()).add((obj.character_id, obj.hireling_id))
 
 
 @event.listens_for(Session, 'after_flush_postexec')
@@ -70,7 +75,14 @@ def resolve_party_changes(session: Session, flush_context: Any) -> None:
             recipients[party_id] = party_recipient_ids(party)
             record_party_change(changes, party_id, characters, moved)
     actors = session.info.setdefault('actor_update_recipients', {})
-    for party_id in session.info.pop('changed_actor_party_ids', set()):
+    actor_ids = session.info.pop('changed_actor_party_ids', set())
+    for character_id, hireling_id in session.info.pop('changed_pets', ()):
+        parent = session.get(Character, character_id) if character_id else session.get(Companion, hireling_id)
+        if parent is not None and parent.party_id:
+            actor_ids.add(parent.party_id)
+        elif isinstance(parent, Character):
+            session.info.setdefault('changed_owners', set()).add(parent.owner)
+    for party_id in actor_ids:
         party = session.get(Party, party_id)
         if party is not None:
             actors[party_id] = party_recipient_ids(party)
@@ -84,11 +96,13 @@ def publish_party_changes(session: Session) -> None:
     from app import socketio
 
     changes = session.info.pop('party_updates', {})
+    told: set[int | None] = set()
     for party_id, recipients in session.info.pop('party_update_recipients', {}).items():
         # What changed, so an open page asks again only for what it shows: whose sheets, and whether anyone came or
         # went (what a reader may see can depend on that, not on a character's HP).
         characters, moved = changes[party_id]
         update = {'party_id': party_id, 'characters': sorted(characters), 'members': moved}
+        told |= recipients
         try:
             socketio.tell(recipients, 'party_members_changed', update)
         except Exception:
@@ -96,15 +110,20 @@ def publish_party_changes(session: Session) -> None:
             # must not turn a successful save into an HTTP error.
             current_app.logger.exception('Unable to publish party update')
     for party_id, recipients in session.info.pop('actor_update_recipients', {}).items():
+        told |= recipients
         try:
             socketio.tell(recipients, 'party_actors_changed', {'party_id': party_id})
         except Exception:
             current_app.logger.exception('Unable to publish party update')
+    # A character outside a party has nobody to tell, but its owner may have it open somewhere else.
+    revisions.bump(session.info.pop('changed_owners', set()) - told)
 
 
 @event.listens_for(Session, 'after_rollback')
 def discard_party_changes(session: Session) -> None:
     session.info.pop('changed_parties', None)
+    session.info.pop('changed_owners', None)
+    session.info.pop('changed_pets', None)
     session.info.pop('party_updates', None)
     session.info.pop('party_update_recipients', None)
     session.info.pop('changed_actor_party_ids', None)
@@ -113,6 +132,7 @@ def discard_party_changes(session: Session) -> None:
 
 def register_socket_events(socketio: LiveSocketIO, redis_url: str | None = None) -> None:
     limiter = SocketRateLimiter(redis_url)
+    revisions.configure(redis_url)
 
     def allow_event(event: str) -> bool:
         try:
@@ -138,12 +158,23 @@ def register_socket_events(socketio: LiveSocketIO, redis_url: str | None = None)
         except Exception:
             current_app.logger.exception('Presence unavailable')
 
+    def connected_user() -> int | None:
+        """Whose connection this is. It was signed in when it was made, so the account isn't read again."""
+        from flask import session
+
+        account = str(session.get('_user_id') or '').partition('.')[0]
+        return int(account) if account.isdecimal() else None
+
     @socketio.on('connect')
     def handle_connect(auth: object = None) -> bool | None:
         if not current_user.is_authenticated and not activity_login(auth):
             return False
         join_room(f'user_{current_user.id}')
         mark_present(current_user.id)
+        if isinstance(auth, dict) and 'seen' in auth:  # What the page has got to (live_connection.js).
+            now = revisions.current(current_user.id)
+            if auth['seen'] != now:
+                emit('missed', now)
         return None
 
     def activity_login(auth: object) -> bool:
@@ -173,19 +204,22 @@ def register_socket_events(socketio: LiveSocketIO, redis_url: str | None = None)
     @socketio.on('presence')
     def handle_presence() -> None:
         # Heartbeats are quiet: over the limit they are simply ignored, never a warning.
-        if not current_user.is_authenticated:
+        user_id = connected_user()
+        if user_id is None:
             return
         try:
-            allowed = limiter.allow(current_user.id, 'presence', 20, 10)
+            allowed = limiter.allow(user_id, 'presence', 20, 10)
         except Exception:
             return
         if allowed:
-            mark_present(current_user.id)
+            mark_present(user_id)
 
-    @socketio.on('register')
-    def handle_register() -> None:
-        if current_user.is_authenticated and allow_event('register'):
-            join_room(f'user_{current_user.id}')
+    @socketio.on('seen')
+    def handle_seen(revision: object = None) -> bool | str:
+        """A page that is shown again says what it has got to: True when it has missed nothing, else where it goes on."""
+        user_id = connected_user()
+        now = revisions.current(user_id) if user_id is not None else ''
+        return True if now and revision == now else now
 
     @socketio.on('whiteboard_laser')
     def handle_whiteboard_laser(data: object) -> None:

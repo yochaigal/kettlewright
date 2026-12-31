@@ -34,6 +34,7 @@
   <script type="text/javascript" src="{{ url_for('static', filename='src/js/main.js') }}"></script>
   <script src="{{ url_for('static', filename='vendor/socket.io-client/socket.io.min.js') }}"></script>
   {% if current_user.is_authenticated %}
+  <meta name="live-revision" content="{{ g.live_revision or '' }}">{# What the page is told of from here on (app/lib/revisions.py). #}
   <script src="{{url_for('static', filename='src/js/socket_init.js')}}" defer type="module"></script>
   {% endif %}
 

@@ -149,5 +149,4 @@ export function initializePartyMembers() {
   applyConnectedFilter(panel);
 
   initializeStatEditor(panel, () => refreshPartyMembers(panel.dataset.partyId));
-  refreshPartyMembers();
 }

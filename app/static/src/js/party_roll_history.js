@@ -76,5 +76,4 @@ export function initializeRollHistory() {
       button.disabled = false;
     }
   });
-  refreshRollHistory();
 }

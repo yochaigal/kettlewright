@@ -113,7 +113,8 @@
         {% if party.description %}<div class="party-about">{{ party.description|markdown }}</div>{% endif %}
         <div id="party-members" data-party-id="{{ party.id }}" data-members-url="{{ url_for('party.members', party_id=party.id) }}"
              data-save-error="{{_('Unable to save this stat. Please try again.')}}"
-             data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}">
+             data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}"
+             {%- if is_owner or not can_view_rolls %} data-recheck{% endif %}>
           <div class="party-panel-head">
             <h2>{{ _('Characters') }}</h2>
             {% if is_owner %}

@@ -4,13 +4,14 @@ import secrets
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, NoReturn
 
-from flask import current_app
+from flask import current_app, g, has_request_context, request
 from flask_login import UserMixin
 from itsdangerous import BadData, URLSafeTimedSerializer as Serializer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from app.lib import revisions
 from app.lib.aside import run_aside
 
 from .globals import Model, db
@@ -82,6 +83,14 @@ class User(UserMixin, Model):
     def from_session(session_id: str) -> User | None:
         """The account a session or cookie is for (get_id), if it hasn't been ended."""
         user_id = session_id.partition('.')[0]
+        # Where a page starts to count what it is told of (base.html), taken before it reads anything. Only for what
+        # the browser itself opens, not for what a page's scripts ask for.
+        if (
+            user_id.isdecimal()
+            and has_request_context()
+            and request.headers.get('Sec-Fetch-Dest', 'document') in ('document', 'iframe')
+        ):
+            g.live_revision = revisions.current(int(user_id))
         user = db.session.get(User, int(user_id)) if user_id.isdecimal() else None
         return user if user is not None and user.get_id() == session_id else None
 

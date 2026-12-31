@@ -75,9 +75,13 @@ test('party article refresh updates its embedded drawing and clears revoked cont
 test('a connected page only checks its access, and reads everything again now and then', async (t) => {
   const events = [];
   const cleared = [];
+  const listeners = {};
   const host = { dataset: { partyContent: '1', accessUrl: '/party/1/wiki/access', contentUrl: '/party/1/wiki/' } };
   for (const [key, value] of Object.entries({
-    window: { addEventListener() {}, dispatchEvent: (event) => events.push(event.type) },
+    window: {
+      addEventListener: (name, listener) => (listeners[name] = listener),
+      dispatchEvent: (event) => events.push(event.type),
+    },
     document: {
       querySelector: (selector) => (selector === '[data-party-content]' ? host : null),
       getElementById: () => ({ replaceChildren: (...items) => cleared.push(items.length) }),
@@ -99,10 +103,16 @@ test('a connected page only checks its access, and reads everything again now an
     asked.push(url);
     return answer;
   });
-  const { checkPartyContent, connection } = await import('../../app/static/src/js/campaign_live.js?checks');
+  const { checkPartyContent } = await import('../../app/static/src/js/campaign_live.js?checks');
+  const { connection } = await import('../../app/static/src/js/live_connection.js');
+  t.after(() => (connection.live = false));
   await checkPartyContent(); // No socket: the content itself, as nothing else would bring its changes.
   assert.deepEqual(asked.splice(0), ['/party/1/wiki/']);
+  await listeners.focus();
+  assert.deepEqual(asked.splice(0), ['/party/1/wiki/']);
   connection.live = true;
+  await listeners.focus(); // Its changes are told.
+  assert.deepEqual(asked, []);
   for (let check = 2; check <= 10; check += 1) await checkPartyContent();
   assert.deepEqual(asked.splice(0), [...Array(8).fill('/party/1/wiki/access'), '/party/1/wiki/']);
   assert.deepEqual(cleared, []);

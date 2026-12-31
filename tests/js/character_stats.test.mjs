@@ -8,6 +8,8 @@ test('a sheet asks again only for changes to its own character', async () => {
   assert.equal(changesCharacter({ party_id: 1, characters: [9] }, sheet), false);
   assert.equal(changesCharacter({ party_id: 1, characters: [77] }, sheet), false);
   assert.equal(changesCharacter({ party_id: 1 }, sheet), true); // From a server before this.
-  assert.equal(changesCharacter({ party_id: 1, characters: [9] }, { dataset: {} }), true); // A pet's sheet.
+  const pet = { dataset: {} }; // What changes in it is told apart (party_actors_changed).
+  assert.equal(changesCharacter({ party_id: 1, characters: [9], members: false }, pet), false);
+  assert.equal(changesCharacter({ party_id: 1, characters: [9], members: true }, pet), true); // Whose is it now?
   assert.equal(changesCharacter({ party_id: 1, characters: [7] }, null), false);
 });

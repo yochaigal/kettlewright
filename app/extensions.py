@@ -17,6 +17,7 @@ from flask_wtf.csrf import CSRFProtect
 from socketio import PubSubManager
 from werkzeug.local import LocalProxy
 
+from app.lib import revisions
 from app.models import db
 
 if TYPE_CHECKING:
@@ -60,10 +61,14 @@ class CSRFProtectJSON(CSRFProtect):
 
 class LiveSocketIO(SocketIO):
     def tell(self, user_ids: Iterable[int | None], event: str, data: Any, **kwargs: Any) -> None:
-        """The same news for several users, on every page each has open: one message, written once for all of them."""
-        rooms = [f'user_{user_id}' for user_id in user_ids if user_id is not None]
-        if rooms:
-            self.emit(event, data, to=rooms, **kwargs)
+        """The same news for several users, on every page each has open: one message, written once for all of them.
+
+        News of a change is counted for each (app/lib/revisions.py), whether or not they are connected."""
+        people = [user_id for user_id in user_ids if user_id is not None]
+        if event in revisions.CHANGES:
+            revisions.bump(people)
+        if people:
+            self.emit(event, data, to=[f'user_{user_id}' for user_id in people], **kwargs)
 
 
 babel = PageBabel()
