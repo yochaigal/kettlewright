@@ -344,25 +344,39 @@ def _member_kinds(entries: list[dict[str, Any]], authors: dict[int, dict[str, An
 
 @overload
 def party_context(
-    party: Party, entry_id: None = None, owner_view: bool = False, owner_id: int | None = None
+    party: Party,
+    entry_id: None = None,
+    owner_view: bool = False,
+    owner_id: int | None = None,
+    known: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any]: ...
 @overload
 def party_context(
-    party: Party, entry_id: int | None, owner_view: bool = False, owner_id: int | None = None
+    party: Party,
+    entry_id: int | None,
+    owner_view: bool = False,
+    owner_id: int | None = None,
+    known: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None: ...
 def party_context(
-    party: Party, entry_id: int | None = None, owner_view: bool = False, owner_id: int | None = None
+    party: Party,
+    entry_id: int | None = None,
+    owner_view: bool = False,
+    owner_id: int | None = None,
+    known: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     """A party member's page for one revealed article, or (entry_id=None) the party's wiki home.
 
     Built from published versions only. The home is the one place for everything the party knows (#440):
-    the party notes, then what was revealed by type."""
+    the party notes, then what was revealed by type. known: its known_entries(), when the caller has them."""
     from app.lib.campaigns import known_entries, party_knowledge_tree
 
-    entries, hierarchy = party_knowledge_tree(party.id)
+    if known is None:
+        known = known_entries(party.id)
+    entries, hierarchy = party_knowledge_tree(party.id, known)
     # Maps open on the party map page (fog and pins), never as wiki articles.
     maps = wiki_maps(
-        known_entries(party.id).values(),
+        known.values(),
         lambda item: url_for('campaigns.party_map_view', party_id=party.id, map_id=item['map_id']),
     )
     by_id = {entry['id']: entry for entry in entries}
@@ -418,7 +432,7 @@ def party_context(
     entry = by_id.get(entry_id)
     if entry is None:
         # A map's pin (#571): not listed in the wiki (it lives on its map), but its page opens from the map.
-        pin = known_entries(party.id).get(entry_id)
+        pin = known.get(entry_id)
         if pin is None or pin['map_only'] or pin['category'] != 'map_note':
             return None
         entry = by_id[entry_id] = pin

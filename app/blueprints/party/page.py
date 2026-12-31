@@ -204,6 +204,7 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
     can_view_rolls = current_user.id in party_recipient_ids(party)
     # Party notes and revealed articles are read in the party wiki (#440); the page only links to it.
     campaign_enabled = can_view_rolls
+    known = known_entries(party.id) if can_view_rolls and party.campaign else None
     response = make_response(
         render_template(
             'main/party_view.html',
@@ -224,7 +225,7 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             module_monsters=campaign_monsters(party.campaign, party.monster_art) if is_owner else [],
             # The campaign's job board (#465), for everyone in the party; None outside a campaign.
             jobs=board(party.campaign, party) if can_view_rolls and party.campaign else None,
-            known_ids=set(known_entries(party.id)) if can_view_rolls and party.campaign else set(),
+            known_ids=set(known or ()),
             campaign_enabled=campaign_enabled,
             rolls=PartyRoll.latest(party.id, current_user.id) if can_view_rolls else [],
             online=connected_owners(party, characters),
@@ -233,7 +234,7 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             party_watch=watch_view(party),
             # The Warden's controls for the day's weather, beside the watch.
             weather_panel=weather.panel(party) if is_owner and system().has('wilderness') else None,
-            travel_maps=travel_choices(party) if is_owner and system().has('wilderness') else [],
+            travel_maps=travel_choices(party, known) if is_owner and system().has('wilderness') else [],
             backgrounds=background_panel(party) if is_owner and campaign_enabled else None,
             # A bookmark (#476) for anyone in the party; None hides the star.
             starred=Star.query.filter_by(user_id=current_user.id, kind='party', target_id=party.id).first() is not None

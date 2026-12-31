@@ -12,6 +12,7 @@ from flask import (
 from flask_babel import _
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.orm import selectinload
@@ -22,6 +23,8 @@ from app.models import (
     Campaign,
     Module,
     ContentEntry,
+    MapEdge,
+    MapNode,
     Party,
     PointcrawlMap,
 )
@@ -325,6 +328,20 @@ def move_to_module(entry: ContentEntry, module: Module) -> None:
         item.module = module
 
 
+def preload_maps_showing(entries: list[ContentEntry]) -> None:
+    """Load what maps_showing() reads for all these articles at once, instead of a few queries for each."""
+    if entries:
+        shown = selectinload(MapNode.map).selectinload(PointcrawlMap.entry)
+        db.session.scalars(
+            select(ContentEntry)
+            .where(ContentEntry.id.in_([entry.id for entry in entries]))
+            .options(
+                selectinload(ContentEntry.map_nodes).options(shown),
+                selectinload(ContentEntry.pointcrawl).selectinload(PointcrawlMap.entrances).options(shown),
+            )
+        ).all()
+
+
 def maps_showing(entry: ContentEntry) -> list[ContentEntry]:
     """The maps this article is a point on (for a map: the maps whose points lead into it)."""
     nodes = list(entry.map_nodes) + (list(entry.pointcrawl.entrances) if entry.pointcrawl else [])
@@ -351,6 +368,13 @@ def reveal_status(entry: ContentEntry, row: PartyPresentation | None) -> str:
 def reveal_choices(entry: ContentEntry) -> list[dict[str, Any]]:
     """The Reveal popup's parties: what each sees now, its version (to edit), and map progress."""
     presentations = {p.party_id: p for p in entry.presentations}
+    if entry.pointcrawl:  # Whom each point and path was shown to, read at once.
+        for shown in (MapNode, MapEdge):
+            db.session.scalars(
+                select(shown)
+                .where(shown.map_id == entry.pointcrawl.id)
+                .options(selectinload(shown.entry).selectinload(ContentEntry.presentations))
+            ).all()
     points = [node.entry for node in entry.pointcrawl.nodes] if entry.pointcrawl else []
     paths = [edge.entry for edge in entry.pointcrawl.edges] if entry.pointcrawl else []
 

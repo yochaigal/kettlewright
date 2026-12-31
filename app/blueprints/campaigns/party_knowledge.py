@@ -219,11 +219,12 @@ def party_entry(party_id: int, entry_id: int) -> ResponseReturnValue:
     from app.lib.campaign_wiki import party_context
 
     party = party_access(party_id)
-    shown = known_entries(party.id).get(entry_id)
+    known = known_entries(party.id)
+    shown = known.get(entry_id)
     if shown is not None and shown['map_only']:
         # A map is opened on the party map page (its fog and pins), never as an article.
         return redirect(url_for('campaigns.party_map_view', party_id=party.id, map_id=shown['map_id']))
-    context = party_context(party, entry_id, owner_view=party.owner == current_user.id)
+    context = party_context(party, entry_id, owner_view=party.owner == current_user.id, known=known)
     if context is None:
         abort(404)
     entry = context['entry']
@@ -238,13 +239,16 @@ def party_entry(party_id: int, entry_id: int) -> ResponseReturnValue:
 @campaigns.route('/party/<int:party_id>/materials/<int:entry_id>/preview')
 def party_entry_preview(party_id: int, entry_id: int) -> ResponseReturnValue:
     party_access(party_id)
-    entry = known_entries(party_id).get(entry_id)
+    known = known_entries(party_id)
+    entry = known.get(entry_id)
     if entry is None:
         abort(404)
     return render_template(
         'campaigns/preview.html',
         entry=entry,
-        graph=map_projection(db.get_or_404(PointcrawlMap, entry['map_id']), party_id) if entry['map_id'] else None,
+        graph=map_projection(db.get_or_404(PointcrawlMap, entry['map_id']), party_id, known)
+        if entry['map_id']
+        else None,
         references=entry.get('references', {}),
         article_url=url_for('campaigns.party_entry', party_id=party_id, entry_id=entry_id),
     )
