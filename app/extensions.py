@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import os
 import uuid
+from functools import cached_property
+from typing import Any
 
-from flask_babel import Babel
+from flask_babel import Babel, Domain, _get_current_context
 from flask_login import LoginManager
 from flask_mail import Mail
 from flask_migrate import Migrate
@@ -15,6 +17,26 @@ from flask_wtf.csrf import CSRFProtect
 from socketio import PubSubManager
 
 from app.models import db
+
+
+class PageDomain(Domain):
+    """Flask-Babel looks up the language and its catalogue again for every message, several hundred times a page. This
+    keeps the page's catalogue where Flask-Babel's refresh() and force_locale() clear it."""
+
+    def get_translations(self) -> Any:
+        context = _get_current_context()
+        if context is None or getattr(context, 'babel_domain', None) is not self:
+            return super().get_translations()
+        translations = getattr(context, 'babel_translations', None)
+        if translations is None:
+            translations = context.babel_translations = super().get_translations()
+        return translations
+
+
+class PageBabel(Babel):
+    @cached_property
+    def domain_instance(self) -> Domain:
+        return PageDomain(domain=self.domain)
 
 
 class CSRFProtectJSON(CSRFProtect):
@@ -32,7 +54,7 @@ class CSRFProtectJSON(CSRFProtect):
         return token if isinstance(token, str) else None
 
 
-babel = Babel()
+babel = PageBabel()
 csrf = CSRFProtectJSON()
 login_manager = LoginManager()
 mail = Mail()

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from flask_babel import _
+from typing import Any
+from weakref import WeakKeyDictionary
+
+from flask_babel import _, get_translations
 from app.lib.translations import N_, translate_term
+from kettlewright import system
 
 # Mark dynamically selected labels so Babel includes them in extraction.
 TERMS = {
@@ -195,7 +199,19 @@ TERMS = {
 }
 
 
+# Every page carries the labels, and only the language and the game system change them: made once for each.
+_LABELS: WeakKeyDictionary[Any, dict[str, dict[str, str]]] = WeakKeyDictionary()
+
+
 def generator_labels() -> dict[str, str]:
+    by_system = _LABELS.setdefault(get_translations(), {})
+    key = system().key
+    if key not in by_system:
+        by_system[key] = _generator_labels()
+    return dict(by_system[key])
+
+
+def _generator_labels() -> dict[str, str]:
     labels = {key: translate_term(value, context) for key, (context, value) in TERMS.items()}
     # Equipment remains keyed by its English identity in the generator data.
     from app.lib.data import load_market
