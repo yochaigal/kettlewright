@@ -4,7 +4,7 @@ from typing import Any, cast
 from flask import current_app
 from flask_login import current_user
 from flask_socketio import emit, join_room
-from sqlalchemy import event, inspect
+from sqlalchemy import bindparam, event, inspect, select
 from sqlalchemy.orm import Session
 
 from app.extensions import LiveSocketIO
@@ -13,11 +13,15 @@ from app.lib import revisions
 from app.lib.socket_rate_limit import SocketRateLimiter
 
 
+MEMBER_OWNERS = select(Character.owner).where(
+    Character.id.in_(bindparam('members', expanding=True)), Character.party_id == bindparam('party_id')
+)
+
+
 def party_recipient_ids(party: Party) -> set[int | None]:
     """Resolve current membership for every broadcast, including already-open tabs."""
     members = json.loads(party.members or '[]')
-    owners = db.session.query(Character.owner).filter(Character.id.in_(members), Character.party_id == party.id).all()
-    return {party.owner, *(owner for (owner,) in owners)}
+    return {party.owner, *db.session.scalars(MEMBER_OWNERS, {'members': members, 'party_id': party.id})}
 
 
 def notify_roll_history_changed(party: Party) -> None:

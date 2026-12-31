@@ -22,6 +22,7 @@ from .models.character import EDITIONS, EDITION_SECOND
 from . import db
 from .forms import CharacterJSONForm
 from app.lib.data import (
+    get_char_data,
     sanitize_data,
     sanitized_json,
     load_version,
@@ -71,11 +72,10 @@ def profile() -> ResponseReturnValue:
 @main.route('/users/<username>')
 @login_required
 def user(username: str) -> ResponseReturnValue:
-    User.query.filter_by(username=username).first_or_404()
     if username == current_user.username:
         return render_template('main/profile.html', username=current_user.username)
-    else:
-        return redirect(url_for('main.index'))
+    User.query.filter_by(username=username).first_or_404()
+    return redirect(url_for('main.index'))
 
 
 @main.route('/about')
@@ -98,10 +98,10 @@ def privacy() -> ResponseReturnValue:
 @main.route('/users/<username>/characters/')
 @login_required
 def characters(username: str) -> ResponseReturnValue:
+    if username == current_user.username:
+        return render_characters_page()
     User.query.filter_by(username=username).first_or_404()
-    if username != current_user.username:
-        return redirect(url_for('main.index'))
-    return render_characters_page()
+    return redirect(url_for('main.index'))
 
 
 def render_characters_page(
@@ -335,10 +335,9 @@ def new_barebones_character() -> ResponseReturnValue:
 
 @main.route('/users/<username>/characters/<url_name>/')
 def character(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
 
-    party = Party.query.filter_by(id=character.party_id).first()
+    party = db.session.get(Party, character.party_id) if character.party_id else None
 
     is_owner = False
     if current_user.is_authenticated:
@@ -381,9 +380,8 @@ def character(username: str, url_name: str) -> ResponseReturnValue:
 
 @main.route('/users/<username>/characters/<url_name>/print/')
 def print_character(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
-    party = Party.query.filter_by(id=character.party_id).first()
+    user, character = get_char_data(username, url_name)
+    party = db.session.get(Party, character.party_id) if character.party_id else None
     inventory = Inventory(character)
     return render_template(
         'main/character_print.html',
@@ -408,8 +406,7 @@ def print_character_portrait(username: str, url_name: str) -> ResponseReturnValu
 def _print_character_pdf(username: str, url_name: str, orientation: str) -> WerkzeugResponse:
     from kettlewright.web import plugin
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     party = db.session.get(Party, character.party_id) if character.party_id else None
     export_attributes = request.args.get('export_attributes', '1') != '0'
     # Barebones characters always get the Barebones sheet, whichever orientation link was used.

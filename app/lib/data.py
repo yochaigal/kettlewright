@@ -5,7 +5,10 @@ from kettlewright import system
 import os
 import json
 from .paths import app_static_path
-from app.models import User, Character
+from app.models import User, Character, db
+from flask import abort, g, has_request_context
+from sqlalchemy import bindparam, select
+from sqlalchemy.orm import object_session
 import bleach
 from typing import Any, TypeVar, overload
 
@@ -104,11 +107,25 @@ def load_market() -> list[dict[str, Any]]:
     ]
 
 
-# Retrieve character data
+# Written once: every part of a sheet asks for its character, and writing the question took longer than answering it.
+CHARACTER = (
+    select(User, Character)
+    .join(Character, Character.owner == User.id)
+    .where(User.username == bindparam('username'), Character.url_name == bindparam('url_name'))
+    .limit(1)
+)
+
+
 def get_char_data(username: str, url_name: str) -> tuple[User, Character]:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
-    return user, character
+    """A character by the names in its address, and its account; 404 without one. Asked for once in each request."""
+    kept = g.setdefault('characters', {}) if has_request_context() else {}
+    found = kept.get((username, url_name))
+    if found is None or object_session(found[1]) is None:  # None: deleted since.
+        row = db.session.execute(CHARACTER, {'username': username, 'url_name': url_name}).first()
+        if row is None:
+            abort(404)
+        found = kept[username, url_name] = (row[0], row[1])
+    return found
 
 
 @overload

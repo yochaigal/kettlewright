@@ -33,7 +33,7 @@ from app.lib.party_utils import (
 )
 from app.lib.quick_stats import save_character_stat, save_current_stat
 from app.lib.travel import travel_choices
-from app.models import Character, Party, PartyRoll, User, db
+from app.models import Character, Party, PartyRoll, db
 from app.socket_events import notify_roll_history_changed, party_recipient_ids
 from app.static_cache import static_url
 from kettlewright import system
@@ -142,8 +142,9 @@ def collect_gold(party_id: int) -> ResponseReturnValue:
 def get_party_data(
     ownername: str, party_url: str
 ) -> tuple[str, list[Character], str | None, bool, bool, str, Inventory, Party]:
-    owner = User.query.filter_by(username=ownername).first_or_404()
-    party = Party.query.filter_by(owner=owner.id, party_url=party_url).first_or_404()
+    party = get_party_by_owner(ownername, party_url)
+    if party is None:
+        abort(404)
     join_code = None
     is_owner = False
     is_subowner = False

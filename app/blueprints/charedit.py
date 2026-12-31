@@ -95,7 +95,7 @@ def refresh_inventory_stats(response: WerkzeugResponse) -> WerkzeugResponse:
 
 # Prepare some party data for template
 def prepare_party_data(party_id: int | None) -> tuple[Party | None, str | None]:
-    party = Party.query.filter_by(id=party_id).first()
+    party = db.session.get(Party, party_id) if party_id else None
     if party:
         owner_username = db.session.get_one(User, party.owner).username
         party_url = f'users/{owner_username}/parties/{party.party_url}/'
@@ -749,8 +749,7 @@ def character_level_up(username: str, url_name: str) -> ResponseReturnValue:
 
 @character_edit.route('/charedit/<username>/<url_name>/stats', methods=['GET'])
 def character_stats(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     is_owner = current_user.is_authenticated and current_user.id == character.owner
     response = make_response(
         render_template(
@@ -769,8 +768,7 @@ def character_stats(username: str, url_name: str) -> ResponseReturnValue:
 @character_edit.route('/charedit/<username>/<url_name>/stat', methods=['POST'])
 @login_required
 def character_stat_save(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
     return save_character_stat(character)
@@ -785,8 +783,7 @@ def character_spend(username: str, url_name: str) -> ResponseReturnValue:
     from app.lib.gold import GoldError, amount_text, parse_amount, parse_reason, spend
     from app.socket_events import notify_roll_history_changed
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
     error = None
@@ -833,8 +830,7 @@ def character_roll(username: str, url_name: str) -> ResponseReturnValue:
     from flask import jsonify
     from app.lib.character_rolls import roll_character, publish_roll
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if character.owner != current_user.id:
         abort(403)
     if not FlaskForm().validate_on_submit():
