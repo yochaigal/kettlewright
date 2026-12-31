@@ -11,6 +11,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from app.lib.aside import run_aside
+
 from .globals import Model, db
 
 if TYPE_CHECKING:
@@ -67,7 +69,7 @@ class User(UserMixin, Model):
     def password(self, password: str) -> None:
         if self.password_hash is not None:
             self.end_sessions()
-        self.password_hash = generate_password_hash(password, method='scrypt')
+        self.password_hash = run_aside(generate_password_hash, password, 'scrypt')
 
     def end_sessions(self) -> None:
         """Log the account out everywhere, once this is saved. The caller logs its own browser in again."""
@@ -85,7 +87,7 @@ class User(UserMixin, Model):
 
     def verify_password(self, password: str) -> bool:
         # A row without a hash has no password to match (werkzeug raises on None).
-        return self.password_hash is not None and check_password_hash(self.password_hash, password)
+        return self.password_hash is not None and run_aside(check_password_hash, self.password_hash, password)
 
     def generate_confirmation_token(self) -> str:
         s = Serializer(current_app.config['SECRET_KEY'])

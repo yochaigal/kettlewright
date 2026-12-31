@@ -74,3 +74,32 @@ print('worker queue id OK')
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'worker queue id OK' in result.stdout
+
+
+def test_a_password_check_lets_the_worker_serve_others_meanwhile():
+    result = run_wsgi(
+        '''
+from wsgi import application
+import gevent
+from app.models import User
+
+user = User(username='mira')
+served = []
+
+
+def others():
+    while True:
+        served.append(1)
+        gevent.sleep(0.001)
+
+
+gevent.spawn(others)  # Runs only while the code below waits.
+user.password = 'a long password'
+after_hashing = len(served)
+assert after_hashing > 1, after_hashing
+assert user.verify_password('a long password')
+assert len(served) > after_hashing + 1
+assert not user.verify_password('another password')
+'''
+    )
+    assert result.returncode == 0, result.stderr
