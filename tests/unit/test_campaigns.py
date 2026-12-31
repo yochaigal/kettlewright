@@ -2409,6 +2409,34 @@ def test_module_parts_are_counted_apart(setup):
     assert '1 map · 4 articles' in client.get('/campaigns/1/').text
 
 
+def test_the_database_counts_a_module_s_parts_as_the_pages_list_them(setup):
+    from app.lib.campaigns import article_entries, map_only
+    from app.lib.modules import module_counts
+    from app.models import Module
+
+    app, client = setup
+    for nodes in (0, 1, 2):
+        create_map(client, nodes=nodes)
+    with app.app_context():
+        maps = PointcrawlMap.query.order_by(PointcrawlMap.id).all()
+        module = maps[0].entry.module
+        for pointcrawl, body in zip(maps, (' \r\n\t\x0b\xa0\u2003', 'A map with a story', '')):
+            pointcrawl.entry.body = body
+        # A point that leads to another map: an article with a map.
+        maps[1].nodes[0].entry_id = maps[2].entry_id
+        db.session.add_all(
+            ContentEntry(owner_id=1, campaign_id=1, module_id=module.id, title=category, category=category, body=body)
+            for category, body in (('map_note', 'By the well'), ('custom', ''), ('npc', 'Ada'))
+        )
+        db.session.commit()
+        entries = list(module.entries)
+        assert [map_only(pointcrawl.entry) for pointcrawl in maps] == [True, False, False]
+        counts = module_counts(module)
+        assert counts['maps'] == sum(1 for entry in entries if entry.pointcrawl) == 3
+        assert counts['articles'] == len(article_entries(entries)) == len(entries) - 2
+        assert module_counts(Module(id=99, title='Empty')) == dict.fromkeys(counts, 0)
+
+
 def test_map_pins_are_map_notes_kept_apart_from_articles(setup):
     """A pin added on a map is a map note: saved with the map, not listed with the articles, gone with its pin."""
     app, client = setup

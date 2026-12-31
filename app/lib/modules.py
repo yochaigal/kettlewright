@@ -16,9 +16,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from flask_babel import lazy_gettext as _l
+from sqlalchemy import and_, exists, func, not_, select
 
 from app.lib.campaign_import import import_preview, preview_archive
-from app.models import db, Module
+from app.models import ContentEntry, MapNode, Module, PointcrawlMap, db
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -228,15 +229,23 @@ def add_module(campaign: Campaign, slug: str) -> Module:
     return module
 
 
-def module_counts(module: Module) -> dict[str, int]:
-    """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items."""
-    from app.lib.campaigns import map_only, preload_entries
+SPACES = ''.join(character for character in map(chr, range(0x3001)) if character.isspace())  # What str.strip() drops.
 
-    entries = list(module.entries)
-    preload_entries(entries)
+
+def module_counts(module: Module) -> dict[str, int]:
+    """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items. Counted by
+    the database: a big module has hundreds of articles."""
+    has_map = exists().where(PointcrawlMap.entry_id == ContentEntry.id)
+    on_a_map = exists().where(MapNode.entry_id == ContentEntry.id)
+    map_only = and_(has_map, not_(on_a_map), func.trim(ContentEntry.body, SPACES) == '')  # As campaigns.map_only().
+    maps, articles = db.session.execute(
+        select(
+            func.count().filter(has_map), func.count().filter(not_(map_only), ContentEntry.category != 'map_note')
+        ).where(ContentEntry.module_id == module.id)
+    ).one()
     return {
-        'maps': sum(1 for entry in entries if entry.pointcrawl),
-        'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
+        'maps': maps,
+        'articles': articles,
         'backgrounds': len(module.backgrounds or {}),
         'items': len(module.items or {}),
         'monsters': len(module.monsters or {}),
