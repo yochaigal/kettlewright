@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 # Whole pages: the usual ones, and the error pages (app/errors.py).
 PAGE_STATUSES = (200, 403, 404, 500)
 _VERSIONS: dict[str, tuple[int, int, str]] = {}
+MAX_KEPT = 64  # Pages' lists of modules, some 10 KB each.
 
 
 def static_version(folder: str, filename: str) -> str | None:
@@ -58,10 +59,10 @@ STATIC_IMPORT = re.compile(
 )
 DYNAMIC_IMPORT = re.compile(r"""\bimport\(\s*['"](\.{1,2}/[^'"]+)['"]\s*\)""")
 # What a page loads: its module scripts, and modules imported by URL from an inline script.
-MODULE_SCRIPT = re.compile(r'<script\b[^>]*\btype="module"[^>]*>')
-SRC = re.compile(r'\bsrc="([^"]+)"')
-INLINE_IMPORT = re.compile(r'import\(\s*"([^"]+)"\s*\)')  # no \b: a literal start is ten times faster
-IMPORT_MAP = re.compile(r'<script type="importmap">(.*?)</script>', re.S)
+MODULE_SCRIPT = re.compile(rb'<script\b[^>]*\btype="module"[^>]*>')
+SRC = re.compile(rb'\bsrc="([^"]+)"')
+INLINE_IMPORT = re.compile(rb'import\(\s*"([^"]+)"\s*\)')  # no \b: a literal start is ten times faster
+IMPORT_MAP = re.compile(rb'<script type="importmap">(.*?)</script>', re.S)
 MODULES = 'src/js'
 
 
@@ -171,22 +172,26 @@ def init_static_cache(app: Flask) -> None:
     app.add_template_global(url_for)
     app.extensions['static_url'] = url_for
 
-    module_urls: dict[str, dict[str, str]] = {}
-
-    def versioned_modules(prefix: str) -> dict[str, str]:
-        """Every module's plain URL and its versioned one. Kept outside debug, like the url_for cache."""
+    def with_modules(found: re.Match[bytes], loaded: tuple[str, ...], prefix: str) -> bytes:
+        """The page's import map with every module that these scripts can load, and links to those they load right
+        away."""
+        try:
+            page_map = json.loads(found[1])
+        except ValueError:
+            page_map = None
+        if not isinstance(page_map, dict):
+            return found[0]
         if app.debug:
-            graph.refresh()  # modules change while the app runs
-        elif prefix in module_urls:
-            return module_urls[prefix]
-        urls = {
-            prefix + name: f'{prefix}{name}?v={version}'
-            for name in graph.static
-            if (version := static_version(folder, name))
-        }
-        if not app.debug:
-            module_urls[prefix] = urls
-        return urls
+            graph.refresh()  # Modules change while the app runs.
+        mapped, preloaded = graph.reach(frozenset(url.split('?', 1)[0][len(prefix) :] for url in loaded))
+        urls = {name: f'{prefix}{name}?v={version}' for name in mapped if (version := static_version(folder, name))}
+        page_map['imports'] = {**{prefix + name: url for name, url in urls.items()}, **page_map.get('imports', {})}
+        links = ''.join(f'<link rel="modulepreload" href="{urls[name]}">' for name in preloaded if name in urls)
+        block = '<script type="importmap">' + json.dumps(page_map).replace('<', '\\u003c') + '</script>'
+        return (block + links).encode()
+
+    # What with_modules() gave, by the page's import map and scripts: some dozens in the whole site.
+    kept: dict[tuple[bytes, tuple[str, ...], str], bytes] = {}
 
     @app.after_request
     def link_modules(response: Response) -> Response:
@@ -195,30 +200,19 @@ def init_static_cache(app: Flask) -> None:
             or response.mimetype != 'text/html'
             or response.direct_passthrough
             or response.is_streamed
-            or b'<script type="importmap">' not in response.get_data()
         ):
             return response
-        html = response.get_data(as_text=True)
+        html = response.get_data()
         found = IMPORT_MAP.search(html)
-        try:
-            page_map = json.loads(found.group(1)) if found else None
-        except ValueError:
-            page_map = None
-        if found is None or not isinstance(page_map, dict):
+        if found is None:
             return response
         prefix = request.script_root + (app.static_url_path or '/static') + '/'
-        urls = versioned_modules(prefix)
-        loaded = [url for tag in MODULE_SCRIPT.findall(html) for url in SRC.findall(tag)] + INLINE_IMPORT.findall(html)
-        mapped, preloaded = graph.reach(
-            frozenset(url.split('?', 1)[0][len(prefix) :] for url in loaded if url.startswith(prefix))
-        )
-        page_map['imports'] = {
-            **{prefix + name: url for name in mapped if (url := urls.get(prefix + name))},
-            **page_map.get('imports', {}),
-        }
-        links = ''.join(
-            f'<link rel="modulepreload" href="{url}">' for name in preloaded if (url := urls.get(prefix + name))
-        )
-        block = '<script type="importmap">' + json.dumps(page_map).replace('<', '\\u003c') + '</script>'
-        response.set_data(html[: found.start()] + block + links + html[found.end() :])
+        scripts = [url for tag in MODULE_SCRIPT.findall(html) for url in SRC.findall(tag)] + INLINE_IMPORT.findall(html)
+        loaded = tuple(url.decode() for url in scripts if url.startswith(prefix.encode()))
+        key = (found[1], loaded, prefix)
+        if key not in kept or app.debug:
+            if len(kept) >= MAX_KEPT:
+                kept.clear()
+            kept[key] = with_modules(found, loaded, prefix)
+        response.set_data(html[: found.start()] + kept[key] + html[found.end() :])
         return response

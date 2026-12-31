@@ -326,12 +326,15 @@ def create_app() -> Flask:
             return text
         return None
 
+    from app.lib.generator_labels import generator_labels
+
+    app.add_template_global(generator_labels)
+
     @app.context_processor
     def inject_locale() -> dict[str, Any]:
-        from app.lib.generator_labels import generator_labels
         from app.lib.dice_feedback import pending_dice
 
-        return dict(locale=get_locale(), generator_labels=generator_labels, pending_dice=pending_dice)
+        return dict(locale=get_locale(), pending_dice=pending_dice)
 
     # Dice rolled while building an htmx partial or before a redirect (app/lib/dice_feedback.py).
     @app.after_request

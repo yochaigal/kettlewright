@@ -1,9 +1,13 @@
 """Templates compiled once for each language, with their words already in them (app/templating.py)."""
 
+import re
+from dataclasses import replace
+
 import pytest
 from werkzeug.routing import BuildError
 
 from app.templating import MAX_SETS
+from kettlewright import system, use_system
 
 # What the app's templates do with their words and links.
 TEMPLATES = [
@@ -15,7 +19,8 @@ TEMPLATES = [
     "{% for _ in 'ab' %}{{ _ }}{% endfor %}{% macro bold(url_for) %}<b>{{ url_for }}</b>{% endmacro %}{{ bold('x') }}",
     "{% trans name=who %}Hello {{ name }}{% endtrans %} {{ ngettext('%(num)d day', '%(num)d days', 2) }}",
     "{{ modal_close() }} {{ modal_close(alpine='hide()', id=who) }} {{ stylesheet('scss_all') }}",
-    "{{ kettlewright_importmap() }} {{ kettlewright_importmap({who: 'x.js'}) }}",
+    "{{ kettlewright_importmap() }} {{ kettlewright_importmap({who: 'x.js'}) }} {{ kettlewright_manifest() }}",
+    "{{ generator_labels()|tojson }} {{ generator_labels().Forest }} {{ {who: generator_labels()}|tojson }}",
     "{{ url_for('static', filename='src/js/main.js') }} {{ url_for('main.index', _external=True) }}",
     "{{ '100%' }} {{ _('100%%') }}",
 ]
@@ -61,6 +66,16 @@ def test_a_link_that_depends_on_the_visit_is_never_kept(app):
         assert template.render() == 'http://kettlewright.example/ /guide/'
 
 
+def test_each_game_system_has_its_own_templates(app, client):
+    def key_on_the_page():
+        return re.search(r'<script id="game-system"[^>]*>{"key": "(\w+)"', client.get('/about').text)[1]
+
+    assert key_on_the_page() == 'cairn'
+    with use_system(replace(system(), key='grim')):
+        assert key_on_the_page() == 'grim'
+    assert key_on_the_page() == 'cairn'
+
+
 def test_each_language_and_path_has_its_own_templates(app, client):
     def about(language, path=''):
         page = client.get(f'/about?lang={language}', environ_overrides={'SCRIPT_NAME': path})
@@ -70,10 +85,11 @@ def test_each_language_and_path_has_its_own_templates(app, client):
     for _ in range(2):
         assert 'Acerca de' in about('es') and 'Acerca de' not in about('en')
         assert 'href="/cairn/tools/"' in about('es', '/cairn') and '/cairn/tools/' not in about('es')
-    assert set(app.jinja_env.sets) == {('es', ''), ('en', ''), ('es', '/cairn')}
+    sets = lambda: {(language, path) for language, path, _ in app.jinja_env.sets}
+    assert sets() == {('es', ''), ('en', ''), ('es', '/cairn')}
     with app.app_context():  # A message, written outside a request.
         app.jinja_env.get_template('auth/email/mfa.txt')
-    assert ('en', None) in app.jinja_env.sets
+    assert ('en', None) in sets()
     for number in range(MAX_SETS + 1):
         with app.test_request_context('/', environ_overrides={'SCRIPT_NAME': f'/{number}'}):
             app.jinja_env.get_template('auth/email/mfa.txt')

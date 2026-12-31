@@ -19,13 +19,24 @@ from jinja2.nodes import EvalContext
 from jinja2.visitor import NodeTransformer
 from markupsafe import Markup
 
+from kettlewright import system
+
 if TYPE_CHECKING:
     from flask import Flask
     from jinja2 import Template
 
+    from kettlewright import GameSystem
+
 TEXTS = {'_': gettext, 'gettext': gettext, 'pgettext': pgettext}
 # The app's functions that give a template the same every time, for the same arguments.
-SAME_EVERY_TIME = {'url_for', 'stylesheet', 'modal_close', 'kettlewright_importmap'}
+SAME_EVERY_TIME = {
+    'url_for',
+    'stylesheet',
+    'modal_close',
+    'generator_labels',
+    'kettlewright_importmap',
+    'kettlewright_manifest',
+}
 MAX_SETS = 32
 
 
@@ -73,18 +84,21 @@ class PageEnvironment(Environment):
 
     def __init__(self, app: Flask, **options: Any) -> None:
         super().__init__(app, **options)
-        self.sets: dict[tuple[str, str | None], PageEnvironment] = {}
+        self.sets: dict[tuple[str, str | None, int], PageEnvironment] = {}
+        self.rules: GameSystem | None = None
 
     def for_page(self) -> PageEnvironment:
-        """The set in the page's language, with the path the app is served under in its links. Templates get those they
-        include from their own set."""
+        """The set in the page's language, with the path the app is served under in its links and the game system it
+        plays. Templates get those they include from their own set."""
         if self.overlayed:
             return self
-        key = (str(get_locale()), request.script_root if has_request_context() else None)
+        rules = system()
+        key = (str(get_locale()), request.script_root if has_request_context() else None, id(rules))
         if key not in self.sets:
             if len(self.sets) >= MAX_SETS:
                 self.sets.clear()
             self.sets[key] = self.overlay()
+            self.sets[key].rules = rules  # Kept, so that no other one gets its id.
         return self.sets[key]
 
     def get_template(self, *args: Any, **kwargs: Any) -> Template:
