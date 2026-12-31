@@ -6,6 +6,8 @@ __pycache__/
 .env
 *.log
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 *.db
 
 app/static/.webassets-cache/

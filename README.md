@@ -66,9 +66,13 @@ To remove old containers:
 
        docker rm [container/label]
 
-To copy the database from the container volume:
+To copy the database from the container volume, while Kettlewright runs, make a complete copy inside the container and take that:
 
-       docker cp [container/label]:/app/instance/db.sqlite .
+       docker exec [container/label] python -m sqlite3 instance/db.sqlite "VACUUM INTO 'instance/db-copy.sqlite'"
+       docker cp [container/label]:/app/instance/db-copy.sqlite db.sqlite
+       docker exec [container/label] rm instance/db-copy.sqlite
+
+Don't copy `db.sqlite` alone from a running container: the latest changes are in `db.sqlite-wal`, beside it, until SQLite folds them in. To put a copy back, stop the container, replace `db.sqlite` in the volume and delete `db.sqlite-wal` and `db.sqlite-shm`, which belong to the old one.
 
 ## Updating Kettlewright Manually
 
@@ -219,7 +223,8 @@ tables), with no login. See [the API documentation](docs/api.md).
 ## Uploaded portraits
 
 Uploads live in `instance/portraits`, alongside the SQLite database in the existing
-Docker volume. Back up the whole `instance` directory. Character JSON exports
+Docker volume. Back up the whole `instance` directory, with the container stopped
+or with a copy of the database made as above. Character JSON exports
 contain the portrait URL, not the image bytes; keep the image files when moving
 an installation. Replacing a portrait removes its previous uploaded file after
 the change is saved, unless another character still references the same file.

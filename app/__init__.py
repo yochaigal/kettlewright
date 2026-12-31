@@ -21,6 +21,7 @@ from app import config
 from app.extensions import babel, csrf, db, login_manager, mail, migrate, socketio
 from app.lib.parse_json import consolidate_json_files
 from app.lib.translations import translate_term
+from app.sqlite import use_wal
 
 from .assets import compile_static_assets
 
@@ -83,6 +84,8 @@ def create_app() -> Flask:
     CORS(app, resources={r"/api/v1/*": {"origins": "*"}, r"/*": {"origins": app.config['ALLOWED_ORIGINS']}})
 
     db.init_app(app)
+    with app.app_context():
+        use_wal(db.engine)
     migrate.init_app(app, db)
 
     login_manager.login_view = 'auth.login'
