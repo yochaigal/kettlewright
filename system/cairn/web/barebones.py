@@ -24,12 +24,12 @@ GEAR_BACKGROUND = 'background'
 
 @lru_cache(maxsize=1)
 def _data() -> dict[str, Any]:
-    return system().content.load('barebones')
+    return system().content.read('barebones')
 
 
 @lru_cache(maxsize=1)
 def _spellbooks() -> dict[str, dict[str, Any]]:
-    return {spell['name']: spell for spell in system().content.load('spellbooks')['Spellbooks']}
+    return {spell['name']: spell for spell in system().content.read('spellbooks')['Spellbooks']}
 
 
 def _rows(table: str) -> list[dict[str, Any]]:

@@ -8,6 +8,7 @@ procedures, Barebones), so the app's plain parts and empty tables stand in.
 """
 
 import json
+import os
 import random
 from dataclasses import dataclass, field
 
@@ -160,9 +161,28 @@ def test_a_missing_table_reads_as_its_default():
     from kettlewright import Content
 
     content = Content(None, {})
-    assert content.load('scars', {'Scars': []}) == {'Scars': []}
-    with pytest.raises(KeyError):
-        content.load('scars')  # A table the app needs has no default.
+    for read in (content.read, content.load):
+        assert read('scars', {'Scars': []}) == {'Scars': []}
+        with pytest.raises(KeyError):
+            read('scars')  # A table the app needs has no default.
+
+
+def test_a_table_is_the_same_for_those_who_read_it_and_a_copy_for_those_who_change_it(tmp_path):
+    from kettlewright import Content
+
+    content = Content(tmp_path, {'omens': 'signs.json'})
+    file = tmp_path / 'signs.json'
+    file.write_text('{"Omens": ["A comet"]}')
+    table = content.read('omens')
+    assert table == {'Omens': ['A comet']} and content.read('omens') is table
+    with pytest.raises(TypeError):
+        table['Omens'].append('An eclipse')  # In the tests (conftest.py); in the app it would change for everyone.
+    own = content.load('omens')
+    own['Omens'].append('An eclipse')
+    assert content.read('omens') is table and content.load('omens') == table
+    file.write_text('{"Omens": []}')
+    os.utime(file, ns=(1, 1))
+    assert content.read('omens') == {'Omens': []}  # An edited file is read again.
 
 
 # The app, playing Grim.

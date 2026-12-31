@@ -27,8 +27,8 @@ class _Dice:
 
 
 def catalog(kind: str) -> Any:
-    """The system's hirelings (a list) or pets (by key)."""
-    return system().content.load('hirelings' if kind == 'hireling' else 'pets', [] if kind == 'hireling' else {})
+    """The system's hirelings (a list) or pets (by key): to read, never to change."""
+    return system().content.read('hirelings' if kind == 'hireling' else 'pets', [] if kind == 'hireling' else {})
 
 
 def party_member(party: Party | None) -> bool:

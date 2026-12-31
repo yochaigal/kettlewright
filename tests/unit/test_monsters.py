@@ -725,6 +725,24 @@ def test_localized_bestiary_translates_text_and_keeps_portraits(shared):
         assert monster.image_url == english['acolyte']['image_url']
 
 
+def test_the_bestiary_is_kept_for_each_language_and_whoever_asks_for_it_may_change_theirs(shared):
+    from flask_babel import force_locale
+    from app.lib.monsters import localized_monster_catalog
+
+    app, _, _ = shared
+    with app.test_request_context('/'):
+        with force_locale('es'):
+            mine = localized_monster_catalog()
+            mine['acolyte']['name'] = 'Hermana Inés'
+            del mine['wolf']
+            theirs = localized_monster_catalog()
+            assert theirs['acolyte']['name'] == 'Acólito' and 'wolf' in theirs
+        with force_locale('en'):
+            assert localized_monster_catalog()['acolyte']['name'] == 'Acolyte'
+        kettlewright, other = localized_monster_catalog(), localized_monster_catalog('oozejar')
+        assert kettlewright['wolf']['image_url'] != other['wolf']['image_url']
+
+
 def test_several_of_one_monster_are_numbered_after_the_party_s_own(shared):
     """#375: Goblin 1, Goblin 2… so tokens, rolls and HP can be told apart."""
     app, clients, _ = shared

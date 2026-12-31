@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import tempfile
+from functools import lru_cache
 
 import pytest
 
@@ -23,9 +24,15 @@ os.chdir(ROOT)
 
 from app.models import db  # noqa: E402 (the environment above comes first)
 from app import consolidate_content  # noqa: E402
+from kettlewright import content  # noqa: E402
+from tests.helpers import shared  # noqa: E402
 
 # The system's merged tables exist before any test reads one, with or without an app (#624).
 consolidate_content()
+
+# Everyone reads the same tables (Content.read): code that would change one for the rest fails here.
+_table = content._table
+content._table = lru_cache(maxsize=64)(lambda path, changed: shared(_table(path, changed)))
 
 
 def _build_app():

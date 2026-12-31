@@ -14,7 +14,7 @@ T = TypeVar('T')
 
 def load_scars() -> dict[str, str]:
     result = {}
-    scars_data = system().content.load('scars', {'Scars': []})
+    scars_data = system().content.read('scars', {'Scars': []})
     for s in scars_data["Scars"]:
         desc = s['description']
         name = s["name"]
@@ -88,7 +88,7 @@ def portrait_groups(images: list[str]) -> list[tuple[str, list[Any]]]:
 
 def load_omens() -> list[str]:
     result = []
-    omens_data = system().content.load('omens', {'Omens': []})
+    omens_data = system().content.read('omens', {'Omens': []})
     for s in omens_data["Omens"]:
         desc = s['description']
         result.append(desc)
@@ -96,15 +96,12 @@ def load_omens() -> list[str]:
 
 
 def load_market() -> list[dict[str, Any]]:
-    market_data = system().content.load('marketplace', {})
-    result: list[dict[str, Any]] = []
-    for cat in market_data:
-        for name in market_data[cat]:
-            item = market_data[cat][name]
-            item["category"] = cat
-            item["name"] = name
-            result.append(item)
-    return result
+    market_data = system().content.read('marketplace', {})
+    return [
+        dict(item, category=category, name=name)
+        for category, items in market_data.items()
+        for name, item in items.items()
+    ]
 
 
 # Retrieve character data
@@ -161,10 +158,10 @@ def load_version() -> str:
 
 def load_backgrounds() -> dict[str, dict[str, Any]]:
     """The backgrounds to choose from: the official ones, or a campaign's during character creation for its party."""
-    from app.lib.campaign_backgrounds import active_backgrounds, official_backgrounds
+    from app.lib.campaign_backgrounds import active_backgrounds
 
     custom = active_backgrounds()
-    return custom if custom is not None else official_backgrounds()
+    return custom if custom is not None else system().content.load('backgrounds', {})
 
 
 def load_traits() -> dict[str, list[str]]:

@@ -42,7 +42,8 @@ class BackgroundError(ValueError):
 
 
 def official_backgrounds() -> dict[str, dict[str, Any]]:
-    return system().content.load('backgrounds', {})
+    """To read, never to change (load_backgrounds() gives a copy)."""
+    return system().content.read('backgrounds', {})
 
 
 def _text(value: str | None, where: str, limit: int = MAX_TEXT, required: bool = False) -> str:
@@ -101,7 +102,7 @@ def _container(container: dict[str, Any], where: str) -> dict[str, Any]:
 
 
 def known_pets() -> list[str]:
-    return list(system().content.load('pets', {}))
+    return list(system().content.read('pets', {}))
 
 
 def _pet(name: str, where: str) -> str:
@@ -200,7 +201,7 @@ def party_backgrounds(party: Party) -> dict[str, dict[str, Any]]:
     modules' ones. A module background with an official name replaces it. Never empty: with no module
     backgrounds the official ones are offered even when hidden."""
     custom = custom_backgrounds(party.campaign)
-    backgrounds = official_backgrounds() if party.official_backgrounds or not custom else {}
+    backgrounds = dict(official_backgrounds()) if party.official_backgrounds or not custom else {}
     backgrounds.update(copy.deepcopy(custom))
     return backgrounds
 
@@ -224,7 +225,7 @@ def background_panel(party: Party) -> dict[str, Any]:
 
 def official_barebones() -> list[dict[str, Any]]:
     """The Cairn Barebones d100 background table: a name and its items."""
-    return list(system().content.load('barebones', {'backgrounds': []})['backgrounds'])
+    return list(system().content.read('barebones', {'backgrounds': []})['backgrounds'])
 
 
 def party_barebones_backgrounds(party: Party) -> list[dict[str, Any]]:
