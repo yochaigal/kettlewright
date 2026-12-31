@@ -20,7 +20,6 @@ def test_connections_use_a_write_ahead_log(engine):
     with engine.connect() as connection:
         assert connection.execute(text('PRAGMA journal_mode')).scalar() == 'wal'
         assert connection.execute(text('PRAGMA synchronous')).scalar() == 1  # NORMAL
-        assert connection.execute(text('PRAGMA mmap_size')).scalar() == 128 * 1024 * 1024
 
 
 def test_people_read_while_a_save_is_written(engine):

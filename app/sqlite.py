@@ -21,11 +21,6 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import Engine
 
 
-# How much of the file is read straight from the system's own cache of it, without copying: about 5% more pages a
-# second. It is memory the system takes back when it needs it.
-MAPPED = 128 * 1024 * 1024
-
-
 def use_wal(engine: Engine) -> None:
     """Every connection this engine opens uses the WAL. Other databases, and SQLite in memory, are left as they are."""
     if engine.dialect.name == 'sqlite':
@@ -39,7 +34,6 @@ def _use_wal(connection: Any, _record: Any) -> None:
         mode = cursor.execute('PRAGMA journal_mode=WAL').fetchone()[0]
         if mode == 'wal':  # NORMAL is only safe with it.
             cursor.execute('PRAGMA synchronous=NORMAL')
-        cursor.execute(f'PRAGMA mmap_size={MAPPED}')
     except sqlite3.OperationalError as error:  # Another program is using the file, or it can't be written.
         logging.warning('SQLite stays without a write-ahead log on this connection: %s', error)
     finally:
