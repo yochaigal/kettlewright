@@ -33,31 +33,43 @@ def notify_journal_changed(party: Party) -> None:
         socketio.emit('journal_changed', {'party_id': party.id}, room=f'user_{user_id}')
 
 
+def record_party_change(
+    changes: dict[int, tuple[set[int], bool]], party_id: int | None, characters: set[int], moved: bool
+) -> None:
+    """Add to what changed in a party: these characters, and whether anyone joined or left."""
+    if party_id is not None:
+        known, already_moved = changes.get(party_id, (set(), False))
+        changes[party_id] = (known | characters, already_moved or moved)
+
+
 # Observe committed model changes so edits, rest and inventory changes all refresh
 # the party view. Register once at module import, not once per Flask app instance.
 @event.listens_for(Session, 'after_flush')
 def collect_party_changes(session: Session, flush_context: Any) -> None:
-    party_ids = session.info.setdefault('changed_party_ids', set())
+    parties = session.info.setdefault('changed_parties', {})
     actor_ids = session.info.setdefault('changed_actor_party_ids', set())
     for obj in session.new | session.dirty | session.deleted:
         if isinstance(obj, Character):
-            party_ids.add(obj.party_id)
-            party_ids.update(inspect(obj).attrs.party_id.history.deleted)
+            party_id = inspect(obj).attrs.party_id.history
+            moved = obj in session.new or obj in session.deleted or party_id.has_changes()
+            for changed in {obj.party_id, *party_id.deleted}:
+                record_party_change(parties, changed, {obj.id}, moved)
         elif isinstance(obj, Party) and inspect(obj).attrs.members.history.has_changes():
-            party_ids.add(obj.id)
+            record_party_change(parties, obj.id, set(), True)
         elif isinstance(obj, Companion) and obj.party_id:
             # A monster's or hireling's HP or name changed (#375): the whiteboard's tokens refresh.
             actor_ids.add(obj.party_id)
-    party_ids.discard(None)
 
 
 @event.listens_for(Session, 'after_flush_postexec')
 def resolve_party_changes(session: Session, flush_context: Any) -> None:
     recipients = session.info.setdefault('party_update_recipients', {})
-    for party_id in session.info.pop('changed_party_ids', set()):
+    changes = session.info.setdefault('party_updates', {})
+    for party_id, (characters, moved) in session.info.pop('changed_parties', {}).items():
         party = session.get(Party, party_id)
         if party is not None:
             recipients[party_id] = party_recipient_ids(party)
+            record_party_change(changes, party_id, characters, moved)
     actors = session.info.setdefault('actor_update_recipients', {})
     for party_id in session.info.pop('changed_actor_party_ids', set()):
         party = session.get(Party, party_id)
@@ -72,10 +84,15 @@ def publish_party_changes(session: Session) -> None:
         return
     from app import socketio
 
+    changes = session.info.pop('party_updates', {})
     for party_id, recipients in session.info.pop('party_update_recipients', {}).items():
+        # What changed, so an open page asks again only for what it shows: whose sheets, and whether anyone came or
+        # went (what a reader may see can depend on that, not on a character's HP).
+        characters, moved = changes[party_id]
+        update = {'party_id': party_id, 'characters': sorted(characters), 'members': moved}
         for user_id in recipients:
             try:
-                socketio.emit('party_members_changed', {'party_id': party_id}, room=f'user_{user_id}')
+                socketio.emit('party_members_changed', update, room=f'user_{user_id}')
             except Exception:
                 # The data is already committed; a temporary transport failure
                 # must not turn a successful save into an HTTP error.
@@ -90,7 +107,8 @@ def publish_party_changes(session: Session) -> None:
 
 @event.listens_for(Session, 'after_rollback')
 def discard_party_changes(session: Session) -> None:
-    session.info.pop('changed_party_ids', None)
+    session.info.pop('changed_parties', None)
+    session.info.pop('party_updates', None)
     session.info.pop('party_update_recipients', None)
     session.info.pop('changed_actor_party_ids', None)
     session.info.pop('actor_update_recipients', None)

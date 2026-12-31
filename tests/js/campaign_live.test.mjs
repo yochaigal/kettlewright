@@ -71,3 +71,43 @@ test('party article refresh updates its embedded drawing and clears revoked cont
   assert.deepEqual(children, []);
   assert.equal(events.at(-1).type, 'campaign-access-lost');
 });
+
+test('a connected page only checks its access, and reads everything again now and then', async (t) => {
+  const events = [];
+  const cleared = [];
+  const host = { dataset: { partyContent: '1', accessUrl: '/party/1/wiki/access', contentUrl: '/party/1/wiki/' } };
+  for (const [key, value] of Object.entries({
+    window: { addEventListener() {}, dispatchEvent: (event) => events.push(event.type) },
+    document: {
+      querySelector: (selector) => (selector === '[data-party-content]' ? host : null),
+      getElementById: () => ({ replaceChildren: (...items) => cleared.push(items.length) }),
+    },
+    DOMParser: class {
+      parseFromString() {
+        return { getElementById: () => null, querySelector: () => null };
+      }
+    },
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    t.after(() => (original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]));
+  }
+  t.mock.method(globalThis, 'setInterval', () => 0);
+  const asked = [];
+  let answer = { ok: true, status: 204, redirected: false, text: async () => '' };
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    asked.push(url);
+    return answer;
+  });
+  const { checkPartyContent, connection } = await import('../../app/static/src/js/campaign_live.js?checks');
+  await checkPartyContent(); // No socket: the content itself, as nothing else would bring its changes.
+  assert.deepEqual(asked.splice(0), ['/party/1/wiki/']);
+  connection.live = true;
+  for (let check = 2; check <= 10; check += 1) await checkPartyContent();
+  assert.deepEqual(asked.splice(0), [...Array(8).fill('/party/1/wiki/access'), '/party/1/wiki/']);
+  assert.deepEqual(cleared, []);
+  answer = { ok: false, status: 403, redirected: false };
+  await checkPartyContent();
+  assert.deepEqual(cleared, [0]);
+  assert.deepEqual(events, ['campaign-access-lost']);
+});

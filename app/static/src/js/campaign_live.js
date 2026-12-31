@@ -1,6 +1,18 @@
 let refreshing = false;
 let pending = false;
 
+// Set by socket_notifications.js: while the socket is connected, changes to the content arrive as events.
+export const connection = { live: false };
+
+function lost(response) {
+  return [403, 404].includes(response.status) || response.redirected;
+}
+
+function loseAccess() {
+  document.getElementById('party-content-results')?.replaceChildren();
+  window.dispatchEvent(new CustomEvent('campaign-access-lost'));
+}
+
 export async function refreshPartyContent(partyId = null) {
   const host = document.querySelector('[data-party-content]');
   if (!host || (partyId !== null && String(partyId) !== host.dataset.partyContent)) return;
@@ -14,10 +26,7 @@ export async function refreshPartyContent(partyId = null) {
         cache: 'no-store',
       });
       if (!response.ok || response.redirected) {
-        if ([403, 404].includes(response.status) || response.redirected) {
-          document.getElementById('party-content-results')?.replaceChildren();
-          window.dispatchEvent(new CustomEvent('campaign-access-lost'));
-        }
+        if (lost(response)) loseAccess();
         return;
       }
       if (host.dataset.mapUrl) {
@@ -56,8 +65,24 @@ export async function refreshPartyContent(partyId = null) {
     refreshing = false;
   }
 }
+
+// Reauthorize open tabs even when a former member no longer receives events. With the socket connected that is all a
+// check asks; every tenth reads the content again, in case an event was missed. Without it, every one does.
+const FULL_CHECK = 10;
+let checks = 0;
+export async function checkPartyContent() {
+  const accessUrl = document.querySelector('[data-party-content]')?.dataset.accessUrl;
+  checks += 1;
+  if (!connection.live || !accessUrl || checks % FULL_CHECK === 0) return refreshPartyContent();
+  try {
+    const response = await fetch(accessUrl, { cache: 'no-store' });
+    if (lost(response)) loseAccess();
+  } catch {
+    /* Checked again next time. */
+  }
+}
+
 window.addEventListener('focus', () => refreshPartyContent());
-// Reauthorize open tabs even when a former member no longer receives events.
 setInterval(() => {
-  if (!document.hidden) refreshPartyContent();
+  if (!document.hidden) checkPartyContent();
 }, 30000);

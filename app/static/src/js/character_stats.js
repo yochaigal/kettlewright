@@ -20,6 +20,12 @@ function updateButtons(panel) {
   });
 }
 
+/** Whether a party's change (party_members_changed) may be about the sheet on this page: it names the characters. */
+export function changesCharacter(data, panel = document.getElementById('character-quick-stats')) {
+  const id = panel?.dataset.characterId; // A pet's or hireling's sheet has none, and always asks.
+  return Boolean(panel) && (!id || !data.characters || data.characters.map(String).includes(id));
+}
+
 export async function refreshCharacterStats(partyId = null) {
   const panel = document.getElementById('character-quick-stats');
   if (

@@ -201,6 +201,14 @@ def party_wiki(party_id: int) -> ResponseReturnValue:
     )
 
 
+@campaigns.route('/party/<int:party_id>/wiki/access')
+def party_wiki_access(party_id: int) -> ResponseReturnValue:
+    """Whether the reader still may read the party's wiki, for its open pages (campaign_live.js): much cheaper than
+    the page itself."""
+    party_access(party_id)
+    return '', 204, {'Cache-Control': 'no-store'}
+
+
 @campaigns.route('/party/<int:party_id>/materials/data')
 def party_materials_data(party_id: int) -> ResponseReturnValue:
     party_access(party_id)

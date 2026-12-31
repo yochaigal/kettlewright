@@ -1,4 +1,4 @@
-<div id="character-quick-stats" data-party-id="{{ character.party_id }}"{% if generated_preview %} data-generated-preview="true"{% endif %}
+<div id="character-quick-stats" data-party-id="{{ character.party_id }}" data-character-id="{{ character.id }}"{% if generated_preview %} data-generated-preview="true"{% endif %}
      {% if not generated_preview %}data-stats-url="{{ url_for('character_edit.character_stats', username=username, url_name=url_name) }}"{% endif %}
      data-save-error="{{_('Unable to save this stat. Please try again.')}}"
      data-load-error="{{_('Unable to refresh character stats.')}}">

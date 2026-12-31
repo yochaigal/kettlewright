@@ -1,10 +1,10 @@
-import { refreshPartyContent } from './campaign_live.js';
+import { connection, refreshPartyContent } from './campaign_live.js';
 import notification from './notification.js';
 import ownRolls from './own_rolls.js';
 import { refreshRollHistory } from './party_roll_history.js';
 import { refreshJournal } from './party_journal.js';
 import { refreshPartyMembers } from './party_members.js';
-import { refreshCharacterStats } from './character_stats.js';
+import { changesCharacter, refreshCharacterStats } from './character_stats.js';
 
 const socketNotificationManager = {
   socket: null,
@@ -44,6 +44,7 @@ const socketNotificationManager = {
     this.socket.on('connect', () => {
       console.log('Connected to Flask server');
       this.connectionAttempts = 0;
+      connection.live = true;
       this.registerUser();
       refreshRollHistory();
       refreshPartyMembers();
@@ -58,6 +59,7 @@ const socketNotificationManager = {
 
     this.socket.on('disconnect', (reason) => {
       console.log('Disconnected from Flask server:', reason);
+      connection.live = false;
       if (reason === 'io server disconnect') {
         // the disconnection was initiated by the server, reconnect manually
         setTimeout(() => this.connectSocket(), 5000);
@@ -82,9 +84,10 @@ const socketNotificationManager = {
       refreshJournal(data.party_id);
     });
     this.socket.on('party_members_changed', (data) => {
-      refreshPartyContent(data.party_id);
+      // data.members: someone joined or left, which can change what the party's wiki shows; HP or items can't.
+      if (data.members !== false) refreshPartyContent(data.party_id);
       refreshPartyMembers(data.party_id);
-      refreshCharacterStats(data.party_id);
+      if (changesCharacter(data)) refreshCharacterStats(data.party_id);
     });
   },
 

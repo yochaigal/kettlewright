@@ -76,7 +76,11 @@ def test_warden_and_character_owner_can_edit(overview, user_id, stat, value):
         assert db.session.get(Character, 2).hp == 6
     for recipient in (1, 2, 3):
         assert sockets[recipient].get_received() == [
-            {'name': 'party_members_changed', 'args': [{'party_id': 1}], 'namespace': '/'},
+            {
+                'name': 'party_members_changed',
+                'args': [{'party_id': 1, 'characters': [1], 'members': False}],
+                'namespace': '/',
+            },
         ]
     assert sockets[4].get_received() == []
 
@@ -138,7 +142,9 @@ def test_stale_membership_cannot_edit_or_display_character(overview):
     assert clients[1].post(STAT_URL, data={'stat': 'hp', 'value': 0}).status_code == 404
     assert b'Hero1' not in clients[1].get('/party/1/members').data
     assert sockets[2].get_received() == []
-    assert sockets[1].get_received()[0]['name'] == 'party_members_changed'
+    (left,) = sockets[1].get_received()
+    assert left['name'] == 'party_members_changed'
+    assert left['args'] == [{'party_id': 1, 'characters': [1], 'members': True}]
 
 
 def test_member_snapshot_and_controls(overview):
@@ -316,3 +322,33 @@ def test_tools_attach_uses_catalog_template_and_rendered_csrf(overview):
         assert monster.party_id == 1 and monster.kind == 'monster'
         assert monster.role == templates['creeping-vines']['name']
         assert monster.hp == templates['creeping-vines']['hp']
+
+
+def test_a_party_change_names_every_character_and_who_came(overview):
+    app, clients, sockets = overview
+    with app.app_context():
+        db.session.get(Character, 1).hp = 1
+        db.session.flush()  # Two writes in one save: one event, with both.
+        db.session.get(Character, 2).hp = 2
+        db.session.commit()
+    assert [event['args'][0] for event in sockets[1].get_received()] == [
+        {'party_id': 1, 'characters': [1, 2], 'members': False}
+    ]
+    with app.app_context():
+        db.session.get(Party, 1).members = '[2]'
+        db.session.commit()
+    assert [event['args'][0] for event in sockets[1].get_received()] == [
+        {'party_id': 1, 'characters': [], 'members': True}
+    ]
+
+
+def test_an_open_wiki_page_checks_that_its_reader_still_may_read_it(overview):
+    app, clients, sockets = overview
+    url = '/party/1/wiki/access'
+    assert [clients[user].get(url).status_code for user in (1, 2, 3, 4)] == [204, 204, 204, 403]
+    assert f'data-access-url="{url}"' in clients[2].get('/party/1/wiki/').text
+    with app.app_context():
+        db.session.get(Character, 1).party_id = None  # Leaves the party.
+        db.session.commit()
+    assert clients[2].get(url).status_code == 403
+    assert app.test_client().get(url).status_code == 302
