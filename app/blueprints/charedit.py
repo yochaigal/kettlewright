@@ -252,6 +252,10 @@ def scar_apply(username: str, url_name: str, effect_id: str) -> ResponseReturnVa
             PartyRoll(party_id=party.id, character_name=character.name, result=f"{_(name)}: {' '.join(summary)}"[:500])
         )
     db.session.commit()
+    if party is not None:
+        from app.socket_events import notify_roll_history_changed
+
+        notify_roll_history_changed(party)
     return _scar_response(character, username, url_name, _(name), summary)
 
 

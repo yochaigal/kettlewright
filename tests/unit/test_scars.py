@@ -103,7 +103,7 @@ def test_hp_stays_within_its_max_and_an_attribute_gains_what_its_max_gained(shee
         assert (character.dexterity, character.dexterity_max) == (13, 15)
 
 
-def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
+def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet, monkeypatch):
     app, client = sheet
     with app.app_context():
         db.session.add(Party(id=1, name='Table', owner=2, owner_username='other', party_url='table', members='[1]'))
@@ -128,7 +128,12 @@ def test_a_scar_taken_from_the_dialog_waits_for_the_player_to_apply_it(sheet):
         effect = scar_effects(character)[0]
         assert effect['scar'] == '7 HP - Hamstrung' and effect['applied'] is None
     # Later, Apply effect rolls and changes the stat; the sheet and the party's history say what was done.
+    from app import socketio
+
+    news = []
+    monkeypatch.setattr(socketio, 'emit', lambda event, data, **kw: news.append(event))
     applied = client.post(f"/charedit/owner/hero/scars/{effect['id']}/apply")
+    assert 'roll_history_changed' in news  # Whoever has the history open sees it there.
     trigger = json.loads(applied.headers['HX-Trigger'])
     lines = trigger['scar-notice']['lines']
     assert (
