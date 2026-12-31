@@ -6,9 +6,13 @@ import sys
 from flask_assets import Bundle, Environment
 from typing import TYPE_CHECKING
 
+from app.static_cache import static_url
+
 if TYPE_CHECKING:
     from flask import Flask
     from flask_assets import Environment as AssetsEnvironment
+
+STYLESHEETS = {'scss_all': 'dist/css/style.css', 'board_modals': 'dist/css/board-modals.css'}
 
 
 def make_output_dirs(directory: str, outputs: list[str]) -> None:
@@ -60,7 +64,7 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
         filters='libsass',
         # SCSS must be compiled even when Flask debug mode is enabled.
         debug=False,
-        output='dist/css/style.css',
+        output=STYLESHEETS['scss_all'],
         depends=('**/*.scss'),
     )
 
@@ -71,7 +75,7 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
         'src/scss/board-modals.scss',
         filters='libsass',
         debug=False,
-        output='dist/css/board-modals.css',
+        output=STYLESHEETS['board_modals'],
         depends=('**/*.scss'),
     )
     assets.register('board_modals', board_modals)
@@ -87,5 +91,10 @@ def compile_static_assets(app: Flask) -> AssetsEnvironment:
     else:
         scss.build()
         board_modals.build()
+
+    @app.template_global()
+    def stylesheet(name: str) -> str:
+        """A bundle's address, with its version. In debug, asking for it builds it again if its SCSS changed."""
+        return assets[name].urls()[0] if app.debug else static_url(STYLESHEETS[name])
 
     return assets

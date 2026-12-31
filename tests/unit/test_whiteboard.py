@@ -246,6 +246,14 @@ def test_import_keeps_images_groups_and_bindings(sources):
     assert result['fog']['enabled'] is False
 
 
+def default_portrait(app):
+    """Its address, at its version: the browser needn't ask for it again."""
+    from app.static_cache import static_url
+
+    with app.test_request_context():
+        return static_url('images/portraits/default-portrait.webp')
+
+
 def test_party_tokens_use_current_roster_and_membership(shared):
     from app.models import Character
 
@@ -254,9 +262,7 @@ def test_party_tokens_use_current_roster_and_membership(shared):
     for user in (1, 2):
         result = clients[user].get(path)
         assert result.headers['Cache-Control'] == 'no-store'
-        assert result.json['tokens'] == [
-            {'id': 1, 'name': 'Player', 'portrait': '/static/images/portraits/default-portrait.webp'}
-        ]
+        assert result.json['tokens'] == [{'id': 1, 'name': 'Player', 'portrait': default_portrait(app)}]
     assert clients[3].get(path).status_code == 403
     assert clients[4].get(path).status_code == 403
     with app.app_context():
@@ -309,7 +315,7 @@ def test_party_tokens_include_pets_hirelings_and_their_pets(shared):
         hireling.custom_image = True
         db.session.commit()
     tokens = clients[1].get(path).json['tokens']
-    assert tokens[1]['portrait'] == '/static/images/portraits/default-portrait.webp'
+    assert tokens[1]['portrait'] == default_portrait(app)
     assert tokens[2]['portrait'] == 'https://example.com/ada.png'
     with app.app_context():
         db.session.get(Character, 1).party_id = None

@@ -24,6 +24,7 @@ from app.lib.party_utils import (
 )
 from app.models import Character, Party, PartyMap, PartyRoll, db
 from app.socket_events import party_recipient_ids
+from app.static_cache import static_url
 from kettlewright import system
 
 from .common import (
@@ -217,7 +218,7 @@ def shared_map_tokens(party_id: int) -> ResponseReturnValue:
         portrait = (
             character.image_url
             if character.custom_image
-            else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp'))
+            else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp'))
         )
         # No server-side fetching of user-controlled URLs.
         try:
@@ -267,7 +268,7 @@ def _board_portraits(target: Party) -> list[dict[str, str | None]]:
             portrait = (
                 actor.image_url
                 if actor.custom_image
-                else url_for('static', filename='images/portraits/' + (actor.image_url or 'default-portrait.webp'))
+                else static_url('images/portraits/' + (actor.image_url or 'default-portrait.webp'))
             )
         else:
             portrait = actor.portrait_src if actor.image_url or kind == 'monster' else None

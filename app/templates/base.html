@@ -20,9 +20,7 @@
     rel="stylesheet" />
   {# A page's own stylesheets, before the site's. #}
   {% block styles %}{% endblock %}
-  {% assets "scss_all" %}
-  <link rel="stylesheet" href="{{ ASSET_URL }}" />
-  {% endassets %}
+  <link rel="stylesheet" href="{{ stylesheet('scss_all') }}" />
   <script>
     function resizeTextarea(element) {
       element.style.height = "auto";

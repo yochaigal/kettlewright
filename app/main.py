@@ -35,6 +35,7 @@ from flask_babel import _
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 from app.lib.party_utils import remove_character_from_party
+from app.static_cache import static_url
 import datetime
 from typing import TYPE_CHECKING
 
@@ -120,7 +121,7 @@ def render_characters_page(
     )
     for character in characters_sorted:
         if character.custom_image == False and character.image_url != None:
-            character.portrait_src = url_for('static', filename='images/portraits/' + character.image_url)
+            character.portrait_src = static_url('images/portraits/' + character.image_url)
         else:
             character.portrait_src = character.image_url
     return render_template(

@@ -158,7 +158,7 @@ def test_member_snapshot_and_controls(overview):
     page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
     assert 'data-members-url="/party/1/members"' in page
     edit = clients[1].get('/party/edit/user1/party').get_data(as_text=True)
-    assert 'src="/static/images/portraits/default-portrait.webp"' in edit
+    assert 'src="/static/images/portraits/default-portrait.webp?v=' in edit
 
 
 def test_hp_is_drawn_as_a_share_of_its_maximum(overview):

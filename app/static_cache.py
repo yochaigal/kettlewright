@@ -10,7 +10,7 @@ template reach the same URL, and the module runs once. The modules they load rig
 <link rel="modulepreload">, so the browser asks for the whole tree at once instead of level by level. Pages without
 an import map (fragments) are left as they are: a fragment's module that the page imports is in the page's map.
 
-The stylesheet bundles carry Flask-Assets' own version, and revalidate."""
+The files themselves are answered in app/static_first.py."""
 
 from __future__ import annotations
 
@@ -20,13 +20,12 @@ import os
 import re
 from typing import TYPE_CHECKING, Any
 
-from flask import request
+from flask import current_app, request
 from werkzeug.security import safe_join
 
 if TYPE_CHECKING:
     from flask import Flask, Response
 
-CACHE_CONTROL = 'public, max-age=31536000, immutable'
 # Whole pages: the usual ones, and the error pages (app/errors.py).
 PAGE_STATUSES = (200, 403, 404, 500)
 _VERSIONS: dict[str, tuple[int, int, str]] = {}
@@ -132,6 +131,11 @@ class ModuleGraph:
         return result
 
 
+def static_url(filename: str) -> str:
+    """A static file's versioned URL, for what isn't a template (which has it as url_for)."""
+    return current_app.extensions['static_url']('static', filename=filename)
+
+
 def init_static_cache(app: Flask) -> None:
     folder = str(app.static_folder)
     graph = ModuleGraph(folder)
@@ -164,20 +168,8 @@ def init_static_cache(app: Flask) -> None:
             built[key] = url
         return url
 
-    # Templates only: Flask-Assets calls flask.url_for and appends its own version.
     app.add_template_global(url_for)
-
-    @app.after_request
-    def cache_versioned_static(response: Response) -> Response:
-        if (
-            request.endpoint == 'static'
-            and response.status_code in (200, 206, 304)
-            and (asked := request.args.get('v'))
-        ):
-            filename = (request.view_args or {}).get('filename', '')
-            if is_versioned(filename) and asked == static_version(folder, filename):
-                response.headers['Cache-Control'] = CACHE_CONTROL
-        return response
+    app.extensions['static_url'] = url_for
 
     module_urls: dict[str, dict[str, str]] = {}
 

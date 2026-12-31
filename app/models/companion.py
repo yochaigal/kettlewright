@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from flask import url_for
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.static_cache import static_url
 from kettlewright import system
 
 from .game_stats import SystemStats
@@ -89,7 +89,7 @@ class Companion(SystemStats, Model):
             portrait = monster_portrait(
                 self.role or self.name, self.party.monster_art if self.party else 'kettlewright'
             )
-        return url_for('static', filename='images/portraits/' + (portrait or 'default-portrait.webp'))
+        return static_url('images/portraits/' + (portrait or 'default-portrait.webp'))
 
     @property
     def attack_dice(self) -> list[str]:

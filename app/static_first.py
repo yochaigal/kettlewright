@@ -1,0 +1,127 @@
+"""The app's own files (static/), answered before Flask: a file needs no session, account or CSRF check, and those took
+four times as long as the file itself.
+
+Text is compressed once and kept in memory; pictures and fonts are read from the disk, which the system keeps at hand
+by itself. An address with the file's version (?v=, app/static_cache.py) is kept by browsers and proxies for a year;
+any other is checked again by its ETag. The rest goes on to Flask: part of a file, a request from another site (CORS),
+a file that isn't there."""
+
+from __future__ import annotations
+
+import gzip
+import mimetypes
+import os
+import stat
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+from werkzeug.security import safe_join
+from werkzeug.utils import get_content_type
+from werkzeug.wsgi import wrap_file
+
+from app.compression import MIN_SIZE, TYPES
+from app.static_cache import static_version
+
+if TYPE_CHECKING:
+    from flask import Flask
+
+YEAR = 'public, max-age=31536000, immutable'
+# What every browser is told about what the site sends (pages too: security_headers in app/__init__.py).
+SECURITY_HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    # Another site can't show a page in a frame and lead someone to click in it.
+    'X-Frame-Options': 'SAMEORIGIN',
+}
+MAX_KEPT = 8 * 1024 * 1024  # The app's own text files take 2 MB compressed.
+RECORD = 512  # About what a File takes, apart from its text.
+mimetypes.add_type('application/vnd.excalidrawlib+json', '.excalidrawlib')  # The whiteboard's libraries.
+
+
+class File(NamedTuple):
+    changed: tuple[int, int]  # Its date and size: when they are others, so is the file.
+    path: str
+    version: str
+    content_type: str
+    packed: bytes | None  # Its text, compressed.
+
+
+class StaticFirst:
+    """The WSGI app that answers for these folders, and passes everything else on."""
+
+    def __init__(self, app: Callable[..., Iterable[bytes]], folders: dict[str, str]) -> None:
+        self.app = app
+        self.folders = folders  # Each address's beginning and its folder.
+        self.kept: dict[str, File] = {}
+        self.size = 0
+
+    def find(self, address: str) -> File | None:
+        prefix = next((prefix for prefix in self.folders if address.startswith(prefix)), None)
+        if prefix is None:
+            return None
+        folder, name = self.folders[prefix], address[len(prefix) :]
+        path = safe_join(folder, name)
+        try:
+            found = os.stat(path) if path else None
+        except (OSError, ValueError):  # Not there, or not a file's name.
+            return None
+        if path is None or found is None or not stat.S_ISREG(found.st_mode):
+            return None
+        changed = (found.st_mtime_ns, found.st_size)
+        file = self.kept.get(address)
+        if file is None or file.changed != changed:
+            file = self.read(address, path, changed, static_version(folder, name) or '')
+        return file
+
+    def read(self, address: str, path: str, changed: tuple[int, int], version: str) -> File:
+        kind = mimetypes.guess_type(path)[0] or 'application/octet-stream'
+        packed = None
+        if kind in TYPES and changed[1] >= MIN_SIZE:
+            with open(path, 'rb') as opened:
+                packed = gzip.compress(opened.read(), mtime=0)
+        size = RECORD + len(packed or b'')
+        if self.size + size > MAX_KEPT:
+            self.kept.clear()
+            self.size = 0
+        self.size += size
+        file = self.kept[address] = File(changed, path, version, get_content_type(kind, 'utf-8'), packed)
+        return file
+
+    def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable[bytes]:
+        file = None
+        if environ['REQUEST_METHOD'] in ('GET', 'HEAD') and not ('HTTP_RANGE' in environ or 'HTTP_ORIGIN' in environ):
+            file = self.find(environ.get('PATH_INFO', ''))
+        if file is None:
+            return self.app(environ, start_response)
+        etag = f'"{file.version}"'
+        versioned = environ.get('QUERY_STRING') == f'v={file.version}'
+        headers = [
+            ('ETag', 'W/' + etag),  # Weak: the same for the file and its compressed form.
+            ('Cache-Control', YEAR if versioned else 'no-cache'),
+            *SECURITY_HEADERS.items(),
+        ]
+        if file.packed is not None:
+            headers.append(('Vary', 'Accept-Encoding'))
+        if etag in environ.get('HTTP_IF_NONE_MATCH', ''):
+            start_response('304 NOT MODIFIED', headers)
+            return []
+        packed = file.packed if 'gzip' in environ.get('HTTP_ACCEPT_ENCODING', '').lower() else None
+        if packed is not None:
+            headers.append(('Content-Encoding', 'gzip'))
+        size = file.changed[1] if packed is None else len(packed)
+        start_response('200 OK', [('Content-Type', file.content_type), ('Content-Length', str(size)), *headers])
+        if environ['REQUEST_METHOD'] == 'HEAD':
+            return []
+        return wrap_file(environ, open(file.path, 'rb')) if packed is None else [packed]
+
+
+def init_static_first(app: Flask) -> None:
+    """Every static folder, the app's and its blueprints'. Called last: once they are registered, and outside what
+    Socket.IO put around the app."""
+    folders = {}
+    for rule in app.url_map.iter_rules():
+        blueprint, _, endpoint = rule.endpoint.rpartition('.')
+        folder = app.blueprints[blueprint].static_folder if blueprint else app.static_folder
+        if endpoint == 'static' and folder:  # Not the Activity's, which rewrites what it sends (activity.py).
+            folders[rule.rule.partition('<')[0]] = str(folder)
+    app.wsgi_app = StaticFirst(app.wsgi_app, folders)  # type: ignore[method-assign]

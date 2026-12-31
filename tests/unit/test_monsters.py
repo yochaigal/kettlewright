@@ -613,9 +613,9 @@ def test_board_live_portraits_follow_sheets_without_exposing_unplaced_monsters(s
         assert response.status_code == 200 and response.headers['Cache-Control'] == 'no-store'
         portraits = {actor['id']: actor for actor in response.json['portraits']}
         assert set(portraits) == {'1', f'companion:{cid}', f'companion:{pet_id}'}
-        assert portraits['1']['portrait'].endswith('beast/beast4.png')
-        assert portraits[f'companion:{cid}']['portrait'].endswith('beast/beast3.png')
-        assert portraits[f'companion:{pet_id}']['portrait'].endswith('beast/beast2.png')
+        assert 'beast/beast4.png?v=' in portraits['1']['portrait']
+        assert 'beast/beast3.png?v=' in portraits[f'companion:{cid}']['portrait']
+        assert 'beast/beast2.png?v=' in portraits[f'companion:{pet_id}']['portrait']
         assert portraits[f'companion:{cid}']['name'] == ('Creeping Vines' if user == 1 else '')
         assert all('stats' not in actor for actor in portraits.values()) and f'companion:{hidden}' not in portraits
     assert clients[1].get(URL).json == before

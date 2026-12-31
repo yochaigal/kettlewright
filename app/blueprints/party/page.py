@@ -35,6 +35,7 @@ from app.lib.quick_stats import save_character_stat, save_current_stat
 from app.lib.travel import travel_choices
 from app.models import Character, Party, PartyRoll, User, db
 from app.socket_events import notify_roll_history_changed, party_recipient_ids
+from app.static_cache import static_url
 from kettlewright import system
 from typing import Any
 
@@ -159,7 +160,7 @@ def get_party_data(
         character.portrait_src = (
             character.image_url
             if character.custom_image
-            else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp'))
+            else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp'))
         )
 
     inventory = Inventory(party)

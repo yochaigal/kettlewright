@@ -16,6 +16,7 @@ from flask import url_for
 from slugify import slugify
 
 from app.models import db, Character, Party
+from app.static_cache import static_url
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -114,7 +115,7 @@ def member_portraits(party: Party) -> list[dict[str, str]]:
                 'name': character.name,
                 'src': character.image_url
                 if character.custom_image
-                else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')),
+                else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp')),
             }
         )
     return portraits
@@ -145,7 +146,7 @@ def party_roster(party: Party) -> list[dict[str, Any]]:
                 else None,
                 'src': character.image_url
                 if character.custom_image
-                else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')),
+                else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp')),
                 'hp': hp,
                 'hp_max': hp_max,
                 'stats': [

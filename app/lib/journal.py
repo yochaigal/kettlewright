@@ -7,10 +7,10 @@ import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from flask import url_for
 from flask_babel import _, format_date
 
 from app.models import Character, JournalEntry, Party, db
+from app.static_cache import static_url
 
 if TYPE_CHECKING:
     from flask_sqlalchemy.query import Query
@@ -25,7 +25,7 @@ def portrait(character: Character | None) -> str:
     if character is not None and character.custom_image and character.image_url:
         return character.image_url
     image = character.image_url if character is not None else None
-    return url_for('static', filename='images/portraits/' + (image or 'default-portrait.webp'))
+    return static_url('images/portraits/' + (image or 'default-portrait.webp'))
 
 
 def members(party: Party) -> list[Character]:

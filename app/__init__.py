@@ -221,6 +221,10 @@ def create_app() -> Flask:
     csrf.exempt(interactions)
     csrf.exempt(activity_token)
 
+    from app.static_first import SECURITY_HEADERS, init_static_first
+
+    init_static_first(app)
+
     from .socket_events import register_socket_events
 
     register_socket_events(socketio, app.config['REDIS_URL'])
@@ -332,14 +336,12 @@ def create_app() -> Flask:
 
         return send(response, request)
 
-    # What every browser is told about the site's pages. A route that sets one of these itself keeps its own.
+    # A route that sets one of these itself keeps its own.
     @app.after_request
     def security_headers(response: Response) -> Response:
-        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
-        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
-        # Another site can't show a page in a frame and lead someone to click in it. Discord does frame the Activity.
-        if not g.get('framed_by_discord'):
-            response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        for name, value in SECURITY_HEADERS.items():
+            if not (name == 'X-Frame-Options' and g.get('framed_by_discord')):  # Discord does frame the Activity.
+                response.headers.setdefault(name, value)
         return response
 
     # ?lang= only covers its own request; the HTMX and fetch calls a page makes
