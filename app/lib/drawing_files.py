@@ -54,7 +54,7 @@ def picture_folder(app: Flask | None = None) -> Path:
 def keep_picture(data_url: Any, mime: Any) -> dict[str, Any]:
     """Check a picture that was sent whole and keep it: its type, address and size."""
     prefix = f'data:{mime};base64,'
-    if mime not in FORMATS or not isinstance(data_url, str) or not data_url.startswith(prefix):
+    if str(mime) not in FORMATS or not isinstance(data_url, str) or not data_url.startswith(prefix):
         abort(400, 'Use PNG, JPEG, WebP or GIF images.')
 
     from PIL import Image

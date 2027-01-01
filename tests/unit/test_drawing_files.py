@@ -109,6 +109,17 @@ def test_a_picture_can_be_named_by_its_address(setup, pictures):
         assert refused.status_code == 400 and reason in refused.get_data(as_text=True), url
 
 
+def test_a_picture_has_to_be_what_it_says_it_is(setup, pictures):
+    _, client = setup
+    map_id, red = create_map(client)[0], picture()
+    for kind in ('image/jpeg', 'image/svg+xml', None, ['image/png']):
+        graph = client.get(f'/maps/{map_id}/data').json
+        graph['drawing'] = drawing(whole(red).replace('image/png', str(kind)))
+        graph['drawing']['files']['file']['mimeType'] = kind
+        assert client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)}).status_code == 400, kind
+    assert kept(pictures) == []
+
+
 def test_a_drawing_whose_picture_was_lost_can_still_be_saved(setup, pictures):
     app, client = setup
     map_id = create_map(client)[0]
