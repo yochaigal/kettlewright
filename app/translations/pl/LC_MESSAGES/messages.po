@@ -24504,3 +24504,7 @@ msgstr "Masz już konto?"
 #. Creating a character: the button between two attributes, for screen readers
 msgid "Swap these two attributes"
 msgstr "Zamień te dwa atrybuty"
+
+#. Party page, a section (Actions, Monsters, Journal, Jobs, Roll history) that could not be loaded when opened
+msgid "Unable to load this section. Open it again to retry."
+msgstr "Nie udało się wczytać tej sekcji. Otwórz ją ponownie, aby spróbować jeszcze raz."

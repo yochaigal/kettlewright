@@ -28,5 +28,7 @@ event_data.json
 background_data.json
 app/static/dist/
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 instance
 .venv/

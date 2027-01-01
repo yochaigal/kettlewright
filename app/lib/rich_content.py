@@ -18,7 +18,6 @@ import mistune
 import nh3
 from flask import abort
 from markupsafe import Markup
-from PIL import Image, ImageOps
 
 from app.lib.material_images import LOCAL_IMAGE, validate_local_image
 
@@ -82,6 +81,9 @@ def optimize_image(url: str) -> str:
         return url
     if not IMAGE_URL.fullmatch(url):
         abort(400, 'Use an HTTP(S) image URL or a PNG, JPEG, WebP or GIF upload.')
+
+    from PIL import Image, ImageOps
+
     mime, data = url.split(';base64,', 1)
     try:
         content = base64.b64decode(data, validate=True)

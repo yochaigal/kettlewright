@@ -12,15 +12,15 @@
   <script src="{{ url_for('static', filename='src/js/csrf.js') }}"></script>
   {# The reader's font (#580, Appearance in the top bar): set before the page is drawn, like dark mode. Classic needs nothing. #}
   <script>try { var kwFont = localStorage.getItem('kw-font'); if (['press', 'book', 'plain', 'readable'].indexOf(kwFont) >= 0) document.documentElement.setAttribute('data-font', kwFont); } catch (e) {}</script>
+  {# The fonts' files come from another server than their stylesheet: connect to it while that loads. #}
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
   <link
     href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Averia+Libre:ital,wght@0,400;0,700;1,400;1,700&family=Averia+Serif+Libre:ital,wght@0,300;0,700;1,300;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400..700;1,400..700&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Spectral:ital,wght@0,300;0,600;1,300;1,600&family=Noto+Sans+Symbols+2&family=Vollkorn:ital,wght@0,400..900;1,400..900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/github-fork-ribbon-css/0.2.3/gh-fork-ribbon.min.css" />
-  {% assets "scss_all" %}
-  <link rel="stylesheet" href="{{ ASSET_URL }}" />
-  {% endassets %}
+  {# A page's own stylesheets, before the site's. #}
+  {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ stylesheet('scss_all') }}" />
   <script>
     function resizeTextarea(element) {
       element.style.height = "auto";
@@ -32,6 +32,7 @@
   <script type="text/javascript" src="{{ url_for('static', filename='src/js/main.js') }}"></script>
   <script src="{{ url_for('static', filename='vendor/socket.io-client/socket.io.min.js') }}"></script>
   {% if current_user.is_authenticated %}
+  <meta name="live-revision" content="{{ g.live_revision or '' }}">{# What the page is told of from here on (app/lib/revisions.py). #}
   <script src="{{url_for('static', filename='src/js/socket_init.js')}}" defer type="module"></script>
   {% endif %}
 

@@ -160,7 +160,7 @@ def character_print() -> ResponseReturnValue:
 @generator.post('/gen/character/save/<kind>')
 @login_required
 def save_character(kind: str) -> ResponseReturnValue:
-    from flask_wtf import FlaskForm
+    from app.lib.token_form import TokenForm
     from itsdangerous import BadSignature
     from app.models import Campaign, ContentEntry
     from app.lib.generated_character import read_snapshot, as_party_companion, character_markdown
@@ -168,7 +168,7 @@ def save_character(kind: str) -> ResponseReturnValue:
     request.max_content_length = 256 * 1024
     if kind not in ('party', 'monster', 'npc'):
         abort(404)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400, 'Invalid CSRF token.')
     try:
         snapshot = read_snapshot(request.form.get('snapshot', ''))

@@ -105,6 +105,9 @@ test("the players' version gets the room the map's picture leaves in the drawing
   };
   const room = playersMapLimit(drawing);
   assert.ok(room < DRAWING_LIMIT - big.length && room > DRAWING_LIMIT - big.length - 300 * 1024); // The old version doesn't count.
+  // A picture the server keeps counts as much as one written into the drawing.
+  drawing.files.a = { dataURL: '/drawing-images/a.webp', size: (big.length * 3) / 4 };
+  assert.ok(Math.abs(playersMapLimit(drawing) - room) < 100);
   assert.equal(
     playersMapLimit({
       elements: [{ id: 'map-image', type: 'image', fileId: 'a' }],

@@ -16,15 +16,11 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
 
 from app.forms import PartyEditForm
 from app.lib.companions import can_transfer_from, finish_companion_transfers
 from app.lib.data import sanitize_data
 from app.lib.inventory import Inventory
-from app.lib.party_procedures import (
-    wilderness_mounts,
-)
 from app.lib.party_utils import (
     get_party_by_id,
     get_party_by_owner,
@@ -32,11 +28,11 @@ from app.lib.party_utils import (
     remove_character_from_party,
 )
 from app.lib.quick_stats import save_character_stat, save_current_stat
-from app.lib.travel import travel_choices
-from app.models import Character, Party, PartyRoll, User, db
+from app.lib.token_form import TokenForm
+from app.models import Character, Party, PartyRoll, db
 from app.socket_events import notify_roll_history_changed, party_recipient_ids
+from app.static_cache import static_url
 from kettlewright import system
-from typing import Any
 
 from .common import (
     board_json,
@@ -70,7 +66,7 @@ def members(party_id: int) -> ResponseReturnValue:
             party=target_party,
             characters=characters,
             online=connected_owners(target_party, characters),
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -109,7 +105,7 @@ def collect_gold(party_id: int) -> ResponseReturnValue:
     characters = party_characters(target_party)
     error = None
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         picked = set(request.form.getlist('character'))
         try:
@@ -141,8 +137,9 @@ def collect_gold(party_id: int) -> ResponseReturnValue:
 def get_party_data(
     ownername: str, party_url: str
 ) -> tuple[str, list[Character], str | None, bool, bool, str, Inventory, Party]:
-    owner = User.query.filter_by(username=ownername).first_or_404()
-    party = Party.query.filter_by(owner=owner.id, party_url=party_url).first_or_404()
+    party = get_party_by_owner(ownername, party_url)
+    if party is None:
+        abort(404)
     join_code = None
     is_owner = False
     is_subowner = False
@@ -159,7 +156,7 @@ def get_party_data(
         character.portrait_src = (
             character.image_url
             if character.custom_image
-            else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp'))
+            else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp'))
         )
 
     inventory = Inventory(party)
@@ -170,22 +167,6 @@ def get_party_data(
     return party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party
 
 
-def journal_context(target: Party) -> dict[str, Any]:
-    """The Journal tab (#655): its entries, its author filter, and its composer's choices (who to write as, which day)."""
-    from app.lib import journal
-
-    asked = request.args.get('journal_day', '')
-    digits = asked[1:] if asked.startswith('-') else asked
-    picked = int(asked) if digits.isdigit() and len(digits) < 8 else None
-    return {
-        'journal': journal.thread(target, current_user.id),
-        'journal_authors': journal.authors(target),
-        'journal_voices': journal.voices(target, current_user.id),
-        'journal_days': journal.day_choices(target, picked),
-        'journal_picked': picked,
-    }
-
-
 # Route: view party page
 @party.route('/users/<ownername>/parties/<party_url>/', methods=['GET'])
 def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
@@ -194,11 +175,9 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
     party_url, characters, join_code, is_owner, is_subowner, ownername, inventory, party = get_party_data(
         ownername, party_url
     )
-    from app.lib import weather
+    from app.lib import journal
     from app.lib.campaign_backgrounds import background_panel
-    from app.lib.campaigns import known_entries
-    from app.lib.jobs import board
-    from app.lib.module_monsters import campaign_monsters
+    from app.lib.jobs import posted_count
     from app.models import Star
 
     can_view_rolls = current_user.id in party_recipient_ids(party)
@@ -217,30 +196,21 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             inventory=inventory,
             party=party,
             can_view_rolls=can_view_rolls,
-            roll_form=FlaskForm(),
-            stat_form=FlaskForm(),
-            form=FlaskForm(),
-            # The Add monsters dialog's search label; its monsters load when it opens (companions.monster_choices).
-            module_monsters=campaign_monsters(party.campaign, party.monster_art) if is_owner else [],
-            # The campaign's job board (#465), for everyone in the party; None outside a campaign.
-            jobs=board(party.campaign, party) if can_view_rolls and party.campaign else None,
-            known_ids=set(known_entries(party.id)) if can_view_rolls and party.campaign else set(),
+            roll_form=TokenForm(),
+            stat_form=TokenForm(),
+            form=TokenForm(),
             campaign_enabled=campaign_enabled,
-            rolls=PartyRoll.latest(party.id, current_user.id) if can_view_rolls else [],
             online=connected_owners(party, characters),
-            wilderness_mounts=wilderness_mounts(party, characters),
-            # The party's watch and its hex maps for Travel (#604).
             party_watch=watch_view(party),
-            # The Warden's controls for the day's weather, beside the watch.
-            weather_panel=weather.panel(party) if is_owner and system().has('wilderness') else None,
-            travel_maps=travel_choices(party) if is_owner and system().has('wilderness') else [],
+            # The other sections come when they are opened (sections.py). Of two of them, their tabs say something: how
+            # many jobs are on the campaign's board (#465; None outside a campaign), and what is new in the journal.
+            jobs=posted_count(party.campaign_id) if can_view_rolls and party.campaign_id else None,
+            journal_latest=journal.latest(party, current_user.id) if can_view_rolls else [],
             backgrounds=background_panel(party) if is_owner and campaign_enabled else None,
             # A bookmark (#476) for anyone in the party; None hides the star.
             starred=Star.query.filter_by(user_id=current_user.id, kind='party', target_id=party.id).first() is not None
             if can_view_rolls
             else None,
-            # The party's journal (#655), for its Warden and players: ?journal_day= (from the calendar) picks a day.
-            **(journal_context(party) if can_view_rolls else {}),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -253,7 +223,7 @@ def warden_roll() -> ResponseReturnValue:
     from app.lib.character_rolls import publish_roll
     from app.lib.warden_rolls import roll_warden
 
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     raw_party = request.form.get('party_id')
     target = None
@@ -298,7 +268,7 @@ def clear_roll_history(party_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     if target_party.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     PartyRoll.query.filter_by(party_id=party_id).delete(synchronize_session=False)
     db.session.commit()

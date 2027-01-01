@@ -27,7 +27,7 @@
     selected.value = "";
   }
 
-  function changePortraitFile(input) {
+  async function changePortraitFile(input) {
     const file = input.files[0];
     document.getElementById("portrait-file-name").textContent = file ? file.name : "";
     if (!file) return;
@@ -36,6 +36,14 @@
     document.querySelectorAll(".edit-portrait-modal-thumbnail").forEach((thumbnail) => {
       thumbnail.classList.remove("highlighted");
     });
+    const save = document.getElementById("edit-portrait-modal-save");
+    save.disabled = true;
+    try {
+      const picture = await import({{ url_for('static', filename='src/js/small_picture.js')|tojson }});
+      await picture.shrinkChosen(input);
+    } finally {
+      save.disabled = false;
+    }
   }
 </script>
 

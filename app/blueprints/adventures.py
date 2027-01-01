@@ -22,6 +22,9 @@ from flask_wtf import FlaskForm
 from wtforms import RadioField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Email, Length, Optional
 
+from app.lib.aside import returning_memory
+from app.lib.drawing_files import pictures_apart
+from app.lib.token_form import TokenForm
 from app.models import AdventureSubmission, db
 
 adventures = Blueprint('adventures', __name__)
@@ -70,11 +73,10 @@ def limits() -> None:
 
 
 def page(form: SubmissionForm | None = None, check: dict[str, Any] | None = None, status: int = 200) -> tuple[str, int]:
-    from app.lib.modules import MODULES, SOURCE, bundle_contents, bundle_cover
+    from app.lib.modules import MODULES, SOURCE, bundle_cover
 
     listed = [
-        dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug), contents=bundle_contents(slug))
-        for slug, info in MODULES.items()
+        dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug)) for slug, info in MODULES.items()
     ]
     if form is None:
         form = SubmissionForm()
@@ -85,7 +87,7 @@ def page(form: SubmissionForm | None = None, check: dict[str, Any] | None = None
         form=form,
         listed=listed,
         check=check,
-        check_form=FlaskForm(),
+        check_form=TokenForm(),
         is_admin=is_admin(current_user),
     ), status
 
@@ -97,13 +99,15 @@ def index() -> ResponseReturnValue:
 
 @adventures.post('/adventures/check')
 @login_required
+@returning_memory()
+@pictures_apart()
 def check_files() -> ResponseReturnValue:
     """Read the files as an import would and say what it finds: the parts, and any error or warning. Nothing is
     saved: a creator checks the files before offering or selling them."""
     from app.lib.campaign_import import ImportError as ArchiveError, MAX_FILE, preview_archive, single_file_preview
     from app.lib.modules import preview_counts
 
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     upload = request.files.get('archive')
     check: dict[str, Any] = {'name': (upload.filename if upload else '') or ''}
@@ -114,7 +118,7 @@ def check_files() -> ResponseReturnValue:
         if name.endswith('.md'):
             preview = single_file_preview(upload.stream.read(MAX_FILE + 1), upload.filename, owner_id=current_user.id)
         elif name.endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
-            preview = preview_archive(upload.stream.read(MAX_CHECK + 1), owner_id=current_user.id)
+            preview = preview_archive(upload.stream, owner_id=current_user.id)
         else:
             raise ArchiveError(
                 _(
@@ -201,7 +205,7 @@ def submissions() -> ResponseReturnValue:
         abort(404)
     rows = AdventureSubmission.query.order_by(AdventureSubmission.status, AdventureSubmission.created_at.desc()).all()
     return render_template(
-        'adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES), status_form=FlaskForm()
+        'adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES), status_form=TokenForm()
     )
 
 
@@ -210,7 +214,7 @@ def submissions() -> ResponseReturnValue:
 def submission_status(submission_id: int) -> ResponseReturnValue:
     if not is_admin(current_user):
         abort(404)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     submission = db.get_or_404(AdventureSubmission, submission_id)
     status = request.form.get('status')

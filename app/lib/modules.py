@@ -16,9 +16,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from flask_babel import lazy_gettext as _l
+from sqlalchemy import and_, exists, func, not_, select
 
 from app.lib.campaign_import import import_preview, preview_archive
-from app.models import db, Module
+from app.models import ContentEntry, MapNode, Module, PointcrawlMap, db
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -86,12 +87,14 @@ MODULE_PARTS: tuple[dict[str, Any], ...] = (
 )
 SOURCE = 'https://cairnrpg.com/adventures/first-party/{}/'
 
-# The Modules Marketplace. Each title must equal the `title:` in the bundle's campaign.md (a test checks this).
+# The Modules Marketplace. Each title must equal the `title:` in the bundle's campaign.md, and `contents` what the
+# bundle holds (tests check both): counting it takes reading it all through, half a second and 20 MB.
 MODULES = {
     'cas-1': {
         'title': 'CAS-1: Trouble in Twin Lakes',
         'author': 'Yochai Gal · Cairn Press',
         'license': 'CC-BY-SA 4.0',
+        'contents': {'maps': 1, 'articles': 62, 'backgrounds': 0, 'items': 7, 'monsters': 6, 'jobs': 0},
         'description': _l(
             'Two central mysteries for the party to solve, with NPCs, antagonists and '
             'locations to explore. Suits new and veteran players.'
@@ -101,6 +104,7 @@ MODULES = {
         'title': 'CAS-2: Rise of the Blood Olms',
         'author': 'Yochai Gal · Cairn Press',
         'license': 'CC-BY-SA 4.0',
+        'contents': {'maps': 1, 'articles': 28, 'backgrounds': 0, 'items': 2, 'monsters': 4, 'jobs': 0},
         'description': _l(
             'A deadly starting adventure for new and experienced Wardens. Critical thinking '
             'and careful exploration keep characters alive.'
@@ -110,6 +114,7 @@ MODULES = {
         'title': 'CAS-3: The Feast of Tegny Wood',
         'author': 'Yochai Gal · Cairn Press',
         'license': 'CC-BY-SA 4.0',
+        'contents': {'maps': 1, 'articles': 13, 'backgrounds': 0, 'items': 4, 'monsters': 2, 'jobs': 0},
         'description': _l(
             'Disease, duty and decay in a haunted corner of Vald, where an alchemist\'s '
             'failed experiment is festering in Tegny Wood.'
@@ -119,6 +124,7 @@ MODULES = {
         'title': 'CAS-4: The Forgetting of Lockwood Manor',
         'author': 'Yochai Gal · Cairn Press',
         'license': 'CC-BY-SA 4.0',
+        'contents': {'maps': 1, 'articles': 26, 'backgrounds': 0, 'items': 24, 'monsters': 4, 'jobs': 0},
         'description': _l(
             'A wealthy family\'s estate fell silent decades ago, and a waterborne illness '
             'now fills victims\' lungs with moss.'
@@ -150,12 +156,6 @@ def preview_counts(payload: dict[str, Any]) -> dict[str, int]:
 
 
 @lru_cache(maxsize=None)
-def bundle_contents(slug: str) -> dict[str, int]:
-    """What the Marketplace says a module holds, part by part (counted once)."""
-    return preview_counts(preview_archive(bundle_archive(BUNDLES / slug), None))
-
-
-@lru_cache(maxsize=None)
 def bundle_cover(slug: str) -> str | None:
     """The module's cover: the first image in its bundled campaign.md (read once)."""
     from app.lib.campaign_wiki import first_image
@@ -177,7 +177,6 @@ def marketplace(campaign: Campaign) -> list[dict[str, Any]]:
             'slug': slug,
             'url': SOURCE.format(slug),
             'cover': bundle_cover(slug),
-            'contents': bundle_contents(slug),
             'module': campaign_copy(campaign, slug),
             **info,
         }
@@ -228,15 +227,23 @@ def add_module(campaign: Campaign, slug: str) -> Module:
     return module
 
 
-def module_counts(module: Module) -> dict[str, int]:
-    """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items."""
-    from app.lib.campaigns import map_only, preload_entries
+SPACES = ''.join(character for character in map(chr, range(0x3001)) if character.isspace())  # What str.strip() drops.
 
-    entries = list(module.entries)
-    preload_entries(entries)
+
+def module_counts(module: Module) -> dict[str, int]:
+    """What a module holds, part by part: its maps, its articles (not the maps), its backgrounds and items. Counted by
+    the database: a big module has hundreds of articles."""
+    has_map = exists().where(PointcrawlMap.entry_id == ContentEntry.id)
+    on_a_map = exists().where(MapNode.entry_id == ContentEntry.id)
+    map_only = and_(has_map, not_(on_a_map), func.trim(ContentEntry.body, SPACES) == '')  # As campaigns.map_only().
+    maps, articles = db.session.execute(
+        select(
+            func.count().filter(has_map), func.count().filter(not_(map_only), ContentEntry.category != 'map_note')
+        ).where(ContentEntry.module_id == module.id)
+    ).one()
     return {
-        'maps': sum(1 for entry in entries if entry.pointcrawl),
-        'articles': sum(1 for entry in entries if not map_only(entry) and entry.category != 'map_note'),
+        'maps': maps,
+        'articles': articles,
         'backgrounds': len(module.backgrounds or {}),
         'items': len(module.items or {}),
         'monsters': len(module.monsters or {}),

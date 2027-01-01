@@ -7,6 +7,7 @@ import pytest
 
 from app.lib.monsters import parse_monster, parse_monsters, monster_catalog
 from app.models import Companion, Character, Party, PartyRoll, PartyMap, db
+from tests.helpers import party_page
 from test_shared_map import shared, DRAWING, URL
 
 
@@ -409,32 +410,30 @@ def test_party_tabs_embed_monsters_for_warden_only(shared):
         character.items, character.containers = '[]', '[{"id":0,"name":"Main","slots":10}]'
         db.session.commit()
     url = '/users/map1/parties/party/'
-    page = clients[1].get(url)
-    assert page.status_code == 200
-    assert 'id="characters-tab"' in page.text
-    assert 'id="monsters-tab"' in page.text
-    assert 'id="roll-history-tab"' in page.text
+    page = party_page(clients[1], url)
+    assert 'id="characters-tab"' in page
+    assert 'id="monsters-tab"' in page
+    assert 'id="roll-history-tab"' in page
     # The monsters to choose from load when the dialog opens: they are most of the page.
-    assert 'id="monster-catalog"' not in page.text and 'class="monster-choice"' not in page.text
-    assert 'data-src="/parties/1/monsters/choices"' in page.text
+    assert 'id="monster-catalog"' not in page and 'class="monster-choice"' not in page
+    assert 'data-src="/parties/1/monsters/choices"' in page
     choices = clients[1].get('/parties/1/monsters/choices')
     assert choices.status_code == 200
     assert 'id="monster-catalog"' in choices.text and 'class="monster-choice"' in choices.text
     assert '<html' not in choices.text
-    assert 'action="/parties/1/monsters"' in page.text
-    assert 'id="monster-import-format"' in page.text
+    assert 'action="/parties/1/monsters"' in page
+    assert 'id="monster-import-format"' in page
     # The bestiary and the Markdown import share one dialog, closed until asked for.
-    assert 'id="monster-add-modal"' in page.text
-    assert 'campaignModal(false)' in page.text
-    assert 'aria-describedby="monster-import-format"' in page.text
-    assert '3 HP, 0 Armor, 6 STR, 14 DEX, 3 WIL, bite (d8)' in page.text
+    assert 'id="monster-add-modal"' in page
+    assert 'campaignModal(false)' in page
+    assert 'aria-describedby="monster-import-format"' in page
+    assert '3 HP, 0 Armor, 6 STR, 14 DEX, 3 WIL, bite (d8)' in page
     cid = summon(clients)
     assert '/users/map1/parties/party/#monsters' in clients[1].get(f'/companions/{cid}').text
     for user in (2, 3, 4):
-        page = clients[user].get(url)
-        assert page.status_code == 200
-        assert 'id="monsters-tab"' not in page.text
-        assert 'id="monster-catalog"' not in page.text
+        page = party_page(clients[user], url)
+        assert 'id="monsters-tab"' not in page
+        assert 'id="monster-catalog"' not in page
         assert clients[user].get('/parties/1/monsters/choices').status_code == 403
 
 
@@ -613,9 +612,9 @@ def test_board_live_portraits_follow_sheets_without_exposing_unplaced_monsters(s
         assert response.status_code == 200 and response.headers['Cache-Control'] == 'no-store'
         portraits = {actor['id']: actor for actor in response.json['portraits']}
         assert set(portraits) == {'1', f'companion:{cid}', f'companion:{pet_id}'}
-        assert portraits['1']['portrait'].endswith('beast/beast4.png')
-        assert portraits[f'companion:{cid}']['portrait'].endswith('beast/beast3.png')
-        assert portraits[f'companion:{pet_id}']['portrait'].endswith('beast/beast2.png')
+        assert 'beast/beast4.png?v=' in portraits['1']['portrait']
+        assert 'beast/beast3.png?v=' in portraits[f'companion:{cid}']['portrait']
+        assert 'beast/beast2.png?v=' in portraits[f'companion:{pet_id}']['portrait']
         assert portraits[f'companion:{cid}']['name'] == ('Creeping Vines' if user == 1 else '')
         assert all('stats' not in actor for actor in portraits.values()) and f'companion:{hidden}' not in portraits
     assert clients[1].get(URL).json == before
@@ -723,6 +722,24 @@ def test_localized_bestiary_translates_text_and_keeps_portraits(shared):
             assert template['image_url'] == english[key]['image_url']
         monster = new_monster(None, catalog['acolyte'])
         assert monster.image_url == english['acolyte']['image_url']
+
+
+def test_the_bestiary_is_kept_for_each_language_and_whoever_asks_for_it_may_change_theirs(shared):
+    from flask_babel import force_locale
+    from app.lib.monsters import localized_monster_catalog
+
+    app, _, _ = shared
+    with app.test_request_context('/'):
+        with force_locale('es'):
+            mine = localized_monster_catalog()
+            mine['acolyte']['name'] = 'Hermana Inés'
+            del mine['wolf']
+            theirs = localized_monster_catalog()
+            assert theirs['acolyte']['name'] == 'Acólito' and 'wolf' in theirs
+        with force_locale('en'):
+            assert localized_monster_catalog()['acolyte']['name'] == 'Acolyte'
+        kettlewright, other = localized_monster_catalog(), localized_monster_catalog('oozejar')
+        assert kettlewright['wolf']['image_url'] != other['wolf']['image_url']
 
 
 def test_several_of_one_monster_are_numbered_after_the_party_s_own(shared):
@@ -847,7 +864,7 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     """#532: the whiteboard's quick rolls for a player's character: each item with a damage die in its main inventory;
     while Panicked, each rolls the weak die (a d4), as on the sheet."""
     import json
-    from app.blueprints.party.board import character_weapons
+    from app.lib.live_card import weapons
     from app.models import Character
 
     items = [
@@ -858,6 +875,6 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     ]
     with app.app_context():
         ada = Character(name='Ada', items=json.dumps(items), panicked=False, deprived=False, dead=False)
-        assert character_weapons(ada) == [{'name': 'Sword', 'dice': 'd8'}, {'name': 'Greataxe', 'dice': 'd10+d10'}]
+        assert weapons(ada) == [{'name': 'Sword', 'dice': 'd8'}, {'name': 'Greataxe', 'dice': 'd10+d10'}]
         ada.panicked = True
-        assert [weapon['dice'] for weapon in character_weapons(ada)] == ['d4', 'd4']
+        assert [weapon['dice'] for weapon in weapons(ada)] == ['d4', 'd4']

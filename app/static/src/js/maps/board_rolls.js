@@ -257,7 +257,8 @@ export function createBoardRolls({ config, getApi, updates, canRoll, isPlayerPre
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok || response.redirected) throw new Error(config.messages.statFailed);
-      // Shown at once; the party's live update brings everyone (and the token's label) the same value.
+      // Shown at once; the party's live update brings everyone (and the token's label) the same value. When it has
+      // come first, what it brought stays: it can be a later change.
       const saved =
         stat === 'hp'
           ? { hp: [value, actor.hp[1]] }
@@ -265,9 +266,11 @@ export function createBoardRolls({ config, getApi, updates, canRoll, isPlayerPre
             ? { attributes: { ...actor.attributes, [stat]: [value, actor.attributes[stat][1]] } }
             : { conditions: { ...actor.conditions, [stat]: Boolean(value) } };
       const next = { ...actor, ...saved };
-      actors.set(actor.id, next);
-      if (active?.id === actor.id) active = next;
-      updates.refresh?.();
+      if (actors.get(actor.id) === actor) {
+        actors.set(actor.id, next);
+        if (active?.id === actor.id) active = next;
+      }
+      updates.saved?.();
     } catch (_) {
       if (!stopped && active?.id === actor.id) result.textContent = config.messages.statFailed;
     } finally {

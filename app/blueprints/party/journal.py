@@ -10,13 +10,13 @@ from datetime import datetime, timezone
 from flask import abort, make_response, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
 
 from app.lib import journal
+from app.lib.token_form import TokenForm
 from app.models import JournalEntry, Party, db
 from app.socket_events import notify_journal_changed
 
-from .common import board_party, party
+from .common import board_json, board_party, party
 
 MAX_DAY = 9_999_999
 
@@ -40,7 +40,7 @@ def entries_response(target: Party) -> ResponseReturnValue:
             journal=journal.thread(target, current_user.id, _limit(), _by()),
             journal_authors=journal.authors(target),
             is_owner=target.owner == current_user.id,
-            form=FlaskForm(),
+            form=TokenForm(),
             oob=True,
         )
     )
@@ -110,13 +110,20 @@ def journal_entries(party_id: int) -> ResponseReturnValue:
     return entries_response(board_party(party_id))
 
 
+@party.get('/party/<int:party_id>/journal/latest')
+@login_required
+def journal_latest(party_id: int) -> ResponseReturnValue:
+    """What the tab's mark of new entries counts while the tab hasn't been opened (party_journal.js)."""
+    return board_json({'entries': journal.latest(board_party(party_id), current_user.id)})
+
+
 @party.post('/party/<int:party_id>/journal')
 @login_required
 def journal_add(party_id: int) -> ResponseReturnValue:
     """Anyone in the party writes an entry: as one of their characters there, or as themselves (the Warden as Warden).
     The day it tells of is the party's unless they picked another; when it was written is kept too."""
     target = board_party(party_id)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     form = request.form.to_dict()
     try:
@@ -153,7 +160,7 @@ def journal_edit_form(party_id: int, entry_id: int) -> ResponseReturnValue:
             party=target,
             entry=entry,
             days=journal.day_choices(target, entry.day),
-            form=FlaskForm(),
+            form=TokenForm(),
             limit=_limit(),
             by=_by(),
         )
@@ -170,7 +177,7 @@ def journal_edit(party_id: int, entry_id: int) -> ResponseReturnValue:
     entry = _entry(target, entry_id)
     if entry.user_id != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     form = request.form.to_dict()
     entry.title, entry.text = _words(form)
@@ -189,7 +196,7 @@ def journal_delete(party_id: int, entry_id: int) -> ResponseReturnValue:
     entry = _entry(target, entry_id)
     if current_user.id not in (entry.user_id, target.owner):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     db.session.delete(entry)
     db.session.commit()

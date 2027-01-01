@@ -10,10 +10,10 @@ if TYPE_CHECKING:
     from app.models.party import Party
 
 
-def travel_choices(target: Party) -> list[dict[str, Any]]:
+def travel_choices(target: Party, known: dict[int, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """The party's maps for the Travel dialog (#604): where it is, where it's headed, and where it can go. A hex map
-    offers its named hexes; a pointcrawl, drawn or image map the points the party was shown."""
-    from app.lib.campaigns import revealed_maps
+    offers its named hexes; a pointcrawl, drawn or image map the points the party was shown. known: its known_entries(), when the caller has them."""
+    from app.lib.campaigns import known_entries, revealed_maps
     from app.lib import hexes, journeys
     from app.lib.campaigns import map_projection
 
@@ -46,7 +46,9 @@ def travel_choices(target: Party) -> list[dict[str, Any]]:
                 places=[(key, _('Hex %(hex)s', hex=label(key))) for key in named],
             )
         else:
-            points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id)['nodes']}
+            if known is None:
+                known = known_entries(target.id)  # Once for all its maps.
+            points = {node['id']: node['title'] for node in map_projection(pointcrawl, target.id, known)['nodes']}
             goal = travel.get('goal')
             choice.update(
                 at=points.get(travel.get('node')) if travel.get('node') is not None else None,

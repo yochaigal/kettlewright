@@ -262,9 +262,9 @@ def test_a_cas_module_brings_its_map_with_a_point_on_each_room(user):
             [pointcrawl] = [entry.pointcrawl for entry in module.entries if entry.pointcrawl is not None]
             assert pointcrawl.entry.title == title and pointcrawl.kind == 'image' and len(pointcrawl.nodes) == points
             [picture] = pointcrawl.drawing['elements']
-            assert picture['type'] == 'image' and pointcrawl.drawing['files'][picture['fileId']]['dataURL'].startswith(
-                'data:image/webp'
-            )
+            file = pointcrawl.drawing['files'][picture['fileId']]
+            assert picture['type'] == 'image' and file['mimeType'] == 'image/webp'
+            assert client.get(file['dataURL']).content_length == file['size']
             assert all(
                 0 <= node.x <= picture['width'] and 0 <= node.y <= picture['height'] for node in pointcrawl.nodes
             )

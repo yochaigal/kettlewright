@@ -66,9 +66,15 @@ To remove old containers:
 
        docker rm [container/label]
 
-To copy the database from the container volume:
+To copy the database from the container volume, while Kettlewright runs, make a complete copy inside the container and take that:
 
-       docker cp [container/label]:/app/instance/db.sqlite .
+       docker exec [container/label] python -m sqlite3 instance/db.sqlite "VACUUM INTO 'instance/db-copy.sqlite'"
+       docker cp [container/label]:/app/instance/db-copy.sqlite db.sqlite
+       docker exec [container/label] rm instance/db-copy.sqlite
+
+Don't copy `db.sqlite` alone from a running container: the latest changes are in `db.sqlite-wal`, beside it, until SQLite folds them in. To put a copy back, stop the container, replace `db.sqlite` in the volume and delete `db.sqlite-wal` and `db.sqlite-shm`, which belong to the old one.
+
+Uploaded pictures are not in the database but in the folders beside it: `portraits`, `material-images` (articles) and `drawing-images` (maps, whiteboards and the drawings of party notes). Copy those too, for example with `docker cp [container/label]:/app/instance/drawing-images .`
 
 ## Updating Kettlewright Manually
 
@@ -219,13 +225,16 @@ tables), with no login. See [the API documentation](docs/api.md).
 ## Uploaded portraits
 
 Uploads live in `instance/portraits`, alongside the SQLite database in the existing
-Docker volume. Back up the whole `instance` directory. Character JSON exports
+Docker volume. Back up the whole `instance` directory, with the container stopped
+or with a copy of the database made as above. Character JSON exports
 contain the portrait URL, not the image bytes; keep the image files when moving
 an installation. Replacing a portrait removes its previous uploaded file after
 the change is saved, unless another character still references the same file.
 Images are currently retained when a character is deleted.
 
 Uploaded material-description images use the neighboring `instance/material-images` folder in the same volume; include it in backups. See [campaign documentation](docs/campaigns.md) for access rules and migrating older embedded images.
+
+The pictures in maps, whiteboards and the drawings of party notes are in `instance/drawing-images`, in the same volume: include it in backups too, or the drawings come back without their pictures. Each file is named after what is in it, so a picture that several maps show is there once, and one that nothing shows any more is removed about a month later.
 
 
 ## Attribution

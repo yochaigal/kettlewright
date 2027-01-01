@@ -23,13 +23,13 @@ from app.models import (
     Module,
     CampaignImport,
 )
+from app.lib.aside import returning_memory
 from app.lib.campaign_import import (
     preview_archive,
     single_file_preview,
     import_preview,
     apply_overrides,
     ImportError,
-    MAX_ARCHIVE,
     MAX_FILE,
 )
 from app.lib.campaign_backgrounds import BackgroundError
@@ -50,6 +50,7 @@ from .common import (
 
 
 @campaigns.route('/materials/import-archive', methods=['GET', 'POST'])
+@returning_memory()
 def import_archive() -> ResponseReturnValue:
     preview, preview_id, message = None, None, None
     cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1)
@@ -101,7 +102,7 @@ def import_archive() -> ResponseReturnValue:
             )
         else:
             try:
-                preview = preview_archive(upload.stream.read(MAX_ARCHIVE + 1), owner_id=current_user.id)
+                preview = preview_archive(upload.stream, owner_id=current_user.id)
             except ImportError as exc:
                 message = str(exc)
         if preview is not None:

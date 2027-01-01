@@ -9,7 +9,7 @@ import re
 import uuid
 from flask import Blueprint, abort, redirect, render_template, request, url_for, make_response
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from app.models import db, Character, Party, Companion
 from app.lib.companions import (
     STATS,
@@ -45,7 +45,7 @@ def helpers() -> dict[str, Any]:
         can_manage_pets=can_manage_pets,
         monster_members=monster_members,
         can_manage_companion=can_manage,
-        companion_form=FlaskForm,
+        companion_form=TokenForm,
         companion_stats=STATS,
         is_party_member=party_member,
         companion_destinations=companion_destinations,
@@ -143,7 +143,7 @@ def monsters(party_id: int) -> ResponseReturnValue:
         party=party,
         templates=localized_monster_catalog(party.monster_art),
         module_monsters=campaign_monsters(party.campaign, party.monster_art),
-        form=FlaskForm(),
+        form=TokenForm(),
         error=error,
     ), 400 if error else 200
 
@@ -172,15 +172,14 @@ def monster_state(companion_id: int) -> ResponseReturnValue:
     from app.socket_events import party_recipient_ids
 
     party = db.session.get_one(Party, party_id)
-    for user_id in party_recipient_ids(party):
-        socketio.emit('party_actors_changed', {'party_id': party_id}, room=f'user_{user_id}')
+    socketio.tell(party_recipient_ids(party), 'party_actors_changed', {'party_id': party_id})
     return redirect(
         url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) + '#monsters'
     )
 
 
 def csrf() -> None:
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
 
 
@@ -289,7 +288,7 @@ def add_pet(character_id: int) -> ResponseReturnValue:
     from flask_babel import gettext
 
     templates = dict(sorted(catalog('pet').items(), key=lambda entry: gettext(entry[0]).casefold()))
-    return render_template('main/companion_add.html', kind='pet', parent=parent, templates=templates, form=FlaskForm())
+    return render_template('main/companion_add.html', kind='pet', parent=parent, templates=templates, form=TokenForm())
 
 
 @companions.route('/parties/<int:party_id>/hirelings/add', methods=['GET', 'POST'])
@@ -310,7 +309,7 @@ def add_hireling(party_id: int) -> ResponseReturnValue:
         db.session.commit()
         return redirect(url_for('companions.sheet', companion_id=c.id))
     return render_template(
-        'main/companion_add.html', kind='hireling', parent=party, templates=catalog('hireling'), form=FlaskForm()
+        'main/companion_add.html', kind='hireling', parent=party, templates=catalog('hireling'), form=TokenForm()
     )
 
 
@@ -478,13 +477,13 @@ def sheet_context(c: Companion, selected: int = 0) -> dict[str, Any]:
         monster_csrf=generate_csrf(),
         c=c,
         character=c,
-        form=FlaskForm(),
+        form=TokenForm(),
         editable=can_manage(c),
         is_owner=can_manage(c),
         can_delete=can_manage(c) or (c.kind == 'pet' and c.character and can_manage_pets(c.character)),
         can_roll=can_roll(c),
         roll_party=companion_party(c),
-        stat_form=FlaskForm(),
+        stat_form=TokenForm(),
         companion_sheet=True,
         inventory=inventory,
         outgoing=inventories(c) if can_manage(c) else {},
@@ -782,7 +781,7 @@ def portrait_picker(c: Companion, error: str | None = None) -> str:
     return render_template(
         'partial/charedit/portrait.html',
         images=load_images(include_categories=True),
-        portrait_form=FlaskForm(),
+        portrait_form=TokenForm(),
         error=error,
         portrait_cancel_url=url_for('companions.portrait_cancel', companion_id=c.id),
         portrait_save_url=url_for('companions.portrait_save', companion_id=c.id),
@@ -894,7 +893,7 @@ def convert(companion_id: int) -> ResponseReturnValue:
             db.session.commit()
             return redirect(url_for('main.character', username=character.owner_username, url_name=character.url_name))
     return render_template(
-        'main/companion_convert.html', c=c, owners=owners, error=error, form=FlaskForm()
+        'main/companion_convert.html', c=c, owners=owners, error=error, form=TokenForm()
     ), 400 if error else 200
 
 
@@ -992,7 +991,7 @@ def section(companion_id: int, section: str) -> ResponseReturnValue:
             section=section,
             editing=editing,
             error=error,
-            form=FlaskForm(),
+            form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'

@@ -1,7 +1,7 @@
 #!/bin/sh
 
-# Run database migrations
-flask db upgrade
+# Run database migrations, if there are any: finding that out with flask takes longer than starting the server.
+python migrated.py || flask db upgrade
 
 # Set the number of workers (default to 1 if not set)
 WORKERS=${WORKERS:-1}

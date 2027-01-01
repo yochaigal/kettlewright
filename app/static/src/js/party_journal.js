@@ -102,11 +102,10 @@ function filtered(panel) {
 
 // The tab (and the phone's bar) says how many entries are new since this reader last opened it (not their own);
 // opening it clears that.
-function markNew(panel) {
+function markNew(panel, entries) {
   const badges = document.querySelectorAll('.journal-new');
   const tab = document.getElementById('journal-tab');
-  if (!badges.length || !tab || filtered(panel)) return;
-  const entries = entryList(panel);
+  if (!badges.length || !tab) return;
   const key = keys(panel).seen;
   const stored = load(key);
   const latest = latestId(entries);
@@ -125,7 +124,28 @@ function markNew(panel) {
 function decorate(panel) {
   localizeTimes(panel);
   fold(panel);
-  markNew(panel);
+  if (!filtered(panel)) markNew(panel, entryList(panel));
+}
+
+// Until the tab is first opened, its panel only has the numbers of the newest entries by others (data-latest).
+function markLatest(panel) {
+  if (panel?.dataset.latest)
+    markNew(
+      panel,
+      JSON.parse(panel.dataset.latest).map((id) => ({ id, mine: false })),
+    );
+}
+
+let asked = 0;
+
+async function refreshLatest(panel) {
+  const turn = (asked += 1);
+  const response = await fetch(panel.dataset.latestUrl, { cache: 'no-store' }).catch(() => null);
+  if (!response?.ok || response.redirected) return;
+  const { entries } = await response.json();
+  if (turn !== asked || document.getElementById('party-journal')) return;
+  panel.dataset.latest = JSON.stringify(entries);
+  markLatest(panel);
 }
 
 function entriesUrl(panel) {
@@ -138,8 +158,13 @@ function entriesUrl(panel) {
 }
 
 export function refreshJournal(partyId = null) {
-  const panel = document.getElementById('party-journal');
-  if (!panel || (partyId !== null && String(partyId) !== panel.dataset.partyId) || !globalThis.htmx) return;
+  const panel = document.getElementById('party-journal') || document.getElementById('journal');
+  if (!panel?.dataset.partyId || (partyId !== null && String(partyId) !== panel.dataset.partyId)) return;
+  if (panel.id === 'journal') {
+    refreshLatest(panel);
+    return;
+  }
+  if (!globalThis.htmx) return;
   const state = states.get(panel);
   // Never pull an entry out from under its writer: wait until they save or cancel.
   if (panel.querySelector('#journal-entries .journal-edit')) {
@@ -178,6 +203,7 @@ async function cancel(panel, form) {
 
 export function initializeJournal() {
   const panel = document.getElementById('party-journal');
+  if (!panel) markLatest(document.getElementById('journal'));
   if (!panel || states.has(panel)) return;
   const state = { pending: false };
   states.set(panel, state);

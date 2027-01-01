@@ -5,6 +5,7 @@ import pytest
 from app.lib.inventory import Inventory
 from app.lib.inventory_slots import arrange_slots
 from app.models import Character, User, db
+from tests.helpers import cards_in
 
 
 def item(id, tags=None, **kwargs):
@@ -64,7 +65,7 @@ def test_move_persists_and_preserves_items(inventory_sheet):
     assert response.status_code == 200
     assert b'grid-row: 4; grid-column: 1 / span 2' in response.data
     assert b'Edit inventory' not in response.data
-    assert response.headers['HX-Trigger'] == 'refresh-stats'
+    assert cards_in(response)[1]['free'] == 7
     with app.app_context():
         character = db.session.get(Character, 1)
         items = {item['id']: item for item in json.loads(character.items)}

@@ -3,8 +3,11 @@ import utils from './utils.js';
 import dice3d from './dice3d.js';
 import notification from './notification.js';
 import ownRolls from './own_rolls.js';
+import { refreshJournal } from './party_journal.js';
+import { applyConnectedFilter } from './party_members.js';
 import { initializePartyPage, markBar } from './party_page.js';
 import { refreshRollHistory } from './party_roll_history.js';
+import { openSection, panelWith } from './party_sections.js';
 
 window.KW_alert = utils.styledAlert;
 
@@ -86,6 +89,18 @@ function updateWildernessAction(form) {
   return hasPC;
 }
 
+// The actions' forms come with their section, when it is first opened.
+for (const change of ['change', 'input']) {
+  document.addEventListener(change, (event) => {
+    const form = event.target.closest('.wilderness-form');
+    if (form) updateWildernessAction(form);
+  });
+}
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest('.wilderness-form');
+  if (form && !updateWildernessAction(form)) event.preventDefault();
+});
+
 // Browsers may restore checkbox values when returning through history.
 window.addEventListener('pageshow', () => {
   document.querySelectorAll('.wilderness-form').forEach(updateWildernessAction);
@@ -94,31 +109,41 @@ window.addEventListener('pageshow', () => {
 document.addEventListener('DOMContentLoaded', function () {
   initializePartyPage();
   const tabs = Array.from(document.querySelectorAll('#party-tabs [role="tab"]'));
-  function selectTab(tab) {
+  const panelOf = (tab) => document.getElementById(tab.getAttribute('aria-controls'));
+  const live = { journal: refreshJournal, 'roll-history': refreshRollHistory };
+  async function open(tab) {
+    const panel = panelOf(tab);
+    if (!(await openSection(panel, live[panel.id]))) return;
+    applyConnectedFilter();
+    panel.querySelectorAll('.wilderness-form').forEach(updateWildernessAction);
+  }
+  async function selectTab(tab) {
     tabs.forEach((item) => {
       const selected = item === tab;
       item.setAttribute('aria-selected', String(selected));
       item.tabIndex = selected ? 0 : -1;
-      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+      panelOf(item).hidden = !selected;
     });
     markBar(tab.id);
+    await open(tab);
   }
-  function restoreTab() {
+  async function restoreTab() {
     // A link to a dialog (#travel, from a party map) shows the tab it is in; the dialog opens itself. A link to
     // something else in a tab (#journal-entry-12, from the calendar) shows its tab and scrolls to it.
     const id = location.hash.slice(1);
-    const dialog = id ? document.querySelector(`[data-open-on="${CSS.escape(id)}"]`) : null;
-    const target = dialog || (id ? document.getElementById(id) : null);
-    const panel = target?.closest('[role="tabpanel"]');
-    selectTab(
-      tabs.find((tab) => '#' + tab.getAttribute('aria-controls') === (panel ? '#' + panel.id : location.hash)) ||
-        tabs[0],
-    );
-    if (target && !dialog && target !== panel) target.scrollIntoView({ block: 'start' });
+    const panel = panelWith(id, tabs.map(panelOf)) || document.getElementById(id)?.closest('.party-tab-panel');
+    await selectTab(tabs.find((tab) => panelOf(tab) === panel) || tabs[0]);
+    if (panel && id !== panel.id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }
   if (tabs.length) {
     restoreTab();
     window.addEventListener('hashchange', restoreTab);
+    // Asked for as the finger goes down, on its tab or on the phone's bar: often there by the time the click is done.
+    document.addEventListener('pointerdown', ({ target }) => {
+      const pressed = target.closest('[role="tab"], [data-party-tab]');
+      const tab = pressed && tabs.find((item) => item === pressed || item.id === pressed.dataset.partyTab);
+      if (tab) open(tab);
+    });
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => {
         selectTab(tab);
@@ -138,15 +163,6 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
   }
-
-  document.querySelectorAll('.wilderness-form').forEach((form) => {
-    updateWildernessAction(form);
-    form.addEventListener('change', () => updateWildernessAction(form));
-    form.addEventListener('input', () => updateWildernessAction(form));
-    form.addEventListener('submit', (event) => {
-      if (!updateWildernessAction(form)) event.preventDefault();
-    });
-  });
 
   // prepare join code button
   if (document.getElementById('join-code-button')) {

@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+from app.assets import STYLESHEETS
 from tests.unit.test_modals import live_templates
 
 
@@ -25,7 +26,7 @@ def test_view_and_kind_switches_use_the_shared_switch():
 
 
 def test_the_components_are_bundled_and_defined_once():
-    assert "'src/scss/components.scss'" in Path('app/assets.py').read_text()
+    assert 'components.scss' in STYLESHEETS['scss_all'][1]
     styles = '\n'.join(
         p.read_text() for p in [*Path('app/static/src/scss').glob('*.scss'), *Path('app/static/src/css').glob('*.css')]
     )

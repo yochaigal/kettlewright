@@ -1,0 +1,5 @@
+{# The Warden's Actions: turn-by-turn procedures, the game system's (kettlewright: Cairn's); results go to the roll
+   history. The page's switch says which ones show: the wilderness's or the dungeon's. #}
+{% if game_system.has('wilderness') %}{% include "partial/partyview/wilderness.html" %}{% endif %}
+{% if game_system.has('dungeon_turns') %}{% include "partial/partyview/dungeon.html" %}{% endif %}
+{% include "partial/partyview/system_procedures.html" %}

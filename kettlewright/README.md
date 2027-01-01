@@ -37,8 +37,9 @@ rules.can_recover(conditions)
 rules.attack_die(conditions)  # 4 while Panicked in Cairn, else None
 rules.warden_roll('reaction').outcome(7)  # 'Curious'
 rules.words('rest_blocked')  # the system's wording, or the engine's
-rules.content.load('traits')  # a table, parsed
-rules.content.load('scars', {'Scars': []})  # a table the system may not have: its default
+rules.content.read('scars')  # a table, parsed once and shared: never change it
+rules.content.read('scars', {'Scars': []})  # a table the system may not have: its default
+rules.content.load('traits')  # a copy of its own, to change
 rules.manifest()  # all of it as data, for the browser
 
 # For a fork's mechanics (all data on the system, with a plain default; see docs/game-systems.md):

@@ -358,7 +358,7 @@ def campaign_contents(campaign: Campaign) -> dict[str, Any]:
     from app.lib.module_items import destinations, item_details, sorted_items
     from app.lib.module_monsters import module_monsters, sorted_monsters
 
-    from .common import maps_showing
+    from .common import maps_showing, preload_maps_showing
 
     def order(name: str, module: Module) -> tuple[str, str, int]:
         return (name.casefold(), module.title.casefold(), module.id)
@@ -378,6 +378,7 @@ def campaign_contents(campaign: Campaign) -> dict[str, Any]:
         if by_id
         else []
     )
+    preload_maps_showing(entries)
     # As on a module's page: region maps first, then the maps entered from their points.
     maps = sorted(
         ((by_id[entry.module_id], entry) for entry in entries),

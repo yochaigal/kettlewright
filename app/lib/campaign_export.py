@@ -6,11 +6,11 @@ import io
 import json
 import zipfile
 
-import yaml
 from sqlalchemy.orm import selectinload
 
 from app.models import ContentEntry, PointcrawlMap
 from app.lib.article_references import bind_references
+from app.lib.drawing_files import with_pictures
 from pathlib import PurePosixPath
 from typing import Any, TYPE_CHECKING
 
@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 
 def markdown_file(metadata: dict[str, Any], body: str = '') -> str:
+    import yaml
+
     header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False).rstrip()
     return f'---\n{header}\n---\n{body or ""}\n'
 
@@ -181,7 +183,7 @@ def export_archive(
             return {
                 'article_id': ids[entry.id],
                 'kind': pointcrawl.kind,
-                'drawing': pointcrawl.drawing,
+                'drawing': with_pictures(pointcrawl.drawing),
                 **({'hex_grid': pointcrawl.hex_grid} if pointcrawl.kind == 'hex' else {}),
                 'nodes': [
                     {

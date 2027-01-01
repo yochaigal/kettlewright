@@ -1,10 +1,10 @@
 // this script is called from base.html
 
 import socketNotificationManager from './socket_notifications.js';
-import { initializeRollHistory, refreshRollHistory } from './party_roll_history.js';
-import { initializeJournal, refreshJournal } from './party_journal.js';
-import { initializePartyMembers, refreshPartyMembers } from './party_members.js';
-import { initializeCharacterStats, refreshCharacterStats } from './character_stats.js';
+import { initializeRollHistory } from './party_roll_history.js';
+import { initializeJournal } from './party_journal.js';
+import { initializePartyMembers } from './party_members.js';
+import { initializeCharacterStats, showAnswer } from './character_stats.js';
 import notification from './notification.js';
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -20,16 +20,11 @@ document.addEventListener('htmx:afterSettle', initializeRollHistory);
 document.addEventListener('htmx:afterSettle', initializeJournal);
 document.addEventListener('htmx:afterSettle', initializePartyMembers);
 document.addEventListener('htmx:afterSettle', initializeCharacterStats);
-window.addEventListener('pageshow', refreshRollHistory.bind(null, null));
-window.addEventListener('pageshow', (event) => event.persisted && refreshJournal());
-window.addEventListener('pageshow', refreshPartyMembers.bind(null, null));
-window.addEventListener('pageshow', refreshCharacterStats.bind(null, null));
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) refreshRollHistory();
-  if (!document.hidden) refreshJournal();
-  if (!document.hidden) refreshPartyMembers();
-  if (!document.hidden) refreshCharacterStats();
-});
+window.addEventListener('pageshow', (event) => event.persisted && socketNotificationManager.catchUp());
+document.addEventListener('visibilitychange', () => document.hidden || socketNotificationManager.catchUp());
+
+// What the answer to a change brought instead of telling the sheet to ask (app/lib/live_card.py).
+document.addEventListener('character-cards', (event) => showAnswer(event.detail.value));
 
 // A dialog's form did what it asked (Spend and Collect, #638: the server's HX-Trigger): it closes and says what was done.
 document.addEventListener('kw-dialog-done', (event) => {

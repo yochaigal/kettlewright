@@ -13,15 +13,17 @@ from flask import (
     request,
     make_response,
     send_file,
+    send_from_directory,
     abort,
 )
 from flask_login import login_required, current_user
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm, blank_inputs
 from .models import User, Character, Party
 from .models.character import EDITIONS, EDITION_SECOND
 from . import db
 from .forms import CharacterJSONForm
 from app.lib.data import (
+    get_char_data,
     sanitize_data,
     sanitized_json,
     load_version,
@@ -35,6 +37,7 @@ from flask_babel import _
 from app.lib.url_names import create_unique_url_name
 from app.lib.character_permissions import can_edit_character
 from app.lib.party_utils import remove_character_from_party
+from app.static_cache import static_url
 import datetime
 from typing import TYPE_CHECKING
 
@@ -70,11 +73,10 @@ def profile() -> ResponseReturnValue:
 @main.route('/users/<username>')
 @login_required
 def user(username: str) -> ResponseReturnValue:
-    User.query.filter_by(username=username).first_or_404()
     if username == current_user.username:
         return render_template('main/profile.html', username=current_user.username)
-    else:
-        return redirect(url_for('main.index'))
+    User.query.filter_by(username=username).first_or_404()
+    return redirect(url_for('main.index'))
 
 
 @main.route('/about')
@@ -94,13 +96,23 @@ def privacy() -> ResponseReturnValue:
     return render_template('main/privacy.html')
 
 
+@main.route('/drawing-images/<name>')
+def drawing_image(name: str) -> ResponseReturnValue:
+    """A picture of a map, a whiteboard or a note's drawing. Few requests get here: app/static_first.py answers first."""
+    from app.lib.drawing_files import ADDRESS, picture_folder
+
+    if not ADDRESS.fullmatch(request.path):
+        abort(404)
+    return send_from_directory(picture_folder(), name, max_age=31536000)
+
+
 @main.route('/users/<username>/characters/')
 @login_required
 def characters(username: str) -> ResponseReturnValue:
+    if username == current_user.username:
+        return render_characters_page()
     User.query.filter_by(username=username).first_or_404()
-    if username != current_user.username:
-        return redirect(url_for('main.index'))
-    return render_characters_page()
+    return redirect(url_for('main.index'))
 
 
 def render_characters_page(
@@ -120,14 +132,14 @@ def render_characters_page(
     )
     for character in characters_sorted:
         if character.custom_image == False and character.image_url != None:
-            character.portrait_src = url_for('static', filename='images/portraits/' + character.image_url)
+            character.portrait_src = static_url('images/portraits/' + character.image_url)
         else:
             character.portrait_src = character.image_url
     return render_template(
         'main/characters.html',
         username=current_user.username,
         characters=characters_sorted,
-        import_form=form or CharacterJSONForm(),
+        import_form=form or TokenForm(blank_inputs(CharacterJSONForm)),
         import_open=import_open,
         import_error=error,
         selected=selected,
@@ -296,7 +308,7 @@ def parse_markdown_character() -> ResponseReturnValue:
     from app.lib.character_markdown import parse_character, MAX_MARKDOWN
 
     request.max_content_length = MAX_MARKDOWN * 4 + 64 * 1024
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         return jsonify(error='Invalid CSRF token.'), 400
     try:
         return jsonify(parse_character(request.form.get('markdown', '')))
@@ -334,10 +346,9 @@ def new_barebones_character() -> ResponseReturnValue:
 
 @main.route('/users/<username>/characters/<url_name>/')
 def character(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
 
-    party = Party.query.filter_by(id=character.party_id).first()
+    party = db.session.get(Party, character.party_id) if character.party_id else None
 
     is_owner = False
     if current_user.is_authenticated:
@@ -374,15 +385,14 @@ def character(username: str, url_name: str) -> ResponseReturnValue:
         can_edit_sheet=can_edit_character(character),
         portrait_src=portrait_src,
         inventory=inventory,
-        stat_form=FlaskForm(),
+        stat_form=TokenForm(),
     )
 
 
 @main.route('/users/<username>/characters/<url_name>/print/')
 def print_character(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
-    party = Party.query.filter_by(id=character.party_id).first()
+    user, character = get_char_data(username, url_name)
+    party = db.session.get(Party, character.party_id) if character.party_id else None
     inventory = Inventory(character)
     return render_template(
         'main/character_print.html',
@@ -407,8 +417,7 @@ def print_character_portrait(username: str, url_name: str) -> ResponseReturnValu
 def _print_character_pdf(username: str, url_name: str, orientation: str) -> WerkzeugResponse:
     from kettlewright.web import plugin
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     party = db.session.get(Party, character.party_id) if character.party_id else None
     export_attributes = request.args.get('export_attributes', '1') != '0'
     # Barebones characters always get the Barebones sheet, whichever orientation link was used.
@@ -430,7 +439,7 @@ def _print_character_pdf(username: str, url_name: str, orientation: str) -> Werk
 def delete(character_id: int) -> ResponseReturnValue:
     character = db.get_or_404(Character, character_id)
     # A POST with the page's CSRF token: a link or another site's form can't delete a character.
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
 
     if character.owner != current_user.id:
@@ -514,7 +523,7 @@ def tools() -> ResponseReturnValue:
         warden_parties=warden_parties,
         monster_templates=localized_monster_catalog(),
         generator_campaigns=generator_campaigns,
-        roll_form=FlaskForm(),
+        roll_form=TokenForm(),
     )
 
 

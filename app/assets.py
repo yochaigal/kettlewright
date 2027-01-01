@@ -1,91 +1,78 @@
+"""The site's stylesheets, compiled from their SCSS (static/src/scss) to static/dist/css.
+
+They are compiled again when a source has changed: in debug by the page that asks for one, otherwise when the app
+starts. The Docker image comes with them (Dockerfile), so a server never loads the compiler."""
+
 from __future__ import annotations
 
 import os
-import sys
-
-from flask_assets import Bundle, Environment
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+from app.lib.files import write_whole
+from app.static_cache import static_url
 
 if TYPE_CHECKING:
     from flask import Flask
-    from flask_assets import Environment as AssetsEnvironment
+
+SCSS = 'src/scss'
+# Each stylesheet and what it is made of, in order.
+STYLESHEETS = {
+    'scss_all': (
+        'dist/css/style.css',
+        (
+            'magic.css/normalize.css',
+            'magic.css/magick.css',
+            'main.scss',
+            'modals.scss',
+            'components.scss',
+            'inventory.scss',
+            'create.scss',
+            'character.scss',
+            'characters-parties.scss',
+            'party.scss',
+            'tools.scss',
+            'cards.scss',
+            'adventures.scss',
+            'sheet-clean.scss',  # The character sheet's cleaner look.
+            'party-page.scss',  # Last: the party page's layout.
+        ),
+    ),
+    # The site's modal layout for the whiteboard's page, without the global typography and reset.
+    'board_modals': ('dist/css/board-modals.css', ('board-modals.scss',)),
+}
 
 
-def make_output_dirs(directory: str, outputs: list[str]) -> None:
-    """The folders the bundles are written to, made up front. webassets makes a missing one without
-    exist_ok: apps started side by side (pytest's workers on a fresh checkout) race to make it, and the losers
-    fail with FileExistsError. Once it exists, webassets doesn't try."""
-    for output in outputs:
-        os.makedirs(os.path.dirname(os.path.join(directory, output)), exist_ok=True)
+def compile_stylesheets(static: Path, readable: bool = False) -> bool:
+    """Compile them, unless no source has changed since they were. A stylesheet has the date of the newest source it
+    was compiled with, this file among them: another date means that one was added, changed or taken out."""
+    sources = (path for path in (static / SCSS).rglob('*') if path.is_file())
+    newest = max(path.stat().st_mtime_ns for path in (Path(__file__), *sources))
+    outputs = [static / output for output, _ in STYLESHEETS.values()]
+    if all(output.is_file() and output.stat().st_mtime_ns == newest for output in outputs):
+        return False
+
+    import sass
+
+    for output, (_, files) in zip(outputs, STYLESHEETS.values(), strict=True):
+        parts = (
+            sass.compile(filename=str(static / SCSS / name), output_style='nested' if readable else 'compressed')
+            for name in files
+        )
+        # libsass marks each part that isn't plain ASCII with a BOM, which only a file's beginning can have.
+        write_whole(output, '\n'.join(part.removeprefix('\ufeff') for part in parts).encode())
+        os.utime(output, ns=(newest, newest))
+    return True
 
 
-def compile_static_assets(app: Flask) -> AssetsEnvironment:
-    assets = Environment(app)
-    # In debug, a page whose stylesheet's SCSS changed rebuilds it. In production the bundles are built once,
-    # below, instead of checking every SCSS file's date on every page.
-    assets.auto_build = bool(app.config['DEBUG'])
-    assets.debug = app.config['DEBUG']
+def init_stylesheets(app: Flask) -> None:
+    static = Path(str(app.static_folder))
+    if not app.debug:
+        compile_stylesheets(static)
 
-    # Ensure cache is always enabled, but set to False in debug mode
-    assets.cache = True
-    assets.manifest = 'file'  # Use file-based manifest
-
-    if app.config['DEBUG']:
-        assets.cache = False
-        assets.manifest = False  # Disable manifest in debug mode
-    else:
-        # webassets makes its cache folder without exist_ok; apps built side by side (test workers, a fresh
-        # checkout) can race to make it. Making it here first is safe for all of them.
-        cache_dir = app.config.get('ASSETS_CACHE_DIR') or os.path.join(app.static_folder or '', '.webassets-cache')
-        os.makedirs(cache_dir, exist_ok=True)
-        if app.config.get('ASSETS_CACHE_DIR'):
-            assets.cache = cache_dir
-
-    scss = Bundle(
-        'src/scss/magic.css/normalize.css',
-        'src/scss/magic.css/magick.css',
-        'src/scss/main.scss',
-        'src/scss/modals.scss',
-        'src/scss/components.scss',
-        'src/scss/inventory.scss',
-        'src/scss/create.scss',
-        'src/scss/character.scss',
-        'src/scss/characters-parties.scss',
-        'src/scss/party.scss',
-        'src/scss/tools.scss',
-        'src/scss/cards.scss',
-        'src/scss/adventures.scss',
-        'src/scss/sheet-clean.scss',  # The character sheet's cleaner look.
-        'src/scss/party-page.scss',  # Last: the party page's layout.
-        filters='libsass',
-        # SCSS must be compiled even when Flask debug mode is enabled.
-        debug=False,
-        output='dist/css/style.css',
-        depends=('**/*.scss'),
-    )
-
-    assets.register('scss_all', scss)
-    # Share the site's modal layout without applying its global typography/reset
-    # to the standalone Excalidraw editor.
-    board_modals = Bundle(
-        'src/scss/board-modals.scss',
-        filters='libsass',
-        debug=False,
-        output='dist/css/board-modals.css',
-        depends=('**/*.scss'),
-    )
-    assets.register('board_modals', board_modals)
-    make_output_dirs(assets.directory, [scss.output, board_modals.output])
-
-    if app.config['DEBUG']:
-        print('Compiling static assets in debug mode', file=sys.stderr)
-        try:
-            scss.build(force=True)
-            print('Assets compiled successfully', file=sys.stderr)
-        except Exception as e:
-            print(f'Error compiling assets: {e}', file=sys.stderr)
-    else:
-        scss.build()
-        board_modals.build()
-
-    return assets
+    @app.template_global()
+    def stylesheet(name: str) -> str:
+        """A stylesheet's address, with its version."""
+        if app.debug:
+            compile_stylesheets(static, readable=True)
+        return static_url(STYLESHEETS[name][0])

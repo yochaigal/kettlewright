@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import app
 import os
-from flask import url_for
 from urllib.request import urlopen
 from typing import TYPE_CHECKING
+from app.static_cache import static_url
 
 if TYPE_CHECKING:
     from app.models.character import Character
@@ -17,7 +17,7 @@ def app_static_path() -> str:
 
 def character_portrait_link(character: Character) -> str:
     if character.custom_image == False:
-        portrait_src = url_for('static', filename='images/portraits/' + (character.image_url or ''))
+        portrait_src = static_url('images/portraits/' + (character.image_url or ''))
     elif character.image_url != None:
         portrait_src = character.image_url
     else:

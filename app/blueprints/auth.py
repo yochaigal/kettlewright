@@ -6,7 +6,6 @@ from datetime import datetime, UTC
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, current_app
 from markupsafe import Markup
 from flask_login import login_user, login_required, fresh_login_required, confirm_login, logout_user, current_user
-from flask_wtf import FlaskForm
 from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
 from app.lib.mfa import (
     digest,
@@ -26,6 +25,7 @@ from app.lib.mfa import (
     qr_svg,
 )
 from app.lib.socket_rate_limit import SocketRateLimiter
+from app.lib.token_form import TokenForm
 from app.models import db, User
 from app.forms import (
     LoginForm,
@@ -40,7 +40,6 @@ from app.forms import (
 from app.email import send_email
 import os
 from flask_babel import _
-import requests
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -152,7 +151,7 @@ def _login_page(form: LoginForm) -> str:
     """The login page, with Sign in with Google when it is set up."""
     from app.blueprints.google import enabled as google_enabled
 
-    return render_template('auth/login.html', form=form, google=google_enabled(), google_form=FlaskForm())
+    return render_template('auth/login.html', form=form, google=google_enabled(), google_form=TokenForm())
 
 
 @auth.route('/logout')
@@ -206,6 +205,8 @@ def signup() -> ResponseReturnValue:
             resp = {}
             # Without the keys there is nothing to ask: the check fails, as an unanswered request would.
             if token and project_id and api_key and captcha_key:
+                import requests
+
                 try:
                     resp = create_assessment(
                         project_id, captcha_key, api_key, token, 'signup', request.remote_addr or ''
@@ -334,7 +335,7 @@ def account() -> ResponseReturnValue:
         username=current_user.username,
         email=current_user.email,
         google=google_enabled(),
-        google_form=FlaskForm(),
+        google_form=TokenForm(),
     )
 
 
@@ -414,10 +415,11 @@ def delete_account() -> ResponseReturnValue:
             if user_to_delete:
                 from app.lib.portraits import uploaded_portraits_of, delete_unreferenced_portrait
                 from app.lib.material_images import remove_owner_images
+                from app.lib.drawing_files import remove_pictures, shown_pictures
 
                 from app.lib.party_utils import remove_character_from_party
 
-                portraits = uploaded_portraits_of(user_id)
+                portraits, pictures = uploaded_portraits_of(user_id), shown_pictures()
                 for character in user_to_delete.characters:
                     remove_character_from_party(character)
                 db.session.delete(user_to_delete)
@@ -426,6 +428,7 @@ def delete_account() -> ResponseReturnValue:
                 for url in portraits:
                     delete_unreferenced_portrait(url)
                 remove_owner_images(user_id)
+                remove_pictures(pictures - shown_pictures())
 
             flash(_('Your account has been successfully deleted.'), 'success')
             return redirect(url_for('main.index'))
@@ -465,6 +468,8 @@ def create_assessment(
     # user_agent: str,
     # ja3: str,
 ) -> Any:
+    import requests
+
     msg = {
         "event": {
             "token": token,
@@ -527,8 +532,8 @@ def mfa_settings() -> ResponseReturnValue:
 def _mfa_extras() -> dict[str, Any]:
     """What the settings page shows besides the email codes (#583): the app, and the trusted computers."""
     return dict(
-        app_form=FlaskForm(),
-        forget_form=FlaskForm(),
+        app_form=TokenForm(),
+        forget_form=TokenForm(),
         trusted=trusted_count(current_user),
         remove_form=MFASettingsForm(),
     )
@@ -586,7 +591,7 @@ def mfa_app_remove() -> ResponseReturnValue:
 @fresh_login_required
 def mfa_forget() -> ResponseReturnValue:
     """Forget every trusted computer (#583): each asks for a code at its next sign-in."""
-    if FlaskForm().validate_on_submit():
+    if TokenForm().validate_on_submit():
         forget_devices(current_user)
         flash(_('No computer is trusted any more. Each one asks for a code at its next sign-in.'), 'success')
     return redirect(url_for('auth.mfa_settings'))
@@ -620,12 +625,12 @@ def mfa_verify() -> ResponseReturnValue:
             )
             return redirect(url_for('auth.account'))
         flash(_('Invalid verification code.'), 'error')
-    return render_template('auth/mfa_verify.html', form=form, resend_form=FlaskForm(), purpose=challenge.purpose)
+    return render_template('auth/mfa_verify.html', form=form, resend_form=TokenForm(), purpose=challenge.purpose)
 
 
 @auth.post('/mfa/resend')
 def mfa_resend() -> ResponseReturnValue:
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         return '', 400
     pending = session.get('mfa_pending', {})
     challenge = pending_challenge(pending.get('nonce'))

@@ -6,7 +6,7 @@ import pytest
 from app.lib import journal
 from app.lib.campaign_parties import DEFAULT_CONTAINERS
 from app.models import Character, JournalEntry, Party, User, db
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 HX = {'HX-Request': 'true'}
 
@@ -74,18 +74,41 @@ def _entries(app):
 def test_only_the_party_and_its_warden_have_the_journal(table):
     warden, ann, bob, cara = _clients(table)
     for client in (warden, ann, bob):
-        page = client.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+        page = party_page(client, '/users/warden/parties/twin-lakes/')
         assert 'id="journal-tab"' in page and 'id="party-journal"' in page
-    page = cara.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(cara, '/users/warden/parties/twin-lakes/')
     assert 'id="journal-tab"' not in page and 'id="party-journal"' not in page
     assert cara.get('/party/1/journal').status_code == 403
     assert _write(cara).status_code == 403
     assert _entries(table) == []
 
 
+def test_the_journal_tab_knows_what_others_wrote_before_it_is_opened(table, monkeypatch):
+    _, ann, bob, cara = _clients(table)
+    _write(ann, 'We found the ferry.', 'c1')
+    _write(bob, 'It had sunk.', 'c2')
+    _write(ann, 'We swam.', 'c1')
+
+    def told(client):
+        page = client.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+        assert 'We swam' not in page  # It comes with the tab.
+        return page[page.index('data-latest="') + 13 :].split('"', 1)[0]
+
+    assert (told(ann), told(bob)) == ('[2]', '[3, 1]')
+    with table.app_context():
+        db.session.get(JournalEntry, 1).user_id = None  # Its writer's account is gone: still someone else's.
+        db.session.commit()
+    answer = ann.get('/party/1/journal/latest')
+    assert answer.json == {'entries': [2, 1]} and answer.headers['Cache-Control'] == 'no-store'
+    assert cara.get('/party/1/journal/latest').status_code == 403
+    # Only those the tab opens on: reading it is what clears its mark.
+    monkeypatch.setattr(journal, 'PAGE', 2)
+    assert (told(ann), told(bob)) == ('[2]', '[3]')
+
+
 def test_players_write_as_their_characters_or_themselves_and_the_warden_as_warden(table):
     warden, ann, bob, _ = _clients(table)
-    page = ann.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(ann, '/users/warden/parties/twin-lakes/')
     assert 'value="c1"' in page and 'value="me"' in page and 'value="c2"' not in page  # Not Brann: he's bob's.
     assert 'Write in the journal as Ada' in page
 
@@ -149,7 +172,7 @@ def test_only_the_writer_edits_and_the_writer_or_the_warden_deletes(table):
 
 def test_an_entry_tells_of_a_day_the_party_lived(table):
     warden, ann, _, _ = _clients(table)
-    page = ann.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(ann, '/users/warden/parties/twin-lakes/')
     days = page[page.index('id="journal-day"') : page.index('</select>', page.index('id="journal-day"'))]
     assert days.count('<option') == 8 and 'Market Day, 1 Mourning 7728 (today)' in days and 'value="other"' in days
     assert 'value="-1"' in days and 'value="-6"' in days and 'value="-7"' not in days
@@ -171,7 +194,7 @@ def test_an_entry_tells_of_a_day_the_party_lived(table):
     assert '/party/1/calendar?day=34#calendar-day' in shown
 
     # A day from the calendar page: the composer opens on it.
-    page = ann.get('/users/warden/parties/twin-lakes/?journal_day=-20').get_data(as_text=True)
+    page = party_page(ann, '/users/warden/parties/twin-lakes/?journal_day=-20')
     assert 'journal-composer" data-open' in page and '<option value="-20" selected>' in page
 
 
@@ -184,7 +207,7 @@ def test_a_day_count_and_no_calendar(table):
     assert 'Day 5' in shown and 'season' not in shown
 
     warden.post('/party/edit/warden/twin-lakes/save', data={'name': 'Twin Lakes', 'calendar_style': 'off'})
-    page = ann.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(ann, '/users/warden/parties/twin-lakes/')
     assert 'id="journal-tab"' in page and 'name="day"' not in page
     assert _write(ann, 'No calendar.', 'c1', day='-3').status_code == 200  # The party's day, whatever is sent.
     assert ann.post('/party/1/journal/1/edit', data={'text': 'Fifth, still.'}).status_code == 302

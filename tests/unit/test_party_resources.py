@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from app.models import db, User, Character, Party
+from tests.helpers import party_page
 
 CONTAINERS = '[{"id":0,"name":"Main","slots":10}]'
 
@@ -128,7 +129,7 @@ def test_supply_records_result_and_rejects_duplicate_submission(resources):
         party = db.session.get(Party, 1)
         assert len(json.loads(party.items)) == 3
         assert party.version == 1
-    assert b'Gather supplies' in clients[1].get('/users/user1/parties/party/').data
+    assert 'Gather supplies' in party_page(clients[1], '/users/user1/parties/party/')
 
 
 @pytest.mark.parametrize('uid', [2, 3, 4])

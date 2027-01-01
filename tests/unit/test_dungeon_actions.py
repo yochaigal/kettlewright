@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from app.models import Character, Party, PartyRoll, User, db
+from tests.helpers import party_page
 
 CONTAINERS = '[{"id":0,"name":"Main","slots":10}]'
 ACTION = '/party/1/dungeon'
@@ -142,7 +143,7 @@ def test_only_the_warden_takes_dungeon_actions(party, user_id):
 
 def test_actions_hold_wilderness_and_dungeon_for_the_warden_only(party):
     _, clients = party
-    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    page = party_page(clients[1], '/users/user1/parties/party/')
     panel = page.index('id="procedures" class="party-tab-panel"')
     assert 'id="procedures-tab"' in page
     actions = page[panel : page.index('id="monsters"')]
@@ -150,5 +151,5 @@ def test_actions_hold_wilderness_and_dungeon_for_the_warden_only(party):
     # Where the party is decides which show; without a script both do.
     assert re.findall(r'name="party-place" value="(\w+)"', actions) == ['wilderness', 'dungeon']
     assert page.index('id="characters" class="party-tab-panel"') < panel
-    player = clients[3].get('/users/user1/parties/party/').get_data(as_text=True)
+    player = party_page(clients[3], '/users/user1/parties/party/')
     assert 'Dungeon actions' not in player and 'id="procedures-tab"' not in player and 'party-place' not in player

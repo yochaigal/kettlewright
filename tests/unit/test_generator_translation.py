@@ -254,3 +254,24 @@ def test_campaign_tables_use_request_language_without_translating_identity_keys(
     assert data['Forest']['Trails']['Path'] == ['Standard', 'Hidden', 'Conditional']
     assert data['Equipment']['Gear']['Caltrops']['cost'] == 10
     assert maps.json['Realm'] == data['Realm']
+
+
+def test_labels_follow_the_language_though_they_are_kept(app_with_babel):
+    from app.lib.generator_labels import generator_labels
+
+    with app_with_babel.app_context():
+        with force_locale('es'):
+            spanish = generator_labels()
+            assert spanish['Monsters'] == _('Monsters') == 'Monstruos'
+            spanish['Monsters'] = 'changed by a caller'
+            assert generator_labels()['Monsters'] == 'Monstruos'
+        with force_locale('en'):
+            assert generator_labels()['Monsters'] == _('Monsters') == 'Monsters'
+            with force_locale('es'):
+                assert _('Monsters') == 'Monstruos'
+            assert _('Monsters') == 'Monsters'
+
+
+def test_each_request_is_in_its_own_language(client):
+    for language, title in (('es', 'Monstruos'), ('en', 'Monsters'), ('es', 'Monstruos')):
+        assert f'"Monsters": "{title}"' in client.get(f'/tools/?lang={language}', follow_redirects=True).text

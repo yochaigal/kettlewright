@@ -17,13 +17,15 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
 
+from app.lib import live_card
 from app.lib.party_utils import (
     party_characters,
 )
+from app.lib.token_form import TokenForm
 from app.models import Character, Party, PartyMap, PartyRoll, db
 from app.socket_events import party_recipient_ids
+from app.static_cache import static_url
 from kettlewright import system
 
 from .common import (
@@ -43,7 +45,7 @@ def _board_data() -> dict[str, Any]:
     from app.lib.map_drawing import MAX_DRAWING_BYTES
 
     request.max_content_length = MAX_DRAWING_BYTES + 65536
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         # Tell the page to renew its token (#399): it stays open for whole sessions, longer than a token lasts.
         abort(_board_error('csrf', 'The CSRF token is missing or has expired.'))
     data = request.get_json()
@@ -96,11 +98,10 @@ def _board_write(target: Party, row: PartyMap | None, conditions: dict[str, int]
         'fog_version': saved.fog_version,
         'update': board_update(previous, state),
     }
-    for user_id in party_recipient_ids(target):
-        try:
-            socketio.emit('shared_map_changed', event, room=f'user_{user_id}')
-        except Exception:
-            current_app.logger.exception('Unable to publish whiteboard update')
+    try:
+        socketio.tell(party_recipient_ids(target), 'shared_map_changed', event)
+    except Exception:
+        current_app.logger.exception('Unable to publish whiteboard update')
     return True
 
 
@@ -125,7 +126,7 @@ def shared_map_page(party_id: int, activity_token: str | None = None) -> Werkzeu
             # Load map is off until there are maps worth loading (#438); WHITEBOARD_LOAD_MAP turns it back on.
             can_load_maps=current_user.id == target.owner and current_app.config.get('WHITEBOARD_LOAD_MAP', False),
             csrf_token=generate_csrf(),
-            roll_form=FlaskForm(),
+            roll_form=TokenForm(),
             activity_token=activity_token,
             has_character=any(c.owner == current_user.id for c in party_characters(target)),
         )
@@ -189,7 +190,10 @@ def shared_map_scene(party_id: int) -> ResponseReturnValue:
         target, saved, {'version': version, 'generation': generation}, {'drawing': drawing, 'version': version + 1}
     ):
         return _board_conflict()
-    return board_json({'version': version + 1})
+    # Where the pictures it sent are now, so it needn't send them again.
+    sent, files = data['drawing']['files'], drawing['files']
+    kept = {key: files[key] for key in sent if key in files and files[key]['dataURL'] != sent[key]['dataURL']}
+    return board_json({'version': version + 1, **({'files': kept} if kept else {})})
 
 
 @party.route('/party/<int:party_id>/shared-map/tokens')
@@ -218,7 +222,7 @@ def shared_map_tokens(party_id: int) -> ResponseReturnValue:
         portrait = (
             character.image_url
             if character.custom_image
-            else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp'))
+            else static_url('images/portraits/' + (character.image_url or 'default-portrait.webp'))
         )
         # No server-side fetching of user-controlled URLs.
         try:
@@ -247,7 +251,6 @@ def shared_map_portraits(party_id: int) -> ResponseReturnValue:
 
 
 def _board_portraits(target: Party) -> list[dict[str, str | None]]:
-    import re
     from urllib.parse import urlsplit
 
     from app.lib.whiteboard import board_state
@@ -268,7 +271,7 @@ def _board_portraits(target: Party) -> list[dict[str, str | None]]:
             portrait = (
                 actor.image_url
                 if actor.custom_image
-                else url_for('static', filename='images/portraits/' + (actor.image_url or 'default-portrait.webp'))
+                else static_url('images/portraits/' + (actor.image_url or 'default-portrait.webp'))
             )
         else:
             portrait = actor.portrait_src if actor.image_url or kind == 'monster' else None
@@ -309,23 +312,18 @@ def _board_stats(target: Party) -> list[dict[str, Any]]:
     def add(actor: Character | Companion, kind: str = 'character') -> None:
         if kind == 'monster' and not warden and not actor.shared:
             return
-        stats = {
-            field: [actor.get_stat(field), actor.get_stat(field + '_max')]
-            for field in system().stat_keys
-            if actor.get_stat(field) is not None
-        }
-        if kind == 'character' and 'hp' in stats:
-            stats['hp'] = actor.hpValue()
-        if not stats:
+        numbers = live_card.token_numbers(actor)
+        if not numbers['stats']:
             return
         data = {
             'id': str(actor.id) if kind == 'character' else f'companion:{actor.id}',
             'name': actor.name,
             'kind': kind,
-            'stats': stats,
-            'armor': actor.armorValue(),
+            **numbers,
         }
-        if kind != 'character':
+        if isinstance(actor, Character):
+            data['state'] = live_card.state(actor)
+        else:
             data['attack'] = actor.attack
         if kind == 'monster':
             data['shared'] = actor.shared
@@ -364,11 +362,10 @@ def shared_map_monster_visibility(party_id: int, companion_id: int) -> ResponseR
 
         from app import socketio
 
-        for user_id in party_recipient_ids(target):
-            try:
-                socketio.emit('party_actors_changed', {'party_id': target.id}, room=f'user_{user_id}')
-            except Exception:
-                current_app.logger.exception('Unable to publish monster visibility change')
+        try:
+            socketio.tell(party_recipient_ids(target), 'party_actors_changed', {'party_id': target.id})
+        except Exception:
+            current_app.logger.exception('Unable to publish monster visibility change')
     return board_json({'id': c.id, 'name': c.name, 'shared': c.shared, 'public_notes': c.public_notes})
 
 
@@ -446,23 +443,6 @@ def shared_map_roll_actors(party_id: int) -> ResponseReturnValue:
     return board_json({'actors': _board_roll_actors(board_party(party_id))})
 
 
-def character_weapons(c: Character) -> list[dict[str, str]]:
-    """A character's quick damage rolls on the whiteboard (#532): each item it carries in its main inventory that has
-    a damage die, as [{'name': 'Sword', 'dice': 'd8'}]. Under a condition that weakens attacks (Panicked in Cairn)
-    each rolls the system's weak die instead (a d4), as on its sheet."""
-    rules = system()
-    weak = rules.attack_die(rules.active_conditions(c))
-    weapons = []
-    for item in json.loads(c.items or '[]'):
-        dice = next(
-            (tag.replace(' ', '') for tag in item.get('tags') or [] if re.fullmatch(r'd\d+(?: \+ d\d+)?', str(tag))),
-            None,
-        )
-        if item.get('location') == 0 and dice:
-            weapons.append({'name': str(item.get('name') or ''), 'dice': f'd{weak}' if weak else dice})
-    return weapons[:6]
-
-
 def _board_roll_actors(target: Party) -> list[dict[str, Any]]:
     # The roller is also the selected token's panel (#375): its HP, attributes, conditions and sheet.
     # The Warden rolls for their monsters and edits every character; a player edits and rolls for their own.
@@ -471,11 +451,7 @@ def _board_roll_actors(target: Party) -> list[dict[str, Any]]:
             id=str(c.id),
             name=c.name,
             kind='character',
-            hp=[c.hp or 0, c.hp_max or 0],
-            weapons=character_weapons(c),
-            attributes={
-                field: [c.get_stat(field) or 0, c.get_stat(field + '_max') or 0] for field in system().attribute_keys
-            },
+            **live_card.roller_numbers(c),
             # The conditions a player sets in its game system (Deprived, Panicked in Cairn), on or off.
             conditions={
                 condition.key: condition.key in system().active_conditions(c)
@@ -528,7 +504,7 @@ def shared_map_roll(party_id: int) -> ResponseReturnValue:
     target = db.get_or_404(Party, party_id)
     if current_user.id not in party_recipient_ids(target):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     c: Character | Companion | None = None  # Who rolls: a character, a monster, or the Warden (None).
     character_id = request.form.get('character_id')
@@ -663,11 +639,10 @@ def shared_map_dungeon_drawing(party_id: int) -> ResponseReturnValue:
     db.session.commit()
     from app import socketio
 
-    for user_id in party_recipient_ids(target):
-        try:
-            socketio.emit('board_dungeon_drawing', {'party_id': target.id, 'allowed': allowed}, room=f'user_{user_id}')
-        except Exception:
-            current_app.logger.exception('Unable to publish dungeon drawing')
+    try:
+        socketio.tell(party_recipient_ids(target), 'board_dungeon_drawing', {'party_id': target.id, 'allowed': allowed})
+    except Exception:
+        current_app.logger.exception('Unable to publish dungeon drawing')
     return board_json({'allowed': allowed})
 
 

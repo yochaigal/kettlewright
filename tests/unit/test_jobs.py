@@ -10,7 +10,7 @@ import pytest
 
 from app.lib.jobs import JobError, jobs_from_markdown, parse_job_text
 from app.models import Campaign, Character, ContentEntry, Job, Module, Party, PartyPresentation, PartyRoll, User, db
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 JOB = """### Clear the Old Mill
 - **Pay**: 200 gp
@@ -176,7 +176,7 @@ def test_a_quest_giver_and_destination_can_be_just_names(board):
     for page in ('/campaigns/1/', '/campaigns/1/modules/1/'):
         html = warden.get(page).get_data(as_text=True)
         assert 'A frightened farmer' in html and 'Somewhere north' in html
-    html = ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    html = party_page(ada, '/users/user1/parties/party1/')
     assert 'A frightened farmer' in html and 'Somewhere north' in html
     # Taking it shows the party no article.
     assert ada.post(f'/party/1/jobs/{job_id}/take').status_code == 302
@@ -233,14 +233,19 @@ def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
     ada, brann, stranger = (login(app.test_client(), user) for user in (2, 3, 4))
     job_id = new_job(app, warden)
     # A draft is the Warden's alone.
-    assert 'Clear the Old Mill' not in ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    assert 'Clear the Old Mill' not in party_page(ada, '/users/user1/parties/party1/')
     assert 'Clear the Old Mill' in warden.get('/campaigns/1/').get_data(as_text=True)
     assert act(warden, job_id, 'post').status_code == 302
-    page = ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(ada, '/users/user1/parties/party1/')
     assert 'id="jobs-tab"' in page and 'Clear the Old Mill' in page and f'/party/1/jobs/{job_id}/take' in page
+    tab = page[page.index('id="jobs-tab"') : page.index('id="roll-history-tab"')]
+    assert '<small class="party-tab-count">1</small>' in tab
     # Someone outside the party can't take it for them; Ada takes it for hers.
     assert stranger.post(f'/party/1/jobs/{job_id}/take').status_code == 403
     assert ada.post(f'/party/1/jobs/{job_id}/take').status_code == 302
+    page = ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    assert 'party-tab-count' not in page[page.index('id="jobs-tab"') : page.index('id="roll-history-tab"')]
+    assert stranger.get('/party/1/section/jobs').status_code == 403
     with app.app_context():
         job = db.session.get(Job, job_id)
         assert (job.status, job.party_id) == ('taken', 1)
@@ -249,7 +254,7 @@ def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
         assert PartyPresentation.query.filter_by(party_id=2).count() == 0
     assert history(app, 1) == ['Job taken: Clear the Old Mill · 200 gp']
     # The other party sees who has it, and can't take it.
-    other = brann.get('/users/user1/parties/party2/').get_data(as_text=True)
+    other = party_page(brann, '/users/user1/parties/party2/')
     assert 'Taken by Party 1' in other and f'/party/2/jobs/{job_id}/take' not in other
     assert brann.post(f'/party/2/jobs/{job_id}/take', follow_redirects=True).status_code == 200
     with app.app_context():
@@ -268,7 +273,7 @@ def test_a_party_takes_a_posted_job_and_its_pay_goes_to_the_stash(board):
         assert pay['location'] == 0 and pay['description'] == '200 gp' and 'petty' in pay['tags']
         assert db.session.get(Job, job_id).status == 'done'
     assert history(app, 2)[-1] == 'Job done: Clear the Old Mill. The pay (200 gp) is in the Stash.'
-    assert 'Done by Party 2' in ada.get('/users/user1/parties/party1/').get_data(as_text=True)
+    assert 'Done by Party 2' in party_page(ada, '/users/user1/parties/party1/')
     # The Warden's board: chips count each group (Open is the default); completed jobs show with their chip.
     board_page = warden.get('/campaigns/1/').get_data(as_text=True)
     assert 'data-job-filter="open" aria-pressed="true">Open <span class="job-filter-count">0</span>' in board_page
