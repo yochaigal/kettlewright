@@ -175,11 +175,11 @@ dialog > .modal-card-close { top: 6px; right: 6px; }
 #dice-modal-card { box-sizing: border-box; }
 #dice-modal .modal-card-title { color: var(--board-text); }
 .notification { background: #a4423a; }
-#reveal-stats-confirm { width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
+:is(#reveal-stats-confirm, #board-ask) { width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
   padding: 24px; border: 1px solid var(--board-border); border-radius: 10px; background: var(--board-bg); color: var(--board-text); }
-#reveal-stats-confirm::backdrop { background: #0008; }
-#reveal-stats-confirm h2 { margin: 0 0 16px; font-size: 20px; }
-#reveal-stats-confirm p { margin: 12px 0; line-height: 1.5; }
+#reveal-stats-confirm::backdrop, #board-ask::backdrop { background: #0008; }
+:is(#reveal-stats-confirm, #board-ask) h2 { margin: 0 0 16px; font-size: 20px; }
+:is(#reveal-stats-confirm, #board-ask) p { margin: 12px 0; line-height: 1.5; }
 #reveal-monster-name { font-weight: 700; }
 #confirm-reveal-stats { background: var(--board-active); border-color: #8278c8; }
 

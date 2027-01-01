@@ -61,12 +61,19 @@ def _refuse(reason: str, message: str, status: int = 403, link: str | None = Non
 def launch() -> ResponseReturnValue:
     """The page that signs in. Discord opens the Activity at "/", where main.index shows this too."""
     from app.blueprints.discord import enabled
+    from app.lib.discord_commands import site_url
 
     if not enabled():
         abort(404)
     g.framed_by_discord = True
     return _no_store(
-        make_response(render_template('activity/launch.html', client_id=current_app.config['DISCORD_APPLICATION_ID']))
+        make_response(
+            render_template(
+                'activity/launch.html',
+                client_id=current_app.config['DISCORD_APPLICATION_ID'],
+                site_url=site_url(''),
+            )
+        )
     )
 
 

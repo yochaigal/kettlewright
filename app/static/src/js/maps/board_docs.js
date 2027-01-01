@@ -1,6 +1,7 @@
 // The Warden's articles beside the whiteboard: search the campaign (what the party hasn't been shown too), and keep
 // several open in tabs, as papers on the table. The open tabs are remembered per party in this browser. A module of its
 // own: it needs nothing of Excalidraw, so it works while the board loads or if it can't.
+import { ask } from './board_ask.js';
 import { hideablePanel } from './board_panels.js';
 import { enhanceTables } from '../table_rolls.js';
 
@@ -175,7 +176,7 @@ export function setupBoardDocs(panel, config, { storage = () => globalThis.local
     draw();
     button.addEventListener('click', async () => {
       const revealed = !article.revealed;
-      if (revealed && !confirm(labels.confirmReveal.replace('{title}', article.title))) return;
+      if (revealed && !(await ask(labels.confirmReveal.replace('{title}', article.title)))) return;
       button.disabled = true;
       try {
         const response = await fetch(`${articleUrl(article.id)}/reveal`, {

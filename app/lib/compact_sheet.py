@@ -39,7 +39,7 @@ def _item(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def sheet(character: Character) -> dict[str, Any]:
-    """What the compact sheet shows. Only for the character's owner: it includes the inventory."""
+    """What the compact sheet shows. Only for the character's owner and the Warden: it includes the inventory."""
     inventory = Inventory(character)
     containers = [
         {

@@ -128,7 +128,7 @@ def shared_map_page(party_id: int, activity_token: str | None = None) -> Werkzeu
             csrf_token=generate_csrf(),
             roll_form=TokenForm(),
             activity_token=activity_token,
-            has_character=any(c.owner == current_user.id for c in party_characters(target)),
+            has_sheets=bool(_sheet_characters(target)),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -402,20 +402,26 @@ def shared_map_character(party_id: int, character_id: int) -> ResponseReturnValu
     return redirect(url_for('main.character', username=character.owner_username, url_name=character.url_name))
 
 
+def _sheet_characters(target: Party) -> list[Character]:
+    """The characters whose sheets you may change: yours, or every one for the Warden (can_edit_character)."""
+    return [c for c in party_characters(target) if current_user.id in (c.owner, target.owner)]
+
+
 @party.get('/party/<int:party_id>/shared-map/sheets')
 @login_required
 def shared_map_sheets(party_id: int) -> ResponseReturnValue:
-    """Compact sheets of your own characters in this party (#423): the Activity has no full sheet."""
+    """Compact sheets of your characters in this party, or the whole party's for its Warden (#423, #682): the Activity
+    has no full sheet."""
     from app.lib.compact_sheet import sheet
 
     target = board_party(party_id)
-    return board_json({'characters': [sheet(c) for c in party_characters(target) if c.owner == current_user.id]})
+    return board_json({'characters': [sheet(c) for c in _sheet_characters(target)]})
 
 
 @party.post('/party/<int:party_id>/shared-map/sheets/<int:character_id>')
 @login_required
 def shared_map_sheet_action(party_id: int, character_id: int) -> ResponseReturnValue:
-    """One change from the compact sheet, by the character's owner, as with the Discord /pc actions."""
+    """One change from the compact sheet, by the character's owner or the party's Warden, as on the full sheet."""
     from app.lib.compact_sheet import apply, sheet
 
     board_party(party_id)
@@ -425,7 +431,7 @@ def shared_map_sheet_action(party_id: int, character_id: int) -> ResponseReturnV
     if target is None:
         abort(404)
     characters = party_characters(target)
-    character = next((c for c in characters if c.id == character_id and c.owner == current_user.id), None)
+    character = next((c for c in _sheet_characters(target) if c.id == character_id), None)
     if character is None:
         abort(403)
     try:

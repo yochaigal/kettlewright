@@ -40,7 +40,7 @@
     <div class="board-bar-start">
       <a id="back-to-party"{% if activity_token %} hidden{% endif %} href="{{ url_for('party.party_view', ownername=party.owner_username, party_url=party.party_url) }}" title="{{ _('Back to party') }}" aria-label="{{ _('Back to party') }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
       <button type="button" id="board-party"{% if activity_token %} hidden{% endif %} title="{{ party.name }}" aria-controls="party-panel" aria-expanded="false"><i class="fa-solid fa-users" aria-hidden="true"></i> {{ _('Party') }}</button>
-      {% if activity_token and has_character %}
+      {% if activity_token and has_sheets %}
         {# Inside Discord there is no full sheet to open, so the board has a compact one (#423). #}
         <button type="button" id="board-sheet" aria-controls="character-sheet" aria-expanded="false"><i class="fa-solid fa-id-card" aria-hidden="true"></i> {{ _('Character sheet') }}</button>
       {% endif %}
@@ -50,7 +50,7 @@
     <div class="map-view-controls map-panel-toggles" role="group" aria-label="{{ _('Show') }}">
       <span class="board-bar-label" aria-hidden="true">{{ _('Show') }}</span>
       {% if warden %}<button type="button" id="board-tools-toggle" aria-pressed="true" title="{{ _('Warden tools') }}" aria-label="{{ _('Warden tools') }}"><i class="fa-solid fa-dungeon" aria-hidden="true"></i><span class="board-label">{{ _('Warden tools') }}</span></button>{% endif %}
-      {% if warden and not activity_token %}<button type="button" id="board-docs-toggle" aria-pressed="false" aria-controls="board-docs" title="{{ _('Articles') }}" aria-label="{{ _('Articles') }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span class="board-label">{{ _('Articles') }}</span></button>{% endif %}
+      {% if warden %}<button type="button" id="board-docs-toggle" aria-pressed="false" aria-controls="board-docs" title="{{ _('Articles') }}" aria-label="{{ _('Articles') }}"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span class="board-label">{{ _('Articles') }}</span></button>{% endif %}
       <button type="button" data-canvas-ui="palettes" aria-pressed="true" title="{{ _('Tokens and Library') }}" aria-label="{{ _('Tokens and Library') }}"><i class="fa-solid fa-chess-pawn" aria-hidden="true"></i><span class="board-label">{{ _('Tokens and Library') }}</span></button>
       <button type="button" data-canvas-ui="drawing" aria-pressed="true" title="{{ _('Drawing tools') }}" aria-label="{{ _('Drawing tools') }}"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><span class="board-label">{{ _('Drawing') }}</span></button>
       <button type="button" id="board-dice-toggle" aria-pressed="true" title="{{ _('Dice roller') }}" aria-label="{{ _('Dice roller') }}"><i class="fa-solid fa-dice" aria-hidden="true"></i><span class="board-label">{{ _('Dice') }}</span></button>
@@ -128,9 +128,9 @@
     {% endif %}
   </section>
   <div id="editor"></div>
-  {% if warden and not activity_token %}
+  {% if warden %}
   {# The Warden's articles beside the board (board_docs.js): search the campaign, what the party hasn't been shown too,
-     and keep several open in tabs. Not in a Discord Activity: its token opens the board alone (#423). #}
+     and keep several open in tabs. #}
   <aside id="board-docs" class="board-docs is-user-hidden" aria-label="{{ _('Articles') }}">
     <div class="docs-bar">
       <div id="board-docs-tabs" class="docs-tabs" role="tablist" aria-label="{{ _('Articles') }}"></div>
@@ -208,7 +208,18 @@
     {{ modal_close(onclick="document.getElementById('cancel-import').click()") }}
   </dialog>
   {% endif %}
-  {% if activity_token and has_character %}
+  {% if activity_token %}
+  {# Discord's frame shows no confirm(), so the board asks here (board_ask.js, #682). #}
+  <dialog id="board-ask" aria-labelledby="board-ask-message">
+    <p id="board-ask-message"></p>
+    <div class="dialog-actions">
+      <button type="button" data-answer="" autofocus>{{ _('Cancel') }}</button>
+      <button type="button" data-answer="yes">{{ _('Confirm') }}</button>
+    </div>
+    {{ modal_close(id='close-ask', onclick=None) }}
+  </dialog>
+  {% endif %}
+  {% if activity_token and has_sheets %}
   <dialog id="character-sheet" aria-labelledby="sheet-title">
     <h2 id="sheet-title">{{ _('Character sheet') }}</h2>
     <select id="sheet-character" aria-label="{{ _('Character') }}" hidden></select>
@@ -243,10 +254,10 @@
     'visibilityUrl': url_for('party.shared_map_monster_visibility', party_id=party.id, companion_id=0) if warden else none,
     'wardenRollUrl': url_for('party.warden_roll') if warden else none,
     'rollUrl': url_for('party.shared_map_roll', party_id=party.id),
-    'articlesUrl': url_for('party.shared_map_articles', party_id=party.id) if warden and not activity_token else none,
+    'articlesUrl': url_for('party.shared_map_articles', party_id=party.id) if warden else none,
     'monster': _('Monster'),
     'tokensUrl': url_for('party.shared_map_tokens', party_id=party.id),
-    'sheetsUrl': url_for('party.shared_map_sheets', party_id=party.id) if activity_token and has_character else none,
+    'sheetsUrl': url_for('party.shared_map_sheets', party_id=party.id) if activity_token and has_sheets else none,
     'sceneUrl': url_for('party.shared_map_scene', party_id=party.id),
     'fogUrl': url_for('party.shared_map_fog', party_id=party.id),
     'playersDungeon': players_dungeon,
@@ -311,6 +322,7 @@
   {% if activity_token %}
   <script src="{{ url_for('activity.static', filename='src/js/activity/board.js') }}"
     data-asset-path="/esm/@excalidraw/excalidraw@0.18.0/dist/prod/"></script>
+  {% if warden %}<script type="module" src="{{ url_for('activity.static', filename='src/js/maps/board_docs.js') }}"></script>{% endif %}
   <script type="module" src="{{ url_for('activity.static', filename='src/js/maps/shared_map.js') }}"></script>
   {% else %}
   {% if warden %}<script type="module" src="{{ url_for('static', filename='src/js/maps/board_docs.js') }}"></script>{% endif %}

@@ -36,7 +36,8 @@ SALT = 'kw-discord-activity'
 TICKET_AGE = 120
 SESSION_AGE = 12 * 3600
 
-# Everything the whiteboard page asks the server for. Each is checked against the token's party.
+# Everything the whiteboard page asks the server for. Each is checked against the token's party. A request missing here
+# works on the website and is refused in Discord (#682), so a new one on the board is added here too.
 BOARD_ENDPOINTS = {
     'party.shared_map_scene',
     'party.shared_map_tokens',
@@ -55,6 +56,13 @@ BOARD_ENDPOINTS = {
     'party.warden_roll',
     'party.shared_map_sheets',
     'party.shared_map_sheet_action',
+    # The selected token's HP, attributes and conditions (#682): a character's, and a monster's.
+    'party.update_member_stat',
+    'companions.stat',
+    'party.shared_map_dungeon_drawing',
+    'party.shared_map_articles',
+    'party.shared_map_article',
+    'party.shared_map_article_reveal',
 }
 BOARD_PAGE = 'activity.board'
 
@@ -120,6 +128,11 @@ def _request_party() -> int | None:
     party = (request.view_args or {}).get('party_id')
     if party is None and request.endpoint == 'party.warden_roll':
         party = request.form.get('party_id', type=int)
+    elif party is None and request.endpoint == 'companions.stat':
+        from app.models import Companion, db
+
+        companion = db.session.get(Companion, (request.view_args or {}).get('companion_id'))
+        party = companion.party_id if companion is not None else None  # A monster's party.
     return party
 
 

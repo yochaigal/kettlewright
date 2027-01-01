@@ -228,3 +228,12 @@ test('without a sheet (the site, or the Warden) nothing is set up', () => {
   });
   sheet.destroy();
 });
+
+test('the stats have their names from the game system when the page gives none, as the board does (#682)', () => {
+  const { hp, strength, dexterity, willpower, ...sent } = messages;
+  const sheet = renderSheet(doc, character(), sent, () => {});
+  const names = sheet.all((node) => node.className === 'sheet-stat-label').map((node) => node.textContent);
+  assert.equal(names.length, 5);
+  assert.ok(names.every(Boolean));
+  assert.ok(label(sheet, `Lower ${names[0]}`));
+});

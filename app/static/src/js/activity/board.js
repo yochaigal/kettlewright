@@ -40,4 +40,12 @@
     },
     true,
   );
+  // Discord opens no links itself, and the page that frames the board has its SDK (launch.js): hand them over (#682).
+  // A link the board handled, such as one article's to another, never gets here.
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || event.defaultPrevented || link.getAttribute('href').startsWith('#')) return;
+    event.preventDefault();
+    window.parent.postMessage({ type: 'kw-open-link', url: link.href }, location.origin);
+  });
 })();

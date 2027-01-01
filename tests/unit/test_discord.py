@@ -798,6 +798,36 @@ def test_inventory_autocomplete_is_private_scoped_and_unambiguous(game):
     assert stored_character(game) == before
 
 
+def test_inventory_lists_every_item_that_fits_in_a_message(game):
+    """#683: five items to a page hid petty items and the ones just added on the website or with /pc add."""
+    command(game, 'select', character='1')
+    with game[0].app_context():
+        c = db.session.get(Character, 1)
+        c.containers = '[{"id":0,"name":"Main","slots":100}]'
+        c.items = json.dumps(
+            [{'id': str(i), 'name': f'Item {i}', 'location': 0, 'tags': []} for i in range(8)]
+            + [{'id': 'petty', 'name': 'Old *ring*', 'location': 0, 'tags': ['petty']}]
+        )
+        db.session.commit()
+    command(game, 'add', name='Strange idol')
+    text = content(command(game, 'inventory'))
+    assert '(1/1)' in text and 'More items' not in text
+    for name in (*(f'Item {i} ' for i in range(8)), 'Old \\*ring\\*', 'Strange idol'):
+        assert name in text
+    # A list too long for one message says where the rest is, and no item is cut or lost.
+    with game[0].app_context():
+        names = [f'{i:02}' + 'x' * 90 for i in range(40)]
+        c = db.session.get(Character, 1)
+        c.items = json.dumps([{'id': str(i), 'name': n, 'location': 0, 'tags': []} for i, n in enumerate(names)])
+        db.session.commit()
+    first = content(command(game, 'inventory'))
+    pages = int(first.split('(1/')[1].split(')')[0])
+    assert pages > 1 and '/pc inventory page:2' in first
+    texts = [first, *(content(command(game, 'inventory', page=n)) for n in range(2, pages + 1))]
+    assert all(len(text) < 2000 for text in texts) and 'More items' not in texts[-1]
+    assert [name for name in names if any(name in text for text in texts)] == names
+
+
 def test_discord_drop_container_and_pickup_restore_contents(game):
     command(game, 'select', character='1')
     with game[0].app_context():

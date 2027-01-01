@@ -35,6 +35,19 @@ export async function openBoard({ sdk, config, post, show, frame }) {
   }
 }
 
+// Where a link on the board goes outside Discord: a page of Kettlewright's has the Activity's address there, so it gets
+// the site's own. null for anything that is not a web page.
+export function outsideLink(url, origin, siteUrl) {
+  let link;
+  try {
+    link = new URL(url);
+  } catch (_) {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(link.protocol)) return null;
+  return link.origin === origin ? siteUrl + link.pathname + link.search + link.hash : link.href;
+}
+
 const configNode = globalThis.document?.getElementById('activity-config');
 if (configNode) {
   const config = JSON.parse(configNode.textContent);
@@ -65,6 +78,12 @@ if (configNode) {
       board.title = party;
       board.allow = 'clipboard-read; clipboard-write';
       document.body.append(board);
+      window.addEventListener('message', (event) => {
+        if (event.source !== board.contentWindow || event.origin !== location.origin) return;
+        if (event.data?.type !== 'kw-open-link') return;
+        const url = outsideLink(event.data.url, location.origin, config.siteUrl);
+        if (url) sdk.commands.openExternalLink({ url }).catch(() => {});
+      });
       status.hidden = true;
     },
   });
