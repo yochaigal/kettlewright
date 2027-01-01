@@ -7,6 +7,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from app.models import Character, Party, User, db
+from system.cairn.web.character_pdf import ASSETS
 
 
 @pytest.fixture(params=['landscape', 'portrait'])
@@ -177,6 +178,13 @@ def test_portrait_upload_is_embedded_and_external_url_is_preserved(pdf_character
     _, reader = rendered(app, orientation)
     assert character.image_url in contents(reader)
     assert len(reader.pages[0].images) == 1
+
+
+def test_a_sheet_is_a_small_file():
+    """Each PDF carries its template whole. A scanned page as 16 greys at 300 dpi takes 0.8 MB and looks the same as
+    the 11 MB that one had; fonts go in once."""
+    sizes = {path.name: path.stat().st_size for path in ASSETS.glob('*.pdf')}
+    assert len(sizes) == 3 and max(sizes.values()) < 1_000_000, sizes
 
 
 def test_missing_portrait_and_extreme_unbroken_text_do_not_break_pdf(pdf_character, orientation):
