@@ -3,6 +3,12 @@
 {% from 'partial/star_button.html' import star_button with context %} {% macro tab(key, icon, label, count=0, first=false) %}
 <button type="button" class="party-nav-item" id="{{ key }}-tab" role="tab" aria-selected="{{ 'true' if first else 'false' }}" aria-controls="{{ key }}" tabindex="{{ 0 if first else -1 }}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i> <span>{{ label }}</span>{% if count %} <small class="party-tab-count">{{ count }}</small>{% endif %}{{ caller() if caller }}</button>
 {% endmacro %}
+{# A section until it is first opened: party_sections.js asks for it then. Its panel's data-holds is how a link to
+   something in it starts (#journal-entry-12), besides the panel's own name. #}
+{% macro section(name) %}
+<div class="party-section-place" role="status" data-section="{{ url_for('party.section', party_id=party.id, name=name, **kwargs) }}"
+     data-loading="{{ _('Loading…') }}" data-error="{{ _('Unable to load this section. Open it again to retry.') }}"></div>
+{% endmacro %}
 {% block content %}
 <script>
   const party_id = `{{party.id}}`;
@@ -64,7 +70,7 @@
           {% if can_view_rolls %}
           <div class="party-nav-rule" role="presentation"></div>
           {% call tab('journal', 'fa-feather-pointed', _('Journal')) %} <small class="party-tab-count journal-new" hidden></small>{% endcall %}
-          {% if jobs is not none %}{{ tab('jobs', 'fa-scroll', _('Jobs'), jobs.posted|length) }}{% endif %}
+          {% if jobs is not none %}{{ tab('jobs', 'fa-scroll', _('Jobs'), jobs) }}{% endif %}
           {{ tab('roll-history', 'fa-clock-rotate-left', _('Roll history')) }}
           {% endif %}
         </div>
@@ -113,7 +119,9 @@
         {% if party.description %}<div class="party-about">{{ party.description|markdown }}</div>{% endif %}
         <div id="party-members" data-party-id="{{ party.id }}" data-members-url="{{ url_for('party.members', party_id=party.id) }}"
              data-save-error="{{_('Unable to save this stat. Please try again.')}}"
-             data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}">
+             data-load-error="{{_('Unable to refresh party members.')}}" data-saved="{{_('Saved')}}" data-free-slots='{{ free_slots()|tojson }}'
+             {%- if is_owner %} data-connected="{{ _('Connected') }}" data-not-connected="{{ _('Not connected') }}"{% endif %}
+             {%- if is_owner or not can_view_rolls %} data-recheck{% endif %}>
           <div class="party-panel-head">
             <h2>{{ _('Characters') }}</h2>
             {% if is_owner %}
@@ -149,43 +157,45 @@
       {% if is_owner %}
       {# Turn-by-turn procedures, the game system's (kettlewright: Cairn's); results go to the roll history. #}
       {% if has_procedures %}
-      <div id="procedures" class="party-tab-panel" role="tabpanel" aria-labelledby="procedures-tab" hidden>
+      <div id="procedures" class="party-tab-panel" role="tabpanel" aria-labelledby="procedures-tab" data-holds="travel" hidden>
         <div class="party-panel-head">
           <h2>{{ _('Actions') }}</h2>
           {% if game_system.has('dungeon_turns') and game_system.has('wilderness') %}
           {# Where the party is decides which actions show; party_page.js remembers it on this device. #}
           <div class="kw-switch party-place" role="radiogroup" aria-label="{{ _('Where is the party?') }}">
-            <label><input type="radio" name="party-place" value="wilderness" autocomplete="off" checked><span><i class="fa-solid fa-tree" aria-hidden="true"></i> {{ _('Wilderness') }}</span></label>
+            <label><input type="radio" name="party-place" value="wilderness" autocomplete="off" checked data-holds="travel"><span><i class="fa-solid fa-tree" aria-hidden="true"></i> {{ _('Wilderness') }}</span></label>
             <label><input type="radio" name="party-place" value="dungeon" autocomplete="off"><span><i class="fa-solid fa-dungeon" aria-hidden="true"></i> {{ _('Dungeon') }}</span></label>
           </div>
           {% endif %}
         </div>
-        {% if game_system.has('wilderness') %}{% include "partial/partyview/wilderness.html" %}{% endif %}
-        {% if game_system.has('dungeon_turns') %}{% include "partial/partyview/dungeon.html" %}{% endif %}
-        {% include "partial/partyview/system_procedures.html" %}
+        {{ section('procedures') }}
       </div>
       {% endif %}
       <div id="monsters" class="party-tab-panel party-monster-panel" role="tabpanel" aria-labelledby="monsters-tab" hidden>
         <div class="party-panel-head"><h2>{{ _('Monsters') }}</h2></div>
-        <div id="party-monsters">{% with lazy_choices=true %}{% include 'partial/companions/monster_catalog.html' %}{% endwith %}</div>
+        <div id="party-monsters">{{ section('monsters') }}</div>
       </div>
       {% endif %}
       {% if can_view_rolls %}
-      {# The party's journal (#655): its players' and Warden's account of its days. #}
-      <div id="journal" class="party-tab-panel" role="tabpanel" aria-labelledby="journal-tab" hidden>
+      {# The party's journal (#655): its players' and Warden's account of its days. Until it is opened, its tab counts the
+         new ones from data-latest, the entries it would open on that others wrote (party_journal.js). #}
+      <div id="journal" class="party-tab-panel" role="tabpanel" aria-labelledby="journal-tab" data-holds="journal-entry-" hidden
+           data-party-id="{{ party.id }}" data-user-id="{{ current_user.id }}" data-latest="{{ journal_latest }}"
+           data-latest-url="{{ url_for('party.journal_latest', party_id=party.id) }}">
         <div class="party-panel-head"><h2>{{ _('Journal') }}</h2></div>
-        {% include "partial/partyview/journal.html" %}
+        {# ?journal_day= (from the calendar): the day to write about. #}
+        {{ section('journal', journal_day=request.args.get('journal_day')) }}
       </div>
       {% if jobs is not none %}
       {# West Marches jobs (#465): the campaign's job board, for everyone in the party. #}
       <div id="jobs" class="party-tab-panel party-jobs" role="tabpanel" aria-labelledby="jobs-tab" hidden>
         <div class="party-panel-head"><h2>{{ _('Jobs') }}</h2></div>
-        {% include "partial/partyview/jobs.html" %}
+        {{ section('jobs') }}
       </div>
       {% endif %}
       <div id="roll-history" class="party-tab-panel" role="tabpanel" aria-labelledby="roll-history-tab" hidden>
         <div class="party-panel-head"><h2>{{ _('Roll history') }}</h2></div>
-        {% include "partial/partyview/roll_history.html" %}
+        {{ section('roll-history') }}
       </div>
       {% endif %}
     </div>

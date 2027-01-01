@@ -6,7 +6,6 @@ from flask.typing import ResponseReturnValue
 from app.lib.inventory import FATIGUE_NAME
 from flask import Blueprint, abort, make_response, render_template, request
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
 from werkzeug.exceptions import HTTPException
 
 from app.lib.character_rolls import character_party
@@ -22,6 +21,7 @@ from app.lib.ground_items import (
     remove_ground_item,
 )
 from app.lib.inventory import Inventory
+from app.lib.token_form import TokenForm
 from app.models import Character, Party, User, db
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -46,7 +46,7 @@ def render_ground(party: Party, error: str | None = None) -> WerkzeugResponse:
             ground_items=ground_items(party),
             characters=characters,
             inventory=inventory,
-            form=FlaskForm(),
+            form=TokenForm(),
             error=error,
             is_warden=party.owner == current_user.id,
         )
@@ -57,7 +57,7 @@ def render_ground(party: Party, error: str | None = None) -> WerkzeugResponse:
 
 def warden_action(party_id: int, action: Callable[[Party], object]) -> WerkzeugResponse:
     """Run one of the Warden's ground changes in its own transaction, then show the ground again."""
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     party = db.get_or_404(Party, party_id)
     if party.owner != current_user.id:
@@ -82,7 +82,7 @@ def view(party_id: int) -> ResponseReturnValue:
 @ground.post('/party/<int:party_id>/ground/<item_id>/pickup')
 @login_required
 def pickup(party_id: int, item_id: str) -> ResponseReturnValue:
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     party = db.get_or_404(Party, party_id)
     characters = owned_members(party, current_user.id)
@@ -123,7 +123,7 @@ def drop(character_id: int, kind: str, object_id: str) -> ResponseReturnValue:
         abort(400, description='Fatigue and carrying markers cannot be dropped.')
     error = None
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         try:
             with db.session.begin_nested():
@@ -157,7 +157,7 @@ def drop(character_id: int, kind: str, object_id: str) -> ResponseReturnValue:
             entry=entry,
             kind=kind,
             object_id=object_id,
-            form=FlaskForm(),
+            form=TokenForm(),
             error=error,
         )
     )
@@ -175,7 +175,7 @@ def edit(party_id: int, item_id: str) -> ResponseReturnValue:
     if party.owner != current_user.id:
         abort(403)
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         try:
             with db.session.begin_nested():

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import threading
 
-import requests
 from flask import current_app, has_app_context
 from sqlalchemy import event
 from sqlalchemy.orm import Session
@@ -39,6 +38,8 @@ def feed_channels(party_ids: set[int]) -> dict[int, list[str]]:
 
 
 def post(token: str, channel_id: str, content: str, logger: Logger) -> None:
+    import requests
+
     try:
         response = requests.post(
             f'{API}/channels/{channel_id}/messages',

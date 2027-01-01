@@ -3,6 +3,7 @@
 import pytest
 
 from app.models import Companion, Party, User, db
+from tests.helpers import party_page
 
 
 @pytest.fixture
@@ -89,7 +90,7 @@ def test_only_the_warden_deletes_their_own_monsters(lair, user, companion):
 
 
 def test_each_monster_card_has_a_cross(lair):
-    page = client_for(lair, 1).get('/users/warden/parties/marches/').get_data(as_text=True)
+    page = party_page(client_for(lair, 1), '/users/warden/parties/marches/')
     tab = page[page.index('id="monsters"') :]
     for monster in (1, 2, 3):
         assert f'action="/companions/{monster}/delete" data-confirm-delete' in tab
@@ -102,5 +103,5 @@ def test_each_monster_card_has_a_cross(lair):
 
 
 def test_players_get_no_cross(lair):
-    text = client_for(lair, 2).get('/users/warden/parties/marches/').get_data(as_text=True)
+    text = party_page(client_for(lair, 2), '/users/warden/parties/marches/')
     assert 'companion-delete' not in text

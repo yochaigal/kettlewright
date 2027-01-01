@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import copy
-import io
 import json
 import math
 from typing import Any
 
 from flask import abort
-from PIL import Image
+
+from app.lib.drawing_files import picture_entry
 
 EMPTY_DRAWING: dict[str, Any] = {'elements': [], 'files': {}}
 MAX_DRAWING_BYTES = 12 * 1024 * 1024
@@ -43,14 +41,16 @@ def validate_node_geometry(value: dict[str, Any] | None, category: str) -> dict[
 
 
 def validate_drawing(
-    value: dict[str, Any] | None, *, allow_frames: bool = False, trusted_files: dict[str, dict[str, Any]] | None = None
+    value: dict[str, Any] | None, *, allow_frames: bool = False, stored_files: dict[str, dict[str, Any]] | None = None
 ) -> dict[str, Any]:
+    """The drawing as it is saved, checked, with its pictures kept apart (drawing_files.py). stored_files: the ones it had."""
     if value is None:
         return copy.deepcopy(EMPTY_DRAWING)
     if not isinstance(value, dict):
         abort(400, 'Invalid drawing.')
     try:
-        if len(json.dumps(value, allow_nan=False).encode()) > MAX_DRAWING_BYTES:
+        size = len(json.dumps(value, allow_nan=False).encode())
+        if size > MAX_DRAWING_BYTES:
             abort(400, 'Drawing exceeds 12 MB.')
     except (ValueError, TypeError, RecursionError):
         abort(400, 'Invalid drawing.')
@@ -146,26 +146,9 @@ def validate_drawing(
             element['containerId'] = None
     clean_files = {}
     for file_id in used_files:
-        file = files[file_id]
-        # Only server-supplied, already validated files can take this path.
-        if trusted_files is not None and file_id in trusted_files and file is trusted_files[file_id]:
-            clean_files[file_id] = file
-            continue
-        if not isinstance(file, dict):
-            abort(400, 'Invalid drawing image.')
-        mime = file.get('mimeType')
-        formats = {'image/png': 'PNG', 'image/jpeg': 'JPEG', 'image/webp': 'WEBP', 'image/gif': 'GIF'}
-        url = file.get('dataURL')
-        prefix = f'data:{mime};base64,'
-        if mime not in formats or not isinstance(url, str) or not url.startswith(prefix):
-            abort(400, 'Use PNG, JPEG, WebP or GIF images.')
-        try:
-            content = base64.b64decode(url[len(prefix) :], validate=True)
-            with Image.open(io.BytesIO(content)) as image:
-                if image.format != formats[mime] or image.width * image.height > 25000000:
-                    abort(400, 'Invalid or oversized drawing image.')
-                image.verify()
-        except (ValueError, OSError, binascii.Error, Image.DecompressionBombError):
-            abort(400, 'Invalid drawing image.')
-        clean_files[file_id] = {'id': file_id, 'mimeType': mime, 'dataURL': url, 'created': 0}
+        entry = clean_files[file_id] = picture_entry(file_id, files[file_id], (stored_files or {}).get(file_id))
+        if files[file_id]['dataURL'] == entry['dataURL']:
+            size += entry.get('size', 0) * 4 // 3  # It counts as much as written in, as in an exported map's file.
+    if size > MAX_DRAWING_BYTES:
+        abort(400, 'Drawing exceeds 12 MB.')
     return {'elements': result, 'files': clean_files}

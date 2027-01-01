@@ -108,7 +108,7 @@ A system is a frozen dataclass that subclasses `kettlewright.GameSystem`. Cairn'
 | `rest` (`Rest`) | all HP back | What a rest does: HP back by dice plus a stat's modifier, conditions it clears, list entries it restores |
 | `sheet_sections` | Description, Traits, Bonds, Omens, Scars, Notes | The sheet's text sections, Markdown exports |
 | `wording` | "Deprived, no HP recovered: …" | Rest and Make Camp reports, a save's name ("STR save" or "STR test") |
-| `home`, `tables` | `system/cairn`, its table names | `rules.content.load('traits')` |
+| `home`, `tables` | `system/cairn`, its table names | `rules.content.read('scars')` |
 | `web` | `'system.cairn.web'` | Its web plug-in (below) |
 
 The rules (`effective_hp`, `can_recover`, `attack_die`, `armor_value`, `save_succeeds`, `item_size`…) read this data.
@@ -118,7 +118,7 @@ JavaScript (see [Extending the engine](#extending-the-engine-data-first-then-cod
 
 The app reads the system's tables (backgrounds, traits, bonds, omens, scars, the Marketplace, the bestiary,
 hirelings, pets, the Warden's generators) from its `content/`: a system ships its own. **Every table is optional**:
-the app reads each with a default (`rules.content.load('scars', {'Scars': []})`), so a system without one gets an
+the app reads each with a default (`rules.content.read('scars', {'Scars': []})`), so a system without one gets an
 empty table: no scar picker, no bestiary, no background answers, an empty Tools page. A new system can start with no
 `content/` at all.
 

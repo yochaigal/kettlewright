@@ -1,6 +1,7 @@
 """A game system's tables (backgrounds, traits, the bestiary, the Warden's generators...): JSON files in its package.
 
-    rules.content.load('traits')        # the parsed table, read once per process
+    rules.content.read('scars')         # the parsed table, the same for everyone who reads it
+    rules.content.load('traits')        # a copy of its own, for whoever changes it
     rules.content.path('monsters')      # its file
     rules.content.folder / 'generators' # the folder itself, for tables kept as a set of files
 
@@ -15,9 +16,10 @@ from typing import Any
 
 
 @lru_cache(maxsize=64)
-def _text(path: str, mtime: int) -> str:
+def _table(path: str, changed: int) -> Any:
+    """The table in this file, parsed once: shared by everyone who reads it."""
     with open(path, encoding='utf-8') as file:
-        return file.read()
+        return json.load(file)
 
 
 _REQUIRED = object()
@@ -43,13 +45,20 @@ class Content:
     def has(self, name: str) -> bool:
         return self.folder is not None and self.path(name).is_file()
 
-    def load(self, name: str, default: Any = _REQUIRED) -> Any:
-        """The table, parsed: a fresh copy each call, so a caller may change it. The file's text is cached per
-        modification time, so an edited file is read again.
+    def read(self, name: str, default: Any = _REQUIRED) -> Any:
+        """The table, parsed once and shared by everyone who reads it: never change it, nor anything in it (load()
+        gives a copy). An edited file is read again.
 
         A table a system may not have (omens, scars, the Marketplace...) is read with a default: a system that
         doesn't ship it gets that ({} or []) instead of an error, so a new system can start with no tables."""
         if default is not _REQUIRED and not self.has(name):
-            return json.loads(json.dumps(default))
+            return default
         path = self.path(name)
-        return json.loads(_text(str(path), path.stat().st_mtime_ns))
+        return _table(str(path), path.stat().st_mtime_ns)
+
+    def load(self, name: str, default: Any = _REQUIRED) -> Any:
+        """The table as read() has it, parsed again for each caller, who may change it."""
+        if default is not _REQUIRED and not self.has(name):
+            return default
+        with open(self.path(name), encoding='utf-8') as file:
+            return json.load(file)

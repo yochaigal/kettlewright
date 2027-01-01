@@ -16,7 +16,7 @@ from flask import (
     send_from_directory,
 )
 from flask_login import login_required, current_user
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from app.models import db, User, Character, Party
 from app.lib.system_forms import condition_fields, stat_fields, with_system_stats
 import json
@@ -76,7 +76,7 @@ def protect_inventory_editor() -> None:
         _, character = get_char_data(view_args['username'], view_args['url_name'])
         if not can_transfer_from(character):
             abort(403)
-        if request.method == 'POST' and not FlaskForm().validate_on_submit():
+        if request.method == 'POST' and not TokenForm().validate_on_submit():
             abort(400)
 
 
@@ -95,7 +95,7 @@ def refresh_inventory_stats(response: WerkzeugResponse) -> WerkzeugResponse:
 
 # Prepare some party data for template
 def prepare_party_data(party_id: int | None) -> tuple[Party | None, str | None]:
-    party = Party.query.filter_by(id=party_id).first()
+    party = db.session.get(Party, party_id) if party_id else None
     if party:
         owner_username = db.session.get_one(User, party.owner).username
         party_url = f'users/{owner_username}/parties/{party.party_url}/'
@@ -126,7 +126,7 @@ def character_section(username: str, url_name: str, section: str) -> ResponseRet
     editing = request.args.get('view') != '1'
     errors = []
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         editing = True
         for field in fields:
@@ -193,7 +193,7 @@ def section_response(
             username=username,
             url_name=url_name,
             is_owner=character.owner == current_user.id,
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
             party=party,
             party_url=party_url,
             party_button_oob=party_button_oob,
@@ -207,7 +207,7 @@ def _scar_request(username: str, url_name: str) -> Character:
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     return character
 
@@ -252,6 +252,10 @@ def scar_apply(username: str, url_name: str, effect_id: str) -> ResponseReturnVa
             PartyRoll(party_id=party.id, character_name=character.name, result=f"{_(name)}: {' '.join(summary)}"[:500])
         )
     db.session.commit()
+    if party is not None:
+        from app.socket_events import notify_roll_history_changed
+
+        notify_roll_history_changed(party)
     return _scar_response(character, username, url_name, _(name), summary)
 
 
@@ -299,7 +303,7 @@ def charedit_save(username: str, url_name: str) -> ResponseReturnValue:
     if character.owner != current_user.id:
         abort(403)
     form = with_system_stats(CharacterEditForm)(obj=character)
-    if not FlaskForm().validate_on_submit():  # The page's CSRF token: another site can't post here.
+    if not TokenForm().validate_on_submit():  # The page's CSRF token: another site can't post here.
         abort(400)
     # The game system (kettlewright, #487): its stats and conditions; set_stat keeps a stat without a
     # column in system_stats.
@@ -351,7 +355,7 @@ def charedit_cancel(username: str, url_name: str) -> ResponseReturnValue:
     user, character = get_char_data(username, url_name)
     if not current_user.is_authenticated or character.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     data = request.form
     from app.lib.ground_items import ground_revision
@@ -391,7 +395,7 @@ def charedit_leave_party(username: str, url_name: str) -> ResponseReturnValue:
     user, character = get_char_data(username, url_name)
     if character.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     remove_character_from_party(character)
     db.session.commit()
@@ -421,7 +425,7 @@ def charedit_inplace_portrait(username: str, url_name: str) -> ResponseReturnVal
         username=username,
         url_name=url_name,
         images=images,
-        portrait_form=FlaskForm(),
+        portrait_form=TokenForm(),
     )
 
 
@@ -458,10 +462,10 @@ def charedit_inplace_portrait_save(username: str, url_name: str) -> ResponseRetu
             username=username,
             url_name=url_name,
             images=load_images(include_categories=True),
-            portrait_form=FlaskForm(formdata=None),
+            portrait_form=TokenForm(),
             error=_('Choose an image smaller than 2 MB.'),
         )
-    form = FlaskForm()
+    form = TokenForm()
     if not form.validate_on_submit():
         abort(400)
     from app.lib.portraits import save_portrait, delete_unreferenced_portrait
@@ -567,7 +571,7 @@ def charedit_rest(username: str, url_name: str) -> ResponseReturnValue:
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
-    if not FlaskForm().validate_on_submit():  # It changes the sheet: a POST with the page's CSRF token.
+    if not TokenForm().validate_on_submit():  # It changes the sheet: a POST with the page's CSRF token.
         abort(400)
     # The game system's rest (kettlewright): all HP in Cairn; a roll, cleared conditions, restored lists elsewhere.
     change = character.take_rest()
@@ -580,7 +584,7 @@ def charedit_rest(username: str, url_name: str) -> ResponseReturnValue:
             username=username,
             url_name=url_name,
             is_owner=current_user.id == character.owner,
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     if change['healed']:
@@ -617,7 +621,7 @@ def _lists_response(character: Character, username: str, url_name: str) -> Werkz
             url_name=url_name,
             can_edit_sheet=can_edit_character(character),
             is_owner=current_user.is_authenticated and current_user.id == character.owner,
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -628,7 +632,7 @@ def _list_request(username: str, url_name: str) -> Character:
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
-    if request.method == 'POST' and not FlaskForm().validate_on_submit():
+    if request.method == 'POST' and not TokenForm().validate_on_submit():
         abort(400)
     return character
 
@@ -682,7 +686,7 @@ def sheet_list_check(username: str, url_name: str, list_key: str, entry_id: str)
     user, character = get_char_data(username, url_name)
     if character.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     found = sheet_lists.check(character, list_key, entry_id, request.form.get('target'))
     if found is None:
@@ -712,7 +716,7 @@ def character_level_up(username: str, url_name: str) -> ResponseReturnValue:
     user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     rules = system()
     values = {stat.key: character.get_stat(stat.key) for stat in rules.stats}
@@ -736,7 +740,7 @@ def character_level_up(username: str, url_name: str) -> ResponseReturnValue:
             username=username,
             url_name=url_name,
             is_owner=current_user.id == character.owner,
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     response.headers['HX-Trigger'] = json.dumps({'scar-notice': {'title': _('Level up'), 'lines': lines}})
@@ -745,8 +749,7 @@ def character_level_up(username: str, url_name: str) -> ResponseReturnValue:
 
 @character_edit.route('/charedit/<username>/<url_name>/stats', methods=['GET'])
 def character_stats(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     is_owner = current_user.is_authenticated and current_user.id == character.owner
     response = make_response(
         render_template(
@@ -755,7 +758,7 @@ def character_stats(username: str, url_name: str) -> ResponseReturnValue:
             username=username,
             url_name=url_name,
             is_owner=is_owner,
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -765,8 +768,7 @@ def character_stats(username: str, url_name: str) -> ResponseReturnValue:
 @character_edit.route('/charedit/<username>/<url_name>/stat', methods=['POST'])
 @login_required
 def character_stat_save(username: str, url_name: str) -> ResponseReturnValue:
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
     return save_character_stat(character)
@@ -781,13 +783,12 @@ def character_spend(username: str, url_name: str) -> ResponseReturnValue:
     from app.lib.gold import GoldError, amount_text, parse_amount, parse_reason, spend
     from app.socket_events import notify_roll_history_changed
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if not can_edit_character(character):
         abort(403)
     error = None
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         try:
             reason = parse_reason(request.form.get('reason'))
@@ -829,11 +830,10 @@ def character_roll(username: str, url_name: str) -> ResponseReturnValue:
     from flask import jsonify
     from app.lib.character_rolls import roll_character, publish_roll
 
-    user = User.query.filter_by(username=username).first_or_404()
-    character = Character.query.filter_by(owner=user.id, url_name=url_name).first_or_404()
+    user, character = get_char_data(username, url_name)
     if character.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     try:
         result, party = roll_character(

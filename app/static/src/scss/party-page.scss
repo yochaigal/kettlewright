@@ -124,6 +124,7 @@ $count-fill: color-mix(in srgb, var(--fg) 14%, var(--bg));
     h2 { margin: 0; font-size: 2.4rem; font-style: normal; }
   }
   .party-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  .party-section-place { color: $quiet-ink; }
   .party-quiet, #party-hirelings .party-section-action.kw-add, .monster-roster-bar .kw-add, .wilderness-watch .button { @include quiet-action; }
   // "Connected only" (#424) is on while it is filled.
   [data-connected-only] {

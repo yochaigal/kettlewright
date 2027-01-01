@@ -1,4 +1,6 @@
-export function initializeStatEditor(panel, refresh) {
+// Numbers saved as soon as they are changed. saved(form, response): a save ended, without a response when it failed.
+// left(form): the cursor went elsewhere.
+export function initializeStatEditor(panel, { saved, left }) {
   async function save(form) {
     if (form.dataset.saving || !form.reportValidity()) return;
     const input = form.querySelector('[name="value"]');
@@ -10,9 +12,11 @@ export function initializeStatEditor(panel, refresh) {
     form.dataset.saving = 'true';
     input.readOnly = true;
     const status = panel.querySelector('.quick-stats-status');
+    let answer = null;
     try {
       const response = await fetch(form.action, { method: 'POST', body });
       if (!response.ok || response.redirected) throw new Error('Stat save failed');
+      answer = response;
       input.defaultValue = input.value;
       delete form.dataset.edited;
       status.textContent = panel.dataset.saved;
@@ -21,7 +25,7 @@ export function initializeStatEditor(panel, refresh) {
     } finally {
       input.readOnly = false;
       delete form.dataset.saving;
-      await refresh();
+      await saved(form, answer);
     }
   }
   panel.addEventListener('input', (event) => {
@@ -50,7 +54,7 @@ export function initializeStatEditor(panel, refresh) {
   panel.addEventListener('focusout', (event) => {
     if (event.target.matches('input[name="value"]')) {
       // Wait until the browser has moved focus to the next input.
-      setTimeout(() => refresh(), 0);
+      setTimeout(left, 0, event.target.form);
     }
   });
 }

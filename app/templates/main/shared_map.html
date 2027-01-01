@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ cdnjs }}/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="{{ esm }}/@excalidraw/excalidraw@0.18.0/dist/prod/index.css">
   <title>{{ _('Whiteboard') }} · {{ party.name }} · Kettlewright</title>
-  {% assets "board_modals" %}<link rel="stylesheet" href="{{ ASSET_URL }}">{% endassets %}
+  <link rel="stylesheet" href="{{ stylesheet('board_modals') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='src/css/shared_map.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='src/css/canvas_ui.css') }}">
   <script src="{{ url_for('static', filename='vendor/socket.io-client/socket.io.min.js') }}"></script>

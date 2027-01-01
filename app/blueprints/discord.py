@@ -10,11 +10,9 @@ import time
 from urllib.parse import urlencode
 
 import click
-import requests
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
@@ -22,6 +20,7 @@ from app.lib.character_rolls import publish_roll
 from app.lib import discord_feed, discord_warden  # noqa: F401 (discord_feed listens to commits)
 from app.lib.discord_commands import autocomplete, command_definition, execute, pc_command_definition, reply, site_url
 from app.lib.socket_rate_limit import SocketRateLimiter
+from app.lib.token_form import TokenForm
 from app.models import DiscordAccount, DiscordChannel, DiscordInteraction, DiscordSelection, db
 from typing import TYPE_CHECKING
 
@@ -58,7 +57,7 @@ def bot_invite_url() -> str:
 
 @discord.route('/account/discord', methods=['GET', 'POST'])
 def settings() -> ResponseReturnValue:
-    form = FlaskForm()
+    form = TokenForm()
     account = db.session.get(DiscordAccount, current_user.id) if current_user.is_authenticated else None
     if request.method == 'POST':
         if not current_user.is_authenticated:
@@ -105,6 +104,8 @@ def settings() -> ResponseReturnValue:
 @discord.get('/account/discord/callback')
 @login_required
 def oauth_callback() -> ResponseReturnValue:
+    import requests
+
     state = session.pop('discord_oauth', None)
     if (
         not state
@@ -259,6 +260,8 @@ def interactions() -> ResponseReturnValue:
 @click.option('--dry-run', is_flag=True, help='Print the command definitions without contacting Discord.')
 def register(guild: str | None, dry_run: bool) -> None:
     """Create/update only /kw, /pc and /warden; leave other application commands intact."""
+    import requests
+
     definitions = [command_definition(), pc_command_definition(), discord_warden.command_definition()]
     if dry_run:
         click.echo(json.dumps(definitions, indent=2))

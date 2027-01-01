@@ -4,7 +4,7 @@ import pytest
 
 from app.lib import journeys
 from app.models import db, PartyRoll, PointcrawlMap
-from tests.helpers import login
+from tests.helpers import login, party_page
 from tests.unit.test_campaigns import setup, create_map, reveal, map_entry_id  # noqa: F401 (fixture)
 
 
@@ -113,10 +113,10 @@ def test_travel_on_the_party_page_goes_to_a_point_a_watch_at_a_time(setup):
         character = db.session.get(Character, 1)
         character.owner_username, character.url_name = 'user2', 'player-a'
         db.session.commit()
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     assert 'Place the party on this map first' in page
     move(client, map_id, node=str(first))
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     dialog = page[page.index('id="wilderness-travel-modal"') :]
     assert f'<option value="{map_id}:{second}">SECRET ROOM 1</option>' in dialog
     form = {
@@ -142,7 +142,7 @@ def test_travel_on_the_party_page_goes_to_a_point_a_watch_at_a_time(setup):
             'Journey: 1 of 2 watches. Now: Afternoon watch.'
         )
     # The next Travel continues the journey: the destination is the map alone.
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     assert f'<option value="{map_id}">SECRET ROOM 1 (marked on the map)</option>' in page
     assert (
         client.post('/party/1/wilderness', data={**form, 'version': '1', 'destination': str(map_id)}).status_code == 302

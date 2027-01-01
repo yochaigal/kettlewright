@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any, TYPE_CHECKING, cast
 from html import escape
 import posixpath
@@ -97,8 +98,14 @@ def ast(text: str) -> list[dict[str, Any]]:
 
 
 def tokens(body: str) -> list[str]:
-    if not body or body.startswith('<!--kw-rich-text:1-->'):
+    """The targets of a text's links to other articles, each once, in order."""
+    # Every such link is written with a bracket; without one there is nothing to parse for.
+    if not body or '[' not in body or body.startswith('<!--kw-rich-text:1-->'):
         return []
+    return list(_parsed_tokens(body) if len(body) <= KEPT_BODY else _parse_tokens(body))
+
+
+def _parse_tokens(body: str) -> tuple[str, ...]:
     result = []
 
     def walk(items: list[dict[str, Any]]) -> None:
@@ -112,7 +119,13 @@ def tokens(body: str) -> list[str]:
             walk(item.get('children', []))
 
     walk(ast(body))
-    return list(dict.fromkeys(result))
+    return tuple(dict.fromkeys(result))
+
+
+# A page asks for the same texts' links several times, and so does the next page: the last ones parsed are kept, except
+# long texts (KEPT_BODY characters), so that they never take more than a few megabytes.
+KEPT_BODY = 8000
+_parsed_tokens = lru_cache(maxsize=1024)(_parse_tokens)
 
 
 def headings(body: str) -> list[dict[str, str]]:
@@ -298,12 +311,23 @@ def reference_urls(
     return result
 
 
-def private_reference_urls(entry: ContentEntry) -> dict[str, str]:
-    candidates = (
-        ContentEntry.query.filter_by(owner_id=entry.owner_id, campaign_id=entry.campaign_id)
-        .filter(ContentEntry.category != PARTY_NOTE)
-        .all()
-    )
+def private_reference_urls(
+    entry: ContentEntry, loaded: dict[tuple[int, int | None], list[ContentEntry]] | None = None
+) -> dict[str, str]:
+    """The Warden's links in an article. A caller with many articles (a map's points) passes the same `loaded` dict
+    for all of them, so their campaign's articles are read once and not once for each."""
+    if not tokens(entry.body):
+        return {}
+    key = (entry.owner_id, entry.campaign_id)
+    candidates = loaded.get(key) if loaded is not None else None
+    if candidates is None:
+        candidates = (
+            ContentEntry.query.filter_by(owner_id=entry.owner_id, campaign_id=entry.campaign_id)
+            .filter(ContentEntry.category != PARTY_NOTE)
+            .all()
+        )
+        if loaded is not None:
+            loaded[key] = candidates
     bindings = bind_references(entry, entry.body, entry.references, candidates)
     return warden_reference_urls(
         entry.body, bindings, {item.id: item for item in candidates}, entry.campaign, entry.module_id

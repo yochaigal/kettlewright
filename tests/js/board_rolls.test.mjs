@@ -41,8 +41,17 @@ class Node {
   setAttribute(name, value) {
     this.attributes[name] = value;
   }
-  querySelectorAll() {
-    return this.children.filter((node) => node.tag === 'button');
+  get inside() {
+    return this.children.flatMap((child) => [child, ...(child.inside ?? [])]);
+  }
+  querySelectorAll(selector) {
+    const [, data, className] = /^(?:\[data-(\w+)\]|\.([\w-]+))?/.exec(selector);
+    return this.inside.filter((node) =>
+      data ? data in node.dataset : className ? node.className === className : node.tag === selector,
+    );
+  }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
   }
 }
 const monster = {
@@ -166,7 +175,15 @@ async function setup(warden = true, { storage = {}, osd = null, system = null } 
       rollUrl: '/roll',
       wardenRollUrl: '/warden',
       csrfToken: 'csrf',
-      messages: { warden: 'Warden', rollDice: 'Roll Dice', damage: 'DMG', rollFailed: 'Failed' },
+      messages: {
+        warden: 'Warden',
+        rollDice: 'Roll Dice',
+        damage: 'DMG',
+        rollFailed: 'Failed',
+        hp: 'HP',
+        lowerStat: 'Lower {stat}',
+        raiseStat: 'Raise {stat}',
+      },
     },
     getApi: () => ({
       getAppState: () => ({ selectedElementIds: selected }),
@@ -344,6 +361,38 @@ test("a player's roller has its character's quick rolls, follows owned tokens an
     assert.equal(s.actives.at(-1), '4');
     s.preview(true);
     assert.equal(s.actives.at(-1), null);
+  } finally {
+    s.controller.destroy();
+  }
+});
+
+test('a stat changed here shows at once, unless the news of a later change came before the answer', async () => {
+  const s = await setup(false);
+  try {
+    const news = (hp) => {
+      s.setRoster([{ id: '3', name: 'Ada', kind: 'character', statUrl: '/stat', hp: [hp, 9], attributes: {} }]);
+      s.events.party_members_changed();
+      s.draw();
+    };
+    const token = s.node('board-roll-token');
+    const hp = () => token.querySelector('[data-value]').textContent;
+    const lower = async () => {
+      token.querySelectorAll('button')[0].events.click();
+      await tick();
+      s.draw();
+    };
+    news(5);
+    assert.equal(hp(), 'HP 5/9');
+    await lower();
+    assert.equal(s.requests[0].body.get('value'), '4');
+    assert.equal(hp(), 'HP 4/9');
+    s.setPost(async () => {
+      news(1);
+      return { ok: true };
+    });
+    await lower();
+    assert.equal(s.requests[1].body.get('value'), '3');
+    assert.equal(hp(), 'HP 1/9');
   } finally {
     s.controller.destroy();
   }

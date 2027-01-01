@@ -8,7 +8,7 @@ import pytest
 from app.lib import calendar, weather
 from app.lib.campaign_parties import DEFAULT_CONTAINERS
 from app.models import Party, PartyRoll, User, db
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 VALD = json.load(open('system/cairn/content/calendar.json', encoding='utf-8'))
 TABLE = json.load(open('system/cairn/content/generators/weather.json', encoding='utf-8'))['Weather']
@@ -101,8 +101,8 @@ def test_without_the_vald_calendar_the_players_guides_table_is_rolled(table):
 
 def test_the_warden_rolls_or_chooses_it_and_everyone_sees_it(table):
     warden, stranger = login(table.test_client(), 1), login(table.test_client(), 2)
-    party_page = '/users/warden/parties/twin-lakes/'
-    page = warden.get(party_page).get_data(as_text=True)
+    url = '/users/warden/parties/twin-lakes/'
+    page = party_page(warden, url)
     panel = page[page.index('id="party-weather"') : page.index('class="wilderness-tiles"')]
     assert 'not rolled yet' in panel and '<option value="Harvest" selected>' in panel and 'Winter' not in panel
     assert panel.index('Mild and sunny') < panel.index('Cold and clear')  # The day's season first.
@@ -113,7 +113,7 @@ def test_the_warden_rolls_or_chooses_it_and_everyone_sees_it(table):
     assert warden.post('/party/1/weather', data={'action': 'set', 'kind': 'Heavy rain'}).status_code == 302
     with table.app_context():
         assert [r.result for r in PartyRoll.query.order_by(PartyRoll.id)][-1] == 'Weather: Heavy rain.'
-    page = warden.get(party_page).get_data(as_text=True)
+    page = party_page(warden, url)
     side = page[page.index('id="party-calendar"') : page.index('id="party-nav"')]
     assert 'party-weather' in side and 'Heavy rain' in side
     assert 'travel-weather' in page  # Said again where the party travels.
@@ -129,7 +129,7 @@ def test_the_guides_weather_says_what_it_does_to_a_journey(table):
     effect = 'Most parties cannot travel under these conditions.'
     with table.app_context():
         assert PartyRoll.query.one().result == f'Weather: Catastrophic. {effect}'
-    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(warden, '/users/warden/parties/twin-lakes/')
     assert effect in page[page.index('travel-weather') :]
 
 
@@ -139,7 +139,7 @@ def test_a_system_without_a_weather_table_has_none(table, monkeypatch):
         db.session.get(Party, 1).calendar_style = 'days'
         db.session.commit()
     warden = login(table.test_client(), 1)
-    assert 'id="party-weather"' not in warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    assert 'id="party-weather"' not in party_page(warden, '/users/warden/parties/twin-lakes/')
     assert warden.post('/party/1/weather', data={'action': 'roll'}).status_code == 404
     with table.test_request_context():
         assert calendar.advance(db.session.get(Party, 1)) == 'Day 2'

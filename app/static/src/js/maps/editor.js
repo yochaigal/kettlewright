@@ -36,6 +36,7 @@ import {
   playersMap,
 } from './viewport.js';
 import { editorLocale } from './locale.js';
+import { createPictures } from './pictures.js';
 import { applyCanvasUI } from './canvas_ui.js';
 
 let api,
@@ -49,6 +50,8 @@ let api,
   initialized = false;
 let waterTarget = null,
   brushStartIds = null;
+const pictures = createPictures({ getApi: () => api });
+const savedDrawing = (elements, files) => drawingFromScene(elements, pictures.saved(files));
 // Party map view only: the party's fog (Warden uncovers it) and pins (click to place one).
 let fogLayer = null,
   fogPreview = false, // The Warden sees the fog as the players do.
@@ -335,13 +338,13 @@ function applyState(next) {
           ? api.getSceneElements().filter((element) => !isManaged(element))
           : restoreElements(drawing.elements, null);
       const managed = managedElements(state.graph);
-      api.addFiles(Object.values(drawing.files));
+      pictures.show(drawing.files);
       api.updateScene({ elements: orderedScene(free, managed), captureUpdate: CaptureUpdateAction.NEVER });
       // Revoked/replaced snapshots must not remain in undo history.
       if (!state.editing || drawingKey !== inputDrawingKey) api.history.clear();
       graphKey = nextKey;
       inputDrawingKey = drawingKey;
-      lastDrawing = JSON.stringify(drawingFromScene(api.getSceneElements(), api.getFiles()));
+      lastDrawing = JSON.stringify(savedDrawing(api.getSceneElements(), api.getFiles()));
     }
     syncFog();
     syncHexes();
@@ -374,7 +377,7 @@ function onChange(elements, appState, files) {
   if (!initialized) {
     if (appState.isLoading) return;
     initialized = true;
-    lastDrawing = JSON.stringify(drawingFromScene(elements, files));
+    lastDrawing = JSON.stringify(savedDrawing(elements, files));
     graphKey = sceneKey();
     send('mounted');
     setTimeout(() => {
@@ -434,7 +437,7 @@ function onChange(elements, appState, files) {
     }, 0);
   }
   const moves = movedLocations(elements, state.graph);
-  const drawing = drawingFromScene(elements, files);
+  const drawing = savedDrawing(elements, files);
   const key = JSON.stringify(drawing);
   if (key === lastDrawing && !moves.length) return;
   lastDrawing = key;
@@ -448,15 +451,18 @@ function onChange(elements, appState, files) {
   send('change', { drawing, moves });
 }
 
-function mount(next) {
+async function mount(next) {
   state = next;
   const drawing = next.graph.drawing || emptyDrawing();
   const library = next.editing ? loadLibraries() : Promise.resolve({ items: [], failed: false });
   inputDrawingKey = JSON.stringify(drawing);
+  await pictures.soon(drawing.files);
+  if (disposed) return;
   render(
     h(Excalidraw, {
       excalidrawAPI: (instance) => {
         api = instance;
+        pictures.show(drawing.files);
         library.then((result) => {
           if (!disposed && result.failed)
             api?.setToast({
@@ -466,12 +472,11 @@ function mount(next) {
       },
       initialData: {
         elements: orderedScene(restoreElements(drawing.elements, null), managedElements(next.graph)),
-        files: drawing.files,
         libraryItems: library.then((result) => result.items),
         appState: imageMapLook(),
       },
       viewModeEnabled: !next.editing,
-      theme: next.dark ? 'dark' : 'light',
+      theme: state.dark ? 'dark' : 'light',
       langCode: editorLocale(next.lang),
       onChange,
       validateEmbeddable: () => false,
@@ -528,6 +533,7 @@ window.addEventListener('message', (event) => {
     syncHexes();
   } else if (message.type === 'clear') {
     disposed = true;
+    pictures.destroy();
     render(null, document.getElementById('editor'));
     api = null;
     state = null;
@@ -625,7 +631,7 @@ document.getElementById('editor').addEventListener(
         node.geometry = shapeGeometry(stroke);
         node.x = stroke.x + stroke.width / 2;
         node.y = stroke.y + stroke.height / 2;
-        const drawing = drawingFromScene(
+        const drawing = savedDrawing(
           api.getSceneElements().filter((e) => e.id !== stroke.id),
           api.getFiles(),
         );

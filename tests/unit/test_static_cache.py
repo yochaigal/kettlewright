@@ -139,3 +139,21 @@ def test_the_scripts_every_page_runs_come_from_the_site_itself(client):
         assert any(src.startswith(f'/static/vendor/{name}?v=') for src in scripts), name
         assert client.get(f'/static/vendor/{name}').mimetype == 'text/javascript'
     assert '"/static/vendor/alpinejs/module.esm.min.js?v=' in html
+
+
+def test_each_page_gets_the_modules_of_its_own_scripts(app):
+    link_modules = next(hook for hook in app.after_request_funcs[None] if hook.__name__ == 'link_modules')
+
+    def modules(script, path='', extra=''):
+        html = (
+            f'<script type="importmap">{{}}</script><script type="module" src="{path}/static/{script}"></script>{extra}'
+        )
+        with app.test_request_context(environ_overrides={'SCRIPT_NAME': path}):
+            return page_map(link_modules(Response(html, mimetype='text/html')).get_data(as_text=True))
+
+    dice, monsters = modules('src/js/warden_dice.js'), modules('src/js/monsters.js')
+    assert '/static/src/js/warden_dice.js' in dice and '/static/src/js/warden_dice.js' not in monsters
+    assert modules('src/js/warden_dice.js') == dice  # Kept, once made for these scripts.
+    assert modules('src/js/warden_dice.js', extra='<code>import("some/article.js")</code>') == dice
+    # Under another path, that path's addresses.
+    assert modules('src/js/warden_dice.js', path='/cairn') == {'/cairn' + url: '/cairn' + dice[url] for url in dice}

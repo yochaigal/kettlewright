@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from flask import current_app
+from sqlalchemy import bindparam, select
 from app.models import db, User, Character, Party
 import json
 from typing import Any
@@ -73,12 +74,17 @@ def remove_character_from_party(character: Character) -> None:
     character.party_code = ""
 
 
+# Questions of every page of a party, written once: writing one took longer than answering it.
+PARTY = (
+    select(Party)
+    .join(User, User.id == Party.owner)
+    .where(User.username == bindparam('ownername'), Party.party_url == bindparam('party_url'))
+    .limit(1)
+)
+
+
 def get_party_by_owner(ownername: str, party_url: str) -> Party | None:
-    owner = User.query.filter_by(username=ownername).first()
-    if owner is None:
-        return None
-    party = Party.query.filter_by(owner=owner.id, party_url=party_url).first()
-    return party
+    return db.session.scalar(PARTY, {'ownername': ownername, 'party_url': party_url})
 
 
 def get_party_by_id(party_id: str) -> Party | None:
@@ -86,12 +92,15 @@ def get_party_by_id(party_id: str) -> Party | None:
     return party
 
 
+MEMBERS = select(Character).where(
+    Character.id.in_(bindparam('members', expanding=True)), Character.party_id == bindparam('party_id')
+)
+
+
 def party_characters(target_party: Party) -> list[Character]:
     members = json.loads(target_party.members) if target_party.members and target_party.members.strip() else []
-    by_id = {
-        character.id: character
-        for character in Character.query.filter(Character.id.in_(members), Character.party_id == target_party.id).all()
-    }
+    found = db.session.scalars(MEMBERS, {'members': members, 'party_id': target_party.id})
+    by_id = {character.id: character for character in found}
     return [by_id[member_id] for member_id in members if member_id in by_id]
 
 

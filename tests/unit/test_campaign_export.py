@@ -224,9 +224,9 @@ def test_an_image_map_exports_with_its_picture_and_imports_as_an_image_map(setup
         assert (
             'map_type: image' in map_file and 'data:image/webp;base64,' in map_file
         )  # The picture travels in the map.
-    preview = preview_archive(response.data)
-    assert preview['errors'] == []
     with app.app_context():
+        preview = preview_archive(response.data)
+        assert preview['errors'] == []
         original = db.session.get(PointcrawlMap, map_id)
         import_preview(preview, 2)
         db.session.commit()

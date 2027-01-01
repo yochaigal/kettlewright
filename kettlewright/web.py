@@ -20,6 +20,7 @@ A system can plug in web parts of its own (like its ways of creating a character
 module (web = 'system.<key>.web') whose init_app(app) is called here.
 """
 
+import hashlib
 import importlib
 import json
 from collections.abc import Callable
@@ -39,7 +40,7 @@ Translate = Callable[[str], str]
 class HasStats(Protocol):
     """A record with stats: a character, a companion."""
 
-    def get_stat(self, key: str, default: Any = None) -> Any: ...
+    def get_stat(self, key: str, /, default: Any = None) -> Any: ...
 
 
 def _same(text: str) -> str:
@@ -50,9 +51,23 @@ SPECIFIER = '#kettlewright'
 SCRIPT = 'kettlewright.js'
 
 
+_versions: dict[Path, tuple[int, str]] = {}
+
+
+def file_version(path: Path) -> str:
+    """A short hash of a file's content, for its URL: browsers keep a versioned file for a year."""
+    changed = path.stat().st_mtime_ns
+    known = _versions.get(path)
+    if known is None or known[0] != changed:
+        known = _versions[path] = (changed, hashlib.blake2b(path.read_bytes(), digest_size=5).hexdigest())
+    return known[1]
+
+
 def script_url() -> str:
     try:
-        return url_for('kettlewright.static', filename=SCRIPT)
+        return url_for(
+            'kettlewright.static', filename=SCRIPT, v=file_version(Path(__file__).parent / 'static' / SCRIPT)
+        )
     except RuntimeError:  # Outside a request (a test rewriting imports): the blueprint's fixed path.
         return f'/kettlewright/static/{SCRIPT}'
 
@@ -100,7 +115,8 @@ def browser_manifest(rules: GameSystem, translate: Translate = _same) -> dict[st
     data['conditions'] = [dict(condition, label=translate(condition['label'])) for condition in data['conditions']]
     data['warden_rolls'] = [dict(roll, label=translate(roll['label'])) for roll in data['warden_rolls']]
     if rules.home and (Path(rules.home) / 'static' / 'rules.js').is_file():
-        data['script'] = url_for(f'system_{rules.key}.static', filename='rules.js')
+        version = file_version(Path(rules.home) / 'static' / 'rules.js')
+        data['script'] = url_for(f'system_{rules.key}.static', filename='rules.js', v=version)
     return data
 
 

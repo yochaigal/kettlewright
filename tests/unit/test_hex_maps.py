@@ -9,7 +9,7 @@ import pytest
 
 from app.lib import hexes
 from app.models import db, ContentEntry, MapPin, PointcrawlMap
-from tests.helpers import login
+from tests.helpers import login, party_page
 from tests.unit.test_campaigns import setup, create_map, create_entry, reveal, map_entry_id  # noqa: F401 (fixture)
 
 
@@ -415,11 +415,11 @@ def test_travel_on_the_party_page_heads_for_a_hex_of_the_map(setup):
         character = db.session.get(Character, 1)
         character.owner_username, character.url_name = 'user2', 'player-a'  # The party page links to the sheet.
         db.session.commit()
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     dialog = page[page.index('id="wilderness-travel-modal"') :]
     assert 'Place the party on this map first' in dialog[: dialog.index('</select>')]
     assert travel(client, map_id, hex='0,0').status_code == 200
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     dialog = page[page.index('id="wilderness-travel-modal"') :]
     assert f'<option value="{map_id}:4,0">Hex 0501 · Twin Lakes</option>' in dialog
     form = {'action': 'travel', 'participants': ['1'], 'version': '0', 'destination': f'{map_id}:4,0'}
@@ -435,7 +435,7 @@ def test_travel_on_the_party_page_heads_for_a_hex_of_the_map(setup):
         'Entered 0201, 0301. Now: Afternoon watch.'
     )
     # The next Travel continues to the marked hex: the destination is the map alone.
-    page = client.get('/users/user1/parties/party1/').get_data(as_text=True)
+    page = party_page(client, '/users/user1/parties/party1/')
     assert f'<option value="{map_id}">Hex 0501 · Twin Lakes (marked on the map)</option>' in page
     with pytest.MonkeyPatch.context() as patch:
         import secrets  # 0401 is unpainted (Tough): 6 stays on course.

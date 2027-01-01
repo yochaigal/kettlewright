@@ -74,7 +74,7 @@ def test_excalidraw_scene_preview_confirmation_and_images(setup):
         assert len(pointcrawl.drawing['elements']) == 2
         assert 'customData' not in pointcrawl.drawing['elements'][0]
         assert pointcrawl.drawing['elements'][0]['link'] is None
-        assert pointcrawl.drawing['files']['picture']['dataURL'].startswith('data:image/png;base64,')
+        assert client.get(pointcrawl.drawing['files']['picture']['dataURL']).data == png.getvalue()
         assert pointcrawl.entry.presentations == []
         map_id, entry_id = pointcrawl.id, pointcrawl.entry_id
     assert client.get(f'/materials/{entry_id}/edit').status_code == 200

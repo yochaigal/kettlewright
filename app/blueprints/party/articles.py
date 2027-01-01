@@ -5,9 +5,9 @@ from __future__ import annotations
 from flask import abort, request
 from flask.typing import ResponseReturnValue
 from flask_login import login_required
-from flask_wtf import FlaskForm
 
 from app.lib import board_articles
+from app.lib.token_form import TokenForm
 from app.models import ContentEntry, Party, PartyPresentation, db
 
 from .common import board_json, board_party, party
@@ -46,7 +46,7 @@ def shared_map_article_reveal(party_id: int, entry_id: int) -> ResponseReturnVal
     from app.lib.campaigns import notify_parties, reveal_entry, reveal_with_map
 
     target = board_party(party_id, owner=True)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     entry = _entry(target, entry_id)
     revealed = (request.get_json(silent=True) or {}).get('revealed')

@@ -257,7 +257,7 @@ CAPTCHA_BLOCK=False
 
 Keep `MAIL_USE_TLS` empty: the app currently reads it as a string, so `False` would also enable TLS. Mailpit accepts the local SMTP credentials above. Its messages are temporary and may disappear when the container is recreated.
 
-Compose enables `FLASK_DEBUG=1`, `USE_FLASK=True`, `USE_REDIS=False` and `REQUIRE_SIGNUP_CODE=False`. The SQLite database persists in `instance/db.sqlite`. Keep `.env` with database backups to preserve the secret key.
+Compose enables `FLASK_DEBUG=1`, `USE_FLASK=True`, `USE_REDIS=False` and `REQUIRE_SIGNUP_CODE=False`. The SQLite database persists in `instance/db.sqlite`. Back it up with the app stopped, or together with `db.sqlite-wal` beside it, which holds the latest changes. Keep `.env` with database backups to preserve the secret key.
 
 ## Using Redis (Optional)
 

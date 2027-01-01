@@ -1,5 +1,5 @@
 {% set stat_save_url = url_for('companions.sheet_stat',companion_id=c.id) %}
-<div id="character-quick-stats" data-party-id="{{roll_party.id if roll_party else 'None'}}"
+<div id="character-quick-stats" data-party-id="{{roll_party.id if roll_party else 'None'}}"{% if not editable %} data-recheck{% endif %}
      data-stats-url="{{url_for('companions.stats',companion_id=c.id)}}"
      data-save-error="{{_('Unable to save this stat. Please try again.')}}" data-load-error="{{_('Unable to refresh character stats.')}}">
 <h3>{{_('Stats')}}</h3>

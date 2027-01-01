@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from sqlalchemy import event
 
 from app.models import Character, Party, User, db
 
@@ -58,6 +59,27 @@ def test_open_and_cancel_sections(sheet, section):
     assert b'character-inline-form no-space' not in response.data
     with app.app_context():
         assert db.session.get(Character, 1).notes == 'Original notes'
+
+
+def test_a_request_finds_its_character_once(sheet):
+    app, client = sheet
+    with app.app_context():
+        engine = db.engine
+    asked = []
+
+    def note(connection, cursor, statement, *rest):
+        asked.append(statement)
+
+    event.listen(engine, 'before_cursor_execute', note)
+    try:
+        saved = client.post(section_path('name'), data={'name': 'Renamed'})
+    finally:
+        event.remove(engine, 'before_cursor_execute', note)
+    assert 'Renamed' in saved.text
+    assert len([statement for statement in asked if 'JOIN characters' in statement]) == 1
+    # By its account's name and its own.
+    assert client.get('/charedit/other/hero/stats').status_code == 404
+    assert client.get('/charedit/owner/other/stats').status_code == 404
 
 
 def test_save_only_selected_fields_and_keep_character_url(sheet):

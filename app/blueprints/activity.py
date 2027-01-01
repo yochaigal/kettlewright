@@ -6,7 +6,6 @@ from flask.typing import ResponseReturnValue
 import os
 from typing import TYPE_CHECKING, cast
 
-import requests
 from flask import (
     Blueprint,
     abort,
@@ -84,6 +83,8 @@ def token() -> ResponseReturnValue:
 
     No CSRF token: the request carries a single-use code that only Discord can issue for this app.
     """
+    import requests
+
     from app.blueprints.discord import enabled, snowflake
     from app.lib.discord_commands import linked_party, site_url
     from app.socket_events import party_recipient_ids

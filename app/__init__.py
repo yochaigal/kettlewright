@@ -7,7 +7,6 @@ builds nothing.
 from werkzeug.wrappers import Response as WerkzeugResponse
 from typing import Any
 from flask.typing import ResponseReturnValue
-import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -18,11 +17,12 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 
 from app import config
-from app.extensions import babel, csrf, db, login_manager, mail, migrate, socketio
+from app.extensions import babel, csrf, db, init_migrations, init_socketio, login_manager, mail, socketio
 from app.lib.parse_json import consolidate_json_files
 from app.lib.translations import translate_term
+from app.sqlite import use_wal
 
-from .assets import compile_static_assets
+from .assets import init_stylesheets
 
 __all__ = ['create_app', 'db', 'get_locale', 'mail', 'socketio']
 
@@ -67,6 +67,10 @@ def consolidate_content() -> None:
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    if not app.debug:
+        from app.templating import PageEnvironment
+
+        app.jinja_environment = PageEnvironment  # ty: ignore[invalid-assignment]
     # Registered first, so it runs after every other after_request hook and sees the final body.
     from app.compression import init_compression
 
@@ -83,22 +87,22 @@ def create_app() -> Flask:
     CORS(app, resources={r"/api/v1/*": {"origins": "*"}, r"/*": {"origins": app.config['ALLOWED_ORIGINS']}})
 
     db.init_app(app)
-    migrate.init_app(app, db)
+    with app.app_context():
+        use_wal(db.engine)
+    init_migrations(app)
 
     login_manager.login_view = 'auth.login'
     login_manager.refresh_view = 'auth.reauthenticate'
     login_manager.init_app(app)
 
-    compile_static_assets(app)
+    init_stylesheets(app)
     from app.static_cache import init_static_cache
 
     init_static_cache(app)
     mail.init_app(app)
     babel.init_app(app, locale_selector=get_locale)
 
-    options = config.socketio_options(app.config)
-    logging.info('Socket.IO message queue: %s', 'Redis' if options.get('message_queue') else 'none (one process)')
-    socketio.init_app(app, **options)
+    init_socketio(app)
 
     from app.models import User
 
@@ -218,6 +222,10 @@ def create_app() -> Flask:
     csrf.exempt(interactions)
     csrf.exempt(activity_token)
 
+    from app.static_first import SECURITY_HEADERS, init_static_first
+
+    init_static_first(app)
+
     from .socket_events import register_socket_events
 
     register_socket_events(socketio, app.config['REDIS_URL'])
@@ -315,12 +323,20 @@ def create_app() -> Flask:
             return text
         return None
 
+    from app.lib.generator_labels import generator_labels
+
+    app.add_template_global(generator_labels)
+
+    from app.lib import live_card
+
+    app.add_template_global(live_card.state, 'card_state')
+    app.add_template_global(live_card.free_slots)
+
     @app.context_processor
     def inject_locale() -> dict[str, Any]:
-        from app.lib.generator_labels import generator_labels
         from app.lib.dice_feedback import pending_dice
 
-        return dict(locale=get_locale(), generator_labels=generator_labels, pending_dice=pending_dice)
+        return dict(locale=get_locale(), pending_dice=pending_dice)
 
     # Dice rolled while building an htmx partial or before a redirect (app/lib/dice_feedback.py).
     @app.after_request
@@ -329,14 +345,14 @@ def create_app() -> Flask:
 
         return send(response, request)
 
-    # What every browser is told about the site's pages. A route that sets one of these itself keeps its own.
+    app.after_request(live_card.answer_with_cards)
+
+    # A route that sets one of these itself keeps its own.
     @app.after_request
     def security_headers(response: Response) -> Response:
-        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
-        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
-        # Another site can't show a page in a frame and lead someone to click in it. Discord does frame the Activity.
-        if not g.get('framed_by_discord'):
-            response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        for name, value in SECURITY_HEADERS.items():
+            if not (name == 'X-Frame-Options' and g.get('framed_by_discord')):  # Discord does frame the Activity.
+                response.headers.setdefault(name, value)
         return response
 
     # ?lang= only covers its own request; the HTMX and fetch calls a page makes

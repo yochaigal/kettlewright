@@ -20,13 +20,12 @@ import secrets
 import time
 from urllib.parse import urlencode
 
-import requests
 from flask import Blueprint, abort, current_app, flash, redirect, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_fresh, login_required
-from flask_wtf import FlaskForm
 from sqlalchemy.exc import IntegrityError
 
+from app.lib.token_form import TokenForm
 from app.models import User, db
 from typing import TYPE_CHECKING
 
@@ -75,6 +74,8 @@ def _start(purpose: str, **extra: int | str | None) -> WerkzeugResponse:
 
 def _identity(code: str, verifier: str) -> dict[str, str | None]:
     """The Google account that signed in: {'sub': ..., 'email': ...}. Raises ValueError or requests errors."""
+    import requests
+
     response = requests.post(
         TOKEN,
         data=dict(
@@ -103,7 +104,7 @@ def _identity(code: str, verifier: str) -> dict[str, str | None]:
 @login_required
 def link() -> ResponseReturnValue:
     """Link (or unlink) the signed-in user's Google account. Asks for the password again if the session is old."""
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     if not login_fresh():
         return redirect(url_for('auth.reauthenticate', next=url_for('auth.account')))
@@ -123,7 +124,7 @@ def link() -> ResponseReturnValue:
 @google.post('/login/google')
 def login() -> ResponseReturnValue:
     """Sign in with Google, for an account that linked it."""
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     if current_user.is_authenticated:
         return redirect(url_for('main.characters', username=current_user.username))
@@ -136,6 +137,8 @@ def login() -> ResponseReturnValue:
 
 @google.get('/account/google/callback')
 def callback() -> ResponseReturnValue:
+    import requests
+
     pending = session.pop('google_oauth', None)
     if (
         not pending

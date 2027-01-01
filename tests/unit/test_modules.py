@@ -5,7 +5,7 @@ import pytest
 
 from app.lib import modules
 from app.lib.campaign_import import preview_archive
-from app.lib.modules import BUNDLES, SOURCE, MODULES, add_module, bundle_archive
+from app.lib.modules import BUNDLES, SOURCE, MODULES, add_module, bundle_archive, preview_counts
 from app.models import db, Campaign, ContentEntry, Module, Party, User
 
 DIRS = sorted(path for path in BUNDLES.glob('cas-*') if (path / 'campaign.md').is_file())
@@ -61,6 +61,7 @@ def test_bundle_previews_clean_with_unique_titles(app, path):
     with app.app_context():
         payload = preview_archive(bundle_archive(path), None)
     assert payload['errors'] == [] and payload['warnings'] == []
+    assert MODULES[path.name]['contents'] == preview_counts(payload)  # What the Marketplace says it holds.
     titles = [row['title'] for row in payload['rows']]
     assert len(titles) == len(set(titles)) and len(titles) > 1
 

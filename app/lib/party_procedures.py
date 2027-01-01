@@ -10,6 +10,8 @@ import json
 from flask import abort
 from flask_babel import _
 from flask_login import current_user
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.lib.dice_feedback import queue_dice
 from app.lib.party_utils import fit_roll
@@ -28,6 +30,14 @@ if TYPE_CHECKING:
 
 
 def wilderness_mounts(target_party: Party, characters: list[Character]) -> list[Companion]:
+    if characters:  # Their pets, read at once.
+        from app.models import Character
+
+        db.session.scalars(
+            select(Character)
+            .where(Character.id.in_([character.id for character in characters]))
+            .options(selectinload(Character.pets))
+        ).all()
     parents: list[Character | Companion] = [*characters, *target_party.hirelings]
     return [
         pet

@@ -9,11 +9,20 @@ WORKDIR /app
 # Dependencies from uv.lock, exactly as locked, into the image's Python (no virtualenv, so flask and gunicorn
 # are on PATH as before). The dev group (tests, linters) stays out.
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
-ENV UV_PROJECT_ENVIRONMENT=/usr/local UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_PROJECT_ENVIRONMENT=/usr/local UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock /app/
 RUN uv sync --frozen --no-dev --no-cache
 
+# Python's compiled files are made here, its own library's too (the base image comes without), or each container would
+# make them at its first start. 2: without docstrings, 7 MB less in every worker; `flask ... --help` says less.
+ENV PYTHONOPTIMIZE=2
+RUN python -m compileall -q -j 0 /usr/local/lib/python3.*
+
 COPY . /app/
+
+# So are the app's, and its stylesheets.
+RUN python -m compileall -q -j 0 /app
+RUN python -c "from pathlib import Path; from app.assets import compile_stylesheets as go; go(Path('app/static'))"
 
 RUN mkdir -p /app/instance
 RUN chmod +x /app/entrypoint.sh

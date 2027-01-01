@@ -147,8 +147,19 @@ def monster_catalog(art: str = 'kettlewright') -> dict[str, dict[str, Any]]:
 
 
 def localized_monster_catalog(art: str = 'kettlewright') -> dict[str, dict[str, Any]]:
-    """The bestiary in the reader's language, for pages and new monsters. Portraits and
-    keys stay tied to the English names, so they are set before translating."""
+    """The bestiary in the reader's language, for pages and new monsters: made once per language and art, and each
+    caller's monsters are its own to change."""
+    from app.lib.translations import files_key, kept_by_language
+
+    rules = system()
+    files = [rules.content.path(name) for name in ('monsters', 'monster-portraits')] if rules.content.folder else []
+    key = ('monsters', rules.key, art, files_key(files))
+    catalog = kept_by_language(key, lambda: _localized_monster_catalog(art))
+    return {key: dict(monster) for key, monster in catalog.items()}
+
+
+def _localized_monster_catalog(art: str) -> dict[str, dict[str, Any]]:
+    """Portraits and keys stay tied to the English names, so they are set before translating."""
     from flask_babel import gettext
 
     templates = monster_catalog(art)

@@ -81,8 +81,8 @@ class Discord:
 
 def exchange(app, monkeypatch, discord=None, **body):
     discord = discord or Discord()
-    monkeypatch.setattr('app.blueprints.activity.requests.post', discord.post)
-    monkeypatch.setattr('app.blueprints.activity.requests.get', discord.get)
+    monkeypatch.setattr('requests.post', discord.post)
+    monkeypatch.setattr('requests.get', discord.get)
     payload = {'code': 'code', 'guild_id': '10', 'channel_id': '20', **body}
     return app.test_client().post('/activity/token', json=payload), discord
 
@@ -324,7 +324,7 @@ class EsmSh:
 def esm_sh(activity, monkeypatch, tmp_path):
     app = activity[0]
     fake = EsmSh()
-    monkeypatch.setattr('app.lib.activity.requests.get', fake.get)
+    monkeypatch.setattr('requests.get', fake.get)
     monkeypatch.setitem(app.config, 'ESM_CACHE_FOLDER', str(tmp_path / 'esm'))
     return app, fake
 

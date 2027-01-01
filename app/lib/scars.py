@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 def scar_table() -> dict[str, dict[str, Any]]:
     """The game system's scars, by name: {'7 HP - Hamstrung': {'description': ..., 'effect': {...}}}."""
-    return {scar['name']: scar for scar in system().content.load('scars', {'Scars': []})['Scars']}
+    return {scar['name']: scar for scar in system().content.read('scars', {'Scars': []})['Scars']}
 
 
 def scar_effects(character: Character) -> list[dict[str, Any]]:

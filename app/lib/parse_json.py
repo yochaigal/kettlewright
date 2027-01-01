@@ -1,12 +1,14 @@
-import os
 import json
-import tempfile
+import os
+from pathlib import Path
+
+from app.lib.files import write_whole
 
 
 def consolidate_json_files(folder_path: str, output_file: str) -> None:
     """Merge every *.json dict in folder_path into output_file.
 
-    The output is replaced atomically, and only when its content changes, so a
+    The output is replaced whole, and only when its content changes, so a
     reader (another worker, or a test running next to an app being built) never
     finds the file missing or half written.
     """
@@ -32,12 +34,5 @@ def consolidate_json_files(folder_path: str, output_file: str) -> None:
     except OSError:
         pass
 
-    fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(output_file) or '.', suffix='.tmp')
-    try:
-        with os.fdopen(fd, 'w') as json_file:
-            json_file.write(content)
-        os.replace(tmp_path, output_file)
-    except BaseException:
-        os.unlink(tmp_path)
-        raise
+    write_whole(Path(output_file), content.encode())
     print(f"Consolidation complete. Data written to {output_file}")

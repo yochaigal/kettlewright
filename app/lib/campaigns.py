@@ -175,6 +175,23 @@ def preload_entries(entries: Iterable[ContentEntry]) -> None:
     ).all()
 
 
+def preload_map(pointcrawl: PointcrawlMap, contents: bool) -> None:
+    """Load what map_projection() reads of a map's points and paths at once, instead of a few queries for each.
+    contents: also what tells whether a point holds anything (its children, its own map's points and paths)."""
+    points = selectinload(PointcrawlMap.nodes)
+    entries = points.selectinload(MapNode.entry)
+    options = [
+        entries.selectinload(ContentEntry.pointcrawl),
+        points.selectinload(MapNode.nested_map),
+        selectinload(PointcrawlMap.edges).selectinload(MapEdge.entry),
+    ]
+    if contents:
+        options.append(entries.selectinload(ContentEntry.children))
+        for nested in (entries.selectinload(ContentEntry.pointcrawl), points.selectinload(MapNode.nested_map)):
+            options += [nested.selectinload(PointcrawlMap.nodes), nested.selectinload(PointcrawlMap.edges)]
+    db.session.scalars(select(PointcrawlMap).where(PointcrawlMap.id == pointcrawl.id).options(*options)).all()
+
+
 def map_only(entry: ContentEntry) -> bool:
     """A map and nothing else: no text of its own, and not a point on another map (a dungeon point with its
     rooms' map is an article with a map). Maps are listed and opened apart from articles."""
@@ -434,11 +451,14 @@ def known_entries(party_id: int) -> dict[int, dict[str, Any]]:
     return known
 
 
-def party_knowledge_tree(party_id: int) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
+def party_knowledge_tree(
+    party_id: int, known: dict[int, dict[str, Any]] | None = None
+) -> tuple[list[dict[Any, Any]], list[dict[Any, Any]]]:
+    """The party's articles, flat and as a tree. known: its known_entries(), when the caller has them."""
     # Maps are listed apart (the party opens them from its Map button); paths live on their maps.
     entries = {
         entry_id: entry
-        for entry_id, entry in known_entries(party_id).items()
+        for entry_id, entry in (known_entries(party_id) if known is None else known).items()
         if not entry['map_only']
         and entry['category'] != 'map_note'
         and (entry['category'] != 'path' or not db.session.get_one(ContentEntry, entry_id).map_edges)
@@ -454,10 +474,19 @@ def party_knowledge_tree(party_id: int) -> tuple[list[dict[Any, Any]], list[dict
     return list(entries.values()), hierarchy
 
 
-def map_projection(pointcrawl: PointcrawlMap, party_id: int | None = None) -> dict[str, Any]:
-    known = known_entries(party_id) if party_id is not None else None
+def map_projection(
+    pointcrawl: PointcrawlMap, party_id: int | None = None, known: dict[int, dict[str, Any]] | None = None
+) -> dict[str, Any]:
+    """A map with its points and paths: all of it for the Warden, or what a party was shown (party_id, and its
+    known_entries() when the caller has them)."""
+    if party_id is None:
+        known = None
+    elif known is None:
+        known = known_entries(party_id)
     if known is not None and pointcrawl.entry_id not in known:
         abort(404)
+    preload_map(pointcrawl, contents=known is None)
+    articles: dict[tuple[int, int | None], list[ContentEntry]] = {}
 
     def content(entry: ContentEntry) -> dict[str, Any] | None:
         if known is not None:
@@ -467,7 +496,7 @@ def map_projection(pointcrawl: PointcrawlMap, party_id: int | None = None) -> di
             'title': entry.title,
             'body': entry.body,
             'path_type': entry.path_type,
-            'references': private_reference_urls(entry),
+            'references': private_reference_urls(entry, articles),
         }
 
     root = content(pointcrawl.entry)
@@ -568,11 +597,10 @@ def notify_parties(party_ids: set[int] | list[int]) -> None:
         party = db.session.get(Party, party_id)
         if party is None:
             continue
-        for user_id in party_recipient_ids(party):
-            try:
-                socketio.emit('campaign_content_changed', {'party_id': party.id}, room=f'user_{user_id}')
-            except Exception:
-                current_app.logger.exception('Unable to notify party about published content')
+        try:
+            socketio.tell(party_recipient_ids(party), 'campaign_content_changed', {'party_id': party.id})
+        except Exception:
+            current_app.logger.exception('Unable to notify party about published content')
 
 
 def entry_audiences(entry: ContentEntry) -> set[int]:
@@ -583,7 +611,7 @@ def save_geometry(pointcrawl: PointcrawlMap, data: dict[str, Any], *, nested_dra
     """Save geometry and explicitly edited private cards with separate version checks."""
     check_version(pointcrawl, data.get('version'))
     if 'drawing' in data:
-        pointcrawl.drawing = validate_drawing(data['drawing'])
+        pointcrawl.drawing = validate_drawing(data['drawing'], stored_files=(pointcrawl.drawing or {}).get('files'))
     if pointcrawl.kind == 'hex' and 'hex_grid' in data:
         save_hex_grid(pointcrawl, data['hex_grid'])
     nodes, edges = data.get('nodes'), data.get('edges')

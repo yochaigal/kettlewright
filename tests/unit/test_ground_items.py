@@ -6,6 +6,7 @@ from werkzeug.exceptions import BadRequest
 from app.lib.ground_items import ground_container, ground_items, preserve_ground
 from app.lib.inventory import Inventory
 from app.models import Character, Party, User, db
+from tests.helpers import cards_in
 
 
 @pytest.fixture
@@ -104,7 +105,7 @@ def test_web_drop_requires_place_preserves_details_and_shared_pickup(ground_game
     assert rejected.headers['HX-Retarget'] == '#modal-anchor'
     assert snapshot(app) == before
     response = drop(alice, place='<script>alert(1)</script> by the bridge')
-    assert response.status_code == 200 and response.headers['HX-Trigger'] == 'refresh-stats'
+    assert response.status_code == 200 and cards_in(response)[1]['free'] == 9
     with app.app_context():
         party = db.session.get(Party, 1)
         assert ground_container(party)['name'] == 'on the ground'

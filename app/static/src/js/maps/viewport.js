@@ -60,7 +60,9 @@ export function playersMapLimit(drawing) {
   const elements = (drawing?.elements || []).filter((element) => element.id !== PLAYERS_MAP_ID);
   const used = new Set(elements.filter((element) => element.type === 'image').map((element) => element.fileId));
   const files = Object.fromEntries(Object.entries(drawing?.files || {}).filter(([id]) => used.has(id)));
-  return Math.max(0, DRAWING_LIMIT - JSON.stringify({ elements, files }).length - 256 * 1024);
+  // A kept picture is an address here, and counts as much as written in (app/lib/map_drawing.py).
+  const kept = Object.values(files).reduce((sum, file) => sum + ((file.size || 0) * 4) / 3, 0);
+  return Math.max(0, DRAWING_LIMIT - JSON.stringify({ elements, files }).length - kept - 256 * 1024);
 }
 
 // An image map's picture size, for a frame of the same shape (#506); null when there is no picture.

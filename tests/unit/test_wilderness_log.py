@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from app.models import Character, Party, PartyRoll, User, db
+from tests.helpers import party_page
 
 CONTAINERS = '[{"id":0,"name":"Main","slots":10}]'
 ACTION = '/party/1/wilderness'
@@ -238,11 +239,11 @@ def test_the_warden_moves_to_the_next_watch(party):
     assert clients[1].post(WATCH).status_code == 302
     assert watch_of(app) == (1, 0)
     assert last_entry(app) == 'Now: Afternoon watch.'
-    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    page = party_page(clients[1], '/users/user1/parties/party/')
     section = page[page.index('class="wilderness-watch"') :]
     assert 'Afternoon watch' in section[:600]
     assert clients[1].post(WATCH).status_code == 302
-    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    page = party_page(clients[1], '/users/user1/parties/party/')
     assert '<input type="checkbox" name="night" checked>' in page  # The night's events roll twice.
 
 

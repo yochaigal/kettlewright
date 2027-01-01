@@ -10,40 +10,58 @@ from pathlib import Path
 from flask import current_app, url_for
 
 from app.models import Character, Companion, db
+from app.lib.aside import returning_memory, run_aside
 from app.lib.translations import N_
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from flask import Flask
     from werkzeug.datastructures import FileStorage
 
 MAX_PORTRAIT_BYTES = 2 * 1024 * 1024
+SIDE = 256  # Of a kept portrait, a square.
 
 
-def portrait_directory() -> Path:
-    return Path(current_app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(current_app.instance_path) / 'portraits'))
+def portrait_directory(app: Flask | None = None) -> Path:
+    app = app or current_app
+    return Path(app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(app.instance_path) / 'portraits'))
 
 
-def save_portrait(upload: FileStorage) -> str | None:
+def normalized(raw: bytes) -> bytes:
+    """An uploaded picture as a square WebP of 256 pixels. ValueError says what is wrong with it."""
     # Serving existing uploads and cleaning up files do not need the image codec.
     from PIL import Image, ImageOps, UnidentifiedImageError
 
-    raw = upload.stream.read(MAX_PORTRAIT_BYTES + 1)
-    if len(raw) > MAX_PORTRAIT_BYTES:
-        raise ValueError(N_('Choose an image smaller than 2 MB.'))
     try:
-        with Image.open(BytesIO(raw), formats=['PNG', 'JPEG', 'WEBP', 'GIF']) as image:
+        with Image.open(BytesIO(raw), formats=['PNG', 'JPEG', 'WEBP', 'GIF']) as file:
+            image: Image.Image = file
             if image.width > 4096 or image.height > 4096:
                 raise ValueError(N_('Image dimensions must not exceed 4096 × 4096 pixels.'))
-            image.load()
+            if image.mode not in ('L', 'LA', 'RGB', 'RGBA', 'CMYK'):  # Pillow shrinks a palette by dropping pixels.
+                image = image.convert('RGBA')
+            # Small first: each step below copies the picture, and a whole one of 4096 × 4096 took up to 330 MB. Pillow
+            # unpacks a JPEG already smaller for this, and with this gap no bigger than it has to (a phone's photo: 2 MB
+            # instead of 9). It is still twice the size kept, so the portrait comes out the same.
+            scale = 2 * SIDE / min(image.size)
+            if scale < 1:
+                image.thumbnail((image.width * scale, image.height * scale), Image.Resampling.LANCZOS, reducing_gap=1.0)
             upright = ImageOps.exif_transpose(image).convert('RGBA')
-            portrait = ImageOps.fit(upright, (256, 256), method=Image.Resampling.LANCZOS)
+            portrait = ImageOps.fit(upright, (SIDE, SIDE), method=Image.Resampling.LANCZOS)
             portrait.info.clear()
             output = BytesIO()
             # Re-encoding discards active content, metadata and animation.
             portrait.save(output, format='WEBP', quality=90)
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise ValueError(N_('Choose a valid PNG, JPEG, WebP or GIF image.')) from error
-    content = output.getvalue()
+    return output.getvalue()
+
+
+def save_portrait(upload: FileStorage) -> str | None:
+    raw = upload.stream.read(MAX_PORTRAIT_BYTES + 1)
+    if len(raw) > MAX_PORTRAIT_BYTES:
+        raise ValueError(N_('Choose an image smaller than 2 MB.'))
+    with returning_memory():
+        content = run_aside(normalized, raw)
     filename = hashlib.sha256(content).hexdigest() + '.webp'
     folder = portrait_directory()
     folder.mkdir(parents=True, exist_ok=True)

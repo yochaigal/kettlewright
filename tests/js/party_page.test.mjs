@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hpShare, markBar, placeToShow, rollTime } from '../../app/static/src/js/party_page.js';
+import { hpShare } from '../../app/static/src/js/live_card.js';
+import { markBar, placeToShow, rollTime } from '../../app/static/src/js/party_page.js';
 
 test('HP is a share of its maximum, never outside the bar', () => {
   assert.equal(hpShare('3', '4'), '75%');

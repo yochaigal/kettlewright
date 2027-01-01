@@ -21,6 +21,7 @@ import { createRollOsd } from './board_roll_osd.js';
 import dice3d from '../dice3d.js';
 import { createTokenPortraits } from './token_portraits.js';
 import { createImageCompressor } from './whiteboard_images.js';
+import { createPictures } from './pictures.js';
 import { setupCharacterSheet } from './character_sheet.js';
 import { editorLocale } from './locale.js';
 import { hideablePanel } from './board_panels.js';
@@ -39,7 +40,7 @@ const tell = (key) => {
 // Keep acknowledgements and queued saves detached from those live objects.
 const snapshot = (elements, files, appState) =>
   structuredClone({
-    ...drawingFromScene(portraits.elements(elements), files),
+    ...drawingFromScene(portraits.elements(elements), pictures.saved(files)),
     appState: { viewBackgroundColor: appState.viewBackgroundColor || '#ffffff' },
   });
 let api,
@@ -216,6 +217,7 @@ const portraits = createTokenPortraits({
     }
   },
 });
+const pictures = createPictures({ getApi: () => api });
 // Large images are compressed before they are saved (#386); the save waits like it does for a paste.
 const images = createImageCompressor({
   getApi: () => api,
@@ -322,6 +324,7 @@ function revoke() {
   tokenStats.destroy();
   portraits.destroy();
   images.destroy();
+  pictures.destroy();
   tokens.close();
   laser.destroy();
   layer.destroy();
@@ -412,8 +415,15 @@ async function save() {
       return;
     }
     if (!response.ok) throw new Error();
-    version = (await response.json()).version;
+    const answer = await response.json();
+    version = answer.version;
     baseDrawing = drawing;
+    if (answer.files) {
+      // The pictures it was sent: from here on, the drawings of this page say where they are too.
+      pictures.sent(answer.files);
+      const placed = (value) => value && { ...value, ...drawingFromScene(value.elements, pictures.saved(value.files)) };
+      [baseDrawing, lastDrawing, pending] = [baseDrawing, lastDrawing, pending].map(placed);
+    }
     saveFailed = false;
     csrfRenewals = 0;
     actorUpdates.placed(drawing.elements);
@@ -497,12 +507,12 @@ function mount(data) {
   props = {
     excalidrawAPI: (instance) => {
       api = instance;
+      pictures.show(data.drawing.files);
       layer.redraw();
       tokenStats.redraw();
     },
     initialData: {
       elements: restoreElements(data.drawing.elements, null),
-      files: data.drawing.files,
       libraryItems: library.then((result) => result.items),
       appState: { ...data.drawing.appState, theme, gridModeEnabled: true },
     },
@@ -526,7 +536,7 @@ function applyDrawing(drawing, { keepHistory = false } = {}) {
   try {
     const elements = restoreElements(structuredClone(drawing.elements), null);
     lastDrawing = snapshot(elements, drawing.files, drawing.appState || {});
-    api.addFiles(structuredClone(Object.values(drawing.files)));
+    pictures.show(drawing.files);
     api.updateScene({ elements, appState: drawing.appState, captureUpdate: CaptureUpdateAction.NEVER });
     if (!keepHistory) api.history.clear();
   } finally {
@@ -536,11 +546,13 @@ function applyDrawing(drawing, { keepHistory = false } = {}) {
 }
 function preserveDraft() {
   if (!pending && !fogQueue.length) return;
+  const drawing = pending || lastDrawing;
   const data = {
     type: 'excalidraw',
     version: 2,
     source: location.origin,
-    ...(pending || lastDrawing),
+    ...drawing,
+    files: { ...drawing.files, ...drawingFromScene(drawing.elements, api.getFiles()).files },
     whiteboardFog: fogQueue.reduce(applyFogOperation, fog),
   };
   const link = document.createElement('a');
@@ -623,6 +635,7 @@ async function refresh() {
       return;
     }
     const data = await response.json();
+    if (version < 0) await pictures.soon(data.drawing.files);
     if (!stopped) {
       acceptState(data);
       readFailed = false;
@@ -753,7 +766,7 @@ socket.on('dice_rolled', (message) => {
   if (!stopped) rollOsd.received(message);
 });
 socket.on('party_members_changed', (data) => {
-  if (data.party_id === config.partyId) refresh();
+  if (data.party_id === config.partyId && data.members !== false) refresh(); // Who may see the board, and its tokens.
 });
 // The Warden lets players draw the dungeon, or stops them (#547).
 socket.on('board_dungeon_drawing', (data) => {

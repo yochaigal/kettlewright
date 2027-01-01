@@ -7,7 +7,7 @@
   <section class="about-text-container">
     <h2>{{ _('Privacy Policy') }}</h2>
     {% if locale != 'en' %}<p><em>{{ _('This page is available in English only.') }}</em></p>{% endif %}
-    <p><em>Last updated: December 8, 2026</em></p>
+    <p><em>Last updated: January 1, 2027</em></p>
 
     <p>This policy explains what Kettlewright (“we”) collects when you use kettlewright.com and the Kettlewright
       Discord app, why, who can see it, and how to remove it. Kettlewright is free and shows no ads. We do not sell
@@ -23,7 +23,7 @@
       <li><strong>What you create:</strong> characters and their inventories and notes, companions, parties,
         campaigns, articles and maps, whiteboard drawings and fog, and dice roll history.</li>
       <li><strong>Images you upload:</strong> character and companion portraits, images in articles, and images on
-        the whiteboard.</li>
+        maps, whiteboards and the drawings of party notes.</li>
       <li><strong>Discord, if you connect it:</strong> your Discord user ID and display name, linked to your
         account. Discord’s sign-in is used only to confirm who you are (the “identify” permission); we do not store
         Discord’s access tokens. When a Warden binds a channel to a party, we store that server and channel ID and
@@ -88,6 +88,8 @@
       <li><strong>Party pages</strong> can be read by signed-in users who have their link. Party members, and the
         party’s Warden, see what the party shares, such as rolls, the whiteboard and revealed articles. Private rolls
         stay private.</li>
+      <li><strong>Portraits and the images on maps, whiteboards and drawings</strong> can be opened by anyone who has
+        the image’s own address. It can’t be guessed, and only pages that show the image have it.</li>
       <li><strong>Your email address</strong> is not shown to other users.</li>
       <li><strong>In Discord</strong>, what the app posts in a channel (for example public rolls, character cards
         and party summaries) can be read by everyone who can read that channel. Replies marked as only visible to you
@@ -117,7 +119,8 @@
     <p>We keep your information while you have an account. You can change it at any time, export your characters and
       campaigns, and delete your account on your <a href="{{ url_for('auth.account') }}">Account</a> page. Deleting your account removes your account, characters,
       parties, campaigns, Discord and Google connections and uploaded images; images that other remaining content still uses are
-      kept for that content. Disconnecting Discord, on the Discord page, removes your Discord link, channel selections
+      kept for that content. An image you take out of a map, a whiteboard or a drawing is deleted a month or two after
+      nothing shows it any more. Disconnecting Discord, on the Discord page, removes your Discord link, channel selections
       and the bindings you created. Unlinking Google, on the Account page, removes the stored Google account ID and
       email. If the server keeps backups, deleted information may remain in them until they
       are replaced.</p>

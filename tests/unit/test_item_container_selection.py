@@ -2,6 +2,7 @@ import json
 
 import pytest
 from app.models import User, Character, Party, db
+from tests.helpers import cards_in
 
 
 EDIT_URL = '/charedit/inplace-inventory/player/test/item-edit/item'
@@ -61,7 +62,7 @@ def test_save_edits_and_transfer_to_selected_party_container(editor):
     app, client, data = editor
     response = client.post(EDIT_URL + '/save', data=data)
     assert response.status_code == 200
-    assert response.headers['HX-Trigger'] == 'refresh-stats'
+    assert cards_in(response)[1]['armor'] == '0'
     with app.app_context():
         assert json.loads(db.session.get(Character, 1).items) == []
         item = json.loads(db.session.get(Party, 1).items)[0]
@@ -196,4 +197,4 @@ def test_container_changes_refresh_derived_character_stats(editor):
         data=dict(mode='edit', name='Bag', slots='3', carried_by='0', load='1'),
     )
     assert response.status_code == 200
-    assert response.headers['HX-Trigger'] == 'refresh-stats'
+    assert cards_in(response)[1]['free'] == 9

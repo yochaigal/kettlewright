@@ -52,7 +52,7 @@ def test_scene_revision_check_returns_no_body_and_revalidates_access(shared):
 
 def test_move_reuses_saved_image_without_upload_or_redecoding(shared, image_drawing, monkeypatch):
     _, clients, sockets = shared
-    assert clients[1].post(URL, json={'version': 0, 'drawing': image_drawing}).status_code == 200
+    photo = clients[1].post(URL, json={'version': 0, 'drawing': image_drawing}).json['files']['photo-file']
     for socket in sockets.values():
         socket.get_received()
     moved = deepcopy(image_drawing)
@@ -62,11 +62,11 @@ def test_move_reuses_saved_image_without_upload_or_redecoding(shared, image_draw
     def unexpected_decode(*args, **kwargs):
         pytest.fail('An unchanged server-owned image must not be decoded again')
 
-    monkeypatch.setattr('app.lib.map_drawing.Image.open', unexpected_decode)
+    monkeypatch.setattr('PIL.Image.open', unexpected_decode)
     assert clients[2].post(URL, json={'version': 1, 'drawing': moved, 'reuse_files': ['photo-file']}).status_code == 200
     saved = clients[2].get(URL).json
     assert saved['drawing']['elements'][0]['x'] == 200
-    assert saved['drawing']['files']['photo-file']['dataURL'] == image_drawing['files']['photo-file']['dataURL']
+    assert saved['drawing']['files']['photo-file'] == photo
     events = [event for event in sockets[1].get_received() if event['name'] == 'shared_map_changed']
     assert events[0]['args'][0]['update']['drawing']['files'] == {}
     # An old revision cannot resolve references against a newer scene.

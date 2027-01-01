@@ -2,7 +2,11 @@
 {% for character in characters %}
 {# online is set for the Warden only: who has Kettlewright open right now (#424). #}
 {% set connected = online is defined and online is not none and character.owner in online %}
-<article class="party-member card" data-character-id="{{ character.id }}"{% if online is defined and online is not none %} data-online="{{ '1' if connected else '0' }}"{% endif %}>
+{# HP that counts as 0 (a full inventory, Panicked: #544) shows as on the sheet: 0 when read, and a warning beside the
+   stored value when edited. #}
+{% set available_hp = character.hpValue()[0] %}
+{# data-state and data-stat: where live_card.js writes the numbers that come with the news of a change. #}
+<article class="party-member card" data-character-id="{{ character.id }}" data-state="{{ card_state(character, available_hp) }}"{% if online is defined and online is not none %} data-online="{{ '1' if connected else '0' }}"{% endif %}>
   <div class="party-member-identity">
     <a href="/users/{{ character.owner_username }}/characters/{{ character.url_name }}/" aria-label="{{ character.name|markdown_inline|striptags }}">
       <img src="{{ character.image_url if character.custom_image else url_for('static', filename='images/portraits/' + (character.image_url or 'default-portrait.webp')) }}"
@@ -20,11 +24,8 @@
     </div>
   </div>
   <div class="party-member-stats">
-    {# HP that counts as 0 (a full inventory, Panicked: #544) shows as on the sheet: 0 when read, and a warning beside
-       the stored value when edited. #}
-    {% set available_hp = character.hpValue()[0] %}
     {% for stat in game_system.stats %}{% set field, label = stat.key, _(stat.abbr) %}
-    <div class="party-member-stat{% if field == 'hp' %} is-hp{% endif %}"{% if field == 'hp' %}{{ hp_share(available_hp, character.hp_max) }}{% endif %}>
+    <div class="party-member-stat{% if field == 'hp' %} is-hp{% endif %}" data-stat="{{ field }}"{% if field == 'hp' %}{{ hp_share(available_hp, character.hp_max) }}{% endif %}>
       {% if current_user.id in (party.owner, character.owner) %}
       {% with stat_id='party-' ~ character.id ~ '-' ~ field,
               stat_action=url_for('party.update_member_stat', party_id=party.id, character_id=character.id) %}
@@ -37,8 +38,8 @@
       {% endif %}
     </div>
     {% endfor %}
-    <div class="party-member-stat"><span class="party-stat-label">{{_(game_system.armor_name)}}</span><span>{{ game_system.armor_label(character.armorValue()) }}</span></div>
-    <div class="party-member-stat"><span class="party-stat-label">{{_(game_system.currency)}}</span><span>{{ character.gold or 0 }}</span></div>
+    <div class="party-member-stat" data-stat="armor"><span class="party-stat-label">{{_(game_system.armor_name)}}</span><span>{{ game_system.armor_label(character.armorValue()) }}</span></div>
+    <div class="party-member-stat" data-stat="gold"><span class="party-stat-label">{{_(game_system.currency)}}</span><span>{{ character.gold or 0 }}</span></div>
   </div>
   <div class="party-member-inventory">
     {% if current_user.id in (party.owner, character.owner) %}

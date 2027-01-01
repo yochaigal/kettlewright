@@ -4,6 +4,7 @@ import pytest
 
 from app import socketio
 from app.models import Character, Party, PartyRoll, User, db
+from app.socket_events import notify_journal_changed
 
 
 @pytest.fixture
@@ -49,6 +50,18 @@ def test_exact_membership_and_warden_receive_roll(socket_party):
         events = socket_party[user_id].get_received()
         assert events[0]['name'] == 'dice_rolled'
         assert events[1] == {'name': 'roll_history_changed', 'args': [{'party_id': 1}], 'namespace': '/'}
+
+
+def test_news_for_the_party_is_one_message_that_each_open_page_gets_once(app, socket_party, monkeypatch):
+    other_tab = socketio.test_client(app, flask_test_client=history_client(app, 12))
+    sent, emit = [], socketio.emit
+    monkeypatch.setattr(socketio, 'emit', lambda event, *args, **kw: (sent.append(event), emit(event, *args, **kw)))
+    with app.app_context():
+        notify_journal_changed(db.session.get(Party, 1))
+    assert sent == ['journal_changed']
+    for page in (socket_party[12], other_tab, socket_party[20], socket_party[30]):
+        assert [event['name'] for event in page.get_received()] == ['journal_changed']
+    assert socket_party[2].get_received() == []
 
 
 def test_departed_member_stops_receiving_without_reconnecting(app, socket_party):

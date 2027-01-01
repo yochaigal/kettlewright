@@ -34,6 +34,7 @@ from app.lib.campaigns import (
     pin_color,
     entry_audiences,
     integer,
+    known_entries,
     map_projection,
     notify_parties,
     owned,
@@ -447,14 +448,15 @@ def party_map_view(party_id: int, map_id: int) -> ResponseReturnValue:
     row = map_presentation(party, pointcrawl)
     warden = party.owner == current_user.id
     # Inside the party wiki (#476): its sidebar lists the maps and articles, this map marked.
-    context = party_context(party, owner_view=warden, owner_id=current_user.id)
+    known = known_entries(party.id)
+    context = party_context(party, owner_view=warden, owner_id=current_user.id, known=known)
     context.update(breadcrumbs=[], current_map_id=pointcrawl.id)
     return render_template(
         'campaigns/party_map.html',
         pointcrawl=pointcrawl,
         row=row,
         csrf=generate_csrf(),
-        graph=map_projection(pointcrawl, party.id),
+        graph=map_projection(pointcrawl, party.id, known),
         state=map_state(party, pointcrawl, row),
         warden=warden,
         map_only=map_only(pointcrawl.entry),

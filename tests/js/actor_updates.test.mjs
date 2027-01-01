@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { withCards } from '../../app/static/src/js/live_card.js';
 
-const source = readFileSync(new URL('../../app/static/src/js/maps/actor_updates.js', import.meta.url), 'utf8').replace(
-  /^export /gm,
-  '',
-);
+const source = readFileSync(new URL('../../app/static/src/js/maps/actor_updates.js', import.meta.url), 'utf8')
+  .replace(/^import .*;\n/gm, '')
+  .replace(/^export /gm, '');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function setup(connected = true) {
   const requests = [],
@@ -35,6 +35,7 @@ function setup(connected = true) {
     },
   };
   const context = vm.createContext({
+    withCards,
     document,
     AbortSignal,
     setTimeout(fn) {
@@ -122,6 +123,44 @@ test('event bursts coalesce, with at most one request in flight and one follow-u
   await respond(s.requests.shift());
   await s.timers();
   assert.equal(s.requests.length, 0);
+  s.updates.destroy();
+});
+
+test('news that brings the characters’ numbers is shown without asking', async () => {
+  const s = setup();
+  const numbers = (hp, state = '') => ({
+    id: 5,
+    at: ['server', hp],
+    state,
+    board: { stats: { stats: { hp: [hp, 9] } }, rollActors: { hp: [hp, 9] } },
+  });
+  const ada = { id: '5', state: '', stats: { hp: [1, 9] } };
+  s.events.party_members_changed({ party_id: 1, cards: [numbers(2)] }); // The page is still asking: it asks again.
+  await respond(s.requests.shift(), { stats: [ada], portraits: [], rollActors: [{ id: '5', hp: [1, 9] }] });
+  await s.timers();
+  assert.equal(s.requests.length, 1);
+  await respond(s.requests.shift(), { stats: [ada], portraits: [], rollActors: [{ id: '5', hp: [1, 9] }] });
+  s.events.party_members_changed({ party_id: 2, cards: [numbers(3)] }); // Another table.
+  assert.deepEqual(s.received.stats.at(-1)[0].stats.hp, [1, 9]);
+  s.events.party_members_changed({ party_id: 1, cards: [numbers(4)] });
+  assert.deepEqual(s.received.stats.at(-1)[0].stats.hp, [4, 9]);
+  assert.deepEqual(s.received.rollActors.at(-1)[0].hp, [4, 9]);
+  await s.timers();
+  assert.equal(s.requests.length, 0);
+  s.events.party_members_changed({ party_id: 1, cards: [numbers(5, 'panicked')] });
+  await s.timers();
+  assert.equal(s.requests.length, 1);
+  s.updates.destroy();
+});
+
+test('what this page saves comes back as news, or is asked for without a connection', async () => {
+  const s = setup();
+  await respond(s.requests.shift());
+  s.updates.saved();
+  assert.equal(s.requests.length, 0);
+  s.socket.connected = false;
+  s.updates.saved();
+  assert.equal(s.requests.length, 1);
   s.updates.destroy();
 });
 

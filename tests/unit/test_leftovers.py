@@ -16,7 +16,7 @@ from app.models import (
     User,
     db,
 )
-from tests.helpers import clients_for
+from tests.helpers import clients_for, party_page
 
 
 def person(user_id, name):
@@ -96,7 +96,7 @@ def test_the_next_party_starts_empty(app_with_babel):
         assert player is not None and player.party_id is None
         party(1, 1, 'New')
         db.session.commit()
-    assert 'Secret' not in client.get('/users/warden/parties/new/').get_data(as_text=True)
+    assert 'Secret' not in party_page(client, '/users/warden/parties/new/')
 
 
 def test_another_party_keeps_its_own(app_with_babel):

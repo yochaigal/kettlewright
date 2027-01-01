@@ -1,22 +1,27 @@
+import { cardIn, isBusy, outdated, writeMember } from './live_card.js';
+import { askServer, connection } from './live_connection.js';
 import { initializeStatEditor, updateStatElement } from './quick_stats.js';
 
 // Keep one authoritative snapshot, and preserve inputs while a player is editing.
 const states = new WeakMap();
+// What came for a member while one of its numbers was being edited: its card, or null when it has to be asked for.
+const waiting = new WeakMap();
 
 function stateFor(panel) {
   if (!states.has(panel)) states.set(panel, { loading: false, dirty: false });
   return states.get(panel);
 }
 
-function isEditing(member) {
-  return member.contains(document.activeElement) || member.querySelector('[data-saving], [data-edited]');
-}
+const isHeld = (member) => [...member.querySelectorAll('form')].some(isBusy);
 
 function updateMember(existing, incoming) {
-  if (!isEditing(existing)) {
+  if (!isHeld(existing) && !existing.contains(document.activeElement)) {
     existing.replaceWith(incoming);
     return;
   }
+  if (isHeld(existing)) waiting.set(existing, null);
+  else waiting.delete(existing);
+  existing.dataset.state = incoming.dataset.state;
   // Presence still updates while a stat is being edited.
   if (incoming.dataset.online !== undefined) existing.dataset.online = incoming.dataset.online;
   const oldStats = existing.querySelectorAll('.party-member-stat');
@@ -27,6 +32,29 @@ function updateMember(existing, incoming) {
     const old = existing.querySelector(selector);
     if (!old.contains(document.activeElement)) old.replaceWith(incoming.querySelector(selector));
   }
+}
+
+/** Write a character's card in its place. False when the page has to ask for it. */
+function showCard(panel, card) {
+  const member = panel.querySelector(`[data-character-id="${card.id}"]`);
+  if (!member || stateFor(panel).loading) return false;
+  if (outdated(card)) {
+    // A later save's came first: it is on show, or waits for an edit to end.
+    if (!waiting.has(member)) return true;
+    card = waiting.get(member);
+  }
+  if (!card || !writeMember(member, card, JSON.parse(panel.dataset.freeSlots))) return false;
+  if (isHeld(member)) waiting.set(member, card);
+  else waiting.delete(member);
+  return true;
+}
+
+/** A party's characters changed: their cards came with the news (party_members_changed), or the page asks. */
+export function updatePartyMembers({ party_id, cards }) {
+  const panel = document.getElementById('party-members');
+  if (!panel || String(party_id) !== panel.dataset.partyId) return undefined;
+  const shown = cards?.map((card) => showCard(panel, card)) ?? [false];
+  return shown.every(Boolean) ? undefined : refreshPartyMembers();
 }
 
 export async function refreshPartyMembers(partyId = null) {
@@ -119,6 +147,32 @@ export function applyConnectedFilter(panel = document.getElementById('party-memb
   });
 }
 
+/** Who has Kettlewright open (#424), which nobody is told of: the Warden's page asks, over its connection if it can. */
+async function refreshPresence(panel) {
+  const online = connection.live
+    ? await askServer(connection.socket, 'online', Number(panel.dataset.partyId)).catch(() => null)
+    : null;
+  if (!online) {
+    await refreshPartyMembers();
+    return;
+  }
+  for (const member of panel.querySelectorAll('[data-online]')) {
+    const isOnline = online.includes(Number(member.dataset.characterId));
+    const mark = member.querySelector('.party-presence');
+    member.dataset.online = isOnline ? '1' : '0';
+    mark.classList.toggle('is-online', isOnline);
+    mark.title = mark.firstElementChild.textContent = isOnline ? panel.dataset.connected : panel.dataset.notConnected;
+  }
+  applyConnectedFilter(panel);
+}
+
+/** The page is shown again and has missed no news: what nobody tells it of (data-recheck). */
+export function recheckPartyMembers() {
+  const panel = document.getElementById('party-members');
+  if (panel?.dataset.recheck === undefined) return undefined;
+  return panel.dataset.connected === undefined ? refreshPartyMembers() : refreshPresence(panel);
+}
+
 export function initializePartyMembers() {
   const panel = document.getElementById('party-members');
   if (!panel || panel.dataset.initialized) return;
@@ -139,15 +193,26 @@ export function initializePartyMembers() {
         /* Optional. */
       }
       applyConnectedFilter(panel);
-      if (enabled) refreshPartyMembers(panel.dataset.partyId);
+      if (enabled) refreshPresence(panel);
     });
     // Presence changes are not pushed: check again every 30 seconds while the page is visible.
     setInterval(() => {
-      if (!document.hidden) refreshPartyMembers(panel.dataset.partyId);
+      if (!document.hidden) refreshPresence(panel);
     }, 30000);
   }
   applyConnectedFilter(panel);
 
-  initializeStatEditor(panel, () => refreshPartyMembers(panel.dataset.partyId));
-  refreshPartyMembers();
+  initializeStatEditor(panel, {
+    saved(form, response) {
+      const card = cardIn(response, form.closest('.party-member').dataset.characterId);
+      return card && showCard(panel, card) ? undefined : refreshPartyMembers();
+    },
+    left(form) {
+      const member = form.closest('.party-member');
+      const card = waiting.get(member);
+      // A page that is told of every change has the rest already.
+      if (connection.live && (!waiting.has(member) || (card && showCard(panel, card)))) return;
+      refreshPartyMembers();
+    },
+  });
 }

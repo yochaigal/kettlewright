@@ -10,15 +10,16 @@ from app.lib.translation_contexts import (
     _EVENTS_UNTRANSLATED_KEYS,
     _EVENTS_UNTRANSLATED_PATHS,
 )
-from typing import Any, TYPE_CHECKING
+from typing import Any, TypeVar, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable
 
-# Translated table sets by (key, language). Translating the Tools tables takes about 90 ms, so it is done
+T = TypeVar('T')
+# What was made in a language, by (key, language). Translating the Tools tables takes about 90 ms, so it is done
 # once per language and set of source files, not on every request.
-_TRANSLATED: dict[tuple[Hashable, str], Any] = {}
-_TRANSLATED_MAX = 64
+_KEPT: dict[tuple[Hashable, str], Any] = {}
+_KEPT_MAX = 64
 
 
 def files_key(paths: Iterable[Path | None]) -> tuple[tuple[str, int | None], ...]:
@@ -28,16 +29,21 @@ def files_key(paths: Iterable[Path | None]) -> tuple[tuple[str, int | None], ...
     )
 
 
-def translated_tables(key: Hashable, load: Callable[[], Any]) -> Any:
-    """`translate_events_data(load())` in the request's language. The translation is kept per language and
-    `key`, which must change when the data does (see files_key), and each caller gets its own copy to change."""
+def kept_by_language(key: Hashable, make: Callable[[], T]) -> T:
+    """make(), in the request's language: made once per language and `key`, which must change when the data does (see
+    files_key). Everyone gets the same one, so never change it."""
     cache_key = (key, str(get_locale()))
-    translated = _TRANSLATED.get(cache_key)
-    if translated is None:
-        if len(_TRANSLATED) >= _TRANSLATED_MAX:
-            _TRANSLATED.clear()
-        translated = _TRANSLATED[cache_key] = translate_events_data(load())
-    return copy.deepcopy(translated)
+    if cache_key not in _KEPT:
+        if len(_KEPT) >= _KEPT_MAX:
+            _KEPT.clear()
+        _KEPT[cache_key] = make()
+    return _KEPT[cache_key]
+
+
+def translated_tables(key: Hashable, load: Callable[[], Any]) -> Any:
+    """`translate_events_data(load())` in the request's language, kept per language and `key`; each caller gets its
+    own copy to change."""
+    return copy.deepcopy(kept_by_language(key, lambda: translate_events_data(load())))
 
 
 def N_(text: str) -> str:

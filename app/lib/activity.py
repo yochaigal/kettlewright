@@ -25,7 +25,6 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
-import requests
 from flask import current_app, g, request, session
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from typing import Any, TYPE_CHECKING
@@ -179,6 +178,8 @@ def esm_module(path: str, query: str = '') -> tuple[bytes, str] | None:
     them as immutable, so a kept module stays valid. Raises EsmUnavailable when esm.sh fails
     or sends something else.
     """
+    import requests
+
     url = ESM_ORIGIN + '/' + quote(path, safe='/@.,=-_~+') + ('?' + query if query else '')
     cached = esm_directory() / hashlib.sha256(url.encode()).hexdigest()
     try:
