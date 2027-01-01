@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import secrets
 import tarfile
 import zipfile
 from datetime import datetime, timedelta
@@ -337,6 +338,40 @@ def test_archive_paths_and_size_are_bounded(kind):
         preview_archive(archive({'large.md': 'x' * (512 * 1024 + 1)}, kind))
     with pytest.raises(ImportError, match='valid ZIP or TAR'):
         preview_archive(b'not an archive')
+
+
+def letters(count):
+    """Articles that take 20 KB each in an archive."""
+    return {f'{i}.md': md(f'Letter {i}', body=secrets.token_hex(20_000)) for i in range(count)}
+
+
+@pytest.mark.parametrize('kind', ['zip', 'tar'])
+def test_an_archive_is_read_file_by_file_from_where_it_was_uploaded(kind):
+    class OnDisk(io.BytesIO):
+        largest = 0
+
+        def read(self, size=-1):
+            part = super().read(size)
+            OnDisk.largest = max(OnDisk.largest, len(part))
+            return part
+
+    data = archive(letters(40), kind)
+    preview = preview_archive(OnDisk(data))
+    assert len(preview['rows']) == 40 and not preview['errors']
+    assert 0 < OnDisk.largest < len(data) / 4
+
+
+def test_a_big_upload_imports_like_a_small_one(setup):
+    """Werkzeug keeps one over 500 KB in a file on disk."""
+    _, client = setup
+    page = upload(client, archive(letters(30))).get_data(as_text=True)
+    assert 'name="preview_id"' in page and 'Letter 29' in page
+
+
+def test_an_archive_over_50_mb_is_refused(monkeypatch):
+    monkeypatch.setattr('app.lib.campaign_import.MAX_ARCHIVE', 100)
+    with pytest.raises(ImportError, match='exceeds 50 MB'):
+        preview_archive(archive({'a.md': md('A')}))
 
 
 def test_preview_expiry_and_csrf(setup):

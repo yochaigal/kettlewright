@@ -99,10 +99,14 @@ def _tar_members(archive: tarfile.TarFile) -> Iterator[_Member]:
         )
 
 
-def archive_files(data: bytes) -> Iterator[tuple[str, str | None]]:
-    if len(data) > MAX_ARCHIVE:
+def archive_files(data: bytes | IO[bytes]) -> Iterator[tuple[str, str | None]]:
+    """Each file's name and text, None for one that is skipped. An upload is read file by file from the server's disk,
+    where it is already: one of 50 MB needn't be in memory too."""
+    stream = io.BytesIO(data) if isinstance(data, bytes) else data
+    stream.seek(0, io.SEEK_END)
+    if stream.tell() > MAX_ARCHIVE:
         raise ImportError('Archive exceeds 50 MB.')
-    stream = io.BytesIO(data)
+    stream.seek(0)
     total = 0
     seen = set()
     try:
@@ -377,7 +381,7 @@ def single_file_preview(data: bytes, filename: str, owner_id: int | None = None)
     return preview_files([(PurePosixPath(filename).name, text)], owner_id)
 
 
-def preview_archive(data: bytes, owner_id: int | None = None) -> dict[str, Any]:
+def preview_archive(data: bytes | IO[bytes], owner_id: int | None = None) -> dict[str, Any]:
     return preview_files(archive_files(data), owner_id)
 
 

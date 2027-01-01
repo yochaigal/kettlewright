@@ -22,6 +22,7 @@ from flask_wtf import FlaskForm
 from wtforms import RadioField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Email, Length, Optional
 
+from app.lib.aside import returning_memory
 from app.models import AdventureSubmission, db
 
 adventures = Blueprint('adventures', __name__)
@@ -96,6 +97,7 @@ def index() -> ResponseReturnValue:
 
 @adventures.post('/adventures/check')
 @login_required
+@returning_memory()
 def check_files() -> ResponseReturnValue:
     """Read the files as an import would and say what it finds: the parts, and any error or warning. Nothing is
     saved: a creator checks the files before offering or selling them."""
@@ -113,7 +115,7 @@ def check_files() -> ResponseReturnValue:
         if name.endswith('.md'):
             preview = single_file_preview(upload.stream.read(MAX_FILE + 1), upload.filename, owner_id=current_user.id)
         elif name.endswith(('.zip', '.tar', '.tar.gz', '.tgz')):
-            preview = preview_archive(upload.stream.read(MAX_CHECK + 1), owner_id=current_user.id)
+            preview = preview_archive(upload.stream, owner_id=current_user.id)
         else:
             raise ArchiveError(
                 _(
