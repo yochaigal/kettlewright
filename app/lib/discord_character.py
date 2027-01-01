@@ -151,6 +151,19 @@ def player_commands() -> list[tuple[str, str, list[Any]]]:
     ]
 
 
+def text_pages(lines: list[str], limit: int = 1600) -> list[list[str]]:
+    """The lines in as few pages as fit in Discord's 2000-character messages, with room for a heading. At least one."""
+    pages: list[list[str]] = [[]]
+    size = 0
+    for line in lines:
+        if pages[-1] and size + len(line) + 1 > limit:
+            pages.append([])
+            size = 0
+        pages[-1].append(line)
+        size += len(line) + 1
+    return pages
+
+
 def number(value: object, minimum: int = 0, maximum: int = 9999) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
         raise ValueError(f'Enter a whole number between {minimum} and {maximum}.')
@@ -291,17 +304,19 @@ def act(
     inventory = Inventory(character)
     if name == 'inventory':
         items = character.item_list
-        pages = max(1, (len(items) + 4) // 5)
-        page = number(values.get('page', 1), 1, pages)
         containers = {c['id']: c['name'] for c in inventory.containers}
         lines = []
-        for item in items[(page - 1) * 5 : page * 5]:
+        for item in items:
             counters = ''.join(f' · {key}: {item[key]}' for key in ('uses', 'charges') if key in item)
             location = safe_name(containers.get(item['location'], str(item['location']))[:80])
             lines.append(f'• {safe_name(item["name"][:100])} — {location}{counters}')
+        # As many as a message holds (#683): five to a page hid the newest items and the petty ones on later pages.
+        pages = text_pages(lines)
+        page = number(values.get('page', 1), 1, len(pages))
         return (
-            f'{who} — inventory ({page}/{pages})\n'
-            + ('\n'.join(lines) or 'No items.')
+            f'{who} — inventory ({page}/{len(pages)})\n'
+            + ('\n'.join(pages[page - 1]) or 'No items.')
+            + (f'\n**More items: /pc inventory page:{page + 1}**' if page < len(pages) else '')
             + '\nUse /pc use, remove, drop, move or transfer; autocomplete identifies each item.'
         )
     if name in ('add', 'fatigue'):

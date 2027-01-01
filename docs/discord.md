@@ -78,7 +78,7 @@ All actions below affect **only your selected character** and return private con
 | `/pc stat` | `/pc stat stat:hp value:-2` subtracts 2 HP; `stat:str value:7 mode:set` sets current STR to 7. Supports HP, STR, DEX and WIL. |
 | `/pc condition` | `condition:deprived active:true` applies Deprived; `condition:panicked active:false` clears Panicked. |
 | `/pc fatigue` | Adds one Fatigue to the main inventory; `amount:3` adds three. The entire request is rejected if it cannot fit. Clear Fatigue with `/pc remove`. |
-| `/pc inventory` | Private item list with containers and remaining uses/charges, five items per page; `page:2` shows more. |
+| `/pc inventory` | Private list of all your items, with their containers and remaining uses/charges. A list too long for one Discord message continues on `page:2`. |
 | `/pc add` | `name:Torch` uses the KW catalog's tags and uses. Custom names are supported, with optional `tags`, `uses`, `charges`, `description` and `container`. Does not charge gold. |
 | `/pc use` | `item:Torch` spends one use; `amount:2` spends two. Use `resource:charges` for charges. `remove-empty:true` removes the item when the selected counter reaches zero; otherwise keep the exhausted item. |
 | `/pc remove` | Permanently removes the selected item, including cleared Fatigue. |
