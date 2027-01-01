@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { resolveObjectURL } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { editorLocale } from '../../app/static/src/js/maps/locale.js';
 import { hideablePanel } from '../../app/static/src/js/maps/board_panels.js';
 import { bindCanvasToggles } from '../../app/static/src/js/maps/canvas_ui.js';
 import { drawingFromScene, drawingImagesReady, drawingForSave } from '../../app/static/src/js/maps/scene.js';
+import { createPictures } from '../../app/static/src/js/maps/pictures.js';
 
 const source = readFileSync(new URL('../../app/static/src/js/maps/shared_map.js', import.meta.url), 'utf8').replace(
   /^import .*;\n/gm,
@@ -42,6 +44,7 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
     windowHandlers = {},
     intervals = [],
     drafts = [],
+    pictures = new Map(),
     timers = new Map();
   let projection,
     nextTimer = 0,
@@ -160,6 +163,8 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
         destroy() {},
       };
     },
+    createPictures: (options) =>
+      createPictures({ ...options, load: (address) => new Promise((resolve) => pictures.set(address, resolve)) }),
     createBoardRolls: () => ({ redraw() {}, destroy() {} }),
     createRollOsd: () => ({ received() {} }),
     dice3d: { setScope() {} },
@@ -201,7 +206,6 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
         props = value;
         if (!first) return;
         elements = value.initialData.elements;
-        files = value.initialData.files;
         value.excalidrawAPI(api);
         value.onChange(elements, appState, files);
       },
@@ -232,6 +236,7 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
     windowHandlers,
     intervals,
     drafts,
+    pictures,
     status,
     stored,
     uiHandlers,
@@ -274,6 +279,7 @@ async function setup(editing = true, failedLibrary = null, language = 'en', ward
       await tick();
     },
     elements: () => elements,
+    files: () => files,
   };
 }
 
@@ -781,6 +787,69 @@ test('remote changes wait until image insertion is complete and keep both drawin
     ['remote', 'pasted'],
   );
   assert.ok(payload.drawing.files.image);
+});
+
+const keptPicture = (id) => ({ id, created: 0, mimeType: 'image/png', dataURL: `/drawing-images/${id}.png`, size: 9 });
+
+test('a picture is sent whole once: then the drawing says where the server keeps it', async () => {
+  const state = await setup();
+  state.image('image', true);
+  await state.timers();
+  const upload = state.requests.shift();
+  assert.equal(JSON.parse(upload.options.body).drawing.files.image.dataURL, 'data:image/png;base64,example');
+  state.moveInPlace(40); // While it is being saved.
+  upload.resolve(response({ version: 1, files: { image: keptPicture('image') } }));
+  await tick();
+  await state.timers();
+  const move = state.requests.shift();
+  assert.deepEqual(JSON.parse(move.options.body).drawing.files, {});
+  assert.deepEqual(JSON.parse(move.options.body).reuse_files, ['image']);
+  move.resolve(response({ version: 2 }));
+  await tick();
+  state.pickTool('hand');
+  await state.timers();
+  assert.equal(state.requests.length, 0); // The drawing hasn't changed: it only says where its picture is now.
+  const event = deltaEvent(3, [{ id: 'remote', type: 'rectangle' }]);
+  event.update.drawing.order = ['pasted', 'remote'];
+  state.handlers.shared_map_changed(event);
+  await state.timers();
+  assert.equal(state.elements().length, 2);
+  assert.equal(state.requests.length, 0); // What others draw isn't a change of this page's.
+  assert.equal(state.pictures.size, 0); // Nor is the picture asked for: it came from here.
+});
+
+test('a picture of another player is asked for by its address, and its drawing can be saved meanwhile', async () => {
+  const state = await setup();
+  const event = deltaEvent(1, [{ id: 'photo', type: 'image', fileId: 'theirs', x: 0 }]);
+  event.update.drawing.files = { theirs: keptPicture('theirs') };
+  state.handlers.shared_map_changed(event);
+  state.moveInPlace(70);
+  await state.timers();
+  const move = JSON.parse(state.requests.shift().options.body);
+  assert.deepEqual([move.drawing.files, move.reuse_files], [{}, ['theirs']]);
+  state.pictures.get('/drawing-images/theirs.png')('data:image/png;base64,theirs');
+  await tick();
+  assert.equal(state.files().theirs.dataURL, 'data:image/png;base64,theirs');
+  state.moveInPlace(70);
+  assert.equal(state.status.textContent, 'saving'); // Still the one save.
+  await state.timers();
+  assert.equal(state.requests.length, 0);
+});
+
+test('the draft of unsaved work has its pictures in it', async () => {
+  const state = await setup();
+  const event = deltaEvent(1, [{ id: 'photo', type: 'image', fileId: 'theirs', x: 0 }]);
+  event.update.drawing.files = { theirs: keptPicture('theirs') };
+  state.handlers.shared_map_changed(event);
+  state.pictures.get('/drawing-images/theirs.png')('data:image/png;base64,theirs');
+  await tick();
+  state.moveInPlace(70);
+  state.handlers.shared_map_changed({ party_id: 1, version: 1, generation: 2 });
+  state.requests.shift().resolve(response({ generation: 2, version: 1, drawing: empty }));
+  await tick();
+  const draft = JSON.parse(await resolveObjectURL(state.drafts[0].href).text());
+  assert.equal(draft.elements[0].x, 70);
+  assert.equal(draft.files.theirs.dataURL, 'data:image/png;base64,theirs');
 });
 
 test('cancelled image insertion resumes previously queued edits', async () => {
