@@ -24,7 +24,7 @@ def files(tmp_path):
     (tmp_path / 'static' / 'style.css').write_text(TEXT)
     (tmp_path / 'static' / 'more' / 'map.png').write_bytes(PICTURE)
     (tmp_path / 'secret.txt').write_text('Nobody asks for this')
-    first = StaticFirst(Response('The app', 418), {'/static/': str(tmp_path / 'static')})
+    first = StaticFirst(Response('The app', 418), {'/static/': str(tmp_path / 'static')}, ['https://our.site'])
     return Client(first), first, tmp_path / 'static'
 
 
@@ -62,6 +62,19 @@ def test_only_an_address_with_the_file_s_version_is_kept_for_a_year(files):
         for query in ('', '?v=0000000000', '?v=' + version)
     }
     assert kept == {'': 'no-cache', '?v=0000000000': 'no-cache', '?v=' + version: static_first.YEAR}
+
+
+def test_the_site_s_own_modules_are_kept_too_though_browsers_say_where_they_are_asked_from(files):
+    client, first, _ = files
+    client.get('/static/style.css')
+    address = '/static/style.css?v=' + first.kept['/static/style.css'].version
+    module = client.get(address, headers={**GZIP, 'Origin': 'https://our.site'})
+    assert module.status_code == 200 and module.headers['Cache-Control'] == static_first.YEAR
+    assert module.headers['Access-Control-Allow-Origin'] == 'https://our.site'
+    assert module.headers['Vary'] == 'Accept-Encoding, Origin'
+    for origin in ('https://example.com', 'http://our.site', 'null', ''):  # The app says which other sites may.
+        assert client.get(address, headers={'Origin': origin}).status_code == 418
+    assert 'Access-Control-Allow-Origin' not in client.get(address).headers
 
 
 def test_a_browser_that_has_the_file_is_not_sent_it_again(files):
@@ -115,7 +128,6 @@ def test_other_kinds_of_requests_go_on_to_the_app(files):
     assert client.post('/static/style.css').status_code == 418
     assert client.options('/static/style.css').status_code == 418
     assert client.get('/static/style.css', headers={'Range': 'bytes=0-9'}).status_code == 418
-    assert client.get('/static/style.css', headers={'Origin': 'https://example.com'}).status_code == 418
 
 
 def test_what_is_kept_has_a_limit(files, monkeypatch):
@@ -145,9 +157,10 @@ def test_a_file_needs_no_session_or_account(app, client, monkeypatch):
         raise AssertionError('Flask was asked')
 
     monkeypatch.setattr(app, 'full_dispatch_request', refuse)
-    response = client.get('/static/src/js/monsters.js')
-    assert response.status_code == 200 and response.mimetype == 'text/javascript'
-    assert 'Set-Cookie' not in response.headers
+    for headers in ({}, {'Origin': app.config['BASE_URL']}):
+        response = client.get('/static/src/js/monsters.js', headers=headers)
+        assert response.status_code == 200 and response.mimetype == 'text/javascript'
+        assert 'Set-Cookie' not in response.headers
 
 
 def test_a_file_says_what_the_pages_say(client):

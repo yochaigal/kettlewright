@@ -3,8 +3,8 @@ four times as long as the file itself.
 
 Text is compressed once and kept in memory; pictures and fonts are read from the disk, which the system keeps at hand
 by itself. An address with the file's version (?v=, app/static_cache.py) is kept by browsers and proxies for a year;
-any other is checked again by its ETag. The rest goes on to Flask: part of a file, a request from another site (CORS),
-a file that isn't there."""
+any other is checked again by its ETag. The rest goes on to Flask: part of a file, a page of another site that asks to
+read one (CORS), a file that isn't there."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import gzip
 import mimetypes
 import os
 import stat
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from werkzeug.security import safe_join
@@ -49,9 +49,12 @@ class File(NamedTuple):
 class StaticFirst:
     """The WSGI app that answers for these folders, and passes everything else on."""
 
-    def __init__(self, app: Callable[..., Iterable[bytes]], folders: dict[str, str]) -> None:
+    def __init__(
+        self, app: Callable[..., Iterable[bytes]], folders: dict[str, str], origins: Collection[str] = ()
+    ) -> None:
         self.app = app
         self.folders = folders  # Each address's beginning and its folder.
+        self.origins = origins  # The site's own. Browsers say where a module is asked from, on its own pages too.
         self.kept: dict[str, File] = {}
         self.size = 0
 
@@ -89,7 +92,9 @@ class StaticFirst:
 
     def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable[bytes]:
         file = None
-        if environ['REQUEST_METHOD'] in ('GET', 'HEAD') and not ('HTTP_RANGE' in environ or 'HTTP_ORIGIN' in environ):
+        origin = environ.get('HTTP_ORIGIN')
+        ours = origin is None or origin in self.origins
+        if environ['REQUEST_METHOD'] in ('GET', 'HEAD') and 'HTTP_RANGE' not in environ and ours:
             file = self.find(environ.get('PATH_INFO', ''))
         if file is None:
             return self.app(environ, start_response)
@@ -100,8 +105,12 @@ class StaticFirst:
             ('Cache-Control', YEAR if versioned else 'no-cache'),
             *SECURITY_HEADERS.items(),
         ]
-        if file.packed is not None:
-            headers.append(('Vary', 'Accept-Encoding'))
+        differs = ['Accept-Encoding'] if file.packed is not None else []
+        if origin is not None:
+            headers.append(('Access-Control-Allow-Origin', origin))
+            differs.append('Origin')
+        if differs:
+            headers.append(('Vary', ', '.join(differs)))
         if etag in environ.get('HTTP_IF_NONE_MATCH', ''):
             start_response('304 NOT MODIFIED', headers)
             return []
@@ -124,4 +133,4 @@ def init_static_first(app: Flask) -> None:
         folder = app.blueprints[blueprint].static_folder if blueprint else app.static_folder
         if endpoint == 'static' and folder:  # Not the Activity's, which rewrites what it sends (activity.py).
             folders[rule.rule.partition('<')[0]] = str(folder)
-    app.wsgi_app = StaticFirst(app.wsgi_app, folders)  # type: ignore[method-assign]
+    app.wsgi_app = StaticFirst(app.wsgi_app, folders, app.config['ALLOWED_ORIGINS'])  # type: ignore[method-assign]
