@@ -15,6 +15,9 @@ RUN uv sync --frozen --no-dev --no-cache
 
 COPY . /app/
 
+# The stylesheets, compiled here and not when each container starts.
+RUN python -c "from pathlib import Path; from app.assets import compile_stylesheets as go; go(Path('app/static'))"
+
 RUN mkdir -p /app/instance
 RUN chmod +x /app/entrypoint.sh
 

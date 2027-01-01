@@ -1,8 +1,5 @@
-import atexit
 import os
-import shutil
 import sys
-import tempfile
 from functools import lru_cache
 
 import pytest
@@ -11,10 +8,6 @@ import pytest
 os.environ.setdefault('SECRET_KEY', 'test-secret-key')
 os.environ.setdefault('SQLALCHEMY_DATABASE_URI', 'sqlite:///:memory:')
 os.environ.setdefault('USE_REDIS', 'False')
-# Each test process (xdist worker) has its own webassets cache: webassets' cache writes are not safe to share.
-_assets_cache = tempfile.mkdtemp(prefix='kw-assets-')
-atexit.register(shutil.rmtree, _assets_cache, ignore_errors=True)
-os.environ['ASSETS_CACHE_DIR'] = _assets_cache
 
 # Add the project root to the Python path, and run from it: the app and its migrations
 # use paths relative to the repository root, wherever pytest was started.
@@ -49,15 +42,6 @@ def _build_app():
         }
     )
     return app
-
-
-def pytest_configure(config):
-    """Build the stylesheets once, before any xdist worker starts. On a fresh checkout (CI) there are none,
-    so every worker's create_app() built them at once, writing the same CSS files and webassets' pickled
-    manifest (static/.webassets-manifest) while others read them: setup failed with "EOFError: Ran out of
-    input". Built here first, they are up to date, and the workers only read them."""
-    if not hasattr(config, 'workerinput'):  # The main process (or a run without xdist), not a worker.
-        _build_app()
 
 
 def _empty_database():

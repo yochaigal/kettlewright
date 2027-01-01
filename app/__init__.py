@@ -23,7 +23,7 @@ from app.lib.parse_json import consolidate_json_files
 from app.lib.translations import translate_term
 from app.sqlite import use_wal
 
-from .assets import compile_static_assets
+from .assets import init_stylesheets
 
 __all__ = ['create_app', 'db', 'get_locale', 'mail', 'socketio']
 
@@ -96,7 +96,7 @@ def create_app() -> Flask:
     login_manager.refresh_view = 'auth.reauthenticate'
     login_manager.init_app(app)
 
-    compile_static_assets(app)
+    init_stylesheets(app)
     from app.static_cache import init_static_cache
 
     init_static_cache(app)

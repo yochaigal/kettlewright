@@ -33,7 +33,6 @@ export default [
       'app/obsolete/**',
       'app/static/vendor/**',
       'app/static/dist/**',
-      'app/static/.webassets-cache/**',
       'instance/**',
       // Loaded only by app/obsolete/party.html.
       'app/static/src/js/party.js',
