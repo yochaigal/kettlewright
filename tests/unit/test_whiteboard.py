@@ -242,7 +242,7 @@ def test_import_keeps_images_groups_and_bindings(sources):
     assert box['boundElements'][0]['id'] == label['id']
     assert box['groupIds'] == label['groupIds'] != ['group']
     assert photo['fileId'] != 'file'
-    assert result['drawing']['files'][photo['fileId']]['dataURL'] == url
+    assert clients[2].get(result['drawing']['files'][photo['fileId']]['dataURL']).data == image.getvalue()
     assert result['fog']['enabled'] is False
 
 

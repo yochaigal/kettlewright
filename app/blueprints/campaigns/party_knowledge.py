@@ -134,7 +134,7 @@ def edit_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
         entry.title = presentation.title = text_value(request.form.get('title'), 200, True)
         entry.body = presentation.body = content_value(request.form.get('body', ''))
         if request.form.get('drawing'):  # Sent only when the sketch changed.
-            entry.drawing = note_drawing(request.form['drawing'])
+            entry.drawing = note_drawing(request.form['drawing'], entry.drawing)
         db.session.commit()
         notify_parties([party.id])
         return back_to_party(party)
@@ -143,13 +143,14 @@ def edit_party_note(party_id: int, entry_id: int) -> ResponseReturnValue:
     )
 
 
-def note_drawing(text: str) -> dict[str, Any] | None:
-    """A party note's sketch from the editor, validated like a map's drawing. None when it is empty."""
+def note_drawing(text: str, stored: dict[str, Any] | None) -> dict[str, Any] | None:
+    """A party note's sketch from the editor, validated like a map's drawing. None when it is empty. stored: the one it
+    had."""
     import json
     from app.lib.map_drawing import validate_drawing
 
     try:
-        drawing = validate_drawing(json.loads(text))
+        drawing = validate_drawing(json.loads(text), stored_files=(stored or {}).get('files'))
     except (ValueError, TypeError):
         abort(400, 'Invalid drawing.')
     return drawing if drawing.get('elements') else None

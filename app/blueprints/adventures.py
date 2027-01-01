@@ -23,6 +23,7 @@ from wtforms import RadioField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Email, Length, Optional
 
 from app.lib.aside import returning_memory
+from app.lib.drawing_files import pictures_apart
 from app.models import AdventureSubmission, db
 
 adventures = Blueprint('adventures', __name__)
@@ -98,6 +99,7 @@ def index() -> ResponseReturnValue:
 @adventures.post('/adventures/check')
 @login_required
 @returning_memory()
+@pictures_apart()
 def check_files() -> ResponseReturnValue:
     """Read the files as an import would and say what it finds: the parts, and any error or warning. Nothing is
     saved: a creator checks the files before offering or selling them."""

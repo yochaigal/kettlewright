@@ -190,7 +190,10 @@ def shared_map_scene(party_id: int) -> ResponseReturnValue:
         target, saved, {'version': version, 'generation': generation}, {'drawing': drawing, 'version': version + 1}
     ):
         return _board_conflict()
-    return board_json({'version': version + 1})
+    # Where the pictures it sent are now, so it needn't send them again.
+    sent, files = data['drawing']['files'], drawing['files']
+    kept = {key: files[key] for key in sent if key in files and files[key]['dataURL'] != sent[key]['dataURL']}
+    return board_json({'version': version + 1, **({'files': kept} if kept else {})})
 
 
 @party.route('/party/<int:party_id>/shared-map/tokens')

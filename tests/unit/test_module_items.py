@@ -149,7 +149,7 @@ def test_module_export_brings_its_items_back(warden):
         assert copy.items == db.session.get(Module, 1).items
 
 
-def test_bundled_modules_bring_their_relics():
+def test_bundled_modules_bring_their_relics(app_context):
     payload = preview_archive(bundle_archive(BUNDLES / 'cas-1'))
     assert payload['errors'] == []
     assert payload['items']["Fletcher’s Ire"]['tags'] == ['bulky', 'charges']
@@ -158,14 +158,14 @@ def test_bundled_modules_bring_their_relics():
 
 
 @pytest.mark.parametrize('slug', ['cas-1', 'cas-2', 'cas-3', 'cas-4'])
-def test_every_bundled_adventure_brings_maps_items_and_monsters(slug):
+def test_every_bundled_adventure_brings_maps_items_and_monsters(app_context, slug):
     """#585: each CAS adventure added from the Marketplace has its map, its items and its monsters."""
     contents = MODULES[slug]['contents']
     assert contents['maps'] >= 1 and contents['items'] >= 1 and contents['monsters'] >= 1
     assert preview_archive(bundle_archive(BUNDLES / slug))['errors'] == []
 
 
-def test_lockwood_manor_items():
+def test_lockwood_manor_items(app_context):
     """#585: CAS-4's ichors, poultices, books and necklaces are items, with their uses."""
     items = preview_archive(bundle_archive(BUNDLES / 'cas-4'))['items']
     assert (items['Void Ichor']['uses'], items['Dried Poultice']['uses'], items['Survive']['uses']) == (1, 2, 5)

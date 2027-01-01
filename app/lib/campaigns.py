@@ -611,7 +611,7 @@ def save_geometry(pointcrawl: PointcrawlMap, data: dict[str, Any], *, nested_dra
     """Save geometry and explicitly edited private cards with separate version checks."""
     check_version(pointcrawl, data.get('version'))
     if 'drawing' in data:
-        pointcrawl.drawing = validate_drawing(data['drawing'])
+        pointcrawl.drawing = validate_drawing(data['drawing'], stored_files=(pointcrawl.drawing or {}).get('files'))
     if pointcrawl.kind == 'hex' and 'hex_grid' in data:
         save_hex_grid(pointcrawl, data['hex_grid'])
     nodes, edges = data.get('nodes'), data.get('edges')

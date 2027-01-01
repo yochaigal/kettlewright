@@ -55,7 +55,7 @@ def drawing_value(
             abort(400, 'Invalid drawing image references.')
         stored = stored_files or {}
         value = {**value, 'files': {**{key: stored[key] for key in reuse_files}, **value['files']}}
-    drawing = validate_drawing(value, allow_frames=True, trusted_files=stored_files)
+    drawing = validate_drawing(value, allow_frames=True, stored_files=stored_files)
     state = value.get('appState', {}) if isinstance(value, dict) else {}
     color = state.get('viewBackgroundColor', '#ffffff') if isinstance(state, dict) else None
     if not isinstance(color, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', color):

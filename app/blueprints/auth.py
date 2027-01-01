@@ -415,10 +415,11 @@ def delete_account() -> ResponseReturnValue:
             if user_to_delete:
                 from app.lib.portraits import uploaded_portraits_of, delete_unreferenced_portrait
                 from app.lib.material_images import remove_owner_images
+                from app.lib.drawing_files import remove_pictures, shown_pictures
 
                 from app.lib.party_utils import remove_character_from_party
 
-                portraits = uploaded_portraits_of(user_id)
+                portraits, pictures = uploaded_portraits_of(user_id), shown_pictures()
                 for character in user_to_delete.characters:
                     remove_character_from_party(character)
                 db.session.delete(user_to_delete)
@@ -427,6 +428,7 @@ def delete_account() -> ResponseReturnValue:
                 for url in portraits:
                     delete_unreferenced_portrait(url)
                 remove_owner_images(user_id)
+                remove_pictures(pictures - shown_pictures())
 
             flash(_('Your account has been successfully deleted.'), 'success')
             return redirect(url_for('main.index'))

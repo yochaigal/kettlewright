@@ -15,14 +15,16 @@ from app.lib.translations import N_
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from flask import Flask
     from werkzeug.datastructures import FileStorage
 
 MAX_PORTRAIT_BYTES = 2 * 1024 * 1024
 SIDE = 256  # Of a kept portrait, a square.
 
 
-def portrait_directory() -> Path:
-    return Path(current_app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(current_app.instance_path) / 'portraits'))
+def portrait_directory(app: Flask | None = None) -> Path:
+    app = app or current_app
+    return Path(app.config.get('PORTRAIT_UPLOAD_FOLDER', Path(app.instance_path) / 'portraits'))
 
 
 def normalized(raw: bytes) -> bytes:

@@ -116,7 +116,8 @@ def test_drawing_image_roundtrip_and_content_validation(setup):
     }
     response = client.post(f'/maps/{map_id}/data', data={'graph': json.dumps(graph)})
     assert response.status_code == 200
-    assert response.json['drawing']['files']['token-image']['dataURL'].startswith('data:image/png;base64,')
+    saved = response.json['drawing']['files']['token-image']
+    assert saved['mimeType'] == 'image/png' and client.get(saved['dataURL']).data == image.getvalue()
     graph = response.json
     graph['drawing']['files']['token-image']['dataURL'] = (
         'data:image/png;base64,' + base64.b64encode(b'not an image').decode()

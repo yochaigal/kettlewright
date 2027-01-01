@@ -16,6 +16,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.models import db, ContentEntry, PointcrawlMap, MapNode, MapEdge, ContentLink
 from app.lib.campaigns import CATEGORIES, MAP_KINDS, PATH_TYPES
+from app.lib.drawing_files import pictures_out
 from app.lib.rich_content import normalize_content, remote_image_url
 from app.lib.material_images import LOCAL_IMAGE
 from app.lib.campaign_map_import import prepare_maps
@@ -99,6 +100,12 @@ def _tar_members(archive: tarfile.TarFile) -> Iterator[_Member]:
         )
 
 
+def is_map_file(path: PurePosixPath) -> bool:
+    return (path.suffix.lower() in ('.json', '.excalidraw') and path.name != 'manifest.json') or (
+        path.suffix.lower() == '.md' and 'maps' in path.parts[:-1]  # Format 2.
+    )
+
+
 def archive_files(data: bytes | IO[bytes]) -> Iterator[tuple[str, str | None]]:
     """Each file's name and text, None for one that is skipped. An upload is read file by file from the server's disk,
     where it is already: one of 50 MB needn't be in memory too."""
@@ -127,10 +134,7 @@ def archive_files(data: bytes | IO[bytes]) -> Iterator[tuple[str, str | None]]:
                     raise ImportError(f'Links and special files are not supported: {name}')
                 size = member.size
                 total += size
-                is_map = (path.suffix.lower() in ('.json', '.excalidraw') and path.name != 'manifest.json') or (
-                    path.suffix.lower() == '.md' and 'maps' in path.parts[:-1]
-                )  # A map file (format 2).
-                limit = MAX_MAP_FILE if is_map else MAX_FILE
+                limit = MAX_MAP_FILE if is_map_file(path) else MAX_FILE
                 if size > limit or total > MAX_TOTAL:
                     raise ImportError('Files exceed the 512 KB Markdown/attachment, 16 MB map or 100 MB total limit.')
                 normalized = str(path)
@@ -382,7 +386,12 @@ def single_file_preview(data: bytes, filename: str, owner_id: int | None = None)
 
 
 def preview_archive(data: bytes | IO[bytes], owner_id: int | None = None) -> dict[str, Any]:
-    return preview_files(archive_files(data), owner_id)
+    files = (
+        # A map's pictures are kept as it is read, and not all together at the end.
+        (name, pictures_out(text) if text and is_map_file(PurePosixPath(name)) else text)
+        for name, text in archive_files(data)
+    )
+    return preview_files(files, owner_id)
 
 
 def preview_files(entries: Any, owner_id: int | None = None) -> dict[str, Any]:

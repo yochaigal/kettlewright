@@ -13,6 +13,7 @@ from flask import (
     request,
     make_response,
     send_file,
+    send_from_directory,
     abort,
 )
 from flask_login import login_required, current_user
@@ -93,6 +94,16 @@ def terms() -> ResponseReturnValue:
 @main.route('/privacy')
 def privacy() -> ResponseReturnValue:
     return render_template('main/privacy.html')
+
+
+@main.route('/drawing-images/<name>')
+def drawing_image(name: str) -> ResponseReturnValue:
+    """A picture of a map, a whiteboard or a note's drawing. Few requests get here: app/static_first.py answers first."""
+    from app.lib.drawing_files import ADDRESS, picture_folder
+
+    if not ADDRESS.fullmatch(request.path):
+        abort(404)
+    return send_from_directory(picture_folder(), name, max_age=31536000)
 
 
 @main.route('/users/<username>/characters/')
