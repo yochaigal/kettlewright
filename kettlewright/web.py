@@ -40,7 +40,7 @@ Translate = Callable[[str], str]
 class HasStats(Protocol):
     """A record with stats: a character, a companion."""
 
-    def get_stat(self, key: str, default: Any = None) -> Any: ...
+    def get_stat(self, key: str, /, default: Any = None) -> Any: ...
 
 
 def _same(text: str) -> str:

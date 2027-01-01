@@ -752,7 +752,7 @@ socket.on('dice_rolled', (message) => {
   if (!stopped) rollOsd.received(message);
 });
 socket.on('party_members_changed', (data) => {
-  if (data.party_id === config.partyId) refresh();
+  if (data.party_id === config.partyId && data.members !== false) refresh(); // Who may see the board, and its tokens.
 });
 // The Warden lets players draw the dungeon, or stops them (#547).
 socket.on('board_dungeon_drawing', (data) => {

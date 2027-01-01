@@ -24,6 +24,7 @@ async function openPage(t, { sheet = SHEET, members, made = 'a.3' } = {}) {
       },
       getElementById: (id) => panels[id] ?? null,
       querySelector: (selector) => (selector === 'meta[name="live-revision"]' ? { content: made } : null),
+      querySelectorAll: () => [],
       addEventListener() {},
     },
     io(options) {
@@ -77,7 +78,7 @@ async function openPage(t, { sheet = SHEET, members, made = 'a.3' } = {}) {
     socket.io.engine.readyState = 'open';
     socket.hears('connect');
   };
-  return { asked, connects, connection, manager, page, socket, sockets };
+  return { asked, connects, connection, manager, page, panels, socket, sockets };
 }
 
 const settled = () => new Promise((resolve) => setImmediate(resolve));
@@ -97,7 +98,7 @@ test('news makes a page ask only for what it shows, and counts once', async (t) 
   socket.hears('party_members_changed', { party_id: 1, characters: [7], members: false });
   await settled();
   assert.deepEqual(asked.splice(0), ['/stats']);
-  socket.hears('party_members_changed', { party_id: 1, characters: [8], members: false }); // Someone else's HP.
+  socket.hears('party_members_changed', { party_id: 1, characters: [8], members: false, cards: [{ id: 8 }] }); // Someone else's HP.
   socket.hears('roll_history_changed', { party_id: 1 });
   await settled();
   assert.deepEqual(asked, []);
@@ -165,6 +166,39 @@ test('what nobody tells a page of is asked for each time it is shown', async (t)
   await manager.catchUp();
   await settled();
   assert.deepEqual(asked.sort(), ['/members', '/stats']);
+});
+
+test('the Warden’s page asks over its connection who has Kettlewright open', async (t) => {
+  const { asked, connects, manager, socket, panels } = await openPage(t, {
+    sheet: null,
+    members: { recheck: '', connected: 'Connected', notConnected: 'Not connected' },
+  });
+  const member = (characterId) => {
+    const mark = { firstElementChild: {}, classList: { toggle: (_, on) => (mark.on = on) } };
+    return { dataset: { characterId, online: '0' }, querySelector: () => mark, mark };
+  };
+  const members = [member('7'), member('8')];
+  panels['party-members'].querySelectorAll = (selector) => (selector === '[data-online]' ? members : []);
+  panels['party-members'].classList = { toggle() {} };
+  panels['party-members'].querySelector = () => null;
+  connects();
+  let online = [8];
+  socket.answer = (name, data, callback) => callback(name === 'online' ? online : true);
+  await manager.catchUp();
+  await settled();
+  assert.deepEqual(asked, []);
+  assert.deepEqual(
+    members.map(({ dataset, mark }) => [dataset.online, mark.on, mark.title, mark.firstElementChild.textContent]),
+    [
+      ['0', false, 'Not connected', 'Not connected'],
+      ['1', true, 'Connected', 'Connected'],
+    ],
+  );
+  online = undefined; // The server doesn't say.
+  panels['party-members'].querySelector = () => ({});
+  await manager.catchUp();
+  await settled();
+  assert.deepEqual(asked, ['/members']);
 });
 
 test('a pet’s sheet asks when its party’s companions change', async (t) => {

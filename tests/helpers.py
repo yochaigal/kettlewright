@@ -2,6 +2,7 @@
 
 import copy
 import html
+import json
 import re
 
 
@@ -30,6 +31,11 @@ def party_page(client, url):
     assert response.status_code == 200
     place = r'<div class="party-section-place"[^>]* data-section="([^"]+)"[^>]*></div>'
     return re.sub(place, section, response.get_data(as_text=True))
+
+
+def cards_in(response):
+    """The cards (app/lib/live_card.py) that the answer to a change brings, by character: {1: {'gold': 3, ...}}."""
+    return {card['id']: card for card in json.loads(response.headers['HX-Trigger'])['character-cards']}
 
 
 class SharedDict(dict):

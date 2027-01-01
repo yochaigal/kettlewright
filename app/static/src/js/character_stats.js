@@ -1,10 +1,11 @@
 import { conditionsWith, gameSystem, ZERO_HP } from '#kettlewright';
+import { cardIn, outdated, writeSheet } from './live_card.js';
 const states = new WeakMap();
 const valueOf = (input) => (input.type === 'checkbox' ? String(Number(input.checked)) : input.value);
 const savedValueOf = (input) => (input.type === 'checkbox' ? String(Number(input.defaultChecked)) : input.defaultValue);
 const stateFor = (panel) => {
   if (!states.has(panel))
-    states.set(panel, { loading: false, dirty: false, saving: false, revision: 0, queue: new Map() });
+    states.set(panel, { loading: false, dirty: false, saving: false, revision: 0, card: null, queue: new Map() });
   return states.get(panel);
 };
 
@@ -26,6 +27,34 @@ export function changesCharacter(data, panel = document.getElementById('characte
   const id = panel.dataset.characterId;
   // A pet's or hireling's sheet has none: what changes in it is told apart (party_actors_changed), but not who left.
   return id ? !data.characters || data.characters.map(String).includes(id) : data.members !== false;
+}
+
+/** Write the character's card in the sheet. False when the sheet has to ask. */
+function showCard(panel, cards) {
+  const card = cards?.find(({ id }) => String(id) === panel.dataset.characterId);
+  const state = stateFor(panel);
+  if (!card || state.loading) return false;
+  if (outdated(card)) return true;
+  if (state.saving) {
+    state.card = card; // Written when the sheet's own changes are saved.
+    return true;
+  }
+  if (!writeSheet(panel, card)) return false;
+  updateButtons(panel);
+  return true;
+}
+
+/** A party's characters changed (party_members_changed), maybe this sheet's: its card came with the news, or it asks. */
+export function updateCharacterStats(data) {
+  const panel = document.getElementById('character-quick-stats');
+  if (!changesCharacter(data, panel) || showCard(panel, data.cards)) return undefined;
+  return refreshCharacterStats(data.party_id);
+}
+
+/** The cards that came with the answer to an htmx request, which would otherwise have told the sheet to ask. */
+export function showAnswer(cards) {
+  const panel = document.getElementById('character-quick-stats');
+  if (!panel || !showCard(panel, cards)) window.htmx.trigger(document.body, 'refresh-stats');
 }
 
 export async function refreshCharacterStats(partyId = null) {
@@ -57,6 +86,7 @@ export async function refreshCharacterStats(partyId = null) {
       }
       const incoming = template.content.querySelector('#character-quick-stats');
       panel.dataset.partyId = incoming.dataset.partyId;
+      if (incoming.dataset.state !== undefined) panel.dataset.state = incoming.dataset.state;
       incoming.querySelectorAll('.stats-stats-container > [id], .character-stat-toolbar > [id]').forEach((stat) => {
         const existing = panel.querySelector(`#${stat.id}`);
         if (!existing) return;
@@ -123,6 +153,7 @@ export function initializeCharacterStats() {
     if (state.saving) return;
     state.saving = true;
     const rest = panel.querySelector('#character-rest-container button');
+    const couldRest = rest && !rest.disabled;
     if (rest) rest.disabled = true;
     let conditionsChanged = false;
     let goldChanged = false;
@@ -149,6 +180,8 @@ export function initializeCharacterStats() {
           }
         }
         markEdited(change.form);
+        const card = cardIn(response, panel.dataset.characterId);
+        if (card && !outdated(card)) state.card = card;
         conditionsChanged ||= conditionsWith(ZERO_HP).includes(field); // Panicked in Cairn (kettlewright).
         // Coins can take a slot (#507), and a capacity can come from a stat (Strength + 8, kettlewright).
         goldChanged ||= field === 'gold' || field === gameSystem().inventory.capacity_from?.[0];
@@ -158,11 +191,17 @@ export function initializeCharacterStats() {
         change.form.dataset.edited = 'true';
         // Keep drafts visible; a later change or Enter retries the field.
         state.queue.clear();
+        state.dirty = true;
         break;
       }
     }
     state.saving = false;
-    await refreshCharacterStats();
+    const { card } = state;
+    state.card = null;
+    if (!state.dirty && card && writeSheet(panel, card)) {
+      if (rest) rest.disabled = !couldRest;
+      updateButtons(panel);
+    } else await refreshCharacterStats();
     // 100gp or more takes a slot in the main inventory (#507).
     if (goldChanged) window.htmx?.trigger(document.body, 'refresh-inventory');
     if (conditionsChanged)

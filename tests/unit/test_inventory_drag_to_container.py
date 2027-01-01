@@ -5,6 +5,7 @@ import json
 import pytest
 
 from app.models import Character, Companion, Party, User, db
+from tests.helpers import cards_in
 
 MOVE_URL = '/charedit/inplace-inventory/player/hero/move'
 CONTAINERS = [
@@ -61,7 +62,7 @@ def test_drop_on_container_tab_moves_item_and_keeps_other_slots(sheet):
     app, client = sheet
     response = move(client, 'torch', 1)
     assert response.status_code == 200
-    assert response.headers['HX-Trigger'] == 'refresh-stats'
+    assert cards_in(response)[1]['free'] == 5  # The sheet's stats needn't be asked for.
     page = response.get_data(as_text=True)
     assert 'aria-label="Main"' in page  # Still showing the container the item came from.
     items = stored(app)

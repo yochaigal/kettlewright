@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.extensions import LiveSocketIO
 from app.models import Character, Companion, Party, db
-from app.lib import revisions
+from app.lib import live_card, revisions
 from app.lib.socket_rate_limit import SocketRateLimiter
 
 
@@ -59,6 +59,10 @@ def collect_party_changes(session: Session, flush_context: Any) -> None:
             for changed in {obj.party_id, *party_id.deleted}:
                 record_party_change(parties, changed, {obj.id}, moved)
             session.info.setdefault('changed_owners', set()).add(obj.owner)
+            # The card goes with the news when it says all that changed. None: whoever shows the character asks.
+            cards = session.info.setdefault('character_cards', {})
+            told = not moved and cards.get(obj.id, obj) is not None and live_card.says_all(obj)
+            cards[obj.id] = obj if told else None
         elif isinstance(obj, Party) and inspect(obj).attrs.members.history.has_changes():
             record_party_change(parties, obj.id, set(), True)
         elif isinstance(obj, Companion):
@@ -71,6 +75,8 @@ def collect_party_changes(session: Session, flush_context: Any) -> None:
 
 @event.listens_for(Session, 'after_flush_postexec')
 def resolve_party_changes(session: Session, flush_context: Any) -> None:
+    cards = session.info.get('character_cards', {})
+    cards.update({key: live_card.card(found) for key, found in cards.items() if isinstance(found, Character)})
     recipients = session.info.setdefault('party_update_recipients', {})
     changes = session.info.setdefault('party_updates', {})
     for party_id, (characters, moved) in session.info.pop('changed_parties', {}).items():
@@ -99,6 +105,8 @@ def publish_party_changes(session: Session) -> None:
         return
     from app import socketio
 
+    cards = session.info.pop('character_cards', {})
+    live_card.keep(cards)
     changes = session.info.pop('party_updates', {})
     told: set[int | None] = set()
     for party_id, recipients in session.info.pop('party_update_recipients', {}).items():
@@ -106,6 +114,9 @@ def publish_party_changes(session: Session) -> None:
         # went (what a reader may see can depend on that, not on a character's HP).
         characters, moved = changes[party_id]
         update = {'party_id': party_id, 'characters': sorted(characters), 'members': moved}
+        brought = [cards.get(character_id) for character_id in update['characters']]
+        if brought and not moved and None not in brought:
+            update['cards'] = brought  # What they show now, so they needn't ask.
         told |= recipients
         try:
             socketio.tell(recipients, 'party_members_changed', update)
@@ -128,6 +139,7 @@ def discard_party_changes(session: Session) -> None:
     session.info.pop('changed_parties', None)
     session.info.pop('changed_owners', None)
     session.info.pop('changed_pets', None)
+    session.info.pop('character_cards', None)
     session.info.pop('party_updates', None)
     session.info.pop('party_update_recipients', None)
     session.info.pop('changed_actor_party_ids', None)
@@ -217,6 +229,23 @@ def register_socket_events(socketio: LiveSocketIO, redis_url: str | None = None)
             return
         if allowed:
             mark_present(user_id)
+
+    @socketio.on('online')
+    def handle_online(party_id: object = None) -> list[int] | None:
+        """For the Warden's party page (#424): the characters whose players have Kettlewright open."""
+        from app.lib.presence import online_user_ids
+
+        user_id = connected_user()
+        party = db.session.get(Party, party_id) if type(party_id) is int else None
+        if user_id is None or party is None or party.owner != user_id or activity_party() not in (None, party.id):
+            return None
+        members = db.session.execute(
+            select(Character.id, Character.owner).where(
+                Character.id.in_(json.loads(party.members or '[]')), Character.party_id == party.id
+            )
+        ).all()
+        online = online_user_ids({owner for _id, owner in members if owner is not None}) | {user_id}
+        return [character_id for character_id, owner in members if owner in online]
 
     @socketio.on('seen')
     def handle_seen(revision: object = None) -> bool | str:

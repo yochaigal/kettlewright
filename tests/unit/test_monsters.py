@@ -864,7 +864,7 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     """#532: the whiteboard's quick rolls for a player's character: each item with a damage die in its main inventory;
     while Panicked, each rolls the weak die (a d4), as on the sheet."""
     import json
-    from app.blueprints.party.board import character_weapons
+    from app.lib.live_card import weapons
     from app.models import Character
 
     items = [
@@ -875,6 +875,6 @@ def test_a_character_s_quick_damage_rolls_are_its_weapons(app):
     ]
     with app.app_context():
         ada = Character(name='Ada', items=json.dumps(items), panicked=False, deprived=False, dead=False)
-        assert character_weapons(ada) == [{'name': 'Sword', 'dice': 'd8'}, {'name': 'Greataxe', 'dice': 'd10+d10'}]
+        assert weapons(ada) == [{'name': 'Sword', 'dice': 'd8'}, {'name': 'Greataxe', 'dice': 'd10+d10'}]
         ada.panicked = True
-        assert [weapon['dice'] for weapon in character_weapons(ada)] == ['d4', 'd4']
+        assert [weapon['dice'] for weapon in weapons(ada)] == ['d4', 'd4']

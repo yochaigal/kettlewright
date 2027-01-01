@@ -66,7 +66,9 @@ def http_for(app, user_id):
 def online_marks(page):
     import re
 
-    return {int(cid): flag == '1' for cid, flag in re.findall(r'data-character-id="(\d+)" data-online="([01])"', page)}
+    return {
+        int(cid): flag == '1' for cid, flag in re.findall(r'data-character-id="(\d+)"[^>]* data-online="([01])"', page)
+    }
 
 
 # ----- The presence store -----
@@ -115,7 +117,7 @@ def test_party_page_offers_the_connected_filter_to_the_warden_only(table):
     assert 'party-presence-summary' in warden and 'data-online="0"' in warden
     assert 'data-template="%(connected)s connected · %(hidden)s not connected (hidden)"' in warden
     player = http_for(table, 2).get('/users/warden/parties/marches/').get_data(as_text=True)
-    assert 'data-connected-only' not in player and 'data-online' not in player
+    assert 'data-connected-only' not in player and 'data-online' not in player and 'Not connected' not in player
 
 
 # ----- Heartbeats over Socket.IO -----
@@ -134,6 +136,26 @@ def test_connecting_and_heartbeats_mark_presence_without_pushing_events(table, f
     assert online_marks(page)[3] is True
     player.disconnect()
     warden.disconnect()
+
+
+def test_the_warden_s_page_asks_who_is_connected_over_its_connection(table, fresh_presence):
+    fresh_presence.touch(2)
+
+    def ask(user, *about, **session):
+        client = http_for(table, user)
+        with client.session_transaction() as signed_in:
+            signed_in.update(session)
+        connection = socketio.test_client(table, flask_test_client=client)
+        try:
+            return connection.emit('online', *about, callback=True)
+        finally:
+            connection.disconnect()
+
+    assert ask(1, 1) == [1, 2]  # Their characters; the Warden's own counts, as on the page.
+    assert ask(3, 1) == ask(5, 1) == []  # No answer: it is nobody else's business.
+    assert ask(1, 1) == [1, 2, 3]  # Asking, they connected.
+    assert ask(1, 99) == ask(1, '1') == ask(1) == []
+    assert ask(1, 1, activity_party=2) == []  # The whiteboard in Discord, of another party.
 
 
 def test_presence_needs_no_database_change():

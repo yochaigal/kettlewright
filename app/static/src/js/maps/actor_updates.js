@@ -1,5 +1,7 @@
 // One viewer-specific HTTP snapshot for stats, artwork and roll permissions.
-// Socket events trigger updates; polling only repairs missed notifications.
+// Socket events trigger updates, unless they bring the characters' cards; polling only repairs missed notifications.
+import { withCards } from '../live_card.js';
+
 export function createActorUpdates({ config, socket, denied = () => false }) {
   const listeners = new Map();
   let latest,
@@ -46,7 +48,10 @@ export function createActorUpdates({ config, socket, denied = () => false }) {
       }, 100);
   }
   const changed = (data) => {
-    if (data.party_id === config.partyId) schedule();
+    if (data.party_id !== config.partyId || stopped || document.hidden) return;
+    const known = running || timer ? null : withCards(latest, data.cards);
+    if (known) publish(known);
+    else schedule();
   };
   const visible = () => {
     if (!document.hidden) schedule();
@@ -68,6 +73,8 @@ export function createActorUpdates({ config, socket, denied = () => false }) {
   refresh();
   return {
     refresh,
+    // Something was saved from this page: the news of it is on its way, if the page is connected.
+    saved: () => socket.connected || refresh(),
     subscribe(key, callback) {
       if (!listeners.has(key)) listeners.set(key, new Set());
       listeners.get(key).add(callback);

@@ -4,8 +4,8 @@ import notification from './notification.js';
 import ownRolls from './own_rolls.js';
 import { refreshRollHistory } from './party_roll_history.js';
 import { refreshJournal } from './party_journal.js';
-import { refreshPartyMembers } from './party_members.js';
-import { changesCharacter, refreshCharacterStats, refreshCompanionStats } from './character_stats.js';
+import { recheckPartyMembers, refreshPartyMembers, updatePartyMembers } from './party_members.js';
+import { refreshCharacterStats, refreshCompanionStats, updateCharacterStats } from './character_stats.js';
 
 // The news of a change, and what of it a page that shows it asks for again. The server counts the same (revisions.py).
 export const NEWS = {
@@ -16,8 +16,8 @@ export const NEWS = {
   party_members_changed(data) {
     // data.members: someone joined or left, which can change what the party's wiki shows; HP or items can't.
     if (data.members !== false) refreshPartyContent(data.party_id);
-    refreshPartyMembers(data.party_id);
-    if (changesCharacter(data)) refreshCharacterStats(data.party_id);
+    updatePartyMembers(data);
+    updateCharacterStats(data);
   },
 };
 
@@ -29,8 +29,10 @@ function refreshAll() {
   refreshPartyContent();
 }
 
-// What nobody tells this page of (data-recheck): the sheet of someone at another table, or who has Kettlewright open.
-const rechecks = (id) => document.getElementById(id)?.dataset.recheck !== undefined;
+// A sheet that nobody tells this page about (data-recheck): that of someone at another table.
+function recheckSheet() {
+  if (document.getElementById('character-quick-stats')?.dataset.recheck !== undefined) refreshCharacterStats();
+}
 
 const REFUSALS = 5;
 
@@ -61,6 +63,7 @@ const socketNotificationManager = {
       timeout: 10000,
       auth: (answer) => answer({ seen: String(this.revision) }),
     });
+    connection.socket = this.socket;
     this.initializeSocketListeners();
   },
 
@@ -81,7 +84,7 @@ const socketNotificationManager = {
       console.log('Connected to Flask server');
       this.refusals = 0;
       connection.live = true;
-      if (rechecks('character-quick-stats')) refreshCharacterStats();
+      recheckSheet();
     });
 
     // Something changed after the page was made, or while it wasn't connected.
@@ -126,8 +129,8 @@ const socketNotificationManager = {
     if (this.socket?.connected) {
       const now = await askServer(this.socket, 'seen', String(this.revision), 3000).catch(() => '');
       if (now === true) {
-        if (rechecks('party-members')) refreshPartyMembers();
-        if (rechecks('character-quick-stats')) refreshCharacterStats();
+        recheckPartyMembers();
+        recheckSheet();
         return;
       }
       this.revision.set(now);

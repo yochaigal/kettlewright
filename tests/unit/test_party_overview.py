@@ -1,11 +1,14 @@
 import json
 import re
+from contextlib import suppress
 
 import pytest
+from sqlalchemy import text
 
 from app import socketio
+from app.lib import live_card
 from app.models import Character, Party, User, db
-from tests.helpers import party_page
+from tests.helpers import cards_in, party_page
 
 
 @pytest.fixture
@@ -65,6 +68,13 @@ def overview(app_with_babel):
 STAT_URL = '/party/1/members/1/stat'
 
 
+def news(socket):
+    """What this connection has been told of its party: one change."""
+    (told,) = socket.get_received()
+    assert told['name'] == 'party_members_changed'
+    return told['args'][0]
+
+
 @pytest.mark.parametrize('user_id', [1, 2])
 @pytest.mark.parametrize('stat,value', [('hp', 0), ('strength', 8), ('dexterity', 7), ('willpower', 6)])
 def test_warden_and_character_owner_can_edit(overview, user_id, stat, value):
@@ -76,13 +86,10 @@ def test_warden_and_character_owner_can_edit(overview, user_id, stat, value):
         assert character.hp_max == 8
         assert db.session.get(Character, 2).hp == 6
     for recipient in (1, 2, 3):
-        assert sockets[recipient].get_received() == [
-            {
-                'name': 'party_members_changed',
-                'args': [{'party_id': 1, 'characters': [1], 'members': False}],
-                'namespace': '/',
-            },
-        ]
+        change = news(sockets[recipient])
+        (card,) = change.pop('cards')
+        assert change == {'party_id': 1, 'characters': [1], 'members': False}
+        assert card['id'] == 1 and card['stats'][stat][0] == value
     assert sockets[4].get_received() == []
 
 
@@ -143,9 +150,7 @@ def test_stale_membership_cannot_edit_or_display_character(overview):
     assert clients[1].post(STAT_URL, data={'stat': 'hp', 'value': 0}).status_code == 404
     assert b'Hero1' not in clients[1].get('/party/1/members').data
     assert sockets[2].get_received() == []
-    (left,) = sockets[1].get_received()
-    assert left['name'] == 'party_members_changed'
-    assert left['args'] == [{'party_id': 1, 'characters': [1], 'members': True}]
+    assert news(sockets[1]) == {'party_id': 1, 'characters': [1], 'members': True}
 
 
 def test_member_snapshot_and_controls(overview):
@@ -164,7 +169,7 @@ def test_member_snapshot_and_controls(overview):
 
 def test_hp_is_drawn_as_a_share_of_its_maximum(overview):
     app, clients, _ = overview
-    bars = re.compile(r'class="party-member-stat is-hp" style="--hp: (\d+)%"')
+    bars = re.compile(r'class="party-member-stat is-hp"[^>]* style="--hp: (\d+)%"')
     page = clients[1].get('/party/1/members').get_data(as_text=True)
     assert bars.findall(page) == ['75', '75']  # 6 of 8. The other stats have no bar.
     with app.app_context():
@@ -220,7 +225,8 @@ def test_character_quick_edit_also_works_without_a_party(overview):
     with app.app_context():
         db.session.get(Character, 1).party_id = None
         db.session.commit()
-    assert clients[2].post('/charedit/user2/hero1/stat', data={'stat': 'hp', 'value': 3}).status_code == 204
+    saved = clients[2].post('/charedit/user2/hero1/stat', data={'stat': 'hp', 'value': 3})
+    assert saved.status_code == 204 and cards_in(saved)[1]['hp'] == 3
     page = clients[2].get('/users/user2/characters/hero1/').get_data(as_text=True)
     assert page.count('class="sheet-stat-form"') == 12
     assert 'id="character-quick-hp"' in page
@@ -366,15 +372,138 @@ def test_a_party_change_names_every_character_and_who_came(overview):
         db.session.flush()  # Two writes in one save: one event, with both.
         db.session.get(Character, 2).hp = 2
         db.session.commit()
-    assert [event['args'][0] for event in sockets[1].get_received()] == [
-        {'party_id': 1, 'characters': [1, 2], 'members': False}
-    ]
+    change = news(sockets[1])
+    assert [(card['id'], card['hp']) for card in change.pop('cards')] == [(1, 1), (2, 2)]
+    assert change == {'party_id': 1, 'characters': [1, 2], 'members': False}
     with app.app_context():
         db.session.get(Party, 1).members = '[2]'
         db.session.commit()
-    assert [event['args'][0] for event in sockets[1].get_received()] == [
-        {'party_id': 1, 'characters': [], 'members': True}
-    ]
+    assert news(sockets[1]) == {'party_id': 1, 'characters': [], 'members': True}
+
+
+def carrying(*names, **more):
+    return json.dumps([{'id': name, 'name': name, 'tags': [], 'location': 0, **more} for name in names])
+
+
+@pytest.mark.parametrize(
+    'change',
+    [
+        {'hp': 3},
+        {'hp_max': 12, 'strength': 4, 'dexterity_max': 18},
+        {'hp_max': 0},
+        {'gold': 250},
+        {'items': carrying('Sword', tags=['d8', '1 Armor'])},
+        {'items': carrying(*'abcdefghij')},  # A full inventory: no HP.
+        {'panicked': True, 'items': carrying('Sword', tags=['d8'])},
+        {'deprived': True, 'dead': True, 'gold': 5},
+        {'notes': 'Owes Hero2 a drink', 'scars': 'A limp'},  # Only on the sheet.
+    ],
+)
+def test_the_news_of_a_change_brings_the_numbers_that_every_page_shows(overview, change):
+    app, clients, sockets = overview
+    with app.app_context():
+        for field, value in change.items():
+            setattr(db.session.get(Character, 1), field, value)
+        db.session.commit()
+    (card,) = news(sockets[1])['cards']
+
+    # The party page, for someone who only reads this character's.
+    page = clients[3].get('/party/1/members').get_data(as_text=True)
+    member = page.split('data-character-id="1"')[1].split('</article>')[0]
+    assert f'data-state="{card["state"]}"' in member
+    shown = re.findall(r'data-stat="(\w+)".*?</span>\s*<span[^>]*>([^<]*)</span>\s*</div>', member, re.S)
+    texts = {key: text for key, (_, _, text) in card['stats'].items()}
+    assert dict(shown) == {**texts, 'armor': card['armor'], 'gold': str(card['gold'])}
+    share = re.search(r'--hp: (\d+)%', member)
+    most = card['stats']['hp'][1]
+    assert share is None if most == 0 else int(share[1]) == round(100 * card['hp'] / most)
+    with app.test_request_context():
+        assert f'>{live_card.free_slots()[card["free"]]}</p>' in member
+
+    # Its sheet.
+    sheet = clients[2].get('/charedit/user2/hero1/stats').get_data(as_text=True)
+    assert f'data-state="{card["state"]}"' in sheet
+    inputs = {key: int(value) for key, value in re.findall(r'id="character-quick-(\w+)"[^>]* value="(\d+)"', sheet)}
+    numbers = {key: value for key, (value, _, _) in card['stats'].items()}
+    most = {f'{key}_max': value for key, (_, value, _) in card['stats'].items()}
+    assert inputs == {**numbers, **most, 'gold': card['gold']}
+    assert f'</i> {card["armor"]}</p>' in sheet
+
+    # The whiteboard: its tokens, and its dice roller.
+    actors = clients[2].get('/party/1/shared-map/actors').json
+    for kind in ('stats', 'rollActors'):
+        (known,) = [actor for actor in actors[kind] if actor['id'] == '1']
+        assert card['board'][kind].items() <= known.items()
+    (token,) = [actor for actor in actors['stats'] if actor['id'] == '1']
+    assert token['state'] == card['state']
+
+
+@pytest.mark.parametrize('change', [{'name': 'Heroine'}, {'hp': 1, 'image_url': 'knight.webp'}, {'party_id': None}])
+def test_a_page_has_to_ask_for_what_the_news_does_not_say(overview, change):
+    app, _, sockets = overview
+    with app.app_context():
+        db.session.get(Character, 2).hp = 5
+        for field, value in change.items():
+            setattr(db.session.get(Character, 1), field, value)
+        db.session.flush()
+        db.session.get(Character, 1).hp = 2  # Two writes in one save.
+        db.session.commit()
+    change = news(sockets[1])
+    assert change['characters'] == [1, 2] and 'cards' not in change
+
+
+def test_the_news_has_what_someone_else_saved_meanwhile(overview):
+    app, _, sockets = overview
+    with app.app_context():
+        character = db.session.get(Character, 1)
+        assert character.hp == 6
+        db.session.execute(text('UPDATE characters SET hp = 2 WHERE id = 1'))  # As another worker does.
+        character.gold = 30
+        db.session.commit()
+    (card,) = news(sockets[1])['cards']
+    assert card['stats']['hp'] == [2, 8, '2/8'] and card['gold'] == 30
+
+
+def test_the_news_has_no_numbers_that_were_undone(overview):
+    """A Discord command that fails halfway is undone, and the rest of that save goes on."""
+    app, _, sockets = overview
+    with app.app_context():
+        with suppress(ValueError), db.session.begin_nested():
+            db.session.get(Character, 1).hp = 0
+            db.session.flush()
+            raise ValueError
+        db.session.get(Character, 1).gold = 7
+        db.session.commit()
+    (card,) = news(sockets[1])['cards']
+    assert (card['hp'], card['gold']) == (6, 7)
+
+
+def test_whoever_changes_a_character_has_its_numbers_in_the_answer(overview):
+    _, clients, sockets = overview
+    for value, (user, url) in enumerate([(1, STAT_URL), (2, '/charedit/user2/hero1/stat')]):
+        card = cards_in(clients[user].post(url, data={'stat': 'hp', 'value': value}))[1]
+        assert card['stats']['hp'] == [value, 8, f'{value}/8']
+        (told,) = news(sockets[3])['cards']
+        del told['board']  # Its items' names can make it long, and only the whiteboard has a use for it.
+        assert card == told
+
+
+def test_an_answer_has_no_numbers_when_they_are_not_all_or_too_many(app):
+    cards = {character: {'id': character, 'board': {}} for character in (1, 2, 3)}
+    for saves, told in [
+        ([{1: cards[1]}], [1]),
+        ([{1: cards[1]}, {2: cards[2]}], [1, 2]),
+        ([cards], []),
+        ([{1: cards[1], 2: None}], []),
+        ([{1: None}, {1: cards[1]}], []),
+    ]:
+        with app.test_request_context():
+            for saved in saves:
+                live_card.keep(saved)
+            answer = live_card.headers()
+        assert [
+            card['id'] for card in json.loads(answer.get('HX-Trigger', '{"character-cards": []}'))['character-cards']
+        ] == told
 
 
 def test_an_open_wiki_page_checks_that_its_reader_still_may_read_it(overview):

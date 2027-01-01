@@ -19,6 +19,7 @@ from flask_babel import _
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
 
+from app.lib import live_card
 from app.lib.party_utils import (
     party_characters,
 )
@@ -247,7 +248,6 @@ def shared_map_portraits(party_id: int) -> ResponseReturnValue:
 
 
 def _board_portraits(target: Party) -> list[dict[str, str | None]]:
-    import re
     from urllib.parse import urlsplit
 
     from app.lib.whiteboard import board_state
@@ -309,23 +309,18 @@ def _board_stats(target: Party) -> list[dict[str, Any]]:
     def add(actor: Character | Companion, kind: str = 'character') -> None:
         if kind == 'monster' and not warden and not actor.shared:
             return
-        stats = {
-            field: [actor.get_stat(field), actor.get_stat(field + '_max')]
-            for field in system().stat_keys
-            if actor.get_stat(field) is not None
-        }
-        if kind == 'character' and 'hp' in stats:
-            stats['hp'] = actor.hpValue()
-        if not stats:
+        numbers = live_card.token_numbers(actor)
+        if not numbers['stats']:
             return
         data = {
             'id': str(actor.id) if kind == 'character' else f'companion:{actor.id}',
             'name': actor.name,
             'kind': kind,
-            'stats': stats,
-            'armor': actor.armorValue(),
+            **numbers,
         }
-        if kind != 'character':
+        if isinstance(actor, Character):
+            data['state'] = live_card.state(actor)
+        else:
             data['attack'] = actor.attack
         if kind == 'monster':
             data['shared'] = actor.shared
@@ -445,23 +440,6 @@ def shared_map_roll_actors(party_id: int) -> ResponseReturnValue:
     return board_json({'actors': _board_roll_actors(board_party(party_id))})
 
 
-def character_weapons(c: Character) -> list[dict[str, str]]:
-    """A character's quick damage rolls on the whiteboard (#532): each item it carries in its main inventory that has
-    a damage die, as [{'name': 'Sword', 'dice': 'd8'}]. Under a condition that weakens attacks (Panicked in Cairn)
-    each rolls the system's weak die instead (a d4), as on its sheet."""
-    rules = system()
-    weak = rules.attack_die(rules.active_conditions(c))
-    weapons = []
-    for item in json.loads(c.items or '[]'):
-        dice = next(
-            (tag.replace(' ', '') for tag in item.get('tags') or [] if re.fullmatch(r'd\d+(?: \+ d\d+)?', str(tag))),
-            None,
-        )
-        if item.get('location') == 0 and dice:
-            weapons.append({'name': str(item.get('name') or ''), 'dice': f'd{weak}' if weak else dice})
-    return weapons[:6]
-
-
 def _board_roll_actors(target: Party) -> list[dict[str, Any]]:
     # The roller is also the selected token's panel (#375): its HP, attributes, conditions and sheet.
     # The Warden rolls for their monsters and edits every character; a player edits and rolls for their own.
@@ -470,11 +448,7 @@ def _board_roll_actors(target: Party) -> list[dict[str, Any]]:
             id=str(c.id),
             name=c.name,
             kind='character',
-            hp=[c.hp or 0, c.hp_max or 0],
-            weapons=character_weapons(c),
-            attributes={
-                field: [c.get_stat(field) or 0, c.get_stat(field + '_max') or 0] for field in system().attribute_keys
-            },
+            **live_card.roller_numbers(c),
             # The conditions a player sets in its game system (Deprived, Panicked in Cairn), on or off.
             conditions={
                 condition.key: condition.key in system().active_conditions(c)

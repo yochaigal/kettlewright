@@ -34,6 +34,7 @@ SAME_EVERY_TIME = {
     'stylesheet',
     'modal_close',
     'generator_labels',
+    'free_slots',
     'kettlewright_importmap',
     'kettlewright_manifest',
 }

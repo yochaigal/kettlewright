@@ -1,12 +1,7 @@
 // The party page's frame: Manage party, where the party is (which actions show), the bar at the bottom on phones, and
 // the HP bars while a number is edited. Its sections and tabs are in party_view.js.
 
-// HP as a share of its maximum, as the server writes it (partial/hp_share.html); null without a maximum.
-export function hpShare(now, maximum) {
-  const most = Number(maximum);
-  if (!(most > 0)) return null;
-  return `${Math.round((100 * Math.min(Math.max(Number(now) || 0, 0), most)) / most)}%`;
-}
+import { hpShare } from './live_card.js';
 
 // Which actions to show: a link to a dialog (#travel, from a party map) wins over where the party was last.
 export function placeToShow(linked, remembered, places) {

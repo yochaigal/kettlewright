@@ -330,6 +330,11 @@ def create_app() -> Flask:
 
     app.add_template_global(generator_labels)
 
+    from app.lib import live_card
+
+    app.add_template_global(live_card.state, 'card_state')
+    app.add_template_global(live_card.free_slots)
+
     @app.context_processor
     def inject_locale() -> dict[str, Any]:
         from app.lib.dice_feedback import pending_dice
@@ -342,6 +347,8 @@ def create_app() -> Flask:
         from app.lib.dice_feedback import send_queued_dice as send
 
         return send(response, request)
+
+    app.after_request(live_card.answer_with_cards)
 
     # A route that sets one of these itself keeps its own.
     @app.after_request
