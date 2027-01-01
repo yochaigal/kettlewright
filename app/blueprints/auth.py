@@ -6,7 +6,7 @@ from datetime import datetime, UTC
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, current_app
 from markupsafe import Markup
 from flask_login import login_user, login_required, fresh_login_required, confirm_login, logout_user, current_user
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
 from app.lib.mfa import (
     digest,
@@ -151,7 +151,7 @@ def _login_page(form: LoginForm) -> str:
     """The login page, with Sign in with Google when it is set up."""
     from app.blueprints.google import enabled as google_enabled
 
-    return render_template('auth/login.html', form=form, google=google_enabled(), google_form=FlaskForm())
+    return render_template('auth/login.html', form=form, google=google_enabled(), google_form=TokenForm())
 
 
 @auth.route('/logout')
@@ -335,7 +335,7 @@ def account() -> ResponseReturnValue:
         username=current_user.username,
         email=current_user.email,
         google=google_enabled(),
-        google_form=FlaskForm(),
+        google_form=TokenForm(),
     )
 
 
@@ -532,8 +532,8 @@ def mfa_settings() -> ResponseReturnValue:
 def _mfa_extras() -> dict[str, Any]:
     """What the settings page shows besides the email codes (#583): the app, and the trusted computers."""
     return dict(
-        app_form=FlaskForm(),
-        forget_form=FlaskForm(),
+        app_form=TokenForm(),
+        forget_form=TokenForm(),
         trusted=trusted_count(current_user),
         remove_form=MFASettingsForm(),
     )
@@ -591,7 +591,7 @@ def mfa_app_remove() -> ResponseReturnValue:
 @fresh_login_required
 def mfa_forget() -> ResponseReturnValue:
     """Forget every trusted computer (#583): each asks for a code at its next sign-in."""
-    if FlaskForm().validate_on_submit():
+    if TokenForm().validate_on_submit():
         forget_devices(current_user)
         flash(_('No computer is trusted any more. Each one asks for a code at its next sign-in.'), 'success')
     return redirect(url_for('auth.mfa_settings'))
@@ -625,12 +625,12 @@ def mfa_verify() -> ResponseReturnValue:
             )
             return redirect(url_for('auth.account'))
         flash(_('Invalid verification code.'), 'error')
-    return render_template('auth/mfa_verify.html', form=form, resend_form=FlaskForm(), purpose=challenge.purpose)
+    return render_template('auth/mfa_verify.html', form=form, resend_form=TokenForm(), purpose=challenge.purpose)
 
 
 @auth.post('/mfa/resend')
 def mfa_resend() -> ResponseReturnValue:
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         return '', 400
     pending = session.get('mfa_pending', {})
     challenge = pending_challenge(pending.get('nonce'))

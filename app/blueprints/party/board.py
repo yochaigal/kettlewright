@@ -17,7 +17,7 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 
 from app.lib import live_card
 from app.lib.party_utils import (
@@ -45,7 +45,7 @@ def _board_data() -> dict[str, Any]:
     from app.lib.map_drawing import MAX_DRAWING_BYTES
 
     request.max_content_length = MAX_DRAWING_BYTES + 65536
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         # Tell the page to renew its token (#399): it stays open for whole sessions, longer than a token lasts.
         abort(_board_error('csrf', 'The CSRF token is missing or has expired.'))
     data = request.get_json()
@@ -126,7 +126,7 @@ def shared_map_page(party_id: int, activity_token: str | None = None) -> Werkzeu
             # Load map is off until there are maps worth loading (#438); WHITEBOARD_LOAD_MAP turns it back on.
             can_load_maps=current_user.id == target.owner and current_app.config.get('WHITEBOARD_LOAD_MAP', False),
             csrf_token=generate_csrf(),
-            roll_form=FlaskForm(),
+            roll_form=TokenForm(),
             activity_token=activity_token,
             has_character=any(c.owner == current_user.id for c in party_characters(target)),
         )
@@ -504,7 +504,7 @@ def shared_map_roll(party_id: int) -> ResponseReturnValue:
     target = db.get_or_404(Party, party_id)
     if current_user.id not in party_recipient_ids(target):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     c: Character | Companion | None = None  # Who rolls: a character, a monster, or the Warden (None).
     character_id = request.form.get('character_id')

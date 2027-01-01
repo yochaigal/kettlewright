@@ -21,7 +21,7 @@ import random
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 
 from kettlewright import system
 from typing import Any, TYPE_CHECKING
@@ -104,7 +104,7 @@ def creation_page(method: str = '2e') -> str | WerkzeugResponse | tuple[str, int
     party = party_for_code(request.values.get('party_code') or request.args.get('party'))
     choices = rules.choices_made(request.values)  # The creation choices made, by their keys (?class=fighter).
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         name = ' '.join((request.form.get('name') or '').split())[:NAME_LIMIT]
         background = ' '.join((request.form.get('background') or '').split())[:NAME_LIMIT]
@@ -118,7 +118,7 @@ def creation_page(method: str = '2e') -> str | WerkzeugResponse | tuple[str, int
                 name=name,
                 background=background,
                 party=party,
-                form=FlaskForm(),
+                form=TokenForm(),
             ), 400
         from app.lib.url_names import create_unique_url_name
         from app.models import db
@@ -142,7 +142,7 @@ def creation_page(method: str = '2e') -> str | WerkzeugResponse | tuple[str, int
         name='',
         background='',
         party=party,
-        form=FlaskForm(),
+        form=TokenForm(),
     )
 
 

@@ -16,7 +16,7 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 
 from app.forms import PartyEditForm
 from app.lib.companions import can_transfer_from, finish_companion_transfers
@@ -66,7 +66,7 @@ def members(party_id: int) -> ResponseReturnValue:
             party=target_party,
             characters=characters,
             online=connected_owners(target_party, characters),
-            stat_form=FlaskForm(),
+            stat_form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -105,7 +105,7 @@ def collect_gold(party_id: int) -> ResponseReturnValue:
     characters = party_characters(target_party)
     error = None
     if request.method == 'POST':
-        if not FlaskForm().validate_on_submit():
+        if not TokenForm().validate_on_submit():
             abort(400)
         picked = set(request.form.getlist('character'))
         try:
@@ -196,9 +196,9 @@ def party_view(ownername: str, party_url: str) -> ResponseReturnValue:
             inventory=inventory,
             party=party,
             can_view_rolls=can_view_rolls,
-            roll_form=FlaskForm(),
-            stat_form=FlaskForm(),
-            form=FlaskForm(),
+            roll_form=TokenForm(),
+            stat_form=TokenForm(),
+            form=TokenForm(),
             campaign_enabled=campaign_enabled,
             online=connected_owners(party, characters),
             party_watch=watch_view(party),
@@ -223,7 +223,7 @@ def warden_roll() -> ResponseReturnValue:
     from app.lib.character_rolls import publish_roll
     from app.lib.warden_rolls import roll_warden
 
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     raw_party = request.form.get('party_id')
     target = None
@@ -268,7 +268,7 @@ def clear_roll_history(party_id: int) -> ResponseReturnValue:
     target_party = db.get_or_404(Party, party_id)
     if target_party.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     PartyRoll.query.filter_by(party_id=party_id).delete(synchronize_session=False)
     db.session.commit()

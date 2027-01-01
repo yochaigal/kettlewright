@@ -267,12 +267,12 @@ def transfer_record_key(source: Party | Companion | Character) -> str:
 def save_item_to_companion(inventory: Inventory, item_id: str, destination: str) -> None:
     """Use the existing item editor; save edits and the move in one transaction."""
     from flask import abort, request
-    from flask_wtf import FlaskForm
+    from app.lib.token_form import TokenForm
 
     holder = inventory.character
     if not isinstance(holder, (Character, Party)) or not can_transfer_from(holder):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     target = next((d for d in companion_destinations(holder) if d['value'] == destination), None)
     if target is None:

@@ -4,7 +4,7 @@ from flask.typing import ResponseReturnValue
 from kettlewright import system
 from flask_login import login_required
 from flask import Blueprint, render_template, request, make_response, abort
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from app.lib.data import get_char_data
 from app.lib.inventory import Inventory
 from app.lib.market import Market
@@ -66,7 +66,7 @@ def marketplace_buy(username: str, url_name: str, container_id: str) -> Response
     user, character = get_char_data(username, url_name)
     if not can_transfer_from(character):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     market = Market()
     inventory = Inventory(character)

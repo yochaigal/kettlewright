@@ -3,7 +3,7 @@ from __future__ import annotations
 from kettlewright import system
 from flask import abort, jsonify, request
 from flask_babel import _
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 
 from app.lib import live_card
 from app.models import db
@@ -26,7 +26,7 @@ def save_current_stat(character: Companion | Character) -> ResponseReturnValue:
 
     character is a Character or Companion: its game system (kettlewright, #487) says which stats there are, and
     get_stat/set_stat keep each in its column or, for a stat without one, in its system_stats."""
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     field = request.form.get('stat', '')
     if field not in system().stat_keys:
@@ -51,7 +51,7 @@ def save_character_stat(character: Character) -> ResponseReturnValue:
     field = request.form.get('stat', '')
     if field in rules.stat_keys:
         return save_current_stat(character)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     maxima = tuple(stat.key + '_max' for stat in rules.stats if stat.has_max)
     conditions = rules.condition_keys

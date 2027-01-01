@@ -13,7 +13,7 @@ import click
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
@@ -57,7 +57,7 @@ def bot_invite_url() -> str:
 
 @discord.route('/account/discord', methods=['GET', 'POST'])
 def settings() -> ResponseReturnValue:
-    form = FlaskForm()
+    form = TokenForm()
     account = db.session.get(DiscordAccount, current_user.id) if current_user.is_authenticated else None
     if request.method == 'POST':
         if not current_user.is_authenticated:

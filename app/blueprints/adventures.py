@@ -19,6 +19,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_babel import _, lazy_gettext as _l
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from wtforms import RadioField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Email, Length, Optional
 
@@ -86,7 +87,7 @@ def page(form: SubmissionForm | None = None, check: dict[str, Any] | None = None
         form=form,
         listed=listed,
         check=check,
-        check_form=FlaskForm(),
+        check_form=TokenForm(),
         is_admin=is_admin(current_user),
     ), status
 
@@ -106,7 +107,7 @@ def check_files() -> ResponseReturnValue:
     from app.lib.campaign_import import ImportError as ArchiveError, MAX_FILE, preview_archive, single_file_preview
     from app.lib.modules import preview_counts
 
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     upload = request.files.get('archive')
     check: dict[str, Any] = {'name': (upload.filename if upload else '') or ''}
@@ -204,7 +205,7 @@ def submissions() -> ResponseReturnValue:
         abort(404)
     rows = AdventureSubmission.query.order_by(AdventureSubmission.status, AdventureSubmission.created_at.desc()).all()
     return render_template(
-        'adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES), status_form=FlaskForm()
+        'adventures/submissions.html', submissions=rows, licenses=dict(LICENSE_CHOICES), status_form=TokenForm()
     )
 
 
@@ -213,7 +214,7 @@ def submissions() -> ResponseReturnValue:
 def submission_status(submission_id: int) -> ResponseReturnValue:
     if not is_admin(current_user):
         abort(404)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     submission = db.get_or_404(AdventureSubmission, submission_id)
     status = request.form.get('status')

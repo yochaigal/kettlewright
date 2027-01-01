@@ -17,7 +17,7 @@ from flask import (
     abort,
 )
 from flask_login import login_required, current_user
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm, blank_inputs
 from .models import User, Character, Party
 from .models.character import EDITIONS, EDITION_SECOND
 from . import db
@@ -139,7 +139,7 @@ def render_characters_page(
         'main/characters.html',
         username=current_user.username,
         characters=characters_sorted,
-        import_form=form or CharacterJSONForm(),
+        import_form=form or TokenForm(blank_inputs(CharacterJSONForm)),
         import_open=import_open,
         import_error=error,
         selected=selected,
@@ -308,7 +308,7 @@ def parse_markdown_character() -> ResponseReturnValue:
     from app.lib.character_markdown import parse_character, MAX_MARKDOWN
 
     request.max_content_length = MAX_MARKDOWN * 4 + 64 * 1024
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         return jsonify(error='Invalid CSRF token.'), 400
     try:
         return jsonify(parse_character(request.form.get('markdown', '')))
@@ -385,7 +385,7 @@ def character(username: str, url_name: str) -> ResponseReturnValue:
         can_edit_sheet=can_edit_character(character),
         portrait_src=portrait_src,
         inventory=inventory,
-        stat_form=FlaskForm(),
+        stat_form=TokenForm(),
     )
 
 
@@ -439,7 +439,7 @@ def _print_character_pdf(username: str, url_name: str, orientation: str) -> Werk
 def delete(character_id: int) -> ResponseReturnValue:
     character = db.get_or_404(Character, character_id)
     # A POST with the page's CSRF token: a link or another site's form can't delete a character.
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
 
     if character.owner != current_user.id:
@@ -523,7 +523,7 @@ def tools() -> ResponseReturnValue:
         warden_parties=warden_parties,
         monster_templates=localized_monster_catalog(),
         generator_campaigns=generator_campaigns,
-        roll_form=FlaskForm(),
+        roll_form=TokenForm(),
     )
 
 

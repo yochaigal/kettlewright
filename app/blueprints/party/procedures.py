@@ -14,7 +14,7 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 
 from app.lib.party_procedures import (
     calendar_change,
@@ -50,7 +50,7 @@ def roll_events(
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     result = event_rolls(roll_event, label, night)
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=result))
@@ -70,7 +70,7 @@ def party_watch(party_id: int) -> ResponseReturnValue:
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     result = calendar.next_watch(target)
     db.session.add(PartyRoll(party_id=target.id, character_name=current_user.username, result=fit_roll(result)))
@@ -92,7 +92,7 @@ def party_weather(party_id: int) -> ResponseReturnValue:
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     if not weather.seasons(target):
         abort(404)
@@ -123,7 +123,7 @@ def party_calendar(party_id: int) -> ResponseReturnValue:
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     if calendar.mode(target) == 'off':
         abort(404)
@@ -252,7 +252,7 @@ def calendar_page(party_id: int) -> ResponseReturnValue:
             notes=notes,
             written=written,
             is_owner=target.owner == current_user.id,
-            form=FlaskForm(),
+            form=TokenForm(),
         )
     )
     response.headers['Cache-Control'] = 'no-store'
@@ -266,7 +266,7 @@ def calendar_note_add(party_id: int) -> ResponseReturnValue:
     from app.models import CalendarNote
 
     target = _calendar_party(party_id)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     day, text = _calendar_day(request.form.get('day', '')), (request.form.get('text') or '').strip()[:500]
     if day is None or not text:
@@ -288,7 +288,7 @@ def calendar_note_delete(party_id: int, note_id: int) -> ResponseReturnValue:
         abort(404)
     if current_user.id not in (note.user_id, target.owner):
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     day = note.day
     db.session.delete(note)
@@ -331,7 +331,7 @@ def party_action(
     target = db.get_or_404(Party, party_id)
     if target.owner != current_user.id:
         abort(403)
-    if not FlaskForm().validate_on_submit():
+    if not TokenForm().validate_on_submit():
         abort(400)
     characters = party_characters(target)
     selected = request.form.getlist('participants')

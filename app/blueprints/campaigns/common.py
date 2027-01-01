@@ -11,7 +11,7 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from flask_wtf import FlaskForm
+from app.lib.token_form import TokenForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
@@ -81,7 +81,7 @@ def authorize() -> None:
         request.max_form_memory_size = 32 * 1024 * 1024
     if request.endpoint == 'campaigns.import_archive':
         request.max_content_length = MAX_ARCHIVE + 1024 * 1024
-    if request.method == 'POST' and not FlaskForm().validate_on_submit():
+    if request.method == 'POST' and not TokenForm().validate_on_submit():
         abort(400, 'Invalid CSRF token.')
 
 
@@ -120,7 +120,7 @@ def common_context() -> dict[str, Any]:
         'article_parent_types': ARTICLE_PARENT_TYPES,
         'point_categories': {k: CATEGORIES[k] for k in CATEGORIES if k in POINT_TYPES},
         'path_types': PATH_TYPES,
-        'content_form': FlaskForm(),
+        'content_form': TokenForm(),
         'render_content': render_content,
         'content_excerpt': content_excerpt,
         'private_reference_urls': private_reference_urls,
