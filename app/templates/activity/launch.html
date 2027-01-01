@@ -25,6 +25,7 @@
   </main>
   <script id="activity-config" type="application/json">{{ {
     'clientId': client_id,
+    'siteUrl': site_url,
     'tokenUrl': url_for('activity.token'),
     'messages': {'failed': _('Unable to open the whiteboard. Close it and open it again.')}
   }|tojson }}</script>

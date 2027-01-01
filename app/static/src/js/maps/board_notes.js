@@ -2,6 +2,7 @@
 // go, or in the middle of the view from the article's button. The note is an ordinary rectangle with text, so saving,
 // live sync and undo need nothing new. It is a copy: editing it leaves the article as it was.
 import { restoreElements, convertToExcalidrawElements, CaptureUpdateAction } from 'excalidraw';
+import { ask } from './board_ask.js';
 
 export const ARTICLE_TYPE = 'application/x-kettlewright-article';
 const WIDTH = 320;
@@ -62,7 +63,8 @@ export function setupBoardNotes({ editor, config, getApi, getGeneration, canInse
       const article = await response.json();
       if (generation !== getGeneration() || !canInsert()) return false;
       // Everyone gets the whole drawing, so a note can't be the Warden's alone.
-      if (!article.revealed && !confirm(config.messages.noteHidden.replace('{title}', article.title))) return false;
+      if (!article.revealed && !(await ask(config.messages.noteHidden.replace('{title}', article.title)))) return false;
+      if (generation !== getGeneration() || !canInsert()) return false;
       const api = getApi(),
         at = scenePoint(api.getAppState(), point);
       const made = restoreElements(

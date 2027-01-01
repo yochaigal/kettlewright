@@ -27,7 +27,7 @@ function board({ article = osk, ok = true, agrees = true } = {}) {
       { ...shape, height: 300 },
       { type: 'text', containerId: shape.id, x: 5, y: 5, text: label.text },
     ],
-    confirm: (text) => (asked.push(text), agrees),
+    ask: async (text) => (asked.push(text), agrees),
     fetch: async (url) => {
       assert.equal(url, '/articles/7');
       return { ok, status: ok ? 200 : 500, json: async () => article };

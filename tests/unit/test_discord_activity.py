@@ -470,10 +470,23 @@ def test_compact_sheet_shows_your_characters_only(hero):
     assert (main['name'], main['used'], main['slots']) == ('Main', 2, 10)
     assert (backpack['used'], backpack['items'][0]['slots']) == (2, 2)  # Bulky: two slots.
     assert item(main, 'Torch') == {'id': 1, 'name': 'Torch', 'fatigue': False, 'slots': 1, 'uses': 1, 'max_uses': 3}
-    # The Warden has no character here, and nobody sees someone else's inventory.
-    assert clients[1].get(SHEET).json == {'characters': []}
+    # The Warden may edit every sheet in the party, as on the website (#682); nobody else sees one that isn't theirs.
+    assert [c['name'] for c in clients[1].get(SHEET).json['characters']] == ['Player']
+    assert change(clients[1], action='stat', stat='hp', value=-1).json['hp']['stored'] == 3
     assert clients[3].get(SHEET).status_code == 403
-    assert change(clients[1], action='stat', stat='hp', value=-1).status_code == 403
+    assert change(clients[3], action='stat', stat='hp', value=-1).status_code == 403
+    with app.app_context():
+        from app.models import Character
+
+        other = Character(name='Other', url_name='other', owner=1, party_id=1, background='')
+        db.session.add(other)
+        db.session.flush()
+        party = db.session.get(Party, 1)
+        party.members = json.dumps([*json.loads(party.members), other.id])
+        db.session.commit()
+        other_id = other.id
+    assert [c['name'] for c in clients[2].get(SHEET).json['characters']] == ['Player']
+    assert change(clients[2], character=other_id, action='stat', stat='hp', value=-1).status_code == 403
 
 
 def test_compact_sheet_changes_use_the_kw_rules(hero):
@@ -517,7 +530,7 @@ def test_compact_sheet_works_in_the_activity_and_needs_csrf(hero):
         assert saved.status_code == 200 and saved.json['hp']['stored'] == 3
     finally:
         app.config['WTF_CSRF_ENABLED'] = False
-    # The button and dialog are only on the Activity's board, for players with a character.
+    # The button and dialog are only on the Activity's board, for players with a character and the Warden.
     site = hero[1][2].get('/party/1/shared-map').get_data(as_text=True)
     assert 'id="board-sheet"' not in site and page_config(site)['sheetsUrl'] is None
     warden = (
@@ -525,4 +538,85 @@ def test_compact_sheet_works_in_the_activity_and_needs_csrf(hero):
         .get(f'/activity/board/1?ticket={issue(app, "ticket", user=1, discord="1001")}')
         .get_data(as_text=True)
     )
-    assert 'id="board-sheet"' not in warden
+    assert 'id="board-sheet"' in warden
+
+
+def test_every_address_the_board_is_given_is_open_to_its_token(hero):
+    """An endpoint missing from BOARD_ENDPOINTS works on the website and is refused in Discord (#682)."""
+    from app.lib.activity import BOARD_ENDPOINTS
+
+    app, _, _ = hero
+    with app.app_context():
+        from app.models import Companion
+
+        db.session.add(Companion(kind='monster', name='Wolf', party_id=1, hp=4, hp_max=4))
+        db.session.commit()
+    adapter = app.url_map.bind('localhost')
+    for user, discord in ((1, '1001'), (2, '1002')):
+        client = app.test_client()
+        config = page_config(
+            client.get(f'/activity/board/1?ticket={issue(app, "ticket", user=user, discord=discord)}').get_data(
+                as_text=True
+            )
+        )
+        bearer = {'Authorization': 'Bearer ' + config['activityToken']}
+        urls = {key: url for key, url in config.items() if key.endswith('Url') and url}
+        del urls['partyUrl'], urls['libraryUrl']  # The party page isn't offered in Discord; the library is static.
+        actors = client.get(config['actorsUrl'], headers=bearer).json['rollActors']
+        assert actors
+        urls.update({actor['id']: actor['statUrl'] for actor in actors})
+        for key, url in urls.items():
+            methods = adapter.allowed_methods(url)
+            endpoint, _ = adapter.match(url, method='GET' if 'GET' in methods else 'POST')
+            assert endpoint in BOARD_ENDPOINTS, (key, url)
+
+
+def test_a_tokens_stats_change_in_the_activity(hero):
+    """#682: the token's −/+ and conditions were refused inside Discord, so they jumped back."""
+    app, _, _ = hero
+    with app.app_context():
+        from app.models import Character, Companion
+
+        mine = Companion(kind='monster', name='Wolf', party_id=1, hp=4, hp_max=4)
+        elsewhere = Companion(kind='monster', name='Bear', party_id=2, hp=4, hp_max=4)
+        db.session.add_all([mine, elsewhere])
+        db.session.commit()
+        wolf, bear = mine.id, elsewhere.id
+    client = app.test_client()
+    player = {'Authorization': 'Bearer ' + issue(app, 'session')}
+    warden = {'Authorization': 'Bearer ' + issue(app, 'session', user=1, discord='1001')}
+    stat = '/party/1/members/1/stat'
+    for headers, value in ((player, 3), (warden, 2)):
+        assert client.post(stat, headers=headers, data={'stat': 'hp', 'value': value}).status_code == 204
+        with app.app_context():
+            assert db.session.get(Character, 1).hp == value
+    assert client.post(stat, headers=player, data={'stat': 'deprived', 'value': 1}).status_code == 204
+    hit = {'stat': 'hp', 'value': 1}
+    assert client.post(f'/companions/{wolf}/stat', headers=warden, data=hit).status_code == 204
+    assert client.post(f'/companions/{wolf}/stat', headers=player, data=hit).status_code == 403
+    # Another party's monster, or none at all: the token is no sign-in there.
+    assert client.post(f'/companions/{bear}/stat', headers=warden, data=hit).status_code == 302
+    assert client.post('/companions/9999/stat', headers=warden, data=hit).status_code == 302
+    with app.app_context():
+        assert db.session.get(Character, 1).deprived
+        assert (db.session.get(Companion, wolf).hp, db.session.get(Companion, bear).hp) == (1, 4)
+
+
+def test_the_warden_has_articles_in_the_activity(activity):
+    app, _, _ = activity
+    pages = {
+        user: app.test_client()
+        .get(f'/activity/board/1?ticket={issue(app, "ticket", user=user, discord=discord)}')
+        .get_data(as_text=True)
+        for user, discord in ((1, '1001'), (2, '1002'))
+    }
+    assert 'id="board-docs-toggle"' in pages[1] and '/activity/static/src/js/maps/board_docs.js' in pages[1]
+    assert executable_scripts(pages[1]) == []
+    assert 'board-docs' not in pages[2]
+    client = app.test_client()
+    url = '/party/1/shared-map/articles'
+    warden = {'Authorization': 'Bearer ' + page_config(pages[1])['activityToken']}
+    player = {'Authorization': 'Bearer ' + page_config(pages[2])['activityToken']}
+    assert client.get(url, headers=warden).status_code == 200
+    assert client.get(url, headers=player).status_code == 403
+    assert client.get('/party/2/shared-map/articles', headers=warden).status_code == 302

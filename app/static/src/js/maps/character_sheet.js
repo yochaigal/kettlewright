@@ -29,14 +29,14 @@ export function renderSheet(doc, character, messages, act, busy = false) {
     node.addEventListener('click', () => act(change));
     return node;
   };
-  const stats = element(doc, 'div', { className: 'sheet-stats' });
+  const statBoxes = element(doc, 'div', { className: 'sheet-stats' });
   for (const [field] of STATS) {
     // The stat's label: the page's, else the game system's (translated in the manifest).
     const stat = character[field],
       label = messages[field] || stats().find(({ key }) => key === field)?.label || field;
     // −/+ change the recorded HP; effective HP can be lower (panic, full inventory).
     const current = field === 'hp' ? stat.stored : stat.value;
-    stats.append(
+    statBoxes.append(
       element(
         doc,
         'div',
@@ -56,7 +56,7 @@ export function renderSheet(doc, character, messages, act, busy = false) {
       ),
     );
   }
-  stats.append(
+  statBoxes.append(
     element(
       doc,
       'div',
@@ -139,7 +139,7 @@ export function renderSheet(doc, character, messages, act, busy = false) {
       ),
     );
   }
-  return element(doc, 'div', { className: 'sheet' }, stats, note, conditions, inventory);
+  return element(doc, 'div', { className: 'sheet' }, statBoxes, note, conditions, inventory);
 }
 
 export function setupCharacterSheet({ config, socket, doc = document, request = fetch }) {

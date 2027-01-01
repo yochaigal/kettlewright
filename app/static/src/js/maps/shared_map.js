@@ -2,6 +2,7 @@ import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Excalidraw, restoreElements, convertToExcalidrawElements, CaptureUpdateAction } from 'excalidraw';
 import { drawingFromScene, drawingImagesReady, drawingForSave } from './scene.js';
+import { ask } from './board_ask.js';
 import { createActorUpdates } from './actor_updates.js';
 import { mergeDrawings, sameDrawing } from './shared_map_merge.js';
 import { loadLibraries, MAP_LIBRARIES } from './libraries.js';
@@ -862,9 +863,10 @@ if (config.warden) {
       api?.setToast({ message: config.messages.dungeonDrawingFailed });
     }
   });
-  document.getElementById('fog-enabled').addEventListener('click', () => {
+  document.getElementById('fog-enabled').addEventListener('click', async () => {
+    if (!(await ask(config.messages.confirmFog))) return;
     const effective = fogQueue.reduce(applyFogOperation, fog);
-    if (confirm(config.messages.confirmFog)) queueFog({ type: effective.enabled ? 'disable' : 'hide_all' });
+    queueFog({ type: effective.enabled ? 'disable' : 'hide_all' });
   });
   document.querySelectorAll('[data-fog-tool]').forEach((button) =>
     button.addEventListener('click', () => {
@@ -883,21 +885,21 @@ if (config.warden) {
     key: 'board-tools-hidden',
     onHide: stopBrushes,
   });
-  document.getElementById('dungeon-clear').addEventListener('click', () => {
-    if (confirm(config.messages.confirmClearDungeon)) dungeon.clear();
+  document.getElementById('dungeon-clear').addEventListener('click', async () => {
+    if (await ask(config.messages.confirmClearDungeon)) dungeon.clear();
   });
   document
     .getElementById('fog-radius')
     .addEventListener('input', (event) => layer.setRadius(Number(event.target.value)));
   document.querySelectorAll('[data-fog-action]').forEach((button) =>
-    button.addEventListener('click', () => {
-      if (button.dataset.fogAction === 'undo' || confirm(config.messages.confirmFog))
+    button.addEventListener('click', async () => {
+      if (button.dataset.fogAction === 'undo' || (await ask(config.messages.confirmFog)))
         queueFog({ type: button.dataset.fogAction });
     }),
   );
   // The players' map as the fog (#519): the Warden selects it, placed over their own map. It lines up with that map
   // and goes under it; the fog then shows it where it covers, and revealing shows the Warden's map.
-  document.getElementById('fog-image').addEventListener('click', (event) => {
+  document.getElementById('fog-image').addEventListener('click', async (event) => {
     event.currentTarget.closest('details')?.removeAttribute('open');
     if (!api) return;
     const selected = Object.keys(api.getAppState().selectedElementIds || {}).filter(
@@ -911,12 +913,13 @@ if (config.warden) {
       api.setToast({ message: config.messages.fogImageSelect });
       return;
     }
-    const next = placeUnder(elements, chosen.id);
-    if (!next) {
+    if (!placeUnder(elements, chosen.id)) {
       api.setToast({ message: config.messages.fogImageOver });
       return;
     }
-    if (!confirm(config.messages.confirmFog)) return;
+    if (!(await ask(config.messages.confirmFog))) return;
+    const next = placeUnder(api.getSceneElementsIncludingDeleted(), chosen.id); // As the board is now.
+    if (!next) return;
     api.updateScene({
       elements: next,
       appState: { selectedElementIds: {} },
@@ -925,9 +928,9 @@ if (config.warden) {
     if (!fogQueue.reduce(applyFogOperation, fog).enabled) queueFog({ type: 'hide_all' });
     queueFog({ type: 'image', element: chosen.id });
   });
-  document.getElementById('fog-plain').addEventListener('click', (event) => {
+  document.getElementById('fog-plain').addEventListener('click', async (event) => {
     event.currentTarget.closest('details')?.removeAttribute('open');
-    if (confirm(config.messages.confirmFog)) queueFog({ type: 'image', element: null });
+    if (await ask(config.messages.confirmFog)) queueFog({ type: 'image', element: null });
   });
   document.getElementById('player-preview').addEventListener('click', (event) => {
     playerPreview = !playerPreview;
@@ -939,8 +942,8 @@ if (config.warden) {
     dungeonControls();
     dungeon.redraw();
   });
-  document.getElementById('discard-fog').addEventListener('click', () => {
-    if (confirm(config.messages.discardFog)) {
+  document.getElementById('discard-fog').addEventListener('click', async () => {
+    if (await ask(config.messages.discardFog)) {
       fogQueue = [];
       fogBlocked = fogFailed = false;
       displayFog();

@@ -122,7 +122,9 @@ test('a cancelled sign-in or a broken response shows the general failure', async
 
 function boardPage() {
   const sent = [],
-    faces = [];
+    faces = [],
+    posted = [],
+    handlers = {};
   class FontFace {
     constructor(family, source) {
       faces.push([family, source]);
@@ -135,6 +137,7 @@ function boardPage() {
     },
     FontFace,
     addEventListener() {},
+    parent: { postMessage: (...args) => posted.push(args) },
   };
   const context = vm.createContext({
     window,
@@ -144,6 +147,7 @@ function boardPage() {
     HTMLScriptElement: class {},
     location: { href: 'https://900.discordsays.com/activity/board/1', origin: 'https://900.discordsays.com' },
     document: {
+      addEventListener: (name, run) => (handlers[name] = run),
       currentScript: { dataset: { assetPath: '/esm/@excalidraw/excalidraw@0.18.0/dist/prod/' } },
       getElementById: (id) => ({
         textContent: id === 'shared-map-config' ? JSON.stringify({ activityToken: 'board-token', messages: {} }) : '',
@@ -151,7 +155,7 @@ function boardPage() {
     },
   });
   vm.runInContext(boardSource, context);
-  return { window, sent, faces };
+  return { window, sent, faces, posted, handlers };
 }
 
 test('inside Discord every Kettlewright request carries the board token, and only those', async () => {
@@ -186,4 +190,35 @@ test('Excalidraw loads its fonts through the proxy, never from esm.sh itself', (
     ['Excalifont', "url(https://900.discordsays.com/esm/a.woff2) format('woff2')"],
     ['Only', "url(https://esm.sh/b.woff2) format('woff2')"],
   ]);
+});
+
+test('a link on the board goes to the page with the SDK; one the board handled does not (#682)', () => {
+  const { posted, handlers } = boardPage();
+  const click = (href, { handled = false } = {}) => {
+    const event = { defaultPrevented: handled, preventDefault: () => (event.defaultPrevented = true) };
+    event.target = {
+      closest: () => ({ getAttribute: () => href, href: new URL(href, 'https://900.discordsays.com/').href }),
+    };
+    handlers.click(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(click('/users/ann/characters/ada/'), true);
+  assert.equal(click('#part'), false);
+  click('/campaigns/1/wiki/2', { handled: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(posted)), [
+    [
+      { type: 'kw-open-link', url: 'https://900.discordsays.com/users/ann/characters/ada/' },
+      'https://900.discordsays.com',
+    ],
+  ]);
+});
+
+test("a link to Kettlewright opens on the site's own address, and only web pages open", () => {
+  const context = vm.createContext({ globalThis: {}, URL });
+  vm.runInContext(launchSource + '\nthis.outsideLink = outsideLink;', context);
+  const open = (url) => context.outsideLink(url, 'https://900.discordsays.com', 'https://kw.example');
+  assert.equal(open('https://900.discordsays.com/users/ann/?a=1#b'), 'https://kw.example/users/ann/?a=1#b');
+  assert.equal(open('https://elsewhere.example/page'), 'https://elsewhere.example/page');
+  assert.equal(open('javascript:alert(1)'), null);
+  assert.equal(open(undefined), null);
 });

@@ -34,4 +34,5 @@ website. The [Discord integration](../discord.md#warden-commands-warden) page li
 ## The whiteboard in Discord
 
 In a bound channel, start **Kettlewright** from the Activities (rocket) button. The party's whiteboard
-opens inside Discord, in sync with the website.
+opens inside Discord, in sync with the website. Select a token to change its HP and conditions, or open
+**Character sheet** at the top; the Warden has every character there, and **Articles** too.
