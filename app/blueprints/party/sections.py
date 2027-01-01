@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Any
 from flask import abort, make_response, render_template, request
 from flask.typing import ResponseReturnValue
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
 from app.lib.party_procedures import wilderness_mounts
 from app.lib.party_utils import party_characters
+from app.lib.token_form import TokenForm
 from app.lib.travel import travel_choices
 from app.models import PartyRoll
 from kettlewright import system

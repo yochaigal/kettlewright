@@ -17,12 +17,12 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
 from app.lib import live_card
 from app.lib.party_utils import (
     party_characters,
 )
+from app.lib.token_form import TokenForm
 from app.models import Character, Party, PartyMap, PartyRoll, db
 from app.socket_events import party_recipient_ids
 from app.static_cache import static_url

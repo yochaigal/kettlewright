@@ -6,7 +6,6 @@ from datetime import datetime, UTC
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session, current_app
 from markupsafe import Markup
 from flask_login import login_user, login_required, fresh_login_required, confirm_login, logout_user, current_user
-from app.lib.token_form import TokenForm
 from app.forms import MFASettingsForm, MFACodeForm, MFAAppForm
 from app.lib.mfa import (
     digest,
@@ -26,6 +25,7 @@ from app.lib.mfa import (
     qr_svg,
 )
 from app.lib.socket_rate_limit import SocketRateLimiter
+from app.lib.token_form import TokenForm
 from app.models import db, User
 from app.forms import (
     LoginForm,

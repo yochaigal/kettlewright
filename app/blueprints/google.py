@@ -23,9 +23,9 @@ from urllib.parse import urlencode
 from flask import Blueprint, abort, current_app, flash, redirect, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_fresh, login_required
-from app.lib.token_form import TokenForm
 from sqlalchemy.exc import IntegrityError
 
+from app.lib.token_form import TokenForm
 from app.models import User, db
 from typing import TYPE_CHECKING
 

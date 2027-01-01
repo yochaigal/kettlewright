@@ -21,8 +21,8 @@ import random
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
+from app.lib.token_form import TokenForm
 from kettlewright import system
 from typing import Any, TYPE_CHECKING
 

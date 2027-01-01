@@ -14,7 +14,6 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
 from app.lib.party_procedures import (
     calendar_change,
@@ -28,6 +27,7 @@ from app.lib.party_utils import (
     fit_roll,
     party_characters,
 )
+from app.lib.token_form import TokenForm
 from app.models import Party, PartyRoll, db
 from app.socket_events import notify_roll_history_changed
 from kettlewright import system

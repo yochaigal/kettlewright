@@ -11,13 +11,13 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.orm import selectinload
 
 
+from app.lib.token_form import TokenForm
 from app.models import (
     db,
     Campaign,

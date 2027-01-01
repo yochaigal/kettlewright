@@ -3,9 +3,9 @@ from __future__ import annotations
 from kettlewright import system
 from flask import abort, jsonify, request
 from flask_babel import _
-from app.lib.token_form import TokenForm
 
 from app.lib import live_card
+from app.lib.token_form import TokenForm
 from app.models import db
 from flask.typing import ResponseReturnValue
 from typing import TYPE_CHECKING

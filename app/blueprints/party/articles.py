@@ -5,9 +5,9 @@ from __future__ import annotations
 from flask import abort, request
 from flask.typing import ResponseReturnValue
 from flask_login import login_required
-from app.lib.token_form import TokenForm
 
 from app.lib import board_articles
+from app.lib.token_form import TokenForm
 from app.models import ContentEntry, Party, PartyPresentation, db
 
 from .common import board_json, board_party, party

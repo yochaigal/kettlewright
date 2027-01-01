@@ -6,7 +6,6 @@ from flask.typing import ResponseReturnValue
 from app.lib.inventory import FATIGUE_NAME
 from flask import Blueprint, abort, make_response, render_template, request
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 from werkzeug.exceptions import HTTPException
 
 from app.lib.character_rolls import character_party
@@ -22,6 +21,7 @@ from app.lib.ground_items import (
     remove_ground_item,
 )
 from app.lib.inventory import Inventory
+from app.lib.token_form import TokenForm
 from app.models import Character, Party, User, db
 from collections.abc import Callable
 from typing import TYPE_CHECKING

@@ -10,9 +10,9 @@ from datetime import datetime, timezone
 from flask import abort, make_response, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
 from app.lib import journal
+from app.lib.token_form import TokenForm
 from app.models import JournalEntry, Party, db
 from app.socket_events import notify_journal_changed
 

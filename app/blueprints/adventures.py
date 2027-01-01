@@ -19,12 +19,12 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_babel import _, lazy_gettext as _l
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
-from app.lib.token_form import TokenForm
 from wtforms import RadioField, SelectField, StringField, TextAreaField
 from wtforms.validators import URL, DataRequired, Email, Length, Optional
 
 from app.lib.aside import returning_memory
 from app.lib.drawing_files import pictures_apart
+from app.lib.token_form import TokenForm
 from app.models import AdventureSubmission, db
 
 adventures = Blueprint('adventures', __name__)

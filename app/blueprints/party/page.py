@@ -16,7 +16,6 @@ from flask import (
 )
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 
 from app.forms import PartyEditForm
 from app.lib.companions import can_transfer_from, finish_companion_transfers
@@ -29,6 +28,7 @@ from app.lib.party_utils import (
     remove_character_from_party,
 )
 from app.lib.quick_stats import save_character_stat, save_current_stat
+from app.lib.token_form import TokenForm
 from app.models import Character, Party, PartyRoll, db
 from app.socket_events import notify_roll_history_changed, party_recipient_ids
 from app.static_cache import static_url

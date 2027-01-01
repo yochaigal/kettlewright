@@ -13,7 +13,6 @@ import click
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
-from app.lib.token_form import TokenForm
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
@@ -21,6 +20,7 @@ from app.lib.character_rolls import publish_roll
 from app.lib import discord_feed, discord_warden  # noqa: F401 (discord_feed listens to commits)
 from app.lib.discord_commands import autocomplete, command_definition, execute, pc_command_definition, reply, site_url
 from app.lib.socket_rate_limit import SocketRateLimiter
+from app.lib.token_form import TokenForm
 from app.models import DiscordAccount, DiscordChannel, DiscordInteraction, DiscordSelection, db
 from typing import TYPE_CHECKING
 
