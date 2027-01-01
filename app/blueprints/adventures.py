@@ -70,11 +70,10 @@ def limits() -> None:
 
 
 def page(form: SubmissionForm | None = None, check: dict[str, Any] | None = None, status: int = 200) -> tuple[str, int]:
-    from app.lib.modules import MODULES, SOURCE, bundle_contents, bundle_cover
+    from app.lib.modules import MODULES, SOURCE, bundle_cover
 
     listed = [
-        dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug), contents=bundle_contents(slug))
-        for slug, info in MODULES.items()
+        dict(info, slug=slug, url=SOURCE.format(slug), cover=bundle_cover(slug)) for slug, info in MODULES.items()
     ]
     if form is None:
         form = SubmissionForm()
