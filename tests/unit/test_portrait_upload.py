@@ -99,15 +99,17 @@ def test_invalid_file_does_not_replace_portrait(portrait_client, raw):
 
 def test_a_big_photo_is_made_small_before_anything_copies_it(monkeypatch):
     """Whole, one of 4096 × 4096 took the server 330 MB for a portrait of 256 × 256."""
-    copied = []
-    upright = ImageOps.exif_transpose
+    copied, unpacked = [], []
+    upright, resize = ImageOps.exif_transpose, Image.Image.resize
     monkeypatch.setattr(ImageOps, 'exif_transpose', lambda image: copied.append(image.size) or upright(image))
+    monkeypatch.setattr(Image.Image, 'resize', lambda im, *a, **k: unpacked.append(im.size) or resize(im, *a, **k))
     photo, exif, data = Image.new('RGB', (4000, 3000), 'red'), Image.Exif(), BytesIO()
     photo.paste('blue', (0, 0, 2000, 3000))
     exif[0x112] = 6  # The phone was held upright: what the file has at the left is the top.
     photo.save(data, 'JPEG', exif=exif)
     with Image.open(BytesIO(normalized(data.getvalue()))) as image:
         assert min(copied[0]) == 512 and image.size == (256, 256)
+        assert unpacked[0] == (1000, 750)  # A JPEG can be read at a half, a quarter or an eighth of its size.
         (top, bottom) = (image.convert('RGB').getpixel((128, y)) for y in (20, 236))
         assert top[2] > 200 > 50 > top[0] and bottom[0] > 200 > 50 > bottom[2]
 

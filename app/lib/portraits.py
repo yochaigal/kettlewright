@@ -40,10 +40,11 @@ def normalized(raw: bytes) -> bytes:
             if image.mode not in ('L', 'LA', 'RGB', 'RGBA', 'CMYK'):  # Pillow shrinks a palette by dropping pixels.
                 image = image.convert('RGBA')
             # Small first: each step below copies the picture, and a whole one of 4096 × 4096 took up to 330 MB. Pillow
-            # unpacks a JPEG already smaller for this.
+            # unpacks a JPEG already smaller for this, and with this gap no bigger than it has to (a phone's photo: 2 MB
+            # instead of 9). It is still twice the size kept, so the portrait comes out the same.
             scale = 2 * SIDE / min(image.size)
             if scale < 1:
-                image.thumbnail((image.width * scale, image.height * scale), Image.Resampling.LANCZOS, reducing_gap=2.0)
+                image.thumbnail((image.width * scale, image.height * scale), Image.Resampling.LANCZOS, reducing_gap=1.0)
             upright = ImageOps.exif_transpose(image).convert('RGBA')
             portrait = ImageOps.fit(upright, (SIDE, SIDE), method=Image.Resampling.LANCZOS)
             portrait.info.clear()
