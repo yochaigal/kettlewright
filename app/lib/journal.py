@@ -122,6 +122,16 @@ def query(party: Party, by: str = '', by_day: bool = True) -> Query:
     )
 
 
+def latest(party: Party, reader_id: int) -> list[int]:
+    """The entries the Journal tab opens on, by number, less the reader's own: until it is opened, its mark of new ones
+    counts from them alone."""
+    from app.lib import calendar
+
+    entries = query(party, by_day=calendar.mode(party) != 'off')
+    rows = entries.with_entities(JournalEntry.id, JournalEntry.user_id).limit(PAGE)
+    return [entry_id for entry_id, writer in rows if writer != reader_id]
+
+
 def written_on(entry: JournalEntry) -> datetime:
     return entry.created_at or datetime.now()
 

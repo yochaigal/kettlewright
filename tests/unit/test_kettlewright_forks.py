@@ -38,7 +38,7 @@ from kettlewright import (
     WardenRoll,
     use_system,
 )
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 
 def ability(key, abbr):
@@ -383,7 +383,7 @@ def test_hp_below_zero_switches_on_down_then_dead(grim):
 
 def test_the_warden_has_the_system_s_procedures(grim):
     app, client, (party_id, _kar) = grim
-    page = client.get(_party_url(app, party_id)).get_data(as_text=True)
+    page = party_page(client, _party_url(app, party_id))
     assert 'id="procedures-tab"' in page and 'id="procedure-dawn"' in page and 'Roll as the day breaks.' in page
     assert 'data-procedure-roll="dawn" data-dice="d6"' in page and 'Make Camp' not in page
     rolled = client.post('/warden/roll', data={'party_id': party_id, 'kind': 'dawn'}).json

@@ -5,6 +5,7 @@ import pytest
 
 from app import socketio
 from app.models import Character, Party, User, db
+from tests.helpers import party_page
 
 
 @pytest.fixture
@@ -246,6 +247,42 @@ def test_character_snapshot_preserves_effective_hp_and_rest_editor(overview):
     assert b'value="8"' in rest.data
 
 
+def test_the_party_page_s_other_sections_come_when_their_tabs_are_opened(overview):
+    _, clients, _ = overview
+    page = clients[1].get('/users/user1/parties/party/').get_data(as_text=True)
+    assert 'id="party-members"' in page  # Characters, the one on show.
+    # What each one shows, and not the others'.
+    marks = {
+        'procedures': 'class="wilderness-tiles"',
+        'monsters': 'class="monster-roster"',
+        'journal': 'id="party-journal"',
+        'roll-history': 'id="party-roll-history"',
+    }
+    for name, mark in marks.items():
+        panel = page.split(f'<div id="{name}" class="party-tab-panel', 1)[1].split('class="party-tab-panel', 1)[0]
+        assert f'data-section="/party/1/section/{name}"' in panel
+        response = clients[1].get(f'/party/1/section/{name}')
+        assert response.headers['Cache-Control'] == 'no-store'
+        shown = response.get_data(as_text=True)
+        assert '<html' not in shown
+        for other in marks.values():
+            assert other not in page and (other in shown) == (other == mark), (name, other)
+
+
+def test_who_may_open_each_section_of_the_party_page(overview):
+    app, clients, _ = overview
+    warden, member, stranger = clients[1], clients[2], clients[4]
+    for name, for_the_party in (('procedures', 403), ('monsters', 403), ('journal', 200), ('roll-history', 200)):
+        url = f'/party/1/section/{name}'
+        assert warden.get(url).status_code == 200, name
+        assert member.get(url).status_code == for_the_party, name
+        assert stranger.get(url).status_code == 403, name
+        assert app.test_client().get(url).status_code == 302, name
+    assert warden.get('/party/1/section/jobs').status_code == 404  # Outside a campaign there is no job board.
+    assert warden.get('/party/1/section/nothing').status_code == 404
+    assert warden.get('/party/99/section/journal').status_code == 404
+
+
 def test_initial_party_page_filters_private_rolls_and_warden_controls(overview):
     from app.models import PartyRoll
 
@@ -259,9 +296,7 @@ def test_initial_party_page_filters_private_rolls_and_warden_controls(overview):
         )
         db.session.commit()
     for user_id in (1, 2, 3, 4):
-        response = clients[user_id].get('/users/user1/parties/party/')
-        assert response.status_code == 200
-        html = response.get_data(as_text=True)
+        html = party_page(clients[user_id], '/users/user1/parties/party/')
         assert ('private-warden-roll' in html) == (user_id == 1)
         assert ('id="warden-dice"' in html) == (user_id == 1)
         assert ('public-roll' in html) == (user_id in (1, 2, 3))

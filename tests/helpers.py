@@ -1,6 +1,8 @@
 """Small helpers shared by the tests."""
 
 import copy
+import html
+import re
 
 
 def login(client, user_id, fresh=True):
@@ -14,6 +16,20 @@ def login(client, user_id, fresh=True):
 def clients_for(app, user_ids):
     """One logged-in test client per user id, e.g. clients_for(app, [1, 2])[2].get(...)."""
     return {user_id: login(app.test_client(), user_id) for user_id in user_ids}
+
+
+def party_page(client, url):
+    """The party page as it is once each of its tabs has been opened: every section but Characters comes then."""
+
+    def section(place):
+        response = client.get(html.unescape(place[1]))
+        assert response.status_code == 200, place[1]
+        return response.get_data(as_text=True)
+
+    response = client.get(url)
+    assert response.status_code == 200
+    place = r'<div class="party-section-place"[^>]* data-section="([^"]+)"[^>]*></div>'
+    return re.sub(place, section, response.get_data(as_text=True))
 
 
 class SharedDict(dict):

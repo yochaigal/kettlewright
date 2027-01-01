@@ -7,6 +7,7 @@ import pytest
 
 from app.lib.monsters import parse_monster, parse_monsters, monster_catalog
 from app.models import Companion, Character, Party, PartyRoll, PartyMap, db
+from tests.helpers import party_page
 from test_shared_map import shared, DRAWING, URL
 
 
@@ -409,32 +410,30 @@ def test_party_tabs_embed_monsters_for_warden_only(shared):
         character.items, character.containers = '[]', '[{"id":0,"name":"Main","slots":10}]'
         db.session.commit()
     url = '/users/map1/parties/party/'
-    page = clients[1].get(url)
-    assert page.status_code == 200
-    assert 'id="characters-tab"' in page.text
-    assert 'id="monsters-tab"' in page.text
-    assert 'id="roll-history-tab"' in page.text
+    page = party_page(clients[1], url)
+    assert 'id="characters-tab"' in page
+    assert 'id="monsters-tab"' in page
+    assert 'id="roll-history-tab"' in page
     # The monsters to choose from load when the dialog opens: they are most of the page.
-    assert 'id="monster-catalog"' not in page.text and 'class="monster-choice"' not in page.text
-    assert 'data-src="/parties/1/monsters/choices"' in page.text
+    assert 'id="monster-catalog"' not in page and 'class="monster-choice"' not in page
+    assert 'data-src="/parties/1/monsters/choices"' in page
     choices = clients[1].get('/parties/1/monsters/choices')
     assert choices.status_code == 200
     assert 'id="monster-catalog"' in choices.text and 'class="monster-choice"' in choices.text
     assert '<html' not in choices.text
-    assert 'action="/parties/1/monsters"' in page.text
-    assert 'id="monster-import-format"' in page.text
+    assert 'action="/parties/1/monsters"' in page
+    assert 'id="monster-import-format"' in page
     # The bestiary and the Markdown import share one dialog, closed until asked for.
-    assert 'id="monster-add-modal"' in page.text
-    assert 'campaignModal(false)' in page.text
-    assert 'aria-describedby="monster-import-format"' in page.text
-    assert '3 HP, 0 Armor, 6 STR, 14 DEX, 3 WIL, bite (d8)' in page.text
+    assert 'id="monster-add-modal"' in page
+    assert 'campaignModal(false)' in page
+    assert 'aria-describedby="monster-import-format"' in page
+    assert '3 HP, 0 Armor, 6 STR, 14 DEX, 3 WIL, bite (d8)' in page
     cid = summon(clients)
     assert '/users/map1/parties/party/#monsters' in clients[1].get(f'/companions/{cid}').text
     for user in (2, 3, 4):
-        page = clients[user].get(url)
-        assert page.status_code == 200
-        assert 'id="monsters-tab"' not in page.text
-        assert 'id="monster-catalog"' not in page.text
+        page = party_page(clients[user], url)
+        assert 'id="monsters-tab"' not in page
+        assert 'id="monster-catalog"' not in page
         assert clients[user].get('/parties/1/monsters/choices').status_code == 403
 
 

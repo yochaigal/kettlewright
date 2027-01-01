@@ -314,6 +314,11 @@ def set_status(job: Job, status: str) -> None:
     job.status = 'posted' if status in ('post', 'reopen') else 'draft'
 
 
+def posted_count(campaign_id: int) -> int:
+    """How many jobs are on the campaign's board: the number on a party's Jobs tab."""
+    return Job.query.filter_by(campaign_id=campaign_id, status='posted').count()
+
+
 def board(campaign: Campaign, party: Party | None = None) -> dict[str, list[Job]]:
     """The campaign's jobs by board column: {'draft', 'posted', 'taken', 'completed'}, each newest last. A party's
     board: posted for everyone, and its own taken jobs apart from the others'."""

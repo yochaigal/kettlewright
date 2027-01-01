@@ -28411,3 +28411,7 @@ msgstr "Вже маєте обліковий запис?"
 #. Creating a character: the button between two attributes, for screen readers
 msgid "Swap these two attributes"
 msgstr "Поміняти місцями ці два атрибути"
+
+#. Party page, a section (Actions, Monsters, Journal, Jobs, Roll history) that could not be loaded when opened
+msgid "Unable to load this section. Open it again to retry."
+msgstr "Не вдалося завантажити цей розділ. Відкрийте його знову, щоб повторити спробу."

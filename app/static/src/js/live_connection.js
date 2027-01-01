@@ -1,7 +1,8 @@
 // The page's connection to the server, and how far it has got in what its user is told of.
 
-// Set by socket_notifications.js: while it is live, changes arrive as news and nothing needs to be asked again.
-export const connection = { live: false };
+// Set by socket_notifications.js: while it is live, changes arrive as news and nothing needs to be asked again. Its
+// revision is another after each.
+export const connection = { live: false, revision: createRevision() };
 
 /** The answer to a socket event; refused when none comes in time or the connection breaks first (Socket.IO 4.0 would
  * wait for ever). */

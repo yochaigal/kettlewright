@@ -3,7 +3,7 @@ import re
 import pytest
 
 from app.models import Character, Party, PartyRoll, User, db
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ def test_delete_requires_owner_post_and_clears_members(party_setup):
 def test_the_warden_invites_players_and_manages_the_party(party_setup):
     app, client = party_setup
     login(client, 1)
-    page = client.get('/users/warden/parties/party/').get_data(as_text=True)
+    page = party_page(client, '/users/warden/parties/party/')
     assert 'id="join-code-button"' in page
     assert 'id="party-invitation"' not in page
     assert 'Warden' in page
@@ -90,7 +90,7 @@ def test_the_warden_invites_players_and_manages_the_party(party_setup):
     assert 'Latest 20 rolls' in page
     assert 'id="clear-roll-history"' in page
     login(client, 2)
-    page = client.get('/users/warden/parties/party/').get_data(as_text=True)
+    page = party_page(client, '/users/warden/parties/party/')
     assert 'join-secret' not in page
     for warden_only in ('join-code-button', 'party-manage', 'party-edit-button', 'warden-dice-button'):
         assert warden_only not in page, warden_only
@@ -99,7 +99,7 @@ def test_the_warden_invites_players_and_manages_the_party(party_setup):
     with app.app_context():
         db.session.get(Character, 1).party_id = None
         db.session.commit()
-    page = client.get('/users/warden/parties/party/').get_data(as_text=True)
+    page = party_page(client, '/users/warden/parties/party/')
     assert 'id="party-roll-history"' not in page
 
 
@@ -109,7 +109,7 @@ def test_each_reader_gets_their_own_sections(party_setup):
 
     def sections(user_id):
         login(client, user_id)
-        page = client.get('/users/warden/parties/party/').get_data(as_text=True)
+        page = party_page(client, '/users/warden/parties/party/')
         tabs = re.findall(r'class="party-nav-item" id="([\w-]+)-tab" role="tab"', page)
         panels = re.findall(r'<div id="([\w-]+)" class="party-tab-panel', page)
         assert sorted(tabs) == sorted(panels)  # Every section has its panel, and the other way round.

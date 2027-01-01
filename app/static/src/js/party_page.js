@@ -30,11 +30,9 @@ function initializePlace(root) {
   } catch {
     /* Storage is optional. */
   }
-  const id = location.hash.slice(1);
-  const actions = id && root.querySelector(`[data-open-on="${CSS.escape(id)}"]`)?.closest('.wilderness-actions');
-  const linked = actions ? (actions.matches('.dungeon-actions') ? 'dungeon' : 'wilderness') : null;
+  const linked = radios.find((radio) => radio.dataset.holds === location.hash.slice(1));
   const show = placeToShow(
-    linked,
+    linked?.value,
     remembered,
     radios.map((radio) => radio.value),
   );

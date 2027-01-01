@@ -16,7 +16,7 @@ from app.lib import journal
 from app.models import JournalEntry, Party, db
 from app.socket_events import notify_journal_changed
 
-from .common import board_party, party
+from .common import board_json, board_party, party
 
 MAX_DAY = 9_999_999
 
@@ -108,6 +108,13 @@ def _entry(target: Party, entry_id: int) -> JournalEntry:
 def journal_entries(party_id: int) -> ResponseReturnValue:
     """The Journal tab's entries: newest first, ?limit= of them (Older entries), ?by= one author's (the filter)."""
     return entries_response(board_party(party_id))
+
+
+@party.get('/party/<int:party_id>/journal/latest')
+@login_required
+def journal_latest(party_id: int) -> ResponseReturnValue:
+    """What the tab's mark of new entries counts while the tab hasn't been opened (party_journal.js)."""
+    return board_json({'entries': journal.latest(board_party(party_id), current_user.id)})
 
 
 @party.post('/party/<int:party_id>/journal')

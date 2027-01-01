@@ -10,7 +10,7 @@ import pytest
 from app.lib import calendar
 from app.lib.campaign_parties import DEFAULT_CONTAINERS
 from app.models import Party, PartyRoll, User, db
-from tests.helpers import login
+from tests.helpers import login, party_page
 
 VALD = json.load(open('system/cairn/content/calendar.json', encoding='utf-8'))
 
@@ -195,7 +195,7 @@ def test_nights_camped_are_a_tally_and_only_the_warden_changes_the_day(table):
     assert '8 nights camped' in page and page.count('class="tally-five"') == 1 and 'tally-3' in page
     assert 'Harvest season' in page[page.index('class="calendar-today"') : page.index('class="party-tally"')]
     # The party page keeps the day, the watch and the moon; the rest is in the calendar its date opens.
-    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(warden, '/users/warden/parties/twin-lakes/')
     assert 'Garden Day, 2 Mourning 7728' in page and 'party-watch' in page and 'party-moon' in page
     assert 'nights camped' not in page and 'Harvest season' not in page
     assert 'Twin Lakes set out 1 year ago today.' in page
@@ -229,7 +229,7 @@ def test_the_warden_chooses_a_day_count_or_no_calendar(table):
         ).status_code
         == 200
     )
-    page = warden.get('/users/warden/parties/twin-lakes/').get_data(as_text=True)
+    page = party_page(warden, '/users/warden/parties/twin-lakes/')
     day = page[page.index('id="party-calendar"') : page.index('id="party-nav"')]
     assert 'Day 1' in day and 'Mourning' not in page and 'season' not in day and 'name="number"' in day
     assert warden.post('/party/1/calendar', data={'action': 'set', 'number': '37'}).status_code == 302

@@ -1,5 +1,5 @@
 import { refreshPartyContent } from './campaign_live.js';
-import { askServer, connection, createRevision } from './live_connection.js';
+import { askServer, connection } from './live_connection.js';
 import notification from './notification.js';
 import ownRolls from './own_rolls.js';
 import { refreshRollHistory } from './party_roll_history.js';
@@ -36,7 +36,7 @@ const REFUSALS = 5;
 
 const socketNotificationManager = {
   socket: null,
-  revision: createRevision(),
+  revision: connection.revision,
   refusals: 0,
 
   init() {
