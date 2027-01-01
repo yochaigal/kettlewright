@@ -12,7 +12,6 @@ from functools import partial
 from pathlib import PurePosixPath
 from typing import Any, IO, NamedTuple, TYPE_CHECKING
 
-import yaml
 from werkzeug.exceptions import HTTPException
 
 from app.models import db, ContentEntry, PointcrawlMap, MapNode, MapEdge, ContentLink
@@ -152,6 +151,8 @@ def archive_files(data: bytes) -> Iterator[tuple[str, str | None]]:
 
 
 def parse_markdown(name: str, text: str) -> dict[str, Any]:
+    import yaml
+
     lines = text.splitlines()
     if not lines or lines[0].strip() != '---':
         raise ImportError('Missing YAML Front Matter.')

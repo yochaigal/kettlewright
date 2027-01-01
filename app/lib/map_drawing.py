@@ -11,7 +11,6 @@ import math
 from typing import Any
 
 from flask import abort
-from PIL import Image
 
 EMPTY_DRAWING: dict[str, Any] = {'elements': [], 'files': {}}
 MAX_DRAWING_BYTES = 12 * 1024 * 1024
@@ -159,6 +158,9 @@ def validate_drawing(
         prefix = f'data:{mime};base64,'
         if mime not in formats or not isinstance(url, str) or not url.startswith(prefix):
             abort(400, 'Use PNG, JPEG, WebP or GIF images.')
+
+        from PIL import Image
+
         try:
             content = base64.b64decode(url[len(prefix) :], validate=True)
             with Image.open(io.BytesIO(content)) as image:

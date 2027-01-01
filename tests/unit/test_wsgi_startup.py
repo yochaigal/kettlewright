@@ -104,9 +104,11 @@ assert not user.verify_password('another password')
     assert result.returncode == 0, result.stderr
 
 
-def test_a_server_does_not_load_the_migration_tools():
-    result = run_wsgi("import sys\nfrom wsgi import application\nassert 'alembic' not in sys.modules")
-    assert result.returncode == 0, result.stderr
+def test_a_server_loads_what_it_may_never_use_when_it_is_used():
+    """Each would hold memory in every worker from its start: import them in the function that needs them."""
+    libraries = ['PIL', 'alembic', 'pypdf', 'redis', 'reportlab', 'requests', 'yaml']
+    result = run_wsgi(f'import sys\nfrom wsgi import application\nprint([n for n in {libraries} if n in sys.modules])')
+    assert (result.returncode, result.stdout.splitlines()[-1]) == (0, '[]'), result.stdout + result.stderr
 
 
 def test_the_migration_commands_work_with_the_apps_a_container_and_a_developer_name(tmp_path):

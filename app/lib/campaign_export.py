@@ -6,7 +6,6 @@ import io
 import json
 import zipfile
 
-import yaml
 from sqlalchemy.orm import selectinload
 
 from app.models import ContentEntry, PointcrawlMap
@@ -23,6 +22,8 @@ if TYPE_CHECKING:
 
 
 def markdown_file(metadata: dict[str, Any], body: str = '') -> str:
+    import yaml
+
     header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False).rstrip()
     return f'---\n{header}\n---\n{body or ""}\n'
 

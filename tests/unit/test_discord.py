@@ -435,8 +435,8 @@ def test_oauth_state_links_verified_identity_and_disconnect_clears_context(game,
     post, get = Mock(), Mock()
     post.return_value.json.return_value = {'access_token': 'ephemeral-token'}
     get.return_value.json.return_value = {'id': '105', 'username': 'verified'}
-    monkeypatch.setattr('app.blueprints.discord.requests.post', post)
-    monkeypatch.setattr('app.blueprints.discord.requests.get', get)
+    monkeypatch.setattr('requests.post', post)
+    monkeypatch.setattr('requests.get', get)
     callback = '/account/discord/callback?code=code&state=' + query['state'][0]
     assert client.get(callback).status_code == 302
     assert get.call_args.kwargs['headers'] == {'Authorization': 'Bearer ephemeral-token'}
@@ -451,7 +451,7 @@ def test_oauth_rejects_wrong_state_and_existing_discord_owner(game, monkeypatch)
     client.post('/account/discord', data={'action': 'disconnect'})
     client.post('/account/discord', data={'action': 'connect'})
     post = Mock()
-    monkeypatch.setattr('app.blueprints.discord.requests.post', post)
+    monkeypatch.setattr('requests.post', post)
     assert client.get('/account/discord/callback?state=wrong&code=code').status_code == 400
     post.assert_not_called()
     response = client.post('/account/discord', data={'action': 'connect'})
@@ -459,7 +459,7 @@ def test_oauth_rejects_wrong_state_and_existing_discord_owner(game, monkeypatch)
     post.return_value.json.return_value = {'access_token': 'temporary'}
     get = Mock()
     get.return_value.json.return_value = {'id': '102', 'username': 'other'}
-    monkeypatch.setattr('app.blueprints.discord.requests.get', get)
+    monkeypatch.setattr('requests.get', get)
     assert client.get('/account/discord/callback?state=' + state + '&code=code').status_code == 302
     with app.app_context():
         assert db.session.get(DiscordAccount, 1) is None
@@ -504,7 +504,7 @@ def test_settings_csrf_and_warden_disconnect(game):
 
 def test_cli_dry_run_never_contacts_discord(game, monkeypatch):
     post = Mock()
-    monkeypatch.setattr('app.blueprints.discord.requests.post', post)
+    monkeypatch.setattr('requests.post', post)
     result = game[0].test_cli_runner().invoke(args=['discord', 'register', '--dry-run'])
     assert result.exit_code == 0
     assert [definition['name'] for definition in json.loads(result.output)] == ['kw', 'pc', 'warden']

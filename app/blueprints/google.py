@@ -20,7 +20,6 @@ import secrets
 import time
 from urllib.parse import urlencode
 
-import requests
 from flask import Blueprint, abort, current_app, flash, redirect, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_fresh, login_required
@@ -75,6 +74,8 @@ def _start(purpose: str, **extra: int | str | None) -> WerkzeugResponse:
 
 def _identity(code: str, verifier: str) -> dict[str, str | None]:
     """The Google account that signed in: {'sub': ..., 'email': ...}. Raises ValueError or requests errors."""
+    import requests
+
     response = requests.post(
         TOKEN,
         data=dict(
@@ -136,6 +137,8 @@ def login() -> ResponseReturnValue:
 
 @google.get('/account/google/callback')
 def callback() -> ResponseReturnValue:
+    import requests
+
     pending = session.pop('google_oauth', None)
     if (
         not pending

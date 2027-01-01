@@ -62,7 +62,7 @@ def test_move_reuses_saved_image_without_upload_or_redecoding(shared, image_draw
     def unexpected_decode(*args, **kwargs):
         pytest.fail('An unchanged server-owned image must not be decoded again')
 
-    monkeypatch.setattr('app.lib.map_drawing.Image.open', unexpected_decode)
+    monkeypatch.setattr('PIL.Image.open', unexpected_decode)
     assert clients[2].post(URL, json={'version': 1, 'drawing': moved, 'reuse_files': ['photo-file']}).status_code == 200
     saved = clients[2].get(URL).json
     assert saved['drawing']['elements'][0]['x'] == 200

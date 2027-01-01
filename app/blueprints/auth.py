@@ -40,7 +40,6 @@ from app.forms import (
 from app.email import send_email
 import os
 from flask_babel import _
-import requests
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -206,6 +205,8 @@ def signup() -> ResponseReturnValue:
             resp = {}
             # Without the keys there is nothing to ask: the check fails, as an unanswered request would.
             if token and project_id and api_key and captcha_key:
+                import requests
+
                 try:
                     resp = create_assessment(
                         project_id, captcha_key, api_key, token, 'signup', request.remote_addr or ''
@@ -465,6 +466,8 @@ def create_assessment(
     # user_agent: str,
     # ja3: str,
 ) -> Any:
+    import requests
+
     msg = {
         "event": {
             "token": token,

@@ -10,7 +10,6 @@ import time
 from urllib.parse import urlencode
 
 import click
-import requests
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import _
 from flask_login import current_user, login_required
@@ -105,6 +104,8 @@ def settings() -> ResponseReturnValue:
 @discord.get('/account/discord/callback')
 @login_required
 def oauth_callback() -> ResponseReturnValue:
+    import requests
+
     state = session.pop('discord_oauth', None)
     if (
         not state
@@ -259,6 +260,8 @@ def interactions() -> ResponseReturnValue:
 @click.option('--dry-run', is_flag=True, help='Print the command definitions without contacting Discord.')
 def register(guild: str | None, dry_run: bool) -> None:
     """Create/update only /kw, /pc and /warden; leave other application commands intact."""
+    import requests
+
     definitions = [command_definition(), pc_command_definition(), discord_warden.command_definition()]
     if dry_run:
         click.echo(json.dumps(definitions, indent=2))

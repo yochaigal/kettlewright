@@ -49,7 +49,7 @@ def mail_mock(monkeypatch):
 @pytest.fixture
 def google_mock(monkeypatch):
     post = Mock()
-    monkeypatch.setattr(auth_module.requests, 'post', post)
+    monkeypatch.setattr(requests, 'post', post)
     return post
 
 

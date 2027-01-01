@@ -32,9 +32,7 @@ def google_says(sub='google-1', email='ann@gmail.com', verified=True):
     token, info = MagicMock(), MagicMock()
     token.json.return_value = {'access_token': 'token'}
     info.json.return_value = {'sub': sub, 'email': email, 'email_verified': verified}
-    return patch('app.blueprints.google.requests.post', return_value=token), patch(
-        'app.blueprints.google.requests.get', return_value=info
-    )
+    return patch('requests.post', return_value=token), patch('requests.get', return_value=info)
 
 
 def signed_in(client):
@@ -194,7 +192,7 @@ def test_google_cancelled_or_unreachable(site):
         '/account/google/callback', query_string=dict(state=params['state'], error='access_denied')
     ).location.endswith('/login')
     params = go_to_google(client, '/login/google')
-    with patch('app.blueprints.google.requests.post', side_effect=__import__('requests').ConnectionError):
+    with patch('requests.post', side_effect=__import__('requests').ConnectionError):
         assert client.get(
             '/account/google/callback', query_string=dict(state=params['state'], code='c')
         ).location.endswith('/login')

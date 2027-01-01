@@ -7,7 +7,6 @@ builds nothing.
 from werkzeug.wrappers import Response as WerkzeugResponse
 from typing import Any
 from flask.typing import ResponseReturnValue
-import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -18,7 +17,7 @@ from flask_login import current_user
 from flask_wtf.csrf import CSRFError
 
 from app import config
-from app.extensions import babel, csrf, db, init_migrations, login_manager, mail, socketio
+from app.extensions import babel, csrf, db, init_migrations, init_socketio, login_manager, mail, socketio
 from app.lib.parse_json import consolidate_json_files
 from app.lib.translations import translate_term
 from app.sqlite import use_wal
@@ -103,9 +102,7 @@ def create_app() -> Flask:
     mail.init_app(app)
     babel.init_app(app, locale_selector=get_locale)
 
-    options = config.socketio_options(app.config)
-    logging.info('Socket.IO message queue: %s', 'Redis' if options.get('message_queue') else 'none (one process)')
-    socketio.init_app(app, **options)
+    init_socketio(app)
 
     from app.models import User
 
