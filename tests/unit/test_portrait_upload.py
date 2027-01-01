@@ -1,9 +1,10 @@
 from io import BytesIO
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 from flask import g
 
+from app.lib.portraits import normalized
 from app.models import Character, User, db
 
 
@@ -38,6 +39,12 @@ def png(size=(600, 400)):
 
 
 PATH = '/charedit/inplace-portrait/owner/hero/save'
+
+
+def test_the_picker_makes_a_chosen_photo_small(portrait_client):
+    client, _ = portrait_client
+    picker = client.get('/charedit/inplace-portrait/owner/hero').get_data(as_text=True)
+    assert 'small_picture.js?v=' in picker and 'shrinkChosen(input)' in picker
 
 
 def test_upload_is_normalized_and_served_with_safe_type(portrait_client):
@@ -88,6 +95,31 @@ def test_invalid_file_does_not_replace_portrait(portrait_client, raw):
     assert 'role="alert"' in response.get_data(as_text=True)
     assert db.session.get(Character, 1).image_url == 'original.webp'
     assert not list(folder.iterdir())
+
+
+def test_a_big_photo_is_made_small_before_anything_copies_it(monkeypatch):
+    """Whole, one of 4096 × 4096 took the server 330 MB for a portrait of 256 × 256."""
+    copied = []
+    upright = ImageOps.exif_transpose
+    monkeypatch.setattr(ImageOps, 'exif_transpose', lambda image: copied.append(image.size) or upright(image))
+    photo, exif, data = Image.new('RGB', (4000, 3000), 'red'), Image.Exif(), BytesIO()
+    photo.paste('blue', (0, 0, 2000, 3000))
+    exif[0x112] = 6  # The phone was held upright: what the file has at the left is the top.
+    photo.save(data, 'JPEG', exif=exif)
+    with Image.open(BytesIO(normalized(data.getvalue()))) as image:
+        assert min(copied[0]) == 512 and image.size == (256, 256)
+        (top, bottom) = (image.convert('RGB').getpixel((128, y)) for y in (20, 236))
+        assert top[2] > 200 > 50 > top[0] and bottom[0] > 200 > 50 > bottom[2]
+
+
+def test_a_picture_with_a_palette_is_shrunk_as_smoothly_as_a_photo():
+    stripes, data = Image.new('P', (2048, 2048)), BytesIO()
+    stripes.putpalette([0, 0, 0, 255, 255, 255])
+    stripes.putdata([x % 2 for _ in range(2048) for x in range(2048)])
+    stripes.save(data, 'PNG')
+    with Image.open(BytesIO(normalized(data.getvalue()))) as image:
+        darkest, lightest = image.convert('L').getextrema()
+        assert 100 < darkest and lightest < 155  # Grey: with its pixels dropped it would be all black or all white.
 
 
 def test_large_dimensions_are_rejected(portrait_client):
